@@ -21,6 +21,9 @@
 #include "../../Common/common_train.h"
 #include "train_yard_bridge.h"
 #include "train_evacuation.h"
+#include "cargo_loading_bridge.h"
+#include "cargo_loading_ids.h"
+#include "nn_prompt.h"
 #include <windows.h>
 #include <cwchar>
 #include <vector>
@@ -32,9 +35,17 @@ HUD_Maneuvers* panel=nullptr;
 WinControl* button=nullptr;
 WinControl* evacuationButton=nullptr;
 bool evacuationVisible=false;
+bool transportVisible=false,transportConfirm=false;
 TrainYard::Packet status;
 ULONGLONG nextQuery=0;
 int behavior=0;
+bool transport(CargoLoadingTest::Command command, CargoLoadingTest::Packet& packet) {
+    if(!SinglePlayer())return false;
+    auto module=GetModuleHandleA("Server.dll");
+    auto fn=module?reinterpret_cast<CargoLoadingTest::Bridge>(GetProcAddress(module,CargoLoadingTest::Export)):nullptr;
+    packet.player=GetPlayerConnectionId();packet.command=command;
+    return fn && fn(&packet) && packet.onboard;
+}
 int evacuation(TrainEvacuation::Command command,TrainEvacuation::Status& status) {
     if(!SinglePlayer())return 0;
     auto module=GetModuleHandleA("Content.dll");
@@ -66,7 +77,7 @@ void Create(HUD_Maneuvers* hud) {
 }
 void Release(HUD_Maneuvers* hud) {
     if(panel!=hud)return;
-    panel=nullptr;button=nullptr;evacuationButton=nullptr;evacuationVisible=false;nextQuery=0;status={};
+    panel=nullptr;button=nullptr;evacuationButton=nullptr;evacuationVisible=false;transportVisible=false;transportConfirm=false;nextQuery=0;status={};
 }
 bool HasButton(int current) {
     auto* player=static_cast<IObjRW*>(GetPlayerObjRW());
@@ -85,11 +96,14 @@ void Update(HUD_Maneuvers* hud,int current) {
     behavior=current;
     bool show=HasButton(current);
     TrainEvacuation::Status e;
-    evacuationVisible=show && evacuation(TrainEvacuation::Command::Query,e)!=0;
+    CargoLoadingTest::Packet loading;
+    transportVisible=(current==0x13 || current==2) && transport(CargoLoadingTest::Command::Query,loading);
+    evacuationVisible=transportVisible || (show && evacuation(TrainEvacuation::Command::Query,e)!=0);
     if(evacuationButton)evacuationButton->SetProperty(1,evacuationVisible?0:1,0);
     if(evacuationButton) {
         auto* control=static_cast<NnButtonControl*>(evacuationButton);
-        control->SetFlags331(static_cast<unsigned char>((control->GetFlags331()&~2u)|(e.available?2u:0u)));
+        bool available=transportVisible?loading.canLeave&&!transportConfirm:e.available!=0;
+        control->SetFlags331(static_cast<unsigned char>((control->GetFlags331()&~2u)|(available?2u:0u)));
     }
     button->SetProperty(1,show?0:1,0);
     if(!show)return;
@@ -105,14 +119,16 @@ void Update(HUD_Maneuvers* hud,int current) {
     button->SetProperty(0xc,status.coupled || status.approaching ? 1:0,0);
 }
 void Layout(HUD_Maneuvers* hud,int current) {
-    if(hud!=panel || !HasButton(current))return;
+    if(hud!=panel || (!HasButton(current) && !evacuationVisible))return;
+    bool coupling=HasButton(current);
     float position[3]{};hud->CruiseButton->SetProperty(7,reinterpret_cast<uintptr_t>(position),0);
-    position[0]-=evacuationVisible?.032f:.016f;hud->CruiseButton->SetProperty(6,reinterpret_cast<uintptr_t>(position),0);
-    position[0]+=.032f;button->SetProperty(6,reinterpret_cast<uintptr_t>(position),0);
+    position[0]-=coupling&&evacuationVisible?.032f:.016f;hud->CruiseButton->SetProperty(6,reinterpret_cast<uintptr_t>(position),0);
+    if(coupling){position[0]+=.032f;button->SetProperty(6,reinterpret_cast<uintptr_t>(position),0);}
     if(evacuationVisible){position[0]+=.032f;evacuationButton->SetProperty(6,reinterpret_cast<uintptr_t>(position),0);}
 }
 void Tooltip(NnButtonControl* control,FToolTipHoverInfo* info) {
     if(control==evacuationButton) {
+        if(transportVisible){info->Ids=info->IdsAlt=CargoLoadingIds::Leave;return;}
         bool ru=std::strcmp(PortLanguage(),"ru")==0;
         auto caption=ru?L"\u042d\u0432\u0430\u043a\u0443\u0430\u0446\u0438\u044f":L"Evacuate";
         info->CaptionW=_wcsdup(caption);info->CaptionCapacity=unsigned(wcslen(caption)+1);info->AuxField=0;return;
@@ -126,6 +142,15 @@ void Tooltip(NnButtonControl* control,FToolTipHoverInfo* info) {
 }
 bool Click(unsigned long clicked) {
     if(evacuationButton && clicked==reinterpret_cast<unsigned long>(evacuationButton)) {
+        if(transportVisible) {
+            CargoLoadingTest::Packet loading;
+            if(transportConfirm || !transport(CargoLoadingTest::Command::Query,loading) || !loading.canLeave)return true;
+            transportConfirm=true;
+            bool yes=NnPromptRunYesNo(CargoLoadingIds::ConfirmLeave,0x5c12,true,0,0);
+            transportConfirm=false;
+            if(yes)transport(CargoLoadingTest::Command::Leave,loading);
+            return true;
+        }
         TrainEvacuation::Status status;evacuation(TrainEvacuation::Command::Confirm,status);return true;
     }
     if(!button || clicked!=reinterpret_cast<unsigned long>(button))return false;

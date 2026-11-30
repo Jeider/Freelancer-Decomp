@@ -17,6 +17,8 @@ class BaseNeuralSupersample
     IDirect3DDevice9* device=nullptr;
     D3DVIEWPORT9 viewport={}; RECT scissor={};
     unsigned width=0,height=0,nativeW=0,nativeH=0;
+    D3DFORMAT depthFormat=D3DFMT_UNKNOWN;
+    HRESULT allocationFailure=S_OK;
     bool active=false;
 public:
     bool Active()const{return active;}
@@ -43,7 +45,9 @@ public:
         unsigned w=unsigned(std::ceil(desc.Width*scale)),h=unsigned(std::ceil(desc.Height*scale));
         // Model contract is limited to 4K for this experimental quality mode.
         if(w>3840||h>2160)return D3DERR_NOTAVAILABLE;
-        if(device!=d||width!=w||height!=h)
+        if(device==d && width==w && height==h && depthFormat==dd.Format && FAILED(allocationFailure))
+            return allocationFailure;
+        if(device!=d||width!=w||height!=h||depthFormat!=dd.Format)
         {
             Reset();device=d;
             hr=d->CreateTexture(w,h,1,D3DUSAGE_RENDERTARGET,D3DFMT_A8R8G8B8,D3DPOOL_DEFAULT,&texture,nullptr);
@@ -54,7 +58,11 @@ public:
             std::string messages;bool hit=false,stored=false;
             if(SUCCEEDED(hr))hr=Rp9ShaderCache::Compile(Rp9Startup::SupersampleShader,nullptr,"main","ps_3_0",D3DXSHADER_OPTIMIZATION_LEVEL3,&code,&messages,&hit,&stored,true);
             if(SUCCEEDED(hr))hr=d->CreatePixelShader(reinterpret_cast<const DWORD*>(code.data()),&resolve);
-            if(FAILED(hr)){Reset();return hr;}width=w;height=h;
+            if(FAILED(hr)) {
+                Reset();device=d;width=w;height=h;depthFormat=dd.Format;
+                allocationFailure=hr;return hr;
+            }
+            width=w;height=h;depthFormat=dd.Format;
         }
         nativeW=desc.Width;nativeH=desc.Height;viewport=vp;d->GetScissorRect(&scissor);
         savedColor=original;savedDepth=originalDepth;active=true;
@@ -99,5 +107,5 @@ public:
         savedColor.Reset();savedDepth.Reset();active=false;
         return hr;
     }
-    void Reset(){if(active)End(false);texture.Reset();color.Reset();depth.Reset();resolve.Reset();state.Reset();device=nullptr;width=height=0;}
+    void Reset(){if(active)End(false);texture.Reset();color.Reset();depth.Reset();resolve.Reset();state.Reset();device=nullptr;width=height=0;depthFormat=D3DFMT_UNKNOWN;allocationFailure=S_OK;}
 };

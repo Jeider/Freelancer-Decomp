@@ -42,6 +42,9 @@ namespace NebulaVolume
     // anywhere inside that zone, independently of volume/exclusion rendering.
     bool ShadowsDisabledAt(float const* Position);
     bool SimplifyObjectsAt(float const* Position, bool PreviouslySimplified);
+    // Per-source permission for the accepted object-material fog, independent
+    // of cloud rendering/volume settings. Ordinary Pythonlancer nebulae only.
+    bool UsesMaterialFog(FNebulaEffect const* Nebula);
 
     // Optional [Volumetric] file= in a planet-ring INI. This companion is rendered only
     // by RP9: it never enters the retail field-controller list and leaves ring puffs alone.

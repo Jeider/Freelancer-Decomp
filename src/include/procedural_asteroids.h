@@ -8,9 +8,21 @@
 namespace ProceduralAsteroids {
 constexpr float CellSize=1000.f, Activate=2000.f, Suspend=2400.f, View=6000.f;
 constexpr unsigned PerCell=6, MaxModels=4, Chunk=12;
-constexpr unsigned Channel=0x0001ff02, Magic=0x31524150, Version=2;
+constexpr unsigned Channel=0x0001ff02, Magic=0x31524150, Version=3;
 constexpr float SpinRate=.035f;
 using Key=std::uint64_t;
+// Shared opt-in: audited ordinary Pythonlancer fields, never planetary rings.
+// A field still needs a valid native model recipe on both sides. The manifest
+// pins actual field IDs so mines, ship debris and story fields are not inferred.
+template<class Id> inline bool EnabledField(unsigned system,unsigned zone,Id id) {
+    if(!zone)return false;
+    struct Field {unsigned system,zone;};
+    static Field const fields[]={
+#include "pythonlancer_asteroid_fields.inl"
+    };
+    for(auto const& field:fields)if(field.system==system&&field.zone==zone)return true;
+    return false;
+}
 inline Key Hash(Key x){x+=0x9e3779b97f4a7c15ull;x=(x^(x>>30))*0xbf58476d1ce4e5b9ull;x=(x^(x>>27))*0x94d049bb133111ebull;return x^(x>>31);}
 inline double Unit(Key& h){h=Hash(h);return double(h>>40)/16777216.0;}
 inline int Cell(float x){return int(std::floor(double(x)/CellSize));}
@@ -51,7 +63,7 @@ template<class Emit> void Around(float const* centre,float radius,unsigned seed,
             for(int i=0;i<3;++i){double a=rock.position[i]-centre[i];d+=a*a;}if(d<=double(radius)*radius)emit(rock);}
 }
 enum Kind:unsigned {Request=1,Begin=2,Records=3,End=4,Delta=5};
-enum Flags:unsigned {Dead=1,Active=2};
+enum Flags:unsigned {Dead=1,Active=2,Blocked=4};
 struct Entry {
     Key key=0;unsigned object=0,flags=0;
     float position[3]={},rotation[4]={0,0,0,1},stamp=0,spin[3]={0,SpinRate,0},reserved=0;
@@ -72,7 +84,7 @@ inline bool Decode(void const* bytes,unsigned size,Packet& out){
     if(h.kind!=Request && (!h.epoch || !h.models))return false;
     std::memcpy(out.entries,static_cast<unsigned char const*>(bytes)+sizeof(Header),h.count*sizeof(Entry));
     for(unsigned i=0;i<h.count;++i){auto const& e=out.entries[i];
-        if(!ValidKey(e.key) || (e.flags&~(Dead|Active)) || ((e.flags&Dead)&&(e.flags&Active)) ||
+        if(!ValidKey(e.key) || (e.flags&~(Dead|Active|Blocked)) || (e.flags && (e.flags&(e.flags-1))) ||
            ((e.flags&Active)!=0)!=(e.object!=0))return false;
         for(float p:e.position)if(!std::isfinite(p)||std::fabs(p)>10000000.f)return false;
         float q=0;for(float p:e.rotation){if(!std::isfinite(p))return false;q+=p*p;}

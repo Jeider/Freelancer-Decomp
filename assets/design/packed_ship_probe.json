@@ -1,0 +1,22 @@
+{
+  "scenes": [
+    {
+      "model": "bw_pir_freighter",
+      "role": "main",
+      "source": "out/ship_design/bw_family/freighter/prototypes/bf28_uv_07/bw_pir_freighter_bf28.blend",
+      "source_sha256": "97bd725567224e93f1c56a16b3a8d744a22b12a53c3630e50ffca53d7b01d9e1",
+      "path": "out/ship_design/source_preservation/blender/bw_pir_freighter.blend",
+      "sha256": "088705dc9cae5eda5d5c489a24c58032cdb35e2f99c77480eec1b50e63ec3b02",
+      "bytes": 12193350,
+      "geometry_uv_normals_weights_rig_unchanged": true,
+      "animation_keys_unchanged": true,
+      "image_pixels_unchanged": true,
+      "image_file_bytes_unchanged": true,
+      "packed_images": 10,
+      "external_image_dependencies": 0,
+      "controls_sha256": "97d0931b50c9886fcfe0694212a2b360d2c86a7dd84a1995e0db9a28f494afbc",
+      "original_unchanged": true
+    }
+  ],
+  "originals_unchanged": true
+}

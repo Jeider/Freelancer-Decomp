@@ -4,7 +4,7 @@
 
 #include "far_rocks.h"
 #include "procedural_asteroid_client.h"
-#include "asteroid_lod_data.h"
+#include "asteroid_decor_data.h"
 #include "asteroid_lod_policy.h"
 #include "runtime_hitch_log.h"
 
@@ -65,7 +65,7 @@ namespace
     {
         bool bDebris = false;       // type = debris or mesh: real meshes, not impostors
         bool bDebrisField = false;  // type = debris only: a field of debris, not a mesh asteroid field
-        bool bNebulaLocal = false; // Omega-15 trial: world-fixed cells around the camera
+        bool bNebulaLocal = false; // procedural near layer: world-fixed cells around the camera
         int Count = 8000;
         float SizeMin = 15.0f;
         float SizeMax = 250.0f;
@@ -125,6 +125,9 @@ namespace
     struct FMeshLod
     {
         std::vector<FMeshVertex> Vertices;
+        std::vector<unsigned long> Indices;
+        FRPExBuffer* IndexBuffer=nullptr;
+        float Pixels=0;
         std::vector<FMeshInstance> Instances, Scratch;
         FRPExBuffer* Geometry=nullptr; // level zero uses the source batch geometry
         FRPExBuffer* Placement=nullptr;
@@ -134,12 +137,17 @@ namespace
     {
         float SourceRadius = 0.0f;
         std::vector<FMeshVertex> Vertices;
+        std::vector<unsigned long> Indices;
+        FRPExBuffer* IndexBuffer=nullptr;
         std::vector<FMeshInstance> Instances;
+        std::vector<FMeshInstance> DrawInstances;
+        std::vector<size_t> DrawIndices,DrawSlots,DirtySlots,DirtyDraws;
         std::vector<int> RockIndices; // maps the shared size-class prefix into this model's instances
         FRPExBuffer* Geometry = nullptr;
         FRPExBuffer* Placement = nullptr;
         size_t PlacementCapacity=0;
-        FMeshLod Lods[3];
+        FMeshLod Lods[7];
+        unsigned LodCount=1;
         std::vector<unsigned char> LastLod;
         unsigned LodCellRevision=0;
     };
@@ -160,10 +168,14 @@ namespace
         unsigned LocalRevision=0;
         unsigned LocalMeshRevision=0, LocalCellRevision=0;
         unsigned LodRevision=~0u;
+        unsigned LodInclude=~0u;
         double LodCamera[3]={}, LodPixels=0;
         unsigned ZoneId=0;
-        struct LocalSlot {int model;size_t index;float position[3];};
+        bool NearReady=false, HasNear=false;
+        struct LocalSlot {int model;size_t index;float position[3];unsigned revision=0;};
         std::unordered_map<ProceduralAsteroids::Key,LocalSlot> LocalSlots;
+        std::vector<ProceduralAsteroids::Key> ChangedKeys;
+        std::vector<ProceduralAsteroids::Rock> ExtraRocks;
         // Resolved at build.
         double Anchor[3] = {0.0, 0.0, 0.0};
         float MaxRadius = 0.0f;
@@ -193,11 +205,55 @@ namespace
         std::vector<FRockVertex> Verts; // 6 per rock, the biggest class first
         // The same vertices in a static GPU buffer (far_rocks_static_vb), uploaded once.
         FRPExBuffer* Vb = nullptr;
+        FRPExBuffer* Ib = nullptr;
+        std::vector<unsigned long> Indices;
         bool bVbBad = false; // a draw from it failed: the upload path from here on
         std::vector<FClassRange> Classes;
     };
 
-    std::map<FCliAsteroid const*, std::unique_ptr<FFarField>> G_Fields;
+    using FieldKey=std::pair<FCliAsteroid const*,bool>; // false distant, true local
+    std::map<FieldKey, std::unique_ptr<FFarField>> G_Fields;
+
+    bool UsesFixedAsteroidLod(FFarParams const& P)
+    {
+        // Both asteroid decoration layers use one mesh and the shared placement
+        // stream. Authored debris fields retain their adaptive LOD path.
+        return P.bDebris && !P.bDebrisField;
+    }
+
+    void SelectFixedAsteroidLod(FMeshBatch& M,unsigned RequestedLevel)
+    {
+        // All levels already share the source bounds/origin normalization.
+        // Retain the source radius and the closest available prepared level.
+        for(unsigned Level=(std::min)(RequestedLevel,M.LodCount-1);Level;--Level){
+            auto& L=M.Lods[Level];
+            if(L.Vertices.empty() || L.Indices.empty())continue;
+            M.Vertices.swap(L.Vertices);M.Indices.swap(L.Indices);break;
+        }
+        // Before UploadVb: only the selected geometry and the shared placement
+        // stream are needed. A model without prepared LODs retains its source.
+        for(auto& L:M.Lods){
+            std::vector<FMeshVertex>().swap(L.Vertices);
+            std::vector<unsigned long>().swap(L.Indices);
+        }
+        M.LodCount=1;
+    }
+
+    GENRESULT DrawMeshBatch(IRPDrawEx* DrawEx,FMeshBatch const& M,bool FixedLod,unsigned Count)
+    {
+        if(!Count)return GR_OK;
+        if(FixedLod)
+            return DrawEx->DrawExIndexedMeshInstances(M.Geometry,M.IndexBuffer,M.Placement,
+                unsigned(M.Vertices.size()),unsigned(M.Indices.size()),0,Count);
+        for(unsigned level=0;level<M.LodCount;++level){
+            auto const& L=M.Lods[level];if(L.Instances.empty())continue;
+            GENRESULT Result=DrawEx->DrawExIndexedMeshInstances(level?L.Geometry:M.Geometry,
+                level?L.IndexBuffer:M.IndexBuffer,L.Placement,unsigned(level?L.Vertices.size():M.Vertices.size()),
+                unsigned(level?L.Indices.size():M.Indices.size()),0,unsigned(L.Instances.size()));
+            if(Result!=GR_OK)return Result;
+        }
+        return GR_OK;
+    }
 
     FRPExProgram* G_Program = nullptr;
     bool G_bProgramTried = false;
@@ -215,15 +271,20 @@ namespace
         if (Ex != nullptr && F.Vb != nullptr)
             Ex->DestroyExVertexBuffer(F.Vb);
         F.Vb = nullptr;
+        if(Ex&&F.Ib)Ex->DestroyExVertexBuffer(F.Ib);F.Ib=nullptr;
         for (FMeshBatch& M : F.Meshes)
         {
             if (Ex && M.Geometry) Ex->DestroyExVertexBuffer(M.Geometry);
             if (Ex && M.Placement) Ex->DestroyExVertexBuffer(M.Placement);
+            if (Ex && M.IndexBuffer) Ex->DestroyExVertexBuffer(M.IndexBuffer);
+            M.IndexBuffer=nullptr;
             M.Geometry = M.Placement = nullptr;
             M.PlacementCapacity=0;
             for(auto& L:M.Lods){
                 if(Ex&&L.Geometry)Ex->DestroyExVertexBuffer(L.Geometry);
                 if(Ex&&L.Placement)Ex->DestroyExVertexBuffer(L.Placement);
+                if(Ex&&L.IndexBuffer)Ex->DestroyExVertexBuffer(L.IndexBuffer);
+                L.IndexBuffer=nullptr;
                 L.Geometry=L.Placement=nullptr;L.Capacity=0;L.Instances.clear();
             }
             M.LastLod.clear();
@@ -247,7 +308,6 @@ namespace
     // upload path stays as the fallback when the pipeline refuses.
     void UploadVb(FFarField& F)
     {
-        static int const S_StaticVb = PortConfigInt("Render", "far_rocks_static_vb", 1);
         IRenderPipelineEx* const Ex = RenderEx::GetPipelineEx();
         if (F.P.bDebris)
         {
@@ -257,23 +317,30 @@ namespace
                 if (M.Instances.empty() && !F.P.bNebulaLocal) continue;
                 if (Ex == nullptr || Ex->CreateExVertexBuffer((unsigned long)(M.Vertices.size() * sizeof(FMeshVertex)),
                     M.Vertices.data(), &M.Geometry) != GR_OK ||
+                    Ex->CreateExIndexBuffer(unsigned(M.Indices.size()),M.Indices.data(),&M.IndexBuffer)!=GR_OK ||
                     (!M.Instances.empty() && Ex->CreateExVertexBuffer((unsigned long)(M.Instances.size() * sizeof(FMeshInstance)),
                     M.Instances.data(), &M.Placement) != GR_OK))
                 { F.bFailed = true; ReleaseVb(F); return; }
-                for(int level=1;level<3;++level){
+                for(unsigned level=1;level<M.LodCount;++level){
                     auto& L=M.Lods[level];if(L.Vertices.empty())continue;
                     // Unavailable optional LODs fall back to the original mesh.
-                    if(Ex->CreateExVertexBuffer(unsigned(L.Vertices.size()*sizeof(FMeshVertex)),L.Vertices.data(),&L.Geometry)!=GR_OK)
-                        L.Geometry=nullptr;
+                    if(Ex->CreateExVertexBuffer(unsigned(L.Vertices.size()*sizeof(FMeshVertex)),L.Vertices.data(),&L.Geometry)!=GR_OK ||
+                       Ex->CreateExIndexBuffer(unsigned(L.Indices.size()),L.Indices.data(),&L.IndexBuffer)!=GR_OK){
+                        if(L.Geometry)Ex->DestroyExVertexBuffer(L.Geometry);L.Geometry=nullptr;
+                        if(L.IndexBuffer)Ex->DestroyExVertexBuffer(L.IndexBuffer);L.IndexBuffer=nullptr;
+                    }
                 }
             }
             return;
         }
-        if (S_StaticVb == 0 || Ex == nullptr || F.Verts.empty() || F.Vb != nullptr)
+        if (Ex == nullptr || F.Verts.empty() || F.Vb != nullptr)
             return;
         if (Ex->CreateExVertexBuffer(static_cast<unsigned long>(F.Verts.size() * sizeof(FRockVertex)),
                                      &F.Verts[0], &F.Vb) != GR_OK)
             F.Vb = nullptr;
+        if(F.Vb && Ex->CreateExIndexBuffer(unsigned(F.Indices.size()),F.Indices.data(),&F.Ib)!=GR_OK){
+            Ex->DestroyExVertexBuffer(F.Vb);F.Vb=nullptr;F.bFailed=true;
+        }
     }
 
     // -- the hash and the clump field: space_layers.cpp's (that file's helpers are file-local)
@@ -491,30 +558,31 @@ namespace
         if (Ext < 1 || Ext > 2)
             return false;
         FRPExCaps Caps;
-        if (!RenderEx::GetCaps(&Caps) || !Caps.bSceneDepth)
+        if (!RenderEx::GetCaps(&Caps) || !Caps.bSceneDepth || !Caps.bIndexedDecorations)
             return false;
         return true;
     }
 
-    FFarField* EntryFor(FCliAsteroid const* Field, bool bCreateAuto)
+    FFarField* EntryFor(FCliAsteroid const* Field, bool bCreateAuto, bool Local=false)
     {
-        auto const Found = G_Fields.find(Field);
+        if(!Local && !Field->FlagF8)return nullptr; // a distant layer requires [Band]
+        auto const Found = G_Fields.find({Field,Local});
         if (Found != G_Fields.end())
             return Found->second.get();
         static int const LocalTrial=PortConfigInt("Render","nebula_asteroid_mesh_test",1);
-        static unsigned const TrialZone=CreateID("Zone_om15_ast1_asteroids");
-        if(bCreateAuto && LocalTrial && Field->Zone && Field->Zone->GetId()==TrialZone) {
-            auto& Slot=G_Fields[Field];Slot.reset(new FFarField());
+        if(Local && bCreateAuto && LocalTrial && Field->Zone &&
+           ProceduralAsteroids::EnabledField(Field->Zone->GetSystem(),Field->Zone->GetId(),CreateID)) {
+            auto& Slot=G_Fields[{Field,true}];Slot.reset(new FFarField());
             auto& P=Slot->P;P.bDebris=true;P.bNebulaLocal=true;P.bReplaceBand=false;
             P.StartDist=0;P.StartFade=1;
             P.FarDist=NebulaAsteroidMesh::Far;P.FarFade=NebulaAsteroidMesh::FarFade;
             P.MinPixels=2.0f;return Slot.get();
         }
-        static int const S_Auto = PortConfigInt("Render", "far_rocks_auto", 0);
-        if (!bCreateAuto || S_Auto == 0 || Field->FlagF8 == 0)
+        if (Local || !bCreateAuto || Field->FlagF8 == 0)
             return nullptr;
-        std::unique_ptr<FFarField>& Slot = G_Fields[Field];
+        std::unique_ptr<FFarField>& Slot = G_Fields[{Field,false}];
         Slot.reset(new FFarField());
+        Slot->P.bDebris=true;Slot->P.ModelScale=3; // existing mesh-field scale; explicit values override
         return Slot.get();
     }
 
@@ -523,8 +591,7 @@ namespace
     // under the volume as well.
     bool BlockedByFog(FCliAsteroid const* Field, int Enclosure)
     {
-        auto const It=G_Fields.find(Field);
-        if(It!=G_Fields.end() && It->second->P.bNebulaLocal) return false; // own object fog
+        if(EntryFor(Field,false,true)) return false; // local and paired distant objects share ordering
         if (Enclosure != 0 && !NebulaVolume::IsActive())
             return true;
         // Retail's nebula lookup at the zone's centre (CliAsteroidUpdate, once).
@@ -732,7 +799,17 @@ namespace
                         Lo[K] = (std::min)(Lo[K], Out.Pos[K]); Hi[K] = (std::max)(Hi[K], Out.Pos[K]);
                     }
                 }
-                auto* Simplified=P.bNebulaLocal?AsteroidLodData::Find(M.Vertices.data(),unsigned(M.Vertices.size()*sizeof(FMeshVertex))):nullptr;
+                auto* Simplified=AsteroidDecorData::Find(M.Vertices.data(),unsigned(M.Vertices.size()*sizeof(FMeshVertex)));
+                // Exact attribute identity, including normal/UV seams. Never weld just positions.
+                std::map<std::string,unsigned long> Unique;
+                std::vector<FMeshVertex> Compact;
+                for(auto const& V:M.Vertices){
+                    std::string key(reinterpret_cast<char const*>(&V),sizeof(V));
+                    auto found=Unique.emplace(key,unsigned(Compact.size()));
+                    if(found.second)Compact.push_back(V);
+                    M.Indices.push_back(found.first->second);
+                }
+                M.Vertices.swap(Compact);
                 double Radius2 = 0.0;
                 for (FMeshVertex& V : M.Vertices)
                 {
@@ -749,12 +826,17 @@ namespace
                 float const InvRadius = static_cast<float>(1.0 / std::sqrt(Radius2));
                 M.SourceRadius = static_cast<float>(std::sqrt(Radius2));
                 for (FMeshVertex& V : M.Vertices) for (float& X : V.Pos) X *= InvRadius;
-                if(Simplified)for(int level=1;level<3;++level){
-                    auto const& S=Simplified->levels[level-1];auto& Vertices=M.Lods[level].Vertices;
-                    static_assert(sizeof(AsteroidLodData::Vertex)==sizeof(FMeshVertex),"LOD vertex layout");
-                    Vertices.resize(S.count);std::memcpy(Vertices.data(),S.vertices,S.count*sizeof(FMeshVertex));
-                    for(auto& V:Vertices)for(float& X:V.Pos)X*=InvRadius;
-                }
+                if(Simplified){M.LodCount=Simplified->count;for(unsigned level=1;level<M.LodCount;++level){
+                    auto const& S=Simplified->levels[level];auto& L=M.Lods[level];auto& Vertices=L.Vertices;
+                    static_assert(sizeof(AsteroidDecorData::Vertex)==sizeof(FMeshVertex),"LOD vertex layout");
+                    Vertices.resize(S.verticesCount);std::memcpy(Vertices.data(),S.vertices,S.verticesCount*sizeof(FMeshVertex));
+                    L.Indices.assign(S.indices,S.indices+S.indicesCount);L.Pixels=S.pixels;
+                    for(auto& V:Vertices)for(int k=0;k<3;++k){
+                        if(!P.bNebulaLocal)V.Pos[k]-=(Lo[k]+Hi[k])*.5f;
+                        V.Pos[k]*=InvRadius;
+                    }
+                }}
+                if(UsesFixedAsteroidLod(P))SelectFixedAsteroidLod(M,P.bNebulaLocal?2u:1u);
                 if (!TextureRefLoad(&F.Tex[F.TexCount], Info.DynMeshTexture[I])) return false;
                 for (int C = 0; C < 3; ++C)
                     F.TexTint[F.TexCount][C] = P.bColor ? P.ColorA[C] : Info.DynMeshTint[I][C];
@@ -918,6 +1000,7 @@ namespace
                             World.z = static_cast<float>(F.Anchor[2] + Off[2]);
                             // The exclusion zones are holes in the field.
                             bool bExcluded = false;
+                            bExcluded=CliAsteroidExcludesLocalMesh(Field,World,static_cast<float>(Radius));
                             for (int E = 0; E < Info.ExclusionCount && !bExcluded; ++E)
                                 bExcluded = Info.Exclusion[E]->InZone(World, static_cast<float>(Radius));
                             if (bExcluded)
@@ -985,22 +1068,28 @@ namespace
                 Instance.Rotation[1] = static_cast<float>(std::sqrt(1.0 - U) * std::cos(A));
                 Instance.Rotation[2] = static_cast<float>(std::sqrt(U) * std::sin(B));
                 Instance.Rotation[3] = static_cast<float>(std::sqrt(U) * std::cos(B));
-                Instance.Colour = 0xff000000u | (static_cast<uint32_t>(Rock.Jitter) << 16);
+                float Position[3];for(int k=0;k<3;++k)Position[k]=float(F.Anchor[k]+Rock.Off[k]);
+                // Alpha is a cached medium flag, not material opacity. It is
+                // independent of camera position and excludes ring companions.
+                Instance.Colour = (NebulaVolume::DynamicAsteroidOpaqueAt(Position)?0xff000000u:0u) |
+                    (static_cast<uint32_t>(Rock.Jitter) << 16);
                 M.Instances.push_back(Instance); M.RockIndices.push_back(I);
             }
         }
         else
         {
         // Six vertices a rock: (-,-) (+,-) (+,+), (+,+) (-,+) (-,-).
-        int const CornerX[6] = {0, 1, 1, 1, 0, 0};
-        int const CornerY[6] = {0, 0, 1, 1, 1, 0};
-        F.Verts.resize(static_cast<size_t>(F.RockCount) * 6);
+        int const CornerX[4] = {0, 1, 1, 0};
+        int const CornerY[4] = {0, 0, 1, 1};
+        F.Verts.resize(static_cast<size_t>(F.RockCount) * 4);
+        F.Indices.clear();F.Indices.reserve(size_t(F.RockCount)*6);
         for (int I = 0; I < F.RockCount; ++I)
         {
             FRock const& Rock = Rocks[I];
-            for (int V = 0; V < 6; ++V)
+            for(unsigned k:{0u,1u,2u,2u,3u,0u})F.Indices.push_back(I*4+k);
+            for (int V = 0; V < 4; ++V)
             {
-                FRockVertex& Out = F.Verts[static_cast<size_t>(I) * 6 + V];
+                FRockVertex& Out = F.Verts[static_cast<size_t>(I) * 4 + V];
                 Out.X = Rock.Off[0];
                 Out.Y = Rock.Off[1];
                 Out.Z = Rock.Off[2];
@@ -1045,12 +1134,13 @@ namespace
         FVisit* const Visit = static_cast<FVisit*>(Ctx);
         if (Field == nullptr || Field->Zone == nullptr)
             return;
-        FFarField* const Far = EntryFor(Field, true);
+        for(bool local:{true,false}){
+        FFarField* const Far = EntryFor(Field, true,local);
         if (Far == nullptr || Far->bFailed || BlockedByFog(Field, Visit->Enclosure))
-            return;
-        const bool LocalPass = Far->P.bNebulaLocal && Visit->Enclosure != 0;
+            continue;
+        const bool LocalPass = EntryFor(Field,false,true) && Visit->Enclosure != 0;
         if (LocalPass != (Visit->Pass == FarRocksPass::LocalObjects))
-            return;
+            continue;
         Vector const& Pos = Field->Zone->GetPos();
         double const Dx = Visit->Cam[0] - Pos.x, Dy = Visit->Cam[1] - Pos.y, Dz = Visit->Cam[2] - Pos.z;
         double const Distance = std::sqrt(Dx * Dx + Dy * Dy + Dz * Dz);
@@ -1058,9 +1148,10 @@ namespace
         ZoneRadii(Field->Zone, Radii);
         double const Reach = Far->bBuilt ? Far->FarDist : 100000.0;
         if (Distance - (std::max)(Radii[0], (std::max)(Radii[1], Radii[2])) > Reach)
-            return;
+            continue;
         FCandidate Candidate = {Field, Far, Distance};
         Visit->Out->push_back(Candidate);
+        }
     }
 
     void Set4(float* Out, float A, float B, float C, float D)
@@ -1104,7 +1195,7 @@ namespace
     {
         // Cheap distant proxies remain cheap when nearby physics is enabled.
         // Native bodies draw separately with the full rock material.
-        if(!F.P.bNebulaLocal)return false;
+        if(!F.P.bDebris || F.P.bDebrisField)return false;
         if(!G_SimpleProgram&&!G_bSimpleProgramTried){
             auto* Ex=RenderEx::GetPipelineEx();if(!Ex)return false;
             G_bSimpleProgramTried=true;
@@ -1130,9 +1221,10 @@ namespace
         FBuildVisit* const Visit = static_cast<FBuildVisit*>(Ctx);
         if (Field == nullptr || Field->Zone == nullptr)
             return;
-        FFarField* const Far = EntryFor(Field, true);
+        for(bool local:{true,false}){
+        FFarField* const Far = EntryFor(Field, true,local);
         if (Far == nullptr || Far->bBuilt || Far->bFailed)
-            return;
+            continue;
         if (Visit->ElapsedMs >= kBuildBudgetMs)
         {
             ++Visit->Pending;
@@ -1145,12 +1237,13 @@ namespace
             UploadVb(*Far);
         Visit->ElapsedMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - Begin).count();
         ++Visit->Built;
+        }
     }
 }
 
 void FarRocksParseSection(FCliAsteroid* Field, INI_Reader& Reader)
 {
-    std::unique_ptr<FFarField>& Slot = G_Fields[Field];
+    std::unique_ptr<FFarField>& Slot = G_Fields[{Field,false}];
     Slot.reset(new FFarField());
     FFarParams& P = Slot->P;
     while (Reader.read_value())
@@ -1220,13 +1313,15 @@ void FarRocksParseSection(FCliAsteroid* Field, INI_Reader& Reader)
 
 void FarRocksForget(FCliAsteroid const* Field)
 {
-    auto const Found = G_Fields.find(Field);
+    for(bool local:{false,true}){
+    auto const Found = G_Fields.find({Field,local});
     if (Found == G_Fields.end())
-        return;
+        continue;
     ProceduralAsteroidClientRenderer(Found->second->ZoneId,false);
     ReleaseVb(*Found->second);
     ReleaseTextures(*Found->second);
     G_Fields.erase(Found);
+    }
 }
 
 bool FarRocksReplacesBand(FCliAsteroid const* Field)
@@ -1277,8 +1372,10 @@ void FarRocksPrepareSystem()
     CliAsteroidForEach([](FCliAsteroid* Field, void*) {
         FBuildVisit Visit = {};
         BuildPending(Field, &Visit);
-        auto* Far = EntryFor(Field, false);
-        if (Far && Far->bBuilt && !Far->bFailed) {EnsureProgram(Far->P.bDebris);UseSimple(*Far);}
+        for(bool local:{false,true}){
+            auto* Far = EntryFor(Field, false,local);
+            if (Far && Far->bBuilt && !Far->bFailed) {EnsureProgram(Far->P.bDebris);UseSimple(*Far);}
+        }
     }, nullptr);
 }
 
@@ -1291,9 +1388,6 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
     if (Cam == nullptr || DALib::Pipeline == nullptr || !GatesPass())
         return;
     // Fields only take part when one has [FarRocks] or the auto switch can give one a default.
-    static int const S_Auto = PortConfigInt("Render", "far_rocks_auto", 0);
-    if (G_Fields.empty() && S_Auto == 0)
-        return;
     static int const S_MaxTotal = PortConfigInt("Render", "far_rocks_max_total", 24000);
     static unsigned S_Frame = 0;
     static int S_RemainingRocks = 0;
@@ -1362,7 +1456,9 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         FFarField* Far;
         int Rocks;
     };
-    std::vector<FDraw> Draws;
+    static std::vector<FDraw> Draws;
+    Draws.clear();
+    for(auto& entry:G_Fields)entry.second->NearReady=false;
     long long Requested = 0;
     for (FCandidate const& Candidate : S_Fields)
     {
@@ -1372,7 +1468,7 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
             if(F.P.bNebulaLocal)ProceduralAsteroidClientRenderer(F.ZoneId,false);
             continue;
         }
-        if(F.P.bNebulaLocal && (!UpdateLocalMeshes(Candidate.Field,F,CamPos)||!PrepareLocalLods(F,CamPos,PxPerUnit))){
+        if(F.P.bNebulaLocal && !UpdateLocalMeshes(Candidate.Field,F,CamPos)){
             ProceduralAsteroidClientRenderer(F.ZoneId,false);continue;
         }
         // Reject a whole field before it spends the shared budget. The shader still clips
@@ -1423,6 +1519,18 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         Remaining = (std::max)(0,Remaining-Item.Rocks);
     }
     S_RemainingRocks = Remaining;
+    // All buffer preparation happens outside the render pass. A distant field
+    // cannot hide itself on behalf of an unprepared local renderer.
+    for(auto& item:Draws){auto& f=*item.Far;
+        if(f.P.bDebris && !UsesFixedAsteroidLod(f.P) && !PrepareLocalLods(f,CamPos,PxPerUnit,unsigned(item.Rocks))){
+            item.Rocks=0;ProceduralAsteroidClientRenderer(f.ZoneId,false);continue;
+        }
+        if(f.P.bNebulaLocal)f.NearReady=true;
+    }
+    for(auto const& c:S_Fields)if(!c.Far->P.bNebulaLocal){
+        auto* localCache=EntryFor(c.Field,false,true);c.Far->HasNear=localCache!=nullptr;
+        c.Far->NearReady=localCache && localCache->NearReady;
+    }
 
     // Camera-independent vertex constants.
     float V[9 * 4];
@@ -1468,8 +1576,12 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         Pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         Pipe->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         // The rock textures wrap: each rock samples at a random offset.
-        for (FDraw const& Item : Draws)
+        // Finish every opaque field before alpha fades. Traverse the latter
+        // far-to-near without sorting/reuploading the persistent Band instances.
+        for(int Kind=0;Kind<2;++Kind)
+        for(size_t DrawIndex=0;DrawIndex<Draws.size();++DrawIndex)
         {
+            FDraw const& Item=Draws[Kind==0?DrawIndex:Draws.size()-1-DrawIndex];
             FFarField& F = *Item.Far;
             FFarParams const& P = F.P;
             bool const Simple=UseSimple(F);
@@ -1525,7 +1637,7 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                 auto* Nebula=StarSysFindNebula(&Eye,&Immersion,nullptr);
                 if(Nebula && Immersion>0 && GetGameOption(kGameOptNebula)!=0) {
                     if(auto* Ambient=Nebula->GetAmbientBytes()) for(int I=0;I<3;++I) Ps[20+I]=Ambient[I]/255.0f;
-                    bool Shape=NebulaFogShapeScope()!=0;
+                    bool Shape=NebulaFogShapeScope(Nebula)!=0;
                     if(Shape || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula)) {
                         float Colour[3];Nebula->CopyFogRgb(Colour);
                         // FogFactor expands the range inside authored clear zones.
@@ -1539,17 +1651,17 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
             }
             Ex->SetExPixelConstants(0, Ps, 12);
             Ex->SetExVertexConstants(9,&Ps[36],1);
-            float SpinAngle=ProceduralAsteroidClientClock()*ProceduralAsteroids::SpinRate*.5f;
+            float SpinAngle=ProceduralAsteroidClientClock(F.ZoneId)*ProceduralAsteroids::SpinRate*.5f;
             float Spin[4]={std::sin(SpinAngle),std::cos(SpinAngle),P.bNebulaLocal?1.f:0.f,0};
             Ex->SetExVertexConstants(10,Spin,1);
             if(Simple)Ex->SetExVertexConstants(11,&Ps[20],3);
-            // Two passes over the same rocks (the vertex shader keeps one kind per pass): the solid
-            // ones with depth written, then the soft dots without it.
-            // Local rocks dissolve with stable coverage in one depth-writing pass.
-            // Blending their front/back faces without depth made them change brightness
-            // at the old solid/soft threshold, and hid their depth from the volume.
-            Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, P.bNebulaLocal ? 0 : 1);
-            for (int Kind = 0; Kind < (P.bNebulaLocal ? 1 : 2); ++Kind)
+            float transition[4]={4500.f,1.f/1500.f,P.bNebulaLocal?1.f:F.HasNear?(F.NearReady?2.f:3.f):0.f,0};
+            Ex->SetExVertexConstants(14,transition,1);
+            // Nebula coverage keeps real depth. Open-space fading samples never
+            // write invisible depth; cull their backs to avoid double blending.
+            const bool RockMesh=P.bDebris&&!P.bDebrisField;
+            Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, RockMesh && Kind==0 ? 0 : 1);
+            Pipe->SetRenderState(D3DRS_CULLMODE, RockMesh && Kind==1 ? D3DCULL_CW : D3DCULL_NONE);
             {
                 Pipe->SetRenderState(D3DRS_ZWRITEENABLE, Kind == 0 ? 1 : 0);
                 Set4(&V[32], static_cast<float>(Kind), P.SolidPixels, P.bDebris ? 1.0f : 0.0f, P.bNebulaLocal ? 1.0f : 0.0f);
@@ -1559,26 +1671,13 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                     for (int I = 0; I < F.TexCount; ++I)
                     {
                         FMeshBatch const& M = F.Meshes[I];
-                        unsigned long const Count = static_cast<unsigned long>(
+                        unsigned long const Count = P.bNebulaLocal ? static_cast<unsigned long>(M.DrawInstances.size()) : static_cast<unsigned long>(
                             std::lower_bound(M.RockIndices.begin(), M.RockIndices.end(), Item.Rocks) - M.RockIndices.begin());
                         if (!Count) continue;
                         Ex->SetExPixelConstants(0, &Ps[I * 4], 1);
                         Ex->BindExPipelineTexture(0, TexShapeGetGpuHandle(&F.Tex[I], 0), &Sampler);
-                        if(P.bNebulaLocal){
-                            for(int level=0;level<3;++level){
-                                auto const& L=M.Lods[level];if(L.Instances.empty())continue;
-                                if(DrawEx->DrawExMeshInstances(level?L.Geometry:M.Geometry,L.Placement,
-                                    unsigned(level?L.Vertices.size():M.Vertices.size()),0,unsigned(L.Instances.size()))!=GR_OK){
-                                    F.bFailed=true;ProceduralAsteroidClientRenderer(F.ZoneId,false);
-                                }
-                            }
-                            continue;
-                        }
-                        if (DrawEx->DrawExMeshInstances(M.Geometry, M.Placement,
-                            static_cast<unsigned long>(M.Vertices.size()), 0, Count) != GR_OK)
-                        {
-                            F.bFailed = true; // restore the original layers next frame if the GPU refuses
-                            if(P.bNebulaLocal)ProceduralAsteroidClientRenderer(F.ZoneId,false);
+                        if(DrawMeshBatch(DrawEx,M,UsesFixedAsteroidLod(P),unsigned(Count))!=GR_OK){
+                            F.bFailed=true;ProceduralAsteroidClientRenderer(F.ZoneId,false);
                         }
                     }
                     continue;
@@ -1587,19 +1686,13 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                 // classes), else the rocks go up in batches.
                 if (F.Vb != nullptr && !F.bVbBad)
                 {
-                    if (DrawEx->DrawExVertexBuffer(F.Vb, D3DPT_TRIANGLELIST, kRockFvf,
-                                                   static_cast<unsigned long>(sizeof(FRockVertex)), 0,
-                                                   static_cast<unsigned long>(Item.Rocks) * 2) == GR_OK)
+                    if (DrawEx->DrawExIndexedVertexBuffer(F.Vb,F.Ib,kRockFvf,
+                                                   static_cast<unsigned long>(sizeof(FRockVertex)),unsigned(F.Verts.size()),0,
+                                                   static_cast<unsigned long>(Item.Rocks) * 6) == GR_OK)
                         continue;
                     F.bVbBad = true;
                 }
-                for (int First = 0; First < Item.Rocks; First += kBatchRocks)
-                {
-                    int const N = (std::min)(kBatchRocks, Item.Rocks - First);
-                    DrawEx->DrawExPrimitiveUp(D3DPT_TRIANGLELIST, kRockFvf,
-                                              &F.Verts[static_cast<size_t>(First) * 6],
-                                              static_cast<unsigned long>(N) * 6);
-                }
+                F.bFailed=true; // restore the authored band if indexed drawing fails
             }
         }
     }

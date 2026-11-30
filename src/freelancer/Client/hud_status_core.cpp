@@ -40,6 +40,7 @@ namespace { WinControl* CourierTimer=nullptr; WinControl* CourierReturnTimer=nul
 #include "hud_targetable_objects.h"
 #include "hud_weapon_groups.h"
 #include "hud_health.h"
+#include "hud_skills.h"
 #include "hud_targeting.h"
 #include "player_turret_hud.h"
 #include "hud_radar.h"
@@ -661,7 +662,7 @@ HUD_Status::HUD_Status(INI_Reader& /*Reader*/)
     {
         RegisterEvent(kStatusCommandIds[Index]);
     }
-    // Native rebindable cloak command, also used by Health.
+    // Native rebindable cloak command; the hardware bar uses the same activate path.
     RegisterEvent(0x8e);
 }
 
@@ -858,14 +859,17 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
 
     // 0x004dafe2
 #ifdef FREELANCER_RPG_WORLD
-    float const TimerPosition[3]={.275f,-.16f,0};
+    // Client HUD layout owns placement. Legacy Content x/y remain in the ABI,
+    // but must not move these labels back over the hardware row.
+    float const TimerPosition[3]={HudSkills::CourierX,HudSkills::CourierY,0};
     CourierTimer=CreateTextControl("TrainCourierTimer","HudSmall",TimerPosition,nullptr,
-        .22f,.025f,1.f,0,0,0,1);
+        HudSkills::CourierWidth,.025f,1.f,0,0,0,1);
     CourierTimer->Flags &= 0xfc;
     CourierReturnTimer=CreateTextControl("TrainCourierReturnTimer","HudSmall",TimerPosition,nullptr,
-        .28f,.025f,1.f,0,0,0,1);
+        HudSkills::CourierWidth,.025f,1.f,0,0,0,1);
     CourierReturnTimer->Flags &= 0xfc;
 #endif
+    if (!HudSkills::InitHostButton(this)) return false;
     RebuildWeaponList();
 
     // 0x004dafe7..0x004db054
@@ -1156,7 +1160,7 @@ void HUD_Status::RefreshWeaponRows()
 
 void HUD_Status::Draw()
 {
-    HealthUpdateHostButtons(this);
+    HudSkills::UpdateHostButton(this);
     if (ButtonMover::IsActive() || ButtonScaler::IsActive())
         PlayerTurretHud::UpdateRows(this);
     // FUN_004db2c0 (this = the WinControl face).
@@ -1204,12 +1208,12 @@ void HUD_Status::Draw()
             GetIdsStringW(caption,label,128);
             unsigned seconds=static_cast<unsigned>(std::ceil(std::fabs(remaining)));
             _snwprintf_s(text,_countof(text),_TRUNCATE,L"%s %u:%02u",label,seconds/60,seconds%60);
-            float const position[3]={hud.x,y,0};
+            float const position[3]={HudSkills::CourierX,y,0};
             control->SetProperty(6,reinterpret_cast<uintptr_t>(position),0);
             control->SetProperty(0x1d,reinterpret_cast<uintptr_t>(text),_countof(text));
         };
-        drawTimer(CourierTimer,hud.caption,hud.remaining,hud.y);
-        drawTimer(CourierReturnTimer,hud.returnCaption,hud.returnRemaining,hud.y-.03f);
+        drawTimer(CourierTimer,hud.caption,hud.remaining,HudSkills::CourierY);
+        drawTimer(CourierReturnTimer,hud.returnCaption,hud.returnRemaining,HudSkills::CourierY-.03f);
     }
  #endif
     HudTargetBase::Draw();
@@ -1447,7 +1451,6 @@ bool HUD_Status::MouseEvent(FWin3DMouseEvent const* Event)
 intptr_t HUD_Status::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 {
     if (PlayerTurretHud::Property(this, Msg, A)) return 1;
-    if (HealthHostProperty(this, Msg, A, B)) return 1;
     // FUN_004db1c0 (this = the WinControl face).
     if (Msg == 0x26)
     {
@@ -1509,6 +1512,7 @@ namespace
 
 void HUD_Status::Update()
 {
+    HudSkills::UpdateHostButton(this);
     // LAB_004db340 (this = the WinControl face).
 
     unsigned const revision = GetGameSessionLoadRevision();

@@ -43,7 +43,8 @@ namespace
                 !std::strcmp(w->Name,"SpecialModeText") || !std::strcmp(w->Name,"SpecialModeTextCancel")) return 0;
             root = w;
         }
-        if (!std::strcmp(root->Name,"HUD_Status") || !std::strcmp(root->Name,"HUD_Health")) return 1;
+        if (!std::strcmp(root->Name,"HUD_Status") || !std::strcmp(root->Name,"HUD_Health") ||
+            !std::strcmp(root->Name,"HUD_Skills")) return 1;
         if (!std::strcmp(root->Name,"HUD_Target") || !std::strcmp(root->Name,"HUD_Targeting") ||
             !std::strcmp(root->Name,"HUD_ContactList")) return -1;
         return 0;

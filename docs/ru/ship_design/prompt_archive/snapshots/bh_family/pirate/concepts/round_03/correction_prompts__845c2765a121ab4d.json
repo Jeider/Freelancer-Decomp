@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-25",
+  "tool": "built-in image_gen",
+  "variants": [
+    {
+      "id": "BHP11_C01",
+      "base_variant": "BHP11",
+      "title_ru": "Компактная горизонтальная корма",
+      "prompt": "Use case: precise-object-edit. Edit reference 1, the complete BHP11 family sheet. Make ONE structural correction: ELITE and VHEAVY must have a compact HORIZONTAL engine pair instead of the vertical stack. Keep FIGHTER single-engine and unchanged. Keep the layout, labels, colors, native upright cockpit, relatively narrow main hull, separate upper/lower fins and restrained smooth shoulder/flat flank balance of this sheet. All nine whole ships remain visible.\nReference 2 (BHP05) shows the horizontal heavy engine arrangement only. Borrow its pair orientation, NOT its inflated egg body, huge circular recesses or wide shoulders. The engine pair sits only at the aft end of BHP11, each collar half-recessed in a short structural shoulder. Keep the main body narrow; the aft shoulders are only slightly wider. Place both engine axes at the SAME HEIGHT. In REAR 3/4, two circular exhaust mouths clearly next to each other left/right, never above/below. In SIDE the far engine overlaps the near engine, so ONE round collar/exit silhouette is visible, not two vertically stacked circles. Match front 3/4 with the same narrow aft shoulder pair.\nRedesign only the LOCAL stern transition and nearby wing-root seating as required for this arrangement. A shallow smooth outer shoulder and a straight inner repair panel around each engine; no giant bulbous nacelles, open skeleton or pipes. Keep original upper/lower fins and wing outlines, and a compact unobstructed cargo hatch.\nReferences 3 and 4 are the authoritative original BH glass/frame and cabin; they are invariants, not an invitation to add new canopy windows. Do not enlarge, flatten or facet the glazing. Preserve all other ship features. Title stays BH PIRATE FAMILY / BHP11, not C01. This is a restrained pirate derivative of the native BH ship, not a fish or monster.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg"
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C01_family.png",
+      "generated_output_sha256": "8da3e1d4c03dc67567f425196e1668f57c3b455f85822fe0e70e0b515fc5e225",
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_family.png",
+          "sha256": "bc9550e01b6529659dce61ec4d4a6c176371d5f7b8692c33c9fff545000c0334"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+          "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        }
+      ],
+      "generation_status": "generated_for_review"
+    },
+    {
+      "id": "BHP11_C02",
+      "base_variant": "BHP11",
+      "title_ru": "Корма: согласование переднего ракурса",
+      "prompt": "Use case: precise-object-edit. Make one tiny perspective correction to this BHP11 concept sheet. ONLY in the LEFT COLUMN, middle ELITE and bottom VHEAVY drawings: the viewer is in FRONT of the ship, looking at the cockpit. The two heavy engine exhausts currently incorrectly face the viewer. Replace those two dark open mouths on each of these front 3/4 drawings with CLOSED pale/ochre faceted-forward engine housings, smoothly fitted into the hull; the actual dark nozzle exits face the opposite direction, AFT, away from the front-view camera. There must be no open black exhaust mouths facing forward beside the cockpit. Do not change the horizontal left/right engine pair arrangement. The engine housing extends rearward along the ship. Keep all other pixels/design as closely as possible: middle-column REAR 3/4 correctly shows the two open exhaust mouths side-by-side and MUST stay, right-column SIDE correctly shows overlapping engines and MUST stay, all three fighter drawings stay unchanged. Preserve every cockpit, body, wing, fin, color, label and sheet layout. Do not redesign the craft or move the engines; only fix the appearance of engine FRONT housings in the two specified front 3/4 drawings.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C01_family.png"
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C02_family.png",
+      "generated_output_sha256": "d22f4bcf3153006c2b2545300238a67d87befd4b3f584a5716ab4853fe076bb0",
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C01_family.png",
+          "sha256": "8da3e1d4c03dc67567f425196e1668f57c3b455f85822fe0e70e0b515fc5e225"
+        }
+      ],
+      "generation_status": "generated_for_review"
+    }
+  ]
+}

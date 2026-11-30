@@ -38,6 +38,7 @@
 #include <unordered_map>
 #include <vector>
 #include "port_config.h"
+#include "asteroid_indexed_geometry.h"
 #include "solar_spheres.h"
 #endif
 
@@ -276,6 +277,19 @@ namespace
     // unlock, then with vertices written the closing vertex and DrawPrimitiveVb (slot 71).
     void BatchFlush(FAsteroidBillboardBatch& Batch)
     {
+#ifdef FREELANCER_RP9
+        // Compact the emitted triangle corners while still locked. Repeated corners
+        // of a sprite occur locally; a bounded look-back avoids a per-frame hash map.
+        if(Batch.Prim==4 && Batch.Count>0 && Batch.Count<65536 && !(Batch.Flags&2u)){
+            static unsigned short indices[65536];
+            auto* data=static_cast<unsigned char*>(Batch.Lock.Vertices);
+            unsigned count=AsteroidDecorIndices::Compact(data,unsigned(Batch.PosCursor.Stride),unsigned(Batch.Count),indices);
+            Batch.VbMgr->UnlockVertexMemory(&Batch.Lock);
+            Batch.Pipeline->DrawIndexedPrimitiveVb(Batch.Prim,Batch.Lock.Listing.VertexBuffer,
+                unsigned(Batch.Lock.Listing.BaseVertex),count,indices,unsigned(Batch.Count),0);
+            return;
+        }
+#endif
         Batch.VbMgr->UnlockVertexMemory(&Batch.Lock);
         if (Batch.Count == 0)
             return;

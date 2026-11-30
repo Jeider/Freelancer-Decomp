@@ -70,8 +70,10 @@ namespace GraphicsSettings
         // High retains the mod's authored quality. Lower tiers cap cost without
         // changing shadow reach/strength or nebula density/visibility.
         int const shadows=values[Shadows];
+        if (!std::strcmp(key,"shadow_close_hulls")) return shadows>=2 ? authored : 0.f;
         if (shadows==1 || shadows==2)
         {
+            if (!std::strcmp(key,"shadow_near_resolution")) return std::fmin(authored,shadows==1?1024.f:4096.f);
             if (!std::strcmp(key,"shadow_resolution") || !std::strcmp(key,"shadow_near_resolution") ||
                 !std::strcmp(key,"shadow_far_resolution")) return std::fmin(authored,shadows==1?1024.f:2048.f);
             if (std::strstr(key,"shadow_")==key && std::strstr(key,"samples"))

@@ -582,7 +582,7 @@ void ServerProceduralAsteroidRequest(unsigned player,unsigned size,void const* d
 void ResetServerProceduralAsteroids(){
     // A save can be loaded while a system is still resident. Keep its recipe,
     // but remove the previous world's bodies and damage/death history.
-    for(auto& world:Proc::Worlds){auto& f=world.second;
+    for(auto& world:Proc::Worlds)for(auto& field:world.second){auto& f=field.second;
         for(auto& item:f.states)if(item.second.body.id){
             auto* obj=Proc::Body(item.second);if(obj&&!obj->is_destroyed())obj->destroy(0,0);
         }

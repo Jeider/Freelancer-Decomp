@@ -10,6 +10,8 @@
 
 #include "star_sphere.h"
 #include "solar_nebula_transition.h"
+#include "solar_halo_depth.h"
+#include "tradelane_visual.h"
 
 #include "DALib.h"
 #include "cli_asteroid.h"
@@ -30,6 +32,7 @@
 #include "nebula_volume.h" // NebulaVolume::NoteStarGlow (port-only Direct3D 9 nebula)
 #include "port_config.h"
 #include "render_ex.h"
+#include "render/IRPPlanetSurface.h"
 #include <unordered_map>
 #include "space_scene_obj_draw.h" // the controller already draws its burn-through sprite
 #endif
@@ -359,9 +362,12 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     struct FSolarNebulaState
     {
         SolarNebulaTransition Fade;
+        SolarNebulaTransition DiscFade;
+        SolarNebulaTransition BodyFade;
         double CachedTime = -1.0;
         float CameraPosition[3] = {};
         float CachedValue = 0.0f;
+        float CachedDiscValue = 0.0f;
     };
     std::unordered_map<FStarSphere const*, FSolarNebulaState> GSolarNebulaStates;
     SolarNebulaTransition GSolarOpticalImmersion;
@@ -419,13 +425,18 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // Let the eye adjust: Through rises at most 1/sun_nebula_fade_seconds per second, and falls
         // four times faster. A gap resumes the fade; destruction clears per-sun history.
         static const float RiseSeconds = std::fmax(0.0f, PortConfigFloat("Render", "sun_nebula_fade_seconds", 3.0f));
+        // The basic disc should become readable before optical rays. Reuse the
+        // same segment sample, with its own extinction/response (0.75 s default).
+        // Preserve the existing optical history and immersion below unchanged.
+        State.CachedDiscValue = State.DiscFade.Update(SolarDiscFogVisibility(Value), Now,
+                                                     RiseSeconds * 0.25f, RiseSeconds * 0.125f);
         Value = State.Fade.Update(Value, Now, RiseSeconds, RiseSeconds * 0.25f);
         State.CachedTime = Now;
         std::copy(CamPos, CamPos + 3, State.CameraPosition);
         State.CachedValue = Value;
         return Value;
     }
-    // The authored sun (sprite, spines, corona, flare) fades in as the nebula thins: absent at
+    // The optical sun (glow, spines, corona, flare) fades as the nebula thins: absent at
     // Through <= 0.05, whole only at 1.0. Use nearly the entire adaptation interval
     // rather than reaching full brightness halfway through leaving the fog.
     float SolarNebulaFade(float Through)
@@ -436,6 +447,11 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     {
         return SolarNebulaFade(SolarNebulaThrough(Sphere, Camera));
     }
+    float SolarBasicSunFade(FStarSphere const* Sphere, ICamera* Camera)
+    {
+        SolarNebulaThrough(Sphere, Camera); // shared, once-per-camera/frame sample
+        return GSolarNebulaStates[Sphere].CachedDiscValue;
+    }
     // Set by DrawBillboard around its sprites: the nebula fade of the sun being drawn, and
     // whether the post-volume halo (StarSphereDrawNebulaHalo) stands in for the in-scene one.
     float GSolarGlowFade = 1.0f;
@@ -443,6 +459,43 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     // StarSphereDrawNebulaHalo's pass: DrawBillboard draws the authored sprites in full (no nebula
     // fade, no crossfade into a halo), its caller has already weighed them.
     bool GbSolarPostBurnthrough = false;
+    // The ordinary sprite already passes through the native veil and volumetric
+    // composite, just like a planet. Only enhanced optics need the extra sampled
+    // zone extinction and delayed recovery. Keep the native late callback separate.
+    bool GbSolarBasicSpritePass = false;
+    // The sorted scene node owns the disc while a native fog veil is retained.
+    // The later controller callback contributes its glow only, never a second disc.
+    bool GbNebulaSolarBillboardPass = false;
+    bool SolarDiscBehindRetainedFog(ICamera* Camera)
+    {
+        auto* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
+        return Controller != nullptr && GetSpaceFieldEnclosure() != 0 &&
+            PortConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
+            !NebulaVolume::ReplacesFogOverlay(Controller) &&
+            NebulaVolume::SunLightScale(Camera->GetPosition()) >= 0.0f;
+    }
+    float SolarNativeBodyFade(FStarSphere const* Sphere, ICamera* Camera)
+    {
+        const float Sampled = SolarBasicSunFade(Sphere, Camera);
+        auto* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
+        // Native bright body follows the visible veil, independently of enhanced rays.
+        const float Target = Controller != nullptr && !NebulaVolume::ReplacesFogOverlay(Controller)
+            ? 1.0f - SolarNebulaImmersion() : Sampled;
+        return GSolarNebulaStates[Sphere].BodyFade.Update(Target, GetClientElapsedTime(), 0.75f, 0.375f);
+    }
+    void DrawBasicSolarBillboard(FStarSphere* Sphere, void* Camera, float Alpha, float Size)
+    {
+        const bool Saved = GbSolarBasicSpritePass;
+        // The standalone sorted node bypasses GameobjUpdateDrawLighting, which
+        // disables object fog for a sun. Do not inherit it from a preceding node.
+        int SavedFog = 0;
+        DALib::Pipeline->GetRenderState(D3DRS_FOGENABLE, &SavedFog);
+        DALib::Pipeline->SetRenderState(D3DRS_FOGENABLE, 0);
+        GbSolarBasicSpritePass = true;
+        Sphere->DrawBillboard(Camera, Alpha, Size);
+        GbSolarBasicSpritePass = Saved;
+        DALib::Pipeline->SetRenderState(D3DRS_FOGENABLE, SavedFog);
+    }
     bool SolarHitOnSegment(Vector const& From,Vector const& To,Vector const& Point)
     {
         const double X=To.x-From.x,Y=To.y-From.y,Z=To.z-From.z;
@@ -1065,7 +1118,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #ifdef FREELANCER_RP9
         // Reduce the original animated/refracting body by 20%; the separate outer
         // shader corona, rays, solar disc and background nebula halo keep their gains.
-        IntensityMul*=0.8f*SolarStructuredStrength();
+        IntensityMul*=0.8f*SolarOpticsStrength();
         if(IntensityMul<=.001f) return;
         // Alive: the corona breathes slowly (a few percent).
         IntensityMul*=1.0f+0.06f*SolarAliveAmount()*SolarWobble(GetClientElapsedTime(),0.35f,SolarPhase(Sphere));
@@ -1681,7 +1734,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         if(ApplyOptics)
         {
             // The post-volume burn-through draws the authored sprite as it is.
-            const float Weight=GbSolarPostBurnthrough ? 0.0f : SolarVisualImmersion();
+            const float Weight=GbSolarPostBurnthrough || GbSolarBasicSpritePass ? 0.0f : SolarVisualImmersion();
             const float Strength=SolarOpticsStrength();
             // Screen/additive glows use source ONE: alpha alone cannot dim them.
             // Scale radiance and crossfade the authored sprite into a round halo.
@@ -1967,10 +2020,16 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     void FStarSphere::DrawBillboard(void* Cam, float A, float B)
     {
 #ifdef FREELANCER_RP9
-        // Includes the sorted sprite and the controller's native burn-through callback. The sun
-        // fades with the nebula's thickness on the way to it instead of cutting off.
-        const float NebulaFade=GbSolarPostBurnthrough ? 1.0f : SolarSunFade(this,static_cast<ICamera*>(Cam));
-        if(!(NebulaFade>0.0f)) return;
+        // The ordinary disc AND authored glow receive the visible veil/composite
+        // once, without an extra opaque-zone approximation or optical-ray delay.
+        // The native late callback retains its existing attenuation.
+        const bool BasicSprite = GbSolarBasicSpritePass;
+        const float NebulaFade=GbSolarPostBurnthrough || BasicSprite ? 1.0f : SolarSunFade(this,static_cast<ICamera*>(Cam));
+        const float DiscFade=GbSolarPostBurnthrough || BasicSprite ? 1.0f : SolarBasicSunFade(this,static_cast<ICamera*>(Cam));
+        const bool RetainedFog = !GbSolarPostBurnthrough && SolarDiscBehindRetainedFog(static_cast<ICamera*>(Cam));
+        const bool BasicBehindVeil = RetainedFog && BasicSprite;
+        const bool DrawDisc = !GbSolarPostBurnthrough && (!RetainedFog || BasicSprite);
+        if (!(NebulaFade > 0.0f) && !(DrawDisc && DiscFade > 0.0f)) return;
 #endif
         // LAB_005118d0 (thiscall, RET 0xc: Cam, A, B). No option gates and no null tests in
         // retail: only the DAT_00613470 byte.
@@ -2005,7 +2064,9 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // stay on the FPU.
         float const* const CamPos = Camera->GetPosition();
 #ifdef FREELANCER_RP9
-        GSolarGlowFade = NebulaFade;
+        // Screen blending uses source ONE: the late halo's A must scale RGB,
+        // otherwise changing its opacity does nothing until the final cutoff.
+        GSolarGlowFade = GbSolarPostBurnthrough && this->StarGlow->Field4C == 0 ? A : NebulaFade;
         GSolarPostHalo = !GbSolarPostBurnthrough && NebulaVolume::IsFrameActive() &&
             (SolarNebulaImmersion() > 0.0f || SolarNebulaBlocked(this, Camera));
 #endif
@@ -2066,7 +2127,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // Partial eclipse: sample the visible solar disc, not the oversized glow sprite.
         // This is a restrained diffraction/bloom approximation, not geometric refraction.
         // Drawn with the sun, so later opaque geometry still covers the blocked side.
-        const float EdgeStrength = GbSolarPostBurnthrough ? 0.0f : NebulaVolume::SunEdgeHaloStrength();
+        const float EdgeStrength = GbSolarPostBurnthrough || BasicBehindVeil ? 0.0f : NebulaVolume::SunEdgeHaloStrength();
         if (EdgeStrength > 0.0f && A > 0.0f)
         {
             const float DiscScale = this->StarCenter != nullptr ? this->StarCenter->Scale
@@ -2111,8 +2172,9 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #endif
         // 0x00511acc..0x00511b29: the star_center (+0x0c) when present, with A * A.
 #ifdef FREELANCER_RP9
-        // The post-volume burn-through is the halo only: no disc through the dust.
-        if (this->StarCenter != nullptr && !GbSolarPostBurnthrough)
+        // Neither the late halo nor the retained-veil callback may repeat the
+        // disc already submitted in sorted scene order, behind foreground solars.
+        if (this->StarCenter != nullptr && DrawDisc)
 #else
         if (this->StarCenter != nullptr)
 #endif
@@ -2122,7 +2184,9 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
             // The authored centre is the solar disc, not an optical halo. Keep
             // retail texture, size, radiance and alpha blending; only the outer
             // effects receive the reduced gain and nebula halo replacement.
+            GSolarGlowFade = DiscFade;
             StarGlowDrawBillboard(this->StarCenter, Pos, Scale, Right, Up, AlphaSq,false);
+            GSolarGlowFade = NebulaFade;
 #else
             StarGlowDrawBillboard(this->StarCenter, Pos, Scale, Right, Up, AlphaSq);
 #endif
@@ -2131,12 +2195,14 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #ifdef FREELANCER_RP9
         // Port-only: the Direct3D 9 volumetric nebula composites after this sprite, which has no
         // depth; it is told where the glow is (nebula_volume.cpp). A no-op while inactive.
-        if (this->StarGlow->Field48 != 0)
+        if (!BasicBehindVeil && this->StarGlow->Field48 != 0)
         {
             float GlowScale = this->StarGlow->Scale;
             if (this->StarCenter != nullptr && this->StarCenter->Scale > GlowScale)
                 GlowScale = this->StarCenter->Scale;
-            NebulaVolume::NoteStarGlow(Pos, Scale * GlowScale, A * NebulaFade);
+            // Preserve the existing lighting signal used by the cloud shader.
+            const float LightingFade = GbSolarPostBurnthrough ? 1.0f : SolarSunFade(this, Camera);
+            NebulaVolume::NoteStarGlow(Pos, Scale * GlowScale, A * LightingFade);
         }
         GSolarGlowFade = 1.0f;
         GSolarPostHalo = false;
@@ -2151,12 +2217,6 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         Win3DEnable(kWin3DCullFace);  // FUN_00421dd0(0xb44)
     }
 
-    // The dedicated sorted node draws solar sprites independently of retail nebula culling.
-    // Later solar mesh callbacks must not add the same glow a second time.
-#ifdef FREELANCER_RP9
-    bool GbNebulaSolarBillboardPass = false;
-#endif
-
     void FStarSphere::DrawSimple(void* Cam)
     {
         // LAB_00511b70 (RET 4): vt[+0x18](Cam, 1.0f, 1.0f), no tests.
@@ -2168,11 +2228,16 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
                 !GbNebulaSolarBillboardPass)
                 return;
             FNebulaEffect* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
-            // With the compatibility switch off, retain the controller's later burn-through
-            // sprite. The new path emits one sorted sprite, continuously scaled at the boundary.
-            if (Controller != nullptr &&
-                ((!NebulaVolume::ReplacesFogOverlay(Controller) && GetSpaceFieldEnclosure() != 0) ||
-                 PortConfigInt("Render", "sun_nebula_burnthrough", 1) == 0))
+            // The regular disc belongs UNDER the retained fog veil, just like a
+            // distant planet. Its late native burn-through used (immersion*burn)^2
+            // and therefore disappeared near the edge when left as the only disc.
+            if (SolarDiscBehindRetainedFog(static_cast<ICamera*>(Cam)))
+            {
+                DrawBasicSolarBillboard(this, Cam, 1.0f, 1.0f);
+                return;
+            }
+            // With the compatibility switch off retain the existing native route.
+            if (Controller != nullptr && PortConfigInt("Render", "sun_nebula_burnthrough", 1) == 0)
                 return;
             float Size = 1.0f;
             if (Controller != nullptr && PortConfigInt("Render", "sun_nebula_burnthrough", 1) != 0)
@@ -2182,11 +2247,15 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
                     std::fmax(0.0f, std::fmin((1.0f - SunScale) / (1.0f - Burn), 1.0f)) : 0.0f;
                 Size += (Controller->GetFloat2C8() - 1.0f) * Weight;
             }
-            DrawBillboard(Cam, SunScale, Size);
+            DrawBasicSolarBillboard(this, Cam, SunScale, Size);
             return;
         }
 #endif
+#ifdef FREELANCER_RP9
+        DrawBasicSolarBillboard(this, Cam, 1.0f, 1.0f);
+#else
         DrawBillboard(Cam, 1.0f, 1.0f);
+#endif
     }
 
     // LAB_00511ca0 (vtable slot 4, __thiscall, RET 8). Everything below is traced from the
@@ -2236,7 +2305,8 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // The corona and spines fade with the nebula's thickness toward the sun (no leak through
         // a thick cloud, no pop at its edge).
         const float SunNebulaFade=SolarSunFade(this,Camera);
-        if(!(SunNebulaFade>0.0f)) return;
+        const float NativeBodyFade=SolarNativeBodyFade(this,Camera);
+        if(!(SunNebulaFade>0.0f) && !(NativeBodyFade>0.0f)) return;
 #endif
         // 0x00511d4c..0x00511d5a: FCOMP 1.0f, TEST AH,5 / JP -- only an ordered +0x34 < 1 goes on.
         if (!(this->ZoneOcclusion < 1.0f))
@@ -2408,16 +2478,23 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #ifdef FREELANCER_RP9
         // Port-only: a planet ring between the camera and the sun dims it.
         Shown *= TexturePanelsRayTransmittance(Camera->GetPosition(), OwnerPos, Radius);
-        Shown *= SunNebulaFade;
 #endif
         // 0x005123d0..0x005123f6: spines on screen and DAT_00613471 -> FUN_00510160(Cam, this,
         // 1 - +0x34).
         if (bSpinesOnScreen && G_StarSpinesEnabled != 0)
+#ifdef FREELANCER_RP9
+            SpinesDraw(this->Spines, Cam, this, Shown * SunNebulaFade);
+#else
             SpinesDraw(this->Spines, Cam, this, Shown);
+#endif
         // 0x005123fb..0x0051241e: body on screen and DAT_00613472 -> FUN_0050e6f0(Cam, this,
         // 1 - +0x34). The port's SunBodyDrawCorona takes no camera argument.
         if (bBodyOnScreen && G_StarCoronaDrawEnabled != 0)
+#ifdef FREELANCER_RP9
+            SunBodyDrawCorona(Body, this, Shown * NativeBodyFade);
+#else
             SunBodyDrawCorona(Body, this, Shown);
+#endif
 
         // 0x00512423..0x00512442: FUN_00421dd0(0xb71), FUN_00421dd0(0xb44),
         // FUN_00421ed0(0xbe2), FUN_00422950(Cam).
@@ -2458,7 +2535,8 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
             return;
 
 #ifdef FREELANCER_RP9
-        if(PortConfigInt("Render","sun_rays",1)!=0 && this->StarGlow)
+        const float LaneRays = TradeLaneVisualSunRayScale();
+        if(PortConfigInt("Render","sun_rays",1)!=0 && this->StarGlow && LaneRays>0)
         {
             ICamera* const Camera=static_cast<ICamera*>(Cam);
             int const* Vp=Camera->GetViewport();
@@ -2468,7 +2546,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
             const float Strength=std::fmax(0.0f,std::fmin(4.0f,PortConfigFloat("Render","sun_ray_strength",1.5f)));
             if(W>0 && H>0)
                 RenderEx::DrawSolarRays((this->ScreenX-Vp[0])/W,(this->ScreenY-Vp[1])/H,
-                    Radius,Strength*Faded*this->Intensity*SolarStructuredStrength(),this->StarGlow->InnerColor,W/H,std::fmax(Camera->GetZNear(),-this->WorldPos[2]-this->Radius));
+                    Radius,Strength*Faded*this->Intensity*SolarStructuredStrength()*LaneRays,this->StarGlow->InnerColor,W/H,std::fmax(Camera->GetZNear(),-this->WorldPos[2]-this->Radius));
         }
         // The sun's corona (solar_corona.hlsl), in place of its attached ALE ([Render] sun_corona).
         if(SolarCoronaEnabled() && this->StarGlow)
@@ -3520,7 +3598,47 @@ namespace
     }
 }
 
-void StarSphereDrawNebulaHalo(void* Cam)
+void StarSpherePreparePlanetHalos(void* Cam, bool Enabled)
+{
+    IRPPlanetSurface* Surface=nullptr;
+    if(!DALib::Pipeline || DALib::Pipeline->QueryInterface(Iids::RPPlanetSurface,reinterpret_cast<void**>(&Surface))<0 || !Surface) return;
+    FRPPlanetSunHalos Halos={};
+    ICamera* Camera=static_cast<ICamera*>(Cam);
+    auto* Controller=static_cast<FNebulaEffect*>(GetSpaceFieldController());
+    // Match the retained native veil's existing broad post-volume halo.
+    if(Enabled && Camera && Controller && NebulaVolume::IsFrameActive() &&
+       !NebulaVolume::ReplacesFogOverlay(Controller) && SolarNebulaImmersion()>0 && G_StarBillboardEnabled)
+    {
+        memcpy(Halos.View12,Camera->GetViewTransform(),sizeof(Halos.View12));
+        memcpy(Halos.Eye,Camera->GetPosition(),sizeof(Halos.Eye));
+        const float Burn=std::fmax(0.0f,std::fmin(1.0f,Controller->GetFloat2C4()));
+        const float Gain=std::fmax(0.0f,PortConfigFloat("Render","sun_burnthrough_gain",2.0f));
+        const float Size=(Controller->GetFloat2C8()>0 ? Controller->GetFloat2C8() : 1.0f) *
+            std::fmax(0.0f,PortConfigFloat("Render","sun_burnthrough_size_gain",1.5f));
+        auto* List=StarSphereList();
+        for(auto* N=List && List->Sentinel ? List->Sentinel->Next : nullptr;
+            N && N!=List->Sentinel && Halos.Count<3;N=N->Next)
+        {
+            auto* S=N->Sphere;
+            if(!S || !S->StarGlow || !S->StarGlow->Field48 || !S->SunBody) continue;
+            float World[3],X=0,Y=0,Depth=0;
+            memcpy(World,&S->Owner->get_position(),sizeof(World));
+            if(!static_cast<unsigned char>(Camera->Project(&X,&Y,&Depth,World))) continue;
+            auto* Shape=reinterpret_cast<FTexShape const*>(S->StarGlow->Field48);
+            auto& H=Halos.Suns[Halos.Count++];
+            memcpy(H.Position,&S->Owner->get_position(),sizeof(H.Position));
+            H.Radius=S->Radius*S->StarGlow->Scale*Size;
+            H.Opacity=std::fmin(1.0f,Burn*Gain)*SolarNebulaImmersion();
+            if(S->StarGlow->Field4C==0) H.Opacity=-H.Opacity;
+            H.Texture=ResolveShapeTextureHandle(Shape);
+            H.Uv[0]=Shape->U0;H.Uv[1]=Shape->V0;H.Uv[2]=Shape->U1;H.Uv[3]=Shape->V1;
+        }
+    }
+    Surface->SetPlanetSunHalos(&Halos);
+    Surface->Release();
+}
+
+void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
 {
     // The authored sun is drawn with the scene, before the nebula composite, which attenuates it
     // by the transmittance. Retail drew its burn-through over the fog: the star's own backlight
@@ -3563,9 +3681,9 @@ void StarSphereDrawNebulaHalo(void* Cam)
     if (!(Burn > 0.0f) || !(Size > 0.0f))
         return;
     // After the volume, before transparent fields, effects and the cockpit.
-    // Flush geometry while its normal depth range is still active, then draw
-    // only into clear-depth pixels. This lights the background fog without
-    // washing out opaque silhouettes or depending on the sun's world distance.
+    // Flush geometry while its normal depth range is still active. Test each
+    // halo at its sun's depth: faded planets behind it still write depth, but
+    // must not cut dark holes in the glow. Closer opaque objects still occlude.
     DALib::MaterialBatcher->FlushAll(1u);
     int SavedDepth = 0, SavedWrite = 0, SavedFunc = 0;
     // Win3DDisable(GL_FOG) clears all seven values; Win3DEnable(GL_FOG)
@@ -3580,7 +3698,6 @@ void StarSphereDrawNebulaHalo(void* Cam)
     DALib::Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &SavedWrite);
     DALib::Pipeline->GetRenderState(D3DRS_ZFUNC, &SavedFunc);
     DALib::Pipeline->GetDepthRange(&SavedMin, &SavedMax);
-    DALib::Pipeline->SetDepthRange(1.0f, 1.0f);
     DALib::Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     Win3DDisable(kWin3DFog);
     for (FStarSphereListNode* Node = List->Sentinel->Next; Node != List->Sentinel; Node = Node->Next)
@@ -3614,6 +3731,11 @@ void StarSphereDrawNebulaHalo(void* Cam)
         static const float Gain = std::fmax(0.0f, PortConfigFloat("Render", "sun_burnthrough_gain", 2.0f));
         const float Thickness = SolarNebulaImmersion() > 0.0f ? 1.0f : std::fmax(Floor, Through);
         float Strength = std::fmin(1.0f, Burn * Gain) * Thickness * (1.0f - SolarNebulaFade(Through));
+        // With a retained native veil the ordinary glow is present again below
+        // it. This extra fog halo replaces only the part covered by that veil;
+        // it must not linger as an oversized wash while the basic sun is clear.
+        if (Controller != nullptr && !NebulaVolume::ReplacesFogOverlay(Controller))
+            Strength = std::fmin(1.0f, Burn * Gain) * SolarNebulaImmersion();
         // No whole-sprite occlusion fade: foreground geometry masks only its
         // own pixels. Keep the fog-dependent strength and smooth edge crossfade.
         if (bDiag)
@@ -3621,6 +3743,8 @@ void StarSphereDrawNebulaHalo(void* Cam)
                   Through, SolarNebulaFade(Through), Strength);
         if (!(Strength > 0.001f))
             continue;
+        const float HaloDepth = SolarHaloSceneDepth(Depth, Camera->GetZNear(), SceneFar, SavedMin, SavedMax);
+        DALib::Pipeline->SetDepthRange(HaloDepth, HaloDepth);
         GbSolarPostBurnthrough = true;
         Sphere->DrawBillboard(Cam, Strength, Size);
         GbSolarPostBurnthrough = false;

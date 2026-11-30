@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-25",
+  "tool": "built-in image_gen",
+  "variants": [
+    {
+      "id": "BHP03_C01",
+      "base_variant": "BHP03",
+      "title_ru": "BHP03 — исходный масштаб кокпита",
+      "prompt": "Use case: precise-object-edit.\nCorrect ONLY the cockpit glazing and its immediate frame on the supplied BHP03 ship family sheet. Preserve the complete SMOOTH ROUNDED hull outlines, all curved opaque panels, large side recesses, wings, fin shapes, engines, palette, nine-view layout, labels and title.\nImage 1 is the edit target. Image 2 is the exact native BH glazing/frame authority. Image 3 shows how that small glazing sits in the UPPER part of the original rounded nose with a substantial opaque lower face.\nPROBLEM: the glass in image 1 is oversized and covers most of the nose like a huge mask. Restore the native small THREE-PANE BH glazing proportions. Native glazing height is about 1.93 units relative to a deep body about 8 units high; glazing occupies only about the UPPER THIRD of the full rounded front body. Keep the original pane aspect ratio, not a squashed or stretched approximation. A broad central shield-shaped pane narrows to a rounded lower point and wraps smoothly over the crown, with ONE oval pane on each side and the original two slanted frame strips. No extra panes, no centre divider, no horizontal crossbar, no new helmet face.\nKeep the glazed area on the original upper forward forehead. Replace the excess LOWER glass area with smooth closed opaque nose skin matching the nearby metal. Keep the current outside nose/body silhouette EXACTLY; do not extend the chin, enlarge the hull, alter head outline or turn it into a sharp point. The original cockpit reference guides WINDOW PROPORTION only for this correction, not a new hull. Smooth curvature and the new design must survive.\nApply the same native glazing size logic consistently to FIGHTER, ELITE and VHEAVY across front, rear and side views wherever glass is visible. Same physical glazing size across the family. All non-cockpit parts remain unchanged. Do not add another view or write notes. Title remains \"BH PIRATE FAMILY / BHP03\".",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg"
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_C01_family.png",
+      "generated_output_sha256": "311c3235fa738210b3f07e9c14927e97102316087e46e8d7b4520fab6b5f3a48",
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_family.png",
+          "sha256": "9d5139661384225a0454dfdc42bf5e4058d5c6352af4996f98b3f49a32a9943a"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        }
+      ],
+      "generation_status": "generated_for_review"
+    },
+    {
+      "id": "BHP04_C01",
+      "base_variant": "BHP04",
+      "title_ru": "BHP04 — исходный масштаб кокпита",
+      "prompt": "Use case: precise-object-edit.\nCorrect ONLY the cockpit glazing and its immediate frame on the supplied BHP04 ship family sheet. Preserve the complete SMOOTH ROUNDED hull outlines, all curved opaque panels, large side recesses, wings, fin shapes, engines, palette, nine-view layout, labels and title.\nImage 1 is the edit target. Image 2 is the exact native BH glazing/frame authority. Image 3 shows how that small glazing sits in the UPPER part of the original rounded nose with a substantial opaque lower face.\nPROBLEM: the glass in image 1 is oversized and covers most of the nose like a huge mask. Restore the native small THREE-PANE BH glazing proportions. Native glazing height is about 1.93 units relative to a deep body about 8 units high; glazing occupies only about the UPPER THIRD of the full rounded front body. Keep the original pane aspect ratio, not a squashed or stretched approximation. A broad central shield-shaped pane narrows to a rounded lower point and wraps smoothly over the crown, with ONE oval pane on each side and the original two slanted frame strips. No extra panes, no centre divider, no horizontal crossbar, no new helmet face.\nKeep the glazed area on the original upper forward forehead. Replace the excess LOWER glass area with smooth closed opaque nose skin matching the nearby metal. Keep the current outside nose/body silhouette EXACTLY; do not extend the chin, enlarge the hull, alter head outline or turn it into a sharp point. The original cockpit reference guides WINDOW PROPORTION only for this correction, not a new hull. Smooth curvature and the new design must survive.\nApply the same native glazing size logic consistently to FIGHTER, ELITE and VHEAVY across front, rear and side views wherever glass is visible. Same physical glazing size across the family. All non-cockpit parts remain unchanged. Do not add another view or write notes. Title remains \"BH PIRATE FAMILY / BHP04\".\nImportant geometry of the pane itself: in a straight front view the CENTER glass is TALLER THAN IT IS WIDE (a vertical shield, not a wide horizontal windshield). Its rounded upper forehead is broad and its lower tip reaches down toward the nose. Each SIDE pane is approximately round/oval and wraps around the side, not a thin strip. Shrink all pane dimensions uniformly; never squash the glass vertically. Keep the front glass on the upright nose surface, not laid flat on the roof. The roof wrap is only its upper continuation. Do not create a tiny horizontal row of airline windows.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP04_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg"
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP04_C01_family.png",
+      "generated_output_sha256": "68359bab35b10146a77f4baeef08c2389eb1d2206be2909edfec2d9cce7a10cf",
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP04_family.png",
+          "sha256": "de83ced3d5e94f607a046de68f3b14c47f65d332a85f8d99958ec0aebb188561"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        }
+      ],
+      "generation_status": "generated_for_review"
+    },
+    {
+      "id": "BHP03_C02",
+      "base_variant": "BHP03",
+      "title_ru": "BHP03 — вертикальные пропорции родного остекления",
+      "prompt": "Use case: precise-object-edit.\nImage 1 is BH PIRATE FAMILY / BHP03, the edit target. Images 2 and 3 are exact native BH cockpit references.\nCorrect ONLY the distorted windows and immediate frame in image 1. The preceding reduction made them too flat and wide. Restore the ORIGINAL UPRIGHT native glazing proportions from images 2/3, while retaining a substantial smooth opaque lower nose.\nCenter pane: tall vertical shield, taller than wide when viewed directly from the front, broad rounded top, tapered rounded lower point. It is on the upright front of the nose, not lying flat on the roof. The upper edge continues only slightly over the forehead. Side panes: one ROUND/OVAL window per side, wrapping around the cabin, comparable in height to the center pane, with the two original curved/slanted frame strips. THREE panes total. No horizontal row of shallow airline windows, no added crossbar, no center mullion.\nUse uniform scaling of native pane geometry, never vertical squashing. In each drawing, modestly extend the current glass downward to recover the native aspect ratio while keeping it in roughly the upper 40% of the opaque rounded head. Do not restore the earlier giant full-face glass mask. Keep exactly the same outside rounded nose shape and overall body dimensions.\nAll other geometry, smooth hull skin, side recesses, wings, fins, engines, rows, views, labels and warm metal colours remain unchanged. Apply the same correction to all visible front/side panes in all three classes. Preserve title BH PIRATE FAMILY / BHP03. No new annotation.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_C01_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg"
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_C02_family.png",
+      "generated_output_sha256": "e68531f5bc82e73d24b355370f68049b6a1a35b145124ef1f210bed7f5972695",
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_C01_family.png",
+          "sha256": "311c3235fa738210b3f07e9c14927e97102316087e46e8d7b4520fab6b5f3a48"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        }
+      ],
+      "generation_status": "generated_for_review"
+    }
+  ]
+}

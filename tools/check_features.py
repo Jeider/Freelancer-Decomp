@@ -1,0 +1,97 @@
+"""Run named offline feature checks before building. Never start the game."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+FEATURES = ('rpg_contacts', 'courier_bar', 'hardware_skills', 'tractor_magnet', 'cargo_loading')
+DEFAULT_DATA = Path('D:/Games/FL_MOD/DATA')
+
+
+def run(features=FEATURES, data=DEFAULT_DATA, report=None):
+    report = Path(report or ROOT / 'out/train_courier/checks/prebuild.json').resolve()
+    report.parent.mkdir(parents=True, exist_ok=True)
+    result = {'status': 'running', 'started_utc': datetime.now(timezone.utc).isoformat(),
+              'data': str(Path(data).resolve()), 'features': [],
+              'scope': 'offline functions and selected DATA; not visual/audio/physics validation'}
+    def save():
+        report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    save()
+    try:
+        for name in features:
+            if name not in FEATURES:
+                raise ValueError(f'Unknown feature: {name}')
+            if name == 'rpg_contacts':
+                command = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+                           '-File', str(ROOT / 'tools/rpg_contacts/check.ps1')]
+                sources = [ROOT / p for p in ('src/Content/RpgContacts.cpp', 'src/Content/GenericScripts.cpp',
+                           'src/Content/RpgSpace.cpp', 'src/include/rpg_dialog_protocol.h',
+                           'src/freelancer/Client/rpg_dialog_model.h', 'tools/rpg_contacts/check.ps1',
+                           'tools/rpg_contacts/test_runtime.cpp', 'tools/rpg_contacts/test_space.cpp')]
+            elif name == 'hardware_skills':
+                command = [sys.executable, '-B', str(ROOT / 'tools/hardware_skills/check.py')]
+                sources = [ROOT / p for p in ('src/freelancer/Client/hud_skills.cpp',
+                           'src/freelancer/Client/hud_skills.h', 'tools/hardware_skills/fixture.h',
+                           'tools/hardware_skills/test.cpp', 'tools/hardware_skills/check.py')]
+            elif name == 'cargo_loading':
+                command = [sys.executable, '-B', str(ROOT / 'tools/cargo_loading/check.py')]
+                sources = [ROOT / p for p in ('src/Common/common_cargo_loading.cpp',
+                           'src/Common/cargo_loading_math.h', 'src/Common/cargo_loading_native.h',
+                           'src/include/cargo_loading.h', 'src/include/cargo_loading_bridge.h',
+                           'src/Server/server_cargo_loading.cpp', 'src/freelancer/Client/player_cargo_loading.cpp',
+                           'tools/cargo_loading/check.py', 'tools/cargo_loading/test_math.cpp')]
+            elif name == 'tractor_magnet':
+                command = [sys.executable, '-B', str(ROOT / 'tools/tractor_magnet/check.py')]
+                sources = [ROOT / p for p in ('src/Common/common_tractor_magnet.cpp',
+                           'src/include/tractor_magnet.h', 'src/Common/tractor_magnet_math.h',
+                           'tools/tractor_magnet/check.py', 'tools/tractor_magnet/fixture.h',
+                           'tools/tractor_magnet/test.cpp')]
+            else:
+                detail = report.with_name(report.stem + '_courier_bar.json')
+                command = [sys.executable, '-B', str(ROOT / 'tools/train_courier/check_bar.py'),
+                           '--data', str(data), '--report', str(detail)]
+                sources = []  # check_bar records all source/DATA dependencies itself.
+            before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
+            entry = {'name': name, 'status': 'running', 'command': command}
+            result['features'].append(entry)
+            save()
+            print('Checking:', name, flush=True)
+            log = report.with_name(report.stem + '_' + name + '.log')
+            with log.open('wb') as stream:
+                completed = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
+            entry.update(exit_code=completed.returncode, log=str(log))
+            if completed.returncode:
+                entry['status'] = 'failed'
+                print(log.read_text(encoding='utf-8', errors='replace')[-8000:], flush=True)
+                raise RuntimeError(f'Feature check failed: {name}; build must not proceed')
+            after = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
+            if before != after:
+                entry['status'] = 'failed'
+                raise RuntimeError(f'{name}: sources changed during checks')
+            entry.update(status='passed', inputs=before)
+            if name == 'courier_bar':
+                entry['detail'] = str(detail)
+            save()
+            print('PASS:', name, flush=True)
+        result['status'] = 'passed'
+    except Exception as exc:
+        result.update(status='failed', error=str(exc))
+        raise
+    finally:
+        result['finished_utc'] = datetime.now(timezone.utc).isoformat()
+        save()
+    print('Feature report:', report, flush=True)
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--features', nargs='+', choices=FEATURES, default=FEATURES)
+    parser.add_argument('--data', type=Path, default=DEFAULT_DATA)
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
+    run(args.features, args.data, args.report)

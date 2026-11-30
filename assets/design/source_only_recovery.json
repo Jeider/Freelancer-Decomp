@@ -1,0 +1,116 @@
+{
+  "recovered": [
+    {
+      "path": "out/space_arch_chunks/chunk1a/arch_ast1_source.obj",
+      "sha256": "e4082802a2d2a581ade04b51f3a4aad39bfb848a7295a0a6009052dba347b048",
+      "bytes": 83724
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/chunk1a_form_preview.blend",
+      "sha256": "b8d449c1592349bcef66ded32344bbcadc55498ddc396eb26d80ff7866d1f3eb",
+      "bytes": 108336
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/chunk1a_open_preview.blend",
+      "sha256": "46651167568b17fc4c7c3517f8456f16d4d112db72cf647aa909e59a853b24c5",
+      "bytes": 111161
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/chunk1a_reshape_preview.blend",
+      "sha256": "ffa6ac29d90301b4cd943df71db0858c6f5b4ccca8b0efeff2b6a2913ea98a31",
+      "bytes": 111083
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/from_scratch/chunk1a_new.blend",
+      "sha256": "e380c0ac11ab13ce6e4a446fd0b90a9c5ddedfef2f11aab5234f375f770b26ff",
+      "bytes": 147403
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/from_scratch/front.png",
+      "sha256": "1fe426ae3b06546885abeec3bf48b56801c15e3436d7b2cd84a6343884df14f6",
+      "bytes": 810652
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/from_scratch/side.png",
+      "sha256": "b68243a285db57f3b6f97b53295111234f69e41ab873ee6cc351c2fa62606f17",
+      "bytes": 795213
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/from_scratch/three_quarter.png",
+      "sha256": "4bd190a68ace27ad735d2ca40eeacdc75512b5d02856ff114dd2a7965d4f718d",
+      "bytes": 813025
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/from_scratch/top.png",
+      "sha256": "29bde092416ba7981392e620873da9e69539917eb8773737a5d8abb8642ac84d",
+      "bytes": 841833
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/inspired/front.png",
+      "sha256": "e755744d873955aed4fe45231c7b582f2e57b11b2d8e8d9a8da9e2451487cd2d",
+      "bytes": 818050
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/inspired/side.png",
+      "sha256": "a5945bcb84478ae7598f2bbd27012d685e9a026ad3f16d1efc797f3accef7691",
+      "bytes": 842730
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/inspired/three_quarter.png",
+      "sha256": "1b91d458f3c74a22c55871fa7498925d6c15bfbc927de1d98a46a193eb9a8f8e",
+      "bytes": 836989
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/inspired/top.png",
+      "sha256": "7404de857bdbb555313bff9b9e99770f42d549afcab79bdbbb7c0951bd7fa295",
+      "bytes": 867640
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/preview/comparison.png",
+      "sha256": "c6487aa2d93af51e9da6b0ff80b83d2a6676ee8a07946060848098cb25a8f802",
+      "bytes": 1166993
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/preview/front.png",
+      "sha256": "e9e2d96a61780a7e8c20ce57632919de63da148781fde171f78a6dd3362a2765",
+      "bytes": 852079
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/preview/side.png",
+      "sha256": "85031f652db368527531b5419b5cf890ca75a5a5b26ed01b882da5451c11745a",
+      "bytes": 830671
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/preview/three_quarter.png",
+      "sha256": "c9e9a333f885e6cfd3492aceae8b54a4a389935655a92176ae43e5aa609183e8",
+      "bytes": 831763
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/preview/top.png",
+      "sha256": "ac138235bb58e21f1b87081572432298684b325feafd5d471e9d0245bd680e0a",
+      "bytes": 863552
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/source_preview/front.png",
+      "sha256": "5be98af1343fc3ad398779d7818e27e353f82a8e43aa8d290ab369665d2cd6cc",
+      "bytes": 712307
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/source_preview/side.png",
+      "sha256": "8b9847ea895c5e302b2a1aa9c5f3f9f00ef7eb6519b61ee19b0aed2f90b4bc97",
+      "bytes": 697907
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/source_preview/three_quarter.png",
+      "sha256": "ebc13fa9b645873e8fcafda57f6b37b0401c44df3664183f04d862296b3d7bcf",
+      "bytes": 709372
+    },
+    {
+      "path": "out/space_arch_chunks/chunk1a/source_preview/top.png",
+      "sha256": "98d042eeb3da4f632a8452e83acf64b9bb02ecf1ba6147995d4ec5017f580122",
+      "bytes": 716611
+    }
+  ],
+  "original_sources_read_only": true,
+  "reason": "Missing archived payload detected during pre-deletion verification; restored from matching original SHA256. Cause not established."
+}

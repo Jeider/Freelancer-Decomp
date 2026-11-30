@@ -34,7 +34,7 @@ def dump(name, data):
     (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
 
 
-def validate():
+def validate(position_decimals=5):
     manifest = read('manifest.json')
     geometry = read('geometry.json')
     validation = read('blender_validation.json')
@@ -59,7 +59,7 @@ def validate():
             data = np.array(group['corners'])
             assert np.isfinite(data).all(), obj['name']
             for triangle in data:
-                verts = [tuple(np.round(v[:3], 5)) for v in triangle]
+                verts = [tuple(v[:3] if position_decimals is None else np.round(v[:3], position_decimals)) for v in triangle]
                 area_min = min(area_min, float(np.linalg.norm(np.cross(
                     triangle[1, :3] - triangle[0, :3], triangle[2, :3] - triangle[0, :3])) / 2))
                 for a, b in zip(verts, verts[1:] + verts[:1]):

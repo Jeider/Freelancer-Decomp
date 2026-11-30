@@ -76,7 +76,8 @@ namespace
     // window (Root is Object's root).
     float CornerShare(Win3D const* Root, Win3D const* Object)
     {
-        if (strcmp(Root->Name, "HUD_Status") == 0 || strcmp(Root->Name, "HUD_Health") == 0)
+        if (strcmp(Root->Name, "HUD_Status") == 0 || strcmp(Root->Name, "HUD_Health") == 0 ||
+            strcmp(Root->Name, "HUD_Skills") == 0)
             return 1.0f;
         if (strcmp(Root->Name, "HUD_Target") == 0 || strcmp(Root->Name, "HUD_Targeting") == 0 ||
             strcmp(Root->Name, "HUD_ContactList") == 0)

@@ -1,0 +1,211 @@
+{
+  "date": "2026-11-25",
+  "requested_count": 20,
+  "generated_calls": 20,
+  "outputs": [
+    {
+      "id": "BHP13",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP13_family.png",
+      "sha256": "9cbe902fad62ba4149d8f1fbacc9744cfb3f17809bd1c9aa11d8dfae232cdfed",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP14",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP14_family.png",
+      "sha256": "d9b6e36845c0210ed95d1d61c76664e4ffa2729e6fb18b3b739a334fe827e3cb",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP15",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP15_family.png",
+      "sha256": "38a30b06b5ecbe599764f21480045ec9fa2683cfa54a7764e5c3ed1f3de80bcb",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP16",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP16_family.png",
+      "sha256": "3d685b3554c0f31a2d161649737cb7abc28c7bd257b74b1f728a3b015339e47b",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP17",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP17_family.png",
+      "sha256": "bc7ec32d511864d3fed8484ce6402baceebee9023ee10065ff3d7aeb5b281a37",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP18",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP18_family.png",
+      "sha256": "42fa7b894dcaeafe962edd06e8444616da7a8ba3741c0a387535a18089ea5cda",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP19",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP19_family.png",
+      "sha256": "8afee0bedac8792b70df8446aa7354adcc84b44abc81023bb74927960c72e10b",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP20",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP20_family.png",
+      "sha256": "0f025466890f3a01560c465fac088d612b502b7f0db4d978b6543b76e5aa56cc",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP21",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP21_family.png",
+      "sha256": "7d9dbe9d994b6227c9b836a9be81735a8580cac17869e1b30c824669259858b5",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP22",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP22_family.png",
+      "sha256": "d1e53072174c1264d053e19c397b1945002b3c179866742dfdd263b1f828b5e6",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP23",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP23_family.png",
+      "sha256": "08f1f199f00456d1767a7817e10cef6370c712a06471cf8a6421f8a91da196de",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP24",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP24_family.png",
+      "sha256": "6d0a4caa4889a834559de7ce6ec603038a172034c11c38c279c72329dc99dadf",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP25",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP25_family.png",
+      "sha256": "bb53fdba2ab14991e79ad5d6645f382caf6e76f977c6d68951bd7e3b29970e32",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP26",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP26_family.png",
+      "sha256": "df2cb8b5e64faf40f2d1e84882471b45db2426b1f1bbfb9ae7f60ded18c236d1",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP27",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP27_family.png",
+      "sha256": "c98ec3d3d02882411cc6014467554d2b824e2bdd72f7a10639bedd2cf815bc4e",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP28",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP28_family.png",
+      "sha256": "78ceacdcdb18cd296dd452e901a1b99b21dcb753c3fff809f909c602a6615472",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP29",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP29_family.png",
+      "sha256": "759ee779a44520d4ceb04fd806e8e93af4f71103d17b6c3a568d8c5457edd984",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP30",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP30_family.png",
+      "sha256": "ef1c6419df37c651dc459cf0651241002ba285f54b011f2b72e370b6bfc11a71",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP31",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP31_family.png",
+      "sha256": "517079219046b37df47e7e30f3de6d96b62d7a4651a41d89f266690e109a6830",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP32",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP32_family.png",
+      "sha256": "87b23499db47cdbd4a790e29271db86690dba6143fa078fe906d9c98d5c932ca",
+      "size": [
+        1536,
+        1024
+      ],
+      "copy_matches_tool_output": true
+    }
+  ],
+  "model_changed": false,
+  "installed": false,
+  "selected_id": "BHP13",
+  "basis_id": "BHP12"
+}

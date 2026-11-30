@@ -3,6 +3,7 @@ namespace Proc {
 namespace P = ProceduralAsteroids;
 struct State {
     RockState body;unsigned model=0;float stamp=0;
+    bool blocked=false;
     std::shared_ptr<BaseWatcher> watch;
     P::Entry published;
 };
@@ -29,7 +30,7 @@ struct FieldCache {
     std::map<P::Key,State> states;
     std::map<unsigned,Subscriber> subscribers;
 };
-std::map<unsigned,FieldCache> Worlds;
+std::map<unsigned,std::map<unsigned,FieldCache>> Worlds; // system -> zone -> persistent state
 unsigned Epoch=1;
 constexpr int Limit=2048, SpawnBatch=32;
 constexpr float NebulaActivate=1000.f;
@@ -74,7 +75,7 @@ bool NearPlayers(Vector const& pos,std::vector<Vector> const& players,std::vecto
 
 P::Entry Entry(P::Key key,State const& state) {
     P::Entry e;e.key=key;e.object=state.body.id;
-    e.flags=state.body.dead?P::Dead:(e.object?P::Active:0);
+    e.flags=state.body.dead?P::Dead:(e.object?P::Active:(state.blocked?P::Blocked:0));
     std::memcpy(e.position,&state.body.pos.x,sizeof(e.position));
     auto const& q=state.body.orientation;
     e.rotation[0]=q.x;e.rotation[1]=q.y;e.rotation[2]=q.z;e.rotation[3]=q.w;
@@ -116,7 +117,9 @@ void Request(unsigned player,unsigned size,void const* bytes) {
     if(!g_pChatClientInterface||!Players.is_valid(player)||!P::Decode(bytes,size,request)||request.header.kind!=P::Request)return;
     auto found=Worlds.find(Players[player].system_id);
     if(found==Worlds.end())return;
-    auto& f=found->second;auto const& h=request.header;
+    auto const& h=request.header;
+    auto field=found->second.find(h.zone);if(field==found->second.end())return;
+    auto& f=field->second;
     if(!f.owner||h.system!=f.system||h.zone!=f.zoneId||f.models.empty())return;
     auto& sub=f.subscribers[player];DWORD now=GetTickCount();
     if(sub.token&&now-sub.last<1000)return;
@@ -133,7 +136,7 @@ void Request(unsigned player,unsigned size,void const* bytes) {
 bool Load(StarSystem& system,Universe::IZone const& zone,std::vector<Field> const& recipes,
           std::vector<Universe::IZone const*> const& exclusions,std::vector<Universe::IZone const*> const& loot) {
     // Explicit opt-in for this prototype; there is no dependency on a nebula.
-    if(zone.GetSystem()!=CreateID("om15")||zone.GetId()!=CreateID("Zone_om15_ast1_asteroids"))return false;
+    if(!P::EnabledField(zone.GetSystem(),zone.GetId(),CreateID))return false;
     if(recipes.empty()||recipes.size()>P::MaxModels)return false;
     std::vector<PlayerField> models;
     for(auto const& recipe:recipes){
@@ -146,7 +149,7 @@ bool Load(StarSystem& system,Universe::IZone const& zone,std::vector<Field> cons
         model.modelRadius=ModelRadius(arch);model.zone=&zone;model.exclusions=exclusions;model.lootZones=loot;
         model.rng.seed(recipe.seed^zone.GetId());models.push_back(std::move(model));
     }
-    auto& f=Worlds[zone.GetSystem()];
+    auto& f=Worlds[zone.GetSystem()][zone.GetId()];
     f.owner=&system;f.zone=&zone;f.system=zone.GetSystem();f.zoneId=zone.GetId();
     f.seed=recipes.front().seed^zone.GetId();if(!f.epoch)f.epoch=++Epoch;
     f.models=std::move(models);f.subscribers.clear();f.anchors.clear();f.candidates.clear();
@@ -174,30 +177,31 @@ bool Changed(P::Entry const& a,P::Entry const& b){
     float dot=0;for(int k=0;k<4;++k)dot+=q[k]*b.rotation[k];
     return std::fabs(dot)<.99999f;
 }
-bool InField(FieldCache const& f,State const& s) {
-    if(f.zone->GetImmersion(s.body.pos)<=0.001)return false;
-    auto const& model=f.models[s.model];
-    for(auto* exclusion:model.exclusions)if(exclusion->InZone(s.body.pos,model.modelRadius))return false;
-    return true;
-}
-void Update(StarSystem& system,std::vector<Vector> const& players,float dt) {
-    auto found=Worlds.find(system.SystemInfo->GetId());
-    if(found==Worlds.end()||found->second.owner!=&system||!std::isfinite(dt)||dt<=0)return;
-    auto& f=found->second;f.clock+=dt;f.elapsed+=dt;if(f.elapsed<.1f)return;f.elapsed=0;
+void UpdateField(StarSystem& system,FieldCache& f,std::vector<Vector> const& players,float dt,int& spawnBudget,int& activeBudget) {
+    if(f.owner!=&system)return;
+    f.clock+=dt;f.elapsed+=dt;if(f.elapsed<.1f)return;f.elapsed=0;
     // Keep the recipe and spin clock available to the visual field while the
     // requested diagnostic completely skips physical population work.
     if(f.decorationsOnly){Publish(f,{});return;}
     std::vector<float> radii;for(auto const& player:players)radii.push_back(ActivationRadius(f,player));
-    std::vector<P::Entry> changes;int active=0;
+    std::vector<P::Entry> changes;
     for(auto& item:f.states){auto& s=item.second;
+        // A refused collider must not leave an apparently solid proxy inside a
+        // ship or another displaced rock. Restore the distant decoration once
+        // the obstruction has gone; nearby records retry physical creation below.
+        if(s.blocked&&!NearPlayers(s.body.pos,players,radii)&&
+           ValidPlacement(*f.zone,f.models[s.model].exclusions,s.body.pos,f.models[s.model].modelRadius)){
+            s.blocked=false;s.published=Entry(item.first,s);changes.push_back(s.published);
+        }
         if(!s.body.id)continue;
+        --activeBudget;
         auto* obj=Body(s);
         if(!obj||obj->is_destroyed()) {s.body.id=0;s.body.dead=true;}
         else {
             Capture(s.body,obj);
             s.stamp=float(f.clock);
             if(!NearPlayers(s.body.pos,players,radii,true)&&obj->destroy(0,0))s.body.id=0;
-            else ++active;
+            else ++activeBudget;
         }
         auto after=Entry(item.first,s);
         if(Changed(s.published,after)){changes.push_back(after);s.published=after;}
@@ -213,31 +217,51 @@ void Update(StarSystem& system,std::vector<Vector> const& players,float dt) {
     }
     std::map<P::Key,State> candidates;
     for(auto const& r:f.candidates)if(f.states.find(r.key)==f.states.end()){
-        auto s=Make(r);if(NearPlayers(s.body.pos,players,radii)&&InField(f,s))candidates.emplace(r.key,std::move(s));
+        auto s=Make(r);if(NearPlayers(s.body.pos,players,radii)&&f.zone->GetImmersion(s.body.pos)>0.001)
+            candidates.emplace(r.key,std::move(s));
     }
     for(auto const& item:f.states)
-        if(!item.second.body.id&&!item.second.body.dead&&NearPlayers(item.second.body.pos,players,radii)&&InField(f,item.second))
+        if(!item.second.body.id&&!item.second.body.dead&&NearPlayers(item.second.body.pos,players,radii))
             candidates.emplace(item);
     std::vector<std::pair<float,P::Key>> order;
     for(auto const& item:candidates){float distance=1e30f;
         for(auto const& p:players)distance=(std::min)(distance,DistanceSquared(p,item.second.body.pos));
         order.emplace_back(distance,item.first);
     }
-    std::sort(order.begin(),order.end());int budget=(std::min)(SpawnBatch,Limit-active);
+    std::sort(order.begin(),order.end());int budget=(std::min)(spawnBudget,Limit-activeBudget);
     for(auto const& next:order){
         if(budget<=0)break;
         State s=candidates.at(next.second);auto& model=f.models[s.model];
-        if(!ValidPlacement(*f.zone,model.exclusions,s.body.pos,model.modelRadius))continue;
+        // Exclusion checks belong here too: render geometry can have a smaller
+        // radius than the native archetype's extent. Silently filtering those
+        // keys out of candidates would leave a permanent non-colliding proxy.
+        if(!ValidPlacement(*f.zone,model.exclusions,s.body.pos,model.modelRadius)){
+            if(!s.blocked){
+                s.blocked=true;s.published=Entry(next.second,s);changes.push_back(s.published);
+                f.states[next.second]=std::move(s);
+            }
+            continue;
+        }
         Advance(s,float(f.clock));
         if(!CreateRock(system,model.loadedArch.get(),model.settings,s.body))continue;
+        s.blocked=false;
         s.watch=std::make_shared<BaseWatcher>();s.watch->set(Server_LookupGameObject(s.body.id));
-        s.published=Entry(next.second,s);changes.push_back(s.published);f.states[next.second]=std::move(s);--budget;
+        s.published=Entry(next.second,s);changes.push_back(s.published);f.states[next.second]=std::move(s);
+        --budget;--spawnBudget;++activeBudget;
     }
     Publish(f,changes);
 }
+void Update(StarSystem& system,std::vector<Vector> const& players,float dt) {
+    auto found=Worlds.find(system.SystemInfo->GetId());
+    if(found==Worlds.end()||!std::isfinite(dt)||dt<=0)return;
+    int active=0,budget=SpawnBatch;
+    for(auto const& field:found->second)if(field.second.owner==&system)
+        for(auto const& item:field.second.states)if(item.second.body.id)++active;
+    for(auto& field:found->second)UpdateField(system,field.second,players,dt,budget,active);
+}
 bool Killed(StarSystem& system,unsigned id,Vector const& position) {
     auto found=Worlds.find(system.SystemInfo->GetId());if(found==Worlds.end())return false;
-    auto& f=found->second;
+    for(auto& field:found->second){auto& f=field.second;
     for(auto& item:f.states){auto& state=item.second;
         if(state.body.id!=id||state.body.dead)continue;
         state.body.id=0;state.body.dead=true;state.body.pos=position;state.watch.reset();
@@ -254,15 +278,17 @@ bool Killed(StarSystem& system,unsigned id,Vector const& position) {
         }
         return true;
     }
+    }
     return false;
 }
 void Unload(StarSystem& system) {
-    auto found=Worlds.find(system.SystemInfo->GetId());if(found==Worlds.end()||found->second.owner!=&system)return;
-    auto& f=found->second;
+    auto found=Worlds.find(system.SystemInfo->GetId());if(found==Worlds.end())return;
+    for(auto& field:found->second){auto& f=field.second;if(f.owner!=&system)continue;
     for(auto& item:f.states){auto& state=item.second;
         if(state.body.id){auto* obj=Body(state);if(obj&&!obj->is_destroyed()){Capture(state.body,obj);state.stamp=float(f.clock);}
             state.body.id=0;state.watch.reset();}
     }
     f.models.clear();f.subscribers.clear();f.owner=nullptr;f.zone=nullptr;
+    }
 }
 }

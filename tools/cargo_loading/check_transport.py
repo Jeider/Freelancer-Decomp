@@ -1,0 +1,59 @@
+"""Execute the production transport transfer and inventory merge with world boundaries mocked."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[2]
+OUT=ROOT/'out/cargo_loading/transports'
+sys.path.insert(0,str(ROOT/'tools/nebula_control'))
+from build_asf_hq import compiler_env
+
+
+def function(source,name):
+    start=source.index(name+'(')
+    start=source.rfind('\n',0,start)+1
+    opening=source.index('{',start)
+    depth=1;end=opening+1
+    while depth:
+        depth+=(source[end]=='{')-(source[end]=='}')
+        end+=1
+    return source[start:end]+'\n'
+
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    transport=(ROOT/'src/Server/cargo_transport.inl').read_text()
+    server=(ROOT/'src/Server/server_cargo_loading.cpp').read_text()
+    source='#include "'+str(ROOT/'tools/cargo_loading/transport_fixture.h').replace('\\','/')+'"\n'
+    for name in ('transportCargo','snapshotTransport','boardingTransport','vehicleEquipmentId','canLeaveTransport','leaveTransport'):
+        source+=function(transport,name)
+    source+=function(server,'transferVehicle')
+    source+=function(server,'CargoLoadingTrailer')
+    source+=function(server,'CargoLoadingShipTransfer')
+    source+=function((ROOT/'src/Server/server_train_yard.cpp').read_text(),'TrainYardBridge')
+    source+=(ROOT/'tools/cargo_loading/test_transport.cpp').read_text()
+    compiler,env=compiler_env()
+    with tempfile.TemporaryDirectory(dir=OUT,prefix='checks_') as folder:
+        test=Path(folder)/'transport.cpp';test.write_text(source)
+        command=[str(compiler/'cl.exe'),'/nologo','/std:c++17','/EHsc','/W4','/WX',str(test),'/Fe:transport.exe']
+        for name,cmd in [('compile',command),('run',[str(Path(folder)/'transport.exe')])]:
+            result=subprocess.run(cmd,cwd=folder,env=env,capture_output=True)
+            (OUT/('transfer_'+name+'.log')).write_bytes(result.stdout+result.stderr)
+            if result.returncode:print((result.stdout+result.stderr).decode(errors='replace'));result.check_returncode()
+        camera=(ROOT/'src/freelancer/Client/space_camera.cpp').read_text()
+        source='#include "'+str(ROOT/'tools/cargo_loading/camera_fixture.h').replace('\\','/')+'"\n'
+        source+=function(camera,'PlayerRequiresExternalCamera')
+        source+=function(camera,'GetDockingCameraTransform')
+        source+=(ROOT/'tools/cargo_loading/test_camera.cpp').read_text()
+        test.write_text(source)
+        for name,cmd in [('camera_compile',command),('camera_run',[str(Path(folder)/'transport.exe')])]:
+            result=subprocess.run(cmd,cwd=folder,env=env,capture_output=True)
+            (OUT/(name+'.log')).write_bytes(result.stdout+result.stderr)
+            if result.returncode:print((result.stdout+result.stderr).decode(errors='replace'));result.check_returncode()
+    (OUT/'transfer_checked.json').write_text(json.dumps(dict(status='passed',scope='Production transfer, cargo/equipment merge, ownership, retry and travel restrictions; world/UI mocked'),indent=2)+'\n')
+    print('PASS: transport boarding/return, cargo merge, ownership, yard reuse, camera restrictions and docking rig selection')
+
+
+if __name__=='__main__':main()

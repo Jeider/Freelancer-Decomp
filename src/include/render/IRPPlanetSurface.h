@@ -51,6 +51,23 @@ struct FRPPlanetRing
     unsigned long Piece;    // the band piece being drawn (port.ini ring_debug tints each one)
 };
 
+// Authored nebula glow in front of a distant planet; the glow draw is unchanged.
+struct FRPPlanetSunHalo
+{
+    float Position[3];
+    float Radius;
+    float Opacity;
+    float Uv[4];
+    void* Texture;
+};
+struct FRPPlanetSunHalos
+{
+    FRPPlanetSunHalo Suns[3];
+    unsigned Count;
+    float View12[12];
+    float Eye[3];
+};
+
 struct IRPPlanetSurface : IDAComponent
 {
     virtual GENRESULT DACOM_API SetPlanetSurface(const FRPPlanetSurface* Desc) = 0;
@@ -61,4 +78,7 @@ struct IRPPlanetSurface : IDAComponent
     // average and port.ini ring_opacity, before the vertex colour's opacity. GR_GENERIC when the
     // texture could not be read.
     virtual GENRESULT DACOM_API GetPlanetRingProfile(float* Out, unsigned long Count) = 0;
+    virtual GENRESULT DACOM_API SetPlanetSunHalos(const FRPPlanetSunHalos* Desc) = 0;
+    // Scoped to one object's surface and atmosphere; 1 restores ordinary draws.
+    virtual GENRESULT DACOM_API SetPlanetOpacity(float Opacity) = 0;
 };

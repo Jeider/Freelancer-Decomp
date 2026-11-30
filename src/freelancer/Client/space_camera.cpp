@@ -28,6 +28,11 @@
 #include "space_camera_game.h" // GetCameraShakeAmount (port-only precise_view pause)
 #include "space_app.h"       // G_SpaceApp (DAT_00678b98)
 #include "player_spawn.h"
+#include "client_objdb.h"
+#include "common_archetype.h"
+#include "common_cobject.h"
+#include "../../Common/common_train.h"
+#include "cargo_loading.h"
 #include "client_gameobj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
 #include "server_connect.h"
 #include "menu_sound_arch.h"
@@ -592,6 +597,33 @@ bool SpaceCameraLoadCockpit(const char* CockpitIniPath)
     return bOk;
 }
 
+bool PlayerRequiresExternalCamera()
+{
+    auto* player = static_cast<IObjRW*>(GetPlayerObjRW());
+    auto* object = player ? ClientObjDb_FindObject(player->get_id(), 1) : nullptr;
+    if (!object || !object->Object) return false;
+    return CmnTrain::IsLocomotive(object->Object) ||
+        CargoLoading::Settings(object->Object->get_archetype()->get_id()).boardingSolar != 0;
+}
+
+bool GetDockingCameraTransform(IObjRW const* port, int index, Transform& pose)
+{
+    if (!port || index < 0) return false;
+    auto* object = ClientObjDb_FindObject(port->get_id(), 0);
+    auto* arch = object && object->Object ? dynamic_cast<Archetype::EqObj*>(object->Object->get_archetype()) : nullptr;
+    if (arch && CargoLoading::Settings(arch->get_id()).boardingShip && unsigned(index) < arch->DockingSpheres.size()) {
+        auto const& mount = arch->DockingSpheres[index].HardpointName;
+        // The first configured berth may be D, not A. Follow its actual rig.
+        if (_strnicmp(mount.c_str(), "HpDockMount", 11) == 0) {
+            std::string camera = "HpDockCam" + mount.substr(11);
+            if (port->get_hardpoint(camera.c_str(), &pose.Translation, &pose.Rotation) == 0) return true;
+        }
+    }
+    char name[40];
+    sprintf_s(name, "HpDockCam%c", 'A' + index);
+    return port->get_hardpoint(name, &pose.Translation, &pose.Rotation) == 0;
+}
+
 FSpaceCamera* SwitchSpaceCameraMode(const char* ModeName, void* AttachTarget)
 {
     // FUN_00549e70. Retail copies the name into a 0x20-byte stack buffer via FUN_00417c50
@@ -610,6 +642,10 @@ FSpaceCamera* SwitchSpaceCameraMode(const char* ModeName, void* AttachTarget)
         Name[i] = 0;
     }
 
+    const bool externalOnly = PlayerRequiresExternalCamera();
+    if (externalOnly && (strcmp(Name, "first_person") == 0 || strcmp(Name, "rearview") == 0))
+        strcpy_s(Name, "player");
+
     // DAT_00614028 = 1 unconditionally, before any name test.
     G_SpaceCameraSwitched = 1;
 
@@ -624,7 +660,9 @@ FSpaceCamera* SwitchSpaceCameraMode(const char* ModeName, void* AttachTarget)
         // turret view (+0x5b9 == 1 -> FUN_005763b0(0xbf, 0)) of DAT_00674aa0 are closed. The
         // bytes are the body of FUN_00549e30 inlined, instruction for instruction.
         CloseRearAndTurretViewsForDocking();
-        if (G_SpaceApp.PlayerPreference == 0)
+        if (externalOnly)
+            Selected = kSpaceCameraThirdPerson;
+        else if (G_SpaceApp.PlayerPreference == 0)
             Selected = kSpaceCameraFirstPerson;
         else if (G_SpaceApp.PlayerPreference == 1)
             Selected = kSpaceCameraThirdPerson;

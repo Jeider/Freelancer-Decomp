@@ -11,6 +11,11 @@ import struct
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--pid', required=True, type=int)
 parser.add_argument('--routes', action='store_true', help='Sample live RP9 route flags without pausing the game')
+parser.add_argument('--sun', action='store_true', help='Read solar boundary state and loaded build identity')
+parser.add_argument('--planet-halo', action='store_true', help='Read active planet/halo draw states without GPU interception')
+parser.add_argument('--base-perf', action='store_true', help='Read frame counters and room render state without changing the game')
+parser.add_argument('--space-shadows', action='store_true', help='Read shadow maps and cache counters without changing the game')
+parser.add_argument('--handoff', action='store_true', help='Read nearby decorative and physical asteroid identities')
 parser.add_argument('--output', type=Path, help='Separate read-only snapshot destination')
 args = parser.parse_args()
 ROOT = Path(__file__).resolve().parents[2]
@@ -155,6 +160,34 @@ try:
     if not d.SymInitializeW(handle,str(Path(module[1]).parent),False): raise C.WinError(C.get_last_error())
     base=d.SymLoadModuleExW(handle,None,module[1],'freelancer',module[0],0,None,0)
     assert base
+    if args.handoff:
+        from capture_asteroid_handoff import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
+    if args.space_shadows:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/graphics_settings'))
+        from capture_space_shadows import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
+    if args.base_perf:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/base_interiors'))
+        from capture_performance import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
+    if args.planet_halo:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/sun_halo'))
+        from capture_planet_halo import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
+    if args.sun:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/sun_halo'))
+        from capture_boundary import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
     if args.routes:
         from rp9_route_snapshot import capture
         capture(globals(), loaded)

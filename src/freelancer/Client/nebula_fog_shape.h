@@ -1,17 +1,15 @@
 #pragma once
-#include "common_misc.h"
 #include "port_config.h"
-#include "star_sys.h"
 #include "graphics_settings.h"
+#include "nebula_volume.h"
 
-// Temporary, system-scoped art trial. The receiver scope is cleared after drawing.
-inline unsigned NebulaFogShapeScope()
+// Only Pythonlancer-generated nebulae, independently of the containing system.
+// The receiver scope is cleared after drawing; low/off retain their old route.
+inline unsigned NebulaFogShapeScope(FNebulaEffect const* Nebula)
 {
     static bool const Enabled = PortConfigInt("Render", "nebula_object_fog_shape_test", 1) != 0;
-    static unsigned const Systems[] = {CreateID("om15"), CreateID("om7"), CreateID("rh_stut")};
-    unsigned const System = StarSysGetActiveSystemId();
     return Enabled && GraphicsSettings::Get(GraphicsSettings::Nebulae)>=2 &&
-        (System==Systems[0] || System==Systems[1] || System==Systems[2]) ? 512u : 0u;
+        NebulaVolume::UsesMaterialFog(Nebula) ? 512u : 0u;
 }
 
 // Solid solar hulls, including NON_TARGETABLE structures and mining asteroids.

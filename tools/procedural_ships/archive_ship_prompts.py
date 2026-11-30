@@ -18,6 +18,7 @@ SHIPS = ('rh_freighter', 'rh_fighter', 'bw_family', 'li_elite', 'bh_family')
 SELECTION_FOLDERS = {ship: ship for ship in SHIPS}
 SELECTION_FOLDERS['bw_freighter'] = 'bw_family/freighter'
 SELECTION_FOLDERS['bh_freighter'] = 'bh_family/freighter'
+SELECTION_FOLDERS['bh_pirate'] = 'bh_family/pirate'
 IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
 
 

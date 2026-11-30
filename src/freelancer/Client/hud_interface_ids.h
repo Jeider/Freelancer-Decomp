@@ -30,6 +30,7 @@ namespace HudIds
     constexpr int WeaponList = 238224;
     constexpr int TargetList = 238225;
     constexpr int CutsceneSkipPrompt = 238226;
+    constexpr int SpecialEquipment = 238416;
 }
 
 namespace PreferenceIds

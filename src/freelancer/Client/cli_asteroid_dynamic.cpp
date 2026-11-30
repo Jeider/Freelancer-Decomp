@@ -1259,13 +1259,6 @@ void CliDynamicAsteroidDraw(FCliDynamicAsteroid* This, FSpaceCamera* Cam,
         if (Go->Alpha <= kVisibleAlpha)
             continue;
 
-#ifdef FREELANCER_RP9
-        // Dynamic rocks bypass DrainBucket: select the material per rock here.
-        // Keep every mesh visible; only the distant enhanced shading is omitted.
-        if(rockScope.Surface)
-            rockScope.Surface->SetLocalShadowReceiver((SpaceNativeNebulaObject(Go,Cam) ? 256u : 0u) | NebulaFogShapeScope());
-#endif
-
         // 0x005263d8..0x005263fd: the field's ambient pass once per frame (FUN_00522700 with
         // 100.0f).
         if (*bAmbientDone == 0)
@@ -1273,6 +1266,14 @@ void CliDynamicAsteroidDraw(FCliDynamicAsteroid* This, FSpaceCamera* Cam,
             CliAsteroidLightAround(Field, Cam, 100.0f);
             *bAmbientDone = 1;
         }
+
+#ifdef FREELANCER_RP9
+        // The ambient pass above refreshes the field's actual fog source.
+        // Dynamic rocks bypass DrainBucket, so scope them explicitly as well.
+        if(rockScope.Surface)
+            rockScope.Surface->SetLocalShadowReceiver((SpaceNativeNebulaObject(Go,Cam) ? 256u : 0u) |
+                NebulaFogShapeScope(reinterpret_cast<FNebulaEffect const*>(uintptr_t(Field->ZeroD4))));
+#endif
 
         // 0x00526400..0x005264ba: the slot's frame (vt+0x10, 12 floats); pipeline state 7 set
         // -> MulTransform(view, world) into the modelview; otherwise world and view apart.

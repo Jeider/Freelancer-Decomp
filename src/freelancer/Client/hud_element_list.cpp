@@ -16,6 +16,7 @@
 #include "globals.h"
 #include "widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "hud_status_core.h"
+#include "hud_skills.h"
 #include "input_manager.h"
 #include "nn_ui_pulse.h"
 #include "player_behavior.h"
@@ -526,6 +527,14 @@ void LoadHudElementsFromIni()
                 delete Item;
             }
         } while (Reader.read_header());
+    }
+
+    // Hardware provides its own HUD root; no extra hud.ini section is required.
+    if (HUDItem* skills = HudSkills::CreatePanel())
+    {
+        if (G_HudItemTail) G_HudItemTail->Next = skills;
+        else G_HudItemHead = skills;
+        G_HudItemTail = skills;
     }
 
     // 0x004c75c5 .. 0x004c75ee.

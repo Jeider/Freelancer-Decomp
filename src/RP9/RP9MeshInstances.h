@@ -12,9 +12,11 @@ struct FRp9MeshInstances
         if (Indices) { Indices->Release(); Indices = nullptr; }
     }
     HRESULT Draw(IDirect3DDevice9* Device, IDirect3DVertexBuffer9* Geometry,
-                 IDirect3DVertexBuffer9* Instances, UINT Vertices, UINT First, UINT Count)
+                 IDirect3DVertexBuffer9* Instances, UINT Vertices, UINT First, UINT Count,
+                 IDirect3DIndexBuffer9* MeshIndices = nullptr, UINT IndexCount = 0)
     {
-        if (!Geometry || !Instances || !Vertices || Vertices > 65535 || Vertices % 3 || !Count ||
+        if (!MeshIndices) IndexCount = Vertices;
+        if (!Geometry || !Instances || !Vertices || Vertices > 65535 || !IndexCount || IndexCount % 3 || !Count ||
             Count >= D3DSTREAMSOURCE_INDEXEDDATA || First > 0xffffffffu / 36)
             return D3DERR_INVALIDCALL;
         HRESULT Hr = S_OK;
@@ -29,7 +31,7 @@ struct FRp9MeshInstances
                 {1, 32, D3DDECLTYPE_D3DCOLOR, 0, D3DDECLUSAGE_COLOR, 0}, D3DDECL_END()};
             Hr = Device->CreateVertexDeclaration(Elements, &Declaration);
         }
-        if (SUCCEEDED(Hr) && !Indices)
+        if (SUCCEEDED(Hr) && !MeshIndices && !Indices)
         {
             Hr = Device->CreateIndexBuffer(65535 * 2, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16,
                                            D3DPOOL_MANAGED, &Indices, nullptr);
@@ -46,12 +48,12 @@ struct FRp9MeshInstances
             }
         }
         if (SUCCEEDED(Hr)) Hr = Device->SetVertexDeclaration(Declaration);
-        if (SUCCEEDED(Hr)) Hr = Device->SetIndices(Indices);
+        if (SUCCEEDED(Hr)) Hr = Device->SetIndices(MeshIndices ? MeshIndices : Indices);
         if (SUCCEEDED(Hr)) Hr = Device->SetStreamSource(0, Geometry, 0, 32);
         if (SUCCEEDED(Hr)) Hr = Device->SetStreamSource(1, Instances, First * 36, 36);
         if (SUCCEEDED(Hr)) Hr = Device->SetStreamSourceFreq(0, D3DSTREAMSOURCE_INDEXEDDATA | Count);
         if (SUCCEEDED(Hr)) Hr = Device->SetStreamSourceFreq(1, D3DSTREAMSOURCE_INSTANCEDATA | 1);
-        if (SUCCEEDED(Hr)) Hr = Device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, Vertices, 0, Vertices / 3);
+        if (SUCCEEDED(Hr)) Hr = Device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, Vertices, 0, IndexCount / 3);
         // These are device states, not part of the vertex declaration. Always undo instancing.
         Device->SetStreamSourceFreq(0, 1); Device->SetStreamSourceFreq(1, 1);
         Device->SetStreamSource(0, nullptr, 0, 0); Device->SetStreamSource(1, nullptr, 0, 0);

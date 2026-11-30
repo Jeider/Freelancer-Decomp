@@ -940,6 +940,28 @@ int CEquipManager::Size() const
     return (int)(InternalCount + ExternalCount);
 }
 
+bool CEquipManager::RemoveDestroyedEquipment(unsigned short EquipId)
+{
+    for (auto* List : {Internal, External})
+    {
+        for (auto It = List->begin(); It != List->end(); ++It)
+        {
+            CEquip* Equip = *It;
+            if (Equip->GetID() != EquipId) continue;
+            if (!Equip->IsDestroyed()) return false;
+            if (Equip->GetType() == EquipTypeCargo &&
+                static_cast<CECargo*>(Equip)->GetDecayDamagePerSecond() != 0.0f)
+                --DecayingCargoCount;
+            List->erase(It);
+            if (List == Internal) --InternalCount;
+            else --ExternalCount;
+            delete Equip;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool CEquipManager::HasDecayingCargo() const
 {
     // Common.dll.c 0x26fa0: return 0 < *(int*)(this+0x1c);

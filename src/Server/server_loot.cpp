@@ -10,6 +10,7 @@
 // server_gameobject.cpp.
 
 #include "../include/server_gameobject.h"
+#include "cargo_loading.h"
 #include "../include/adoxa_healing.h" // port-only adoxa healing
 #include "../include/server_sysdb.h"   // StarSystem::explode / find_object, StarSystem_DamageObject
 #include "../include/common_misc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
@@ -83,14 +84,15 @@ bool Loot::update(float Dt)
                                                             : CObject::UPDATE_DEFAULT;
     Object->update(Dt, Mode);
 
-    update_decay(Dt); // .text:06cf2514, result ignored
+    bool const LoadingCargo = CargoLoading::Managed(csimple());
+    if (!LoadingCargo) update_decay(Dt); // Test crates remain physical cargo, not expiring pickups.
 
     // .text:06cf251d: destroyed meanwhile -> false.
     if (is_destroyed())
         return false;
 
     // .text:06cf2535 CALL [EAX+0x19c] (is_invincible): invincible loot never times out.
-    if (!is_invincible())
+    if (!is_invincible() && !LoadingCargo)
     {
         // .text:06cf2543-06cf2554: both timers move; the scan timer's sum stays on the FPU
         // stack (FST, not FSTP) and it is that unrounded value the compare below reads.

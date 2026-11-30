@@ -1,6 +1,5 @@
 #include "hud_interface_ids.h"
 #include "hud_health.h"
-#include "player_turret_hud.h"
 #include "hud_status_core.h"
 #include "wing_anim.h"
 #include "common_ini.h"
@@ -37,19 +36,6 @@ namespace
     HUD_Health* ActiveHealth = nullptr;
     constexpr float PanelHalfWidth = 0.0923861f;
     constexpr float AnimSeconds = 0.3f;
-    CERepairDroid* FindRepairDroid(CObject* object)
-    {
-        if (!object || (static_cast<unsigned>(object->ObjectClass) & 0x503u) != 0x503u) return nullptr;
-        auto& manager = static_cast<CEqObj*>(object)->EquipManager;
-        CEquipTraverser walk(EquipTypeRepairDroid);
-        for (CEquip* item = manager.Traverse(walk); item; item = manager.Traverse(walk))
-        {
-            auto* droid = CERepairDroid::cast(item);
-            // Quest keys also use RepairDroid; never turn them into repair equipment.
-            if (droid && droid->RepairDroidArch()->RepairRate > 0) return droid;
-        }
-        return nullptr;
-    }
     constexpr char HealthMesh[] = "interface\\hud\\HUD_targetedobject.3db";
 
 
@@ -84,16 +70,6 @@ void HealthNotifyDamageMessage(unsigned messageId)
 bool HealthOwnsShipView(HUD_Status const* source)
 {
     return ActiveHealth && ActiveHealth->Owns(source);
-}
-
-bool HealthHostProperty(HUD_Status const* source, int msg, uintptr_t a, uintptr_t b)
-{
-    return HealthOwnsShipView(source) && ActiveHealth->HostProperty(msg, a, b);
-}
-
-void HealthUpdateHostButtons(HUD_Status const* source)
-{
-    if (HealthOwnsShipView(source)) ActiveHealth->UpdateHostButtons();
 }
 
 bool HealthWindowOpen() { return ActiveHealth && ActiveHealth->WindowOpen(); }
@@ -134,32 +110,15 @@ bool HUD_Health::Owns(HUD_Status const* source) const { return source && Source(
 
 void HUD_Health::ReleaseHost()
 {
-    PlayerTurretHud::Release(owner);
     ButtonMover::bActive = ButtonScaler::bActive = false;
     ButtonMover::Entries.clear();
     ButtonScaler::Entries.clear();
     if (ActiveHealth == this) ActiveHealth = nullptr;
-    // The host may have been destroyed first; never dereference its old children.
-    if (Source())
-    {
-        WinControl* consumables[] = {owner->RepairButton, owner->RepairCountText,
-                                    owner->UseBatteryButton, owner->BatteryCountText};
-        for (int i = 0; i < 4; ++i)
-            consumables[i]->SetOffset(savedConsumableOffsets[i][0], savedConsumableOffsets[i][1], savedConsumableOffsets[i][2]);
-        for (int i = 0; i < 4; ++i)
-        {
-            if (!normalized[i]) continue;
-            static_cast<NnButtonControl*>(normalized[i])->MontageTile = originalTiles[i];
-            normalized[i]->Destroy();
-            delete normalized[i];
-        }
-    }
-    for (int i = 4; i < 16; ++i)
+    // All controls belong to this panel now; its WinControl tree deletes them.
+    for (int i = 0; i < 16; ++i)
         if (normalized[i]) static_cast<NnButtonControl*>(normalized[i])->MontageTile = originalTiles[i];
     for (auto& control : normalized) control = nullptr;
     owner = nullptr;
-    hostButton = nullptr;
-    lockButton = nullptr;
 }
 
 void HUD_Health::NormalizeIcon(WinControl* control, int index, float radius)
@@ -213,8 +172,7 @@ bool HUD_Health::Init()
         if (!toolbar[i]) return false;
         NormalizeIcon(toolbar[i], i + 5, i < 2 ? 0.008f : 0.016f);
     }
-    // Cloak and repair droid stay on the top edge. Weapon groups replace
-    // the three animation slots at the bottom left when selected.
+    // Weapon groups replace the animation slots at the bottom left when selected.
     for (int i = 0; i < 3; ++i)
     {
         char name[40], mesh[80];
@@ -227,40 +185,24 @@ bool HUD_Health::Init()
         if (!weaponGroups[i]) return false;
         NormalizeIcon(weaponGroups[i], 12 + i, 0.014f);
     }
-    float const cloakPos[] = {center.X - PanelHalfWidth + 0.016f, center.Y + 0.066f, 0};
-    float const cloakHalf[] = {0.013f, 0.013f, 0};
-    cloakButton = CreateButtonControl("HealthCloak", "INTERFACE\\HUD\\EXTRA\\HUD_DefCloak.3db",
-        nullptr, "ui_item_select", nullptr, cloakPos, nullptr, cloakHalf, 0, 0, 0, 0, 0x7f5306, 0, 0);
-    if (!cloakButton) return false;
-    NormalizeIcon(cloakButton, 11, 0.012f);
-    cloakButton->SetProperty(0x36, 0, 0); // No hover spin or user rotation.
-    float const timerPos[] = {cloakPos[0] - 0.017f, cloakPos[1] - 0.018f, 0};
-    cloakTimerText = CreateTextControl("HealthCloakTime", "SubHeader", timerPos, nullptr,
-        0.034f, 0.018f, 1, 0, 1, 0, 1);
-    if (!cloakTimerText) return false;
-    cloakTimerText->Flags &= ~(kWin3DPickable | kWin3DActive);
-    float const droidPos[] = {center.X + PanelHalfWidth - 0.016f, cloakPos[1], 0};
-    float const droidHalf[] = {0.014f, 0.014f, 0};
-    repairDroidButton = CreateButtonControl("HealthRepairDroid", "Interface\\NeuroNet\\Inventory\\boosters.3db",
-        nullptr, "ui_item_select", nullptr, droidPos, nullptr, droidHalf, 0, 0, 0, 0, 0x7f5307, 0, 0);
-    if (!repairDroidButton) return false;
-    NormalizeIcon(repairDroidButton, 15, 0.014f);
-    repairDroidButton->SetProperty(0x36, 0, 0);
-    float const closeHalf[] = {0.014f, 0.014f, 0.0f};
-    float const closePos[] = {center.X - PanelHalfWidth - 0.008f, center.Y + 0.082f, 0.0f};
+    float const closeHalf[] = {0.012f, 0.012f, 0.0f};
+    float const closePos[] = {center.X - PanelHalfWidth + 0.014f, center.Y + 0.068f, 0.0f};
     closeButton = CreateButtonControl("HealthClose", "interface\\NeuroNet\\Inventory\\x.3db",
         nullptr, "ui_select_item", nullptr, closePos, nullptr, closeHalf, 0, 1, 0, 0,
         HudIds::HealthClose, 0, 0);
     if (!closeButton) return false;
     NormalizeIcon(closeButton, 1, 0.012f);
     closeButton->HalfExtents[0] = closeButton->HalfExtents[1] = 0.012f;
-    float const reservePos[] = {droidPos[0] - 0.017f, droidPos[1] - 0.018f, 0};
-    repairDroidReserveText = CreateTextControl("HealthRepairDroidReserve", "SubHeader", reservePos, nullptr,
-        0.034f, 0.018f, 1, 0, 1, 0, 1);
-    if (!repairDroidReserveText) return false;
-    repairDroidReserveText->Flags &= ~(kWin3DPickable | kWin3DActive);
+    // Only the closed window shows its bottom toggle; the open window uses X.
+    FVector const home = IconHome();
+    float const windowPos[] = {home.X, home.Y, 0};
+    float const windowHalf[] = {0.012f, 0.014f, 0};
+    windowButton = CreateButtonControl("HealthWindow", HealthMesh, nullptr, "ui_item_select",
+        nullptr, windowPos, nullptr, windowHalf, 0, 1, 0, 0, HudIds::HealthWindow, 0, 0);
+    if (!windowButton) return false;
+    NormalizeIcon(windowButton, 0, 0.022f);
     ViewPanel->Flags &= ~kWin3DPickable;
-    slideIcon->Flags &= ~(kWin3DPickable | kWin3DActive);
+    slideIcon->Flags &= ~kWin3DPickable;
     SetOffset(0, 0, -1);
     SetPosition(Position);
     if (!Win3D::Create(nullptr, nullptr)) return false;
@@ -278,16 +220,6 @@ bool HUD_Health::BindHost()
     if (Source()) return true;
     if (owner || !GetHudStatus()) return false;
     owner = GetHudStatus();
-    WinControl* consumables[] = {owner->RepairButton, owner->RepairCountText,
-                                owner->UseBatteryButton, owner->BatteryCountText};
-    for (int i = 0; i < 4; ++i)
-        std::memcpy(savedConsumableOffsets[i], consumables[i]->Offset, sizeof(savedConsumableOffsets[i]));
-    float const zero[3] = {}, half[3] = {0.012f, 0.014f, 0};
-    hostButton = owner->CreateButtonControl("HealthWindow", HealthMesh, nullptr, "ui_item_select",
-        nullptr, zero, nullptr, half, 0, 1, 0, 0, HudIds::HealthWindow, 0, 0);
-    if (!hostButton) { ReleaseHost(); return false; }
-    NormalizeIcon(hostButton, 0, 0.022f);
-    UpdateHostButtons();
     return true;
 }
 
@@ -296,67 +228,6 @@ bool HUD_Health::CanShow() const
     return enabled && GetGameOption(kGameOptInterfaceGroup) && GetGameOption(kGameOptHud) &&
         !IsSpaceInitInProgress() && !G_bNnScreenUp && !IsLetterboxVisible() &&
         GetPlayerObjRW() && GetClientMouseCursorDrawFlag();
-}
-
-void HUD_Health::UpdateHostButtons()
-{
-    auto* source = Source();
-    if (!source || !hostButton) return;
-    bool const moving = source->ButtonMover::IsActive();
-    bool const visible = CanShow();
-    bool const expanded = source->bExpanded != 0;
-    hostButton->SetProperty(1, visible ? 0 : 1, 0);
-    hostButton->SetProperty(0xc, windowState.open ? 1 : 0, 0);
-
-    // HUD_Status draws only ViewPanel while its scaler runs, so these controls
-    // disappear with the panel without an extra visibility transition. During
-    // the mover, ButtonMover has already written RepairButton's native offset:
-    // home (-.371) -> offscreen (-.400) when opening, and back when closing.
-    // Preserve that animation while remapping its static endpoints to our layout.
-    float healthX, repairX, batteryX, y, countY;
-    if (moving)
-    {
-        float const slide = (std::max)(0.0f, (std::min)(1.0f,
-            (-0.371f - source->RepairButton->Offset[1]) / 0.029f));
-        // Native slide is vertical only. Keep the collapsed X coordinates
-        // throughout it; interpolating X makes the icons enter from the left.
-        healthX = 0.344f;
-        repairX = 0.396f;
-        batteryX = 0.449f;
-        y = -0.371f - 0.029f * slide;
-        // Native counts travel from -.359 to -.400, rather than keeping
-        // their collapsed +.011 offset from the button all the way down.
-        countY = -0.360f - 0.040f * slide;
-    }
-    else
-    {
-        healthX = expanded ? 0.292f : 0.344f;
-        repairX = expanded ? 0.343f : 0.396f;
-        batteryX = expanded ? 0.396f : 0.449f;
-        y = expanded ? -0.171f : -0.371f;
-        countY = y + 0.011f;
-    }
-    PlayerTurretHud::Update(source, source->RepairButton->AttachPosition, visible, healthX + 0.068f, y);
-    // Copy attachment, then SetOffset once: Position already includes attachment.
-    std::memcpy(hostButton->AttachPosition, source->RepairButton->AttachPosition, sizeof(hostButton->AttachPosition));
-    hostButton->SetOffset(healthX, y, 0);
-    source->RepairButton->SetOffset(repairX, y, 0);
-    source->RepairCountText->SetOffset(repairX + 0.010f, countY, 0);
-    source->UseBatteryButton->SetOffset(batteryX, y, 0);
-    source->BatteryCountText->SetOffset(batteryX + 0.010f, countY, 0);
-}
-
-bool HUD_Health::HostProperty(int msg, uintptr_t a, uintptr_t)
-{
-    auto* button = reinterpret_cast<WinControl*>(a);
-    if (!Source() || !button || button != hostButton) return false;
-    if (msg == 0x26 && CanShow())
-    {
-        RestoreSavedState();
-        TogglePanel();
-        return true;
-    }
-    return false;
 }
 
 void HUD_Health::SetTarget(IObjRW* target)
@@ -413,8 +284,12 @@ void HUD_Health::ObserveDamage()
 
 FVector HUD_Health::IconHome() const
 {
-    return hostButton && Source() ? FVector{hostButton->Offset[0], hostButton->Offset[1], 0}
-                                 : FVector{center.X, center.Y, 0};
+    auto* source = Source();
+    float expanded = source && (source->bExpanded || source->ButtonScaler::IsActive()) ? 1.f : 0.f;
+    if (source && source->ButtonMover::IsActive())
+        expanded = (std::max)(0.f, (std::min)(1.f,
+            (source->ToggleButton->Offset[0] - source->HomePosition.X) / (.371f - source->HomePosition.X)));
+    return {.261f - .031f * expanded, -.370f, 0};
 }
 
 void HUD_Health::SetWindowOpen(bool value)
@@ -484,16 +359,23 @@ void HUD_Health::OnMoveFinished()
         motion = Motion::OpeningScale;
         ButtonScaler::Start(AnimSeconds);
         ButtonScaler::AddButton(ViewPanel, 0.1f, 1);
+        // Apply the small scale before this frame can draw the fresh full-size mesh.
+        ButtonScaler::Update();
     }
     else if (motion == Motion::ClosingSlide) { open = false; motion = Motion::None; }
 }
 
 void HUD_Health::UpdateVisibility()
 {
+    FVector const home = IconHome();
+    windowButton->SetOffset(home.X, home.Y, 0);
+    windowButton->SetProperty(1, !(CanShow() && !open && !IsAnimating()), 0);
+    windowButton->SetProperty(0xc, windowState.open, 0);
     bExpanded = CanShow() && open && !IsAnimating();
     closeButton->SetProperty(1, bExpanded ? 0 : 1, 0);
     slideIcon->SetProperty(1, CanShow() && ButtonMover::IsActive() ? 0 : 1, 0);
-    slideIcon->Flags &= ~(kWin3DPickable | kWin3DActive);
+    // NnButtonControl only draws active controls; exclude mouse picking instead.
+    slideIcon->Flags &= ~kWin3DPickable;
     bool const wing = WingAnimAvailable();
     bool const paused = WingAnimPaused();
     toolbar[0]->SetProperty(3, paused ? HudIds::WingResume : HudIds::WingPlay, 0);
@@ -515,58 +397,6 @@ void HUD_Health::UpdateVisibility()
         weaponGroups[i]->SetProperty(1, !showGroups, 0);
         weaponGroups[i]->SetProperty(0xc, G_WeaponGroups.GetCurrent() == i, 0);
     }
-    CObject* object = GetViewCObject();
-    CEquip* cloak = object && (static_cast<unsigned>(object->ObjectClass) & 0x503u) == 0x503u
-        ? static_cast<CEqObj*>(object)->EquipManager.FindFirst(EquipTypeCloak) : nullptr;
-    cloakButton->SetProperty(1, !(bExpanded && cloak), 0);
-    cloakButton->SetProperty(0xc, cloak && cloak->IsActive(), 0);
-    auto* cloakControl = static_cast<NnButtonControl*>(cloakButton);
-    cloakControl->SetFlags331(static_cast<unsigned char>((cloakControl->GetFlags331() & ~2u) |
-        (cloak && static_cast<CECloakingDevice*>(cloak)->CanToggle() ? 2u : 0u)));
-    auto* device = static_cast<CECloakingDevice*>(cloak);
-    int timerValue = -999;
-    if (bExpanded && device && !device->IsDestroyed() && device->CloakArch()->GetSettings().enabled)
-    {
-        if (device->FadeTarget != device->BaselineState) timerValue = -2;
-        else if (device->IsActive())
-            timerValue = device->GetDurationRemaining() < 0 ? -1 :
-                static_cast<int>(std::ceil((std::min)(device->GetDurationRemaining(), 999999.0f)));
-        else if (device->GetCooldownRemaining() > 0)
-            timerValue = static_cast<int>(std::ceil((std::min)(device->GetCooldownRemaining(), 999999.0f)));
-    }
-    cloakTimerText->SetProperty(1, timerValue == -999, 0);
-    if (timerValue != cloakTimerValue)
-    {
-        wchar_t caption[24] = {};
-        if (timerValue == -2) wcscpy_s(caption, L"...");
-        else if (timerValue == -1) wcscpy_s(caption, L"\u221e");
-        else if (timerValue >= 0) swprintf_s(caption, L"%d", timerValue);
-        static_cast<NnTextControl*>(cloakTimerText)->SetText(caption);
-        cloakTimerValue = timerValue;
-    }
-    auto* droid = FindRepairDroid(object);
-    repairDroidButton->SetProperty(1, !(bExpanded && droid), 0);
-    repairDroidButton->SetProperty(0xc, droid && droid->IsFunctioning(), 0);
-    auto* droidControl = static_cast<NnButtonControl*>(repairDroidButton);
-    droidControl->SetFlags331(static_cast<unsigned char>((droidControl->GetFlags331() & ~2u) |
-        (droid && !droid->IsDestroyed() && droid->GetHitPoints() > 0 ? 2u : 0u)));
-    repairDroidReserveText->SetProperty(1, !(bExpanded && droid), 0);
-    if (bExpanded && droid)
-    {
-        double const maximum = droid->GetMaxHitPoints();
-        double const remaining = droid->GetHitPoints();
-        int percent = 0;
-        if (maximum > 0 && std::isfinite(maximum) && std::isfinite(remaining))
-            percent = static_cast<int>((std::max)(0.0, (std::min)(100.0, 100.0 * remaining / maximum)));
-        if (percent != repairDroidReserveValue)
-        {
-            wchar_t caption[8];
-            swprintf_s(caption, L"%d", percent);
-            static_cast<NnTextControl*>(repairDroidReserveText)->SetText(caption);
-            repairDroidReserveValue = percent;
-        }
-    }
-    UpdateHostButtons();
 }
 
 void HUD_Health::Update()
@@ -576,6 +406,13 @@ void HUD_Health::Update()
     SetTarget(static_cast<IObjRW*>(GetPlayerObjRW()));
     windowState.SetLocked(GetSavedHealthWindowLocked());
     ObserveDamage();
+    if (ButtonMover::IsActive()) {
+        FVector const home = IconHome();
+        for (auto& entry : ButtonMover::Entries) {
+            float* endpoint = motion == Motion::ClosingSlide ? entry.End : entry.Start;
+            std::memcpy(endpoint, &home.X, sizeof(entry.Start));
+        }
+    }
     if (ButtonScaler::IsActive()) ButtonScaler::Update();
     else if (ButtonMover::IsActive()) ButtonMover::Update();
     SyncPanel();
@@ -614,22 +451,19 @@ void HUD_Health::DrawShip()
 void HUD_Health::Draw()
 {
     if (!CanShow()) return;
-    if (ButtonScaler::IsActive()) { ViewPanel->Draw(); return; }
-    if (ButtonMover::IsActive()) { slideIcon->Draw(); return; }
-    if (!open) return;
-    ViewPanel->Draw();
-    DrawShip();
-    for (auto* button : toolbar)
-        if (button->Flags & kWin3DVisible) button->Draw();
-    for (int i = 0; i < 3; ++i)
+    if (ButtonScaler::IsActive()) ViewPanel->Draw();
+    else if (ButtonMover::IsActive()) slideIcon->Draw();
+    else if (open)
     {
-        if (weaponGroups[i]->Flags & kWin3DVisible) weaponGroups[i]->Draw();
+        ViewPanel->Draw();
+        DrawShip();
+        for (auto* button : toolbar)
+            if (button->Flags & kWin3DVisible) button->Draw();
+        for (auto* button : weaponGroups)
+            if (button->Flags & kWin3DVisible) button->Draw();
+        if (closeButton->Flags & kWin3DVisible) closeButton->Draw();
     }
-    if (cloakButton->Flags & kWin3DVisible) cloakButton->Draw();
-    if (cloakTimerText->Flags & kWin3DVisible) cloakTimerText->Draw();
-    if (repairDroidButton->Flags & kWin3DVisible) repairDroidButton->Draw();
-    if (repairDroidReserveText->Flags & kWin3DVisible) repairDroidReserveText->Draw();
-    if (closeButton->Flags & kWin3DVisible) closeButton->Draw();
+    if (windowButton->Flags & kWin3DVisible) windowButton->Draw();
 }
 
 bool HUD_Health::HitTest(float const* ray)
@@ -653,6 +487,13 @@ bool HUD_Health::MouseEvent(FWin3DMouseEvent const* event)
 
 intptr_t HUD_Health::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
+    if (msg == 0x26 && windowButton && a == reinterpret_cast<uintptr_t>(windowButton) &&
+        CanShow() && !open && !IsAnimating())
+    {
+        TogglePanel();
+        UpdateVisibility();
+        return 1;
+    }
     if (msg == 0x26 && closeButton && a == reinterpret_cast<uintptr_t>(closeButton) &&
         CanShow() && open && !IsAnimating())
     {
@@ -661,20 +502,6 @@ intptr_t HUD_Health::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == 0x26 && CanShow() && open && !IsAnimating())
     {
-        if (a == reinterpret_cast<uintptr_t>(repairDroidButton))
-        {
-            auto* player = static_cast<IObjRW*>(GetPlayerObjRW());
-            auto* droid = FindRepairDroid(GetViewCObject());
-            if (player && droid && !droid->IsDestroyed() && droid->GetHitPoints() > 0)
-            {
-                unsigned short const id = droid->GetID();
-                CliShipActivateEquip(static_cast<IObjAffect*>(player), &id, droid->IsActive() ? 0 : 1,
-                    static_cast<int>(GetPlayerConnectionId()));
-            }
-            return 1;
-        }
-        if (Source() && a == reinterpret_cast<uintptr_t>(cloakButton))
-            return Source()->OnEvent(0x8e);
         for (int i = 0; i < 3; ++i)
             if (Source() && GetShowWeaponGroups() && a == reinterpret_cast<uintptr_t>(weaponGroups[i]))
                 return Source()->OnEvent(0x91 + i);

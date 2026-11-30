@@ -15,13 +15,17 @@ float4 PSMain(SurfacePixel In, float2 Pixel : VPOS) : COLOR0
         float Transmission=SurfaceFogPathTransmission(In.ViewPosition);
         Coverage*=Transmission/max(Transmission,ObjectCoverage.y);
     }
-    float2 P=floor(Pixel);
-    float2 B0=fmod(P,2), B1=fmod(floor(P*.5),2), B2=fmod(floor(P*.25),2);
-    float A=2*abs(B0.x-B0.y)+B0.y;
-    float B=2*abs(B1.x-B1.y)+B1.y;
-    float C=2*abs(B2.x-B2.y)+B2.y;
-    clip(Coverage-(16*A+4*B+C+.5)/64);
-    return Rp9UnfadedMain(In);
+    if(ObjectCoverage.z<.5) {
+        float2 P=floor(Pixel);
+        float2 B0=fmod(P,2), B1=fmod(floor(P*.5),2), B2=fmod(floor(P*.25),2);
+        float A=2*abs(B0.x-B0.y)+B0.y;
+        float B=2*abs(B1.x-B1.y)+B1.y;
+        float C=2*abs(B2.x-B2.y)+B2.y;
+        clip(Coverage-(16*A+4*B+C+.5)/64);
+    }
+    float4 Colour=Rp9UnfadedMain(In);
+    Colour.a*=ObjectCoverage.z>.5?Coverage:1;
+    return Colour;
 }
 )";
 }

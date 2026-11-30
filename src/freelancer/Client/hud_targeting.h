@@ -6,7 +6,6 @@
 
 class NnTextControl;
 bool TargetingOwnsContent(HudTarget const* source);
-bool TargetingHostProperty(HudTarget const* source, int msg, uintptr_t a, uintptr_t b);
 void TargetingUpdateHostButtons(HudTarget const* source);
 bool TargetingWindowOpen();
 void TargetingSetWindowOpen(bool open);
@@ -26,7 +25,6 @@ public:
     bool OwnsContent(HudTarget const* source) const;
     void OnMoveFinished() override;
     void OnScaleFinished() override;
-    bool HostProperty(int msg, uintptr_t a, uintptr_t b);
     void UpdateHostButtons();
     bool WindowOpen() const { return windowState.open; }
     void SetWindowOpen(bool open);
@@ -67,7 +65,7 @@ private:
     WinControl* projections[ProjectionCount] = {};
     WinControl* openButton = nullptr;
     WinControl* windowButton = nullptr;
-    WinControl* lockButton = nullptr;
+    WinControl* teamSlot = nullptr; // Reserved former toggle on HUD_Target, deliberately hidden.
     WinControl* closeButton = nullptr;
     TargetingWindowState windowState;
     unsigned savedStateRevision = ~0u;

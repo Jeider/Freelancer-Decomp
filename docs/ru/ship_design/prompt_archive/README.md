@@ -1,4 +1,165 @@
-# Постоянный архив промптов кораблей: RH, BW, LI и BH
+# Постоянный архив промптов кораблей: RH, BW, LI, BH, PI и CV
+
+**28 ноября: выбранные ориентиры второй гражданской ветви — EF22 / EF30.**
+EF22 назначен обычной версии, EF30 — пиратской. Это выбор формы для продолжения,
+не новый вызов генератора и не готовый пиратский рескин. Точные прежние запросы,
+порядок референсов, параметры и изображения сохранены; назначение записано отдельно.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\SELECTED_REFERENCES.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/SELECTED_REFERENCES.md).
+
+**28 ноября: EF13–EF32 — двадцать вариантов от фаворита EF11.**
+Каждый вызов непосредственно использует EF11 и родное стекло, без цепочки
+перерисовок. Двадцать отдельных запросов развивают крупные формы; точный порядок
+референсов, выходы и параметры сохраняются после каждого успешного результата.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_bird_freighter_round_04.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_bird_freighter_round_04.json).
+
+**28 ноября: EF11–EF12 — вернуть конструкцию Freelancer.** После отказа от
+капсул EF06–EF10 используются четыре родных референса с разными ролями:
+стекло, Civilian-семейство, Dromedary и Mule. Два разных грузовых корпуса;
+для EF12 выполнена локальная коррекция верхней проекции вертикальных двигателей.
+Первоначальные вызовы и коррекция сохраняются отдельно.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_bird_freighter_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_bird_freighter_round_03.json).
+
+**История, 28 ноября: EF06–EF10 — позднее отвергнутые капсулы.** Пользователь отверг слишком
+истребительные EF01–EF05 и уточнил приоритет: грузовик, гражданский, птица.
+Новые запросы получают только крупный план родного стекла и лист обшивки.
+Полные модели истребителей и прежние концепты не подаются. Нос, обрамление
+и посадка кабины свободны; сохраняется узнаваемость формы стекла.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_bird_freighter_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_bird_freighter_round_02.json).
+
+**История, 28 ноября: EF01–EF05 — отвергнутое истребительное направление.**
+Основные входы — семейство Hawk/Falcon/Eagle, остекление и полётный вид текущего
+Eagle. Локальная коррекция EF02_C01 использует только первый EF02. Точные вызовы
+и обе стадии исправляемого листа сохраняются. CF12 не заменяется этой серией.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_bird_freighter_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_bird_freighter_round_01.json).
+
+**28 ноября: CF12 / SADDLE отмечен как фаворит пользователя.** Точный успешный
+запрос и исходный PNG сохранены без изменений; реакция добавлена в историю.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\PREFERRED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/PREFERRED_CONCEPT.md).
+
+**28 ноября: CF11–CF15 — свободная форма вокруг кабины Star-серии.**
+Три упорядоченных входа: семейство 1–3, родная кабина Starflier, close-up Hawk
+только как пример включения общего стекла в другой корпус. Точное разделение
+ролей и свобода формы записаны в каждом запросе. ge_fighter4–6 остаются другой
+линейкой; полного bird-series и предыдущих концептов в генераторе нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_freighter_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_freighter_round_03.json) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/index.html).
+
+**28 ноября: CF06–CF10 — строго ge_fighter1–3.** Родная кабина Star-серии,
+пять разных грузовых компоновок. Во входных изображениях только Starflier,
+Startracker, Starblazer; CSV и ge_fighter4–6 исключены из текущего поиска.
+Фактические запросы и порядок референсов сохраняются после каждого результата.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_freighter_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_freighter_round_02.json) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_02/index.html).
+
+**Сохранённая серия CSV, 28 ноября: CF01–CF05.** Пользователь считает эти арты
+полезными для будущей отдельной работы. Пять отдельных вызовов встроенного
+image_gen, точные запросы, порядок референсов, параметры, оригинальные пути и
+выходы с SHA256 сохранены. Для этой серии общая кабина CSV; формы корпусов разные.
+Художественного выбора пользователя пока нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_freighter_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_freighter_round_01.json) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/index.html).
+
+
+**27 ноября, актуально: Титан ELITE2 BT33–BT35 — усилены крылья и плавники.**
+Пользователь подтвердил направление развития крыльев, но счёл BT30–BT32 слишком
+сдержанными. Новые три листа развивают крупные наплывы на внешних консолях и
+плавники выше/ниже крыла; корпус, короткая кабина и два двигателя сохраняются.
+BT01 остаётся предпочитаемой основой, прямой референс — BT32. Выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_05/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_05.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_05.json).
+
+Ниже — предыдущие этапы.
+
+**27 ноября, последнее уточнение: Титан = elite2; предпочтительная основа — BT01.**
+Пользователь вернулся к BT01 и попросил выразительнее переработать именно Титана.
+Готовы три пробы только ELITE2 — **BT30–BT32**, целиком спереди, сзади и сверху.
+BT27–BT29 сохранены как первый проход до исправления длинной кабины.
+BT01 отмечен как основа экспериментов; финального выбора нет. Классический крест,
+умеренная толщина и родной кокпит обязательны. Fighter и elite сейчас не меняются.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_04.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_04.json).
+
+Далее — история прежних поисков.
+
+**27 ноября, последнее направление: BT07–BT26 — двадцать вариантов классического креста.**
+Пользователь предпочёл классическую компоновку и попросил умеренную толщину.
+Созданы 20 отдельных листов; каждый показывает fighter / elite / elite2 целиком
+спереди, сзади и сверху. Одна пара боковых крыльев, центральные верхний и нижний
+кили; отличаются контуры, изломы, положение корней, плечи и посадки двигателей.
+Разнесённые кили BT05 и два уровня крыла BT06 теперь только исторические пробы.
+Родное остекление и рама обязательны; рисунок не подтверждает точность их меша.
+Нового выбора нет; TF38 остаётся предварительно выбранным грузовиком.
+Сохранены 20 точных вызовов image_gen, 20 снимков истории и 23 архивных изображения.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_03/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_03.json).
+
+Ниже — история предыдущих направлений; она не отменяет последнее уточнение.
+
+
+**27 ноября: кровавые Титаны BT05 / BT06.** BT03/BT04 оценены как недостаточно
+выразительные. Новые пробы уменьшают толщину корпуса и меняют компоновку elite2:
+два разнесённых киля у BT05, два уровня крыла у BT06. Родная кабина обязательна;
+риг и зазоры новых схем ещё не проверены. Выбора нет; TF38 остаётся предварительно
+выбранным грузовиком. Два точных вызова image_gen и пять архивных изображений сохранены.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_02/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_02.json).
+
+Ниже — предыдущие этапы и решения.
+
+**Позднейшее решение, 26 ноября: TF38 предварительно выбран.**
+Это текущий кровавый грузовик; TF27 сохранён как исторический выбор исходной
+версии. Для кровавых fighter / elite / elite2 созданы **BT03 и BT04** — два
+семейных направления, ещё не выбранных. BT01/BT02 заменены после исправления
+кабины и пропущенного верхнего киля elite2. Все четыре фактических вызова image_gen
+и их референсы сохранены. Четыре малых плавника TF38 не переносятся на истребители.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\SELECTED_BLOOD_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_BLOOD_CONCEPT.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_01.json).
+
+Ниже — предшествующие стадии до этого выбора.
+
+**26 ноября: TF36–TF40 — новый поиск без обязательных четырёх крыльев.**
+Сохранены пять точных вызовов встроенного image_gen, последняя инструкция,
+порядок четырёх референсов и девять независимых изображений. Есть пять
+неизменяемых снимков после результатов. Выдвижные малые плавники заменяют
+прежнюю схему анимации больших крыльев; три корпуса бескрылые, два с одной парой.
+TF27 и прежние рецепты не переписаны; нового выбора нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_08.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_08.json).
+
+Ниже — исторические раунды с прежними требованиями.
+
+**26 ноября: TF31–TF35 — пять разных форм кровавого грузовика.**
+Сохранены пять точных вызовов встроенного image_gen, указание о более выраженных
+различиях корпуса, порядок трёх референсов и восемь независимых изображений.
+Есть неизменяемые снимки истории после каждого результата. Новый выбор не сделан.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_07.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_07.json).
+
+**26 ноября: TF29 / TF30 — кровавые производные выбранного TF27.**
+Сохранены два точных запроса встроенного image_gen, последнее уточнение о четырёх
+крыльях/плоском профиле, порядок трёх референсов и пять независимых изображений.
+Четыре крыла обязательны для кровавой версии; два гражданских пока предварительны.
+Новый вариант не выбран.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_06.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_06.json).
+
+**26 ноября: выбран PI freighter TF27.** Пользователь: «сохрани TF27 как выбранный. будем улучшать уже по ходу». Сохранены отдельный рецепт, исходный порядок референсов TF17 → TF23, независимая копия выбранного PNG и SHA-256. Снимки до выбора не переписаны.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\selected\pi_freighter_TF27.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/selected/pi_freighter_TF27.json) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_CONCEPT.md).
+
+**26 ноября: TF27/TF28 — два уточнения, корпус TF17 и четыре широких крыла.** Сохранены точные два вызова, отзыв о растянутом TF23, порядок TF17 → TF23, независимые изображения и SHA-256. Генерация остановлена после двух вариантов.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_05.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_05.json).
+
+**Предыдущая ветка TF23–TF26 — четыре складных крыла, без отдельных плавников.** Четыре точных вызова и шесть независимых архивных изображений. TF23 получил положительную оценку схемы, но его пропорции потребовали исправления.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_04.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_04.json).
+
+**26 ноября: TF13–TF22 — десять актуальных вариантов TF02 с его исходным кокпитом.** Сохранены точные вызовы, рисунок пользователя, обе коррекции, упорядоченные референсы и независимые изображения. Пять ранних TF08–TF12 с ошибочной кабиной отклонены, но оставлены в истории: всего 15 успешных генераций и 20 архивных изображений. Нового выбора нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_03.json).
+
+**История 26 ноября: TF03–TF07 — пять грузовиков без боковых крыльев, кабины KU freighter / KU elite.** Позднее направление отклонено. Сохранены точные пять запросов, уточнение пользователя, порядок референсов каждого вызова и независимые копии девяти изображений.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_02.json).
+
+**26 ноября: первые два грузовика «Титанов», TF01 / TF02.** Встроенный image_gen, точные задания и порядок четырёх референсов, SHA-256 входов и выходов. Выбранного концепта пока нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_family_freighter_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_family_freighter_round_01.json).
+Независимые изображения сохранены в [D:\work\Freelancer-Decomp\out\ship_design\prompt_archive\pi_family\freighter\round_01](D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01).
 
 По указанию пользователя от 17 ноября 2026 успешные промпты сохраняются
 **даже при удалении соответствующего опыта**. Чтобы не потерять удачные
@@ -29,6 +190,7 @@ fighter, elite и vheavy_fighter в одном согласованном виз
 | LI pirate elite | **L66 — Складной составной хвост** | [Начальный рецепт L66 и границы выбора](selected/li_elite_L66.json) | [L66 — берём в работу, поиск остановлен](../../../../out/ship_design/li_elite/SELECTED_CONCEPT.md) |
 | BW pirate freighter | **BF28 — идеальный** | [Рецепт BF28](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/selected/bw_freighter_BF28.json) | [BF28](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/SELECTED_CONCEPT.md) |
 | BH freighter | **BHF20**, альтернатива **BHF29**; обычная/пиратская роли не выбраны | [Рецепт BHF20 и решение об альтернативе](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/selected/bh_freighter_BHF20.json) | [Оба кандидата](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/SELECTED_CONCEPT.md) |
+| BH pirate family | **BHP13**, эксперименты остановлены | [Рецепт BHP13](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/selected/bh_pirate_BHP13.json) | [BHP13 — выбранный концепт](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/SELECTED_CONCEPT.md) |
 
 Выбор концепта не является одобрением ещё не созданной 3D-модели.
 
@@ -36,9 +198,10 @@ fighter, elite и vheavy_fighter в одном согласованном виз
 **B04_VIEWS_B**. Они записаны в рецептах F14/B04 и карточках передачи; не путать
 F14_R02 с отвергнутым ранним R02 другого раунда.
 
-Для BH сохранены серии грузовика BHF01–BHF30 и два пробных направления пиратских
-истребителей **BHP01/BHP02**, включая исправление BHP02_C01. Из пиратских направлений
-пока ничего не выбрано. [Последние листы и точные запросы](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/README.md).
+Для BH сохранены серии грузовика BHF01–BHF30 и история пиратского семейства
+**BHP01–BHP32** с коррекциями. 25 ноября выбран **BHP13**, эксперименты остановлены.
+BHP12 сохраняется как основа корпуса; точный рецепт BHP13 включает его в референсы.
+[Последняя серия](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/README.md).
 
 Для L66 главный вид — исходный rear 3/4. Поздние требования трёх перьев,
 исходной кабины/корней и хвоста к кабине имеют приоритет над историческим

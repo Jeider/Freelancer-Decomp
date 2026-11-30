@@ -1,0 +1,10 @@
+{
+  "status": "reviewed",
+  "kept_files": 6310,
+  "kept_bytes": 1775079548,
+  "remove_files": 7647,
+  "remove_bytes": 5373713121,
+  "protected": 318,
+  "unique_art_hashes": 465,
+  "archive_only": true
+}

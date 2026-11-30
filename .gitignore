@@ -80,3 +80,12 @@ plugins/
 
 # Throwaway RE scratch: per-investigation emulators, listing dumps, audit dumps.
 tools/_*
+
+# Permanent authoring sources: never discard these as build/cache outputs.
+# Explicit exceptions also retain Wavefront .obj files and archived source logs.
+!/assets/design/
+!/assets/design/**/
+!/assets/design/**
+/assets/design/state.json
+/assets/design/.archive.lock
+/assets/design/**/*.partial

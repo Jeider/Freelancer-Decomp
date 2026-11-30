@@ -597,6 +597,22 @@ and fog/ambient/point/spot/emission still work. Full material captures unchanged
 
 ## Shadow cost, NPC ship tiers and retained surface state (2026-10-22)
 
+Update, 2026-11-26: high keeps the installed 8192 near / 4096 far settings;
+medium now caps near resolution at 4096 and far at 2048. Low remains 1024 / 1024.
+`shadow_close_hulls` is enabled at medium/high only. Client receivers whose type
+contains GUNBOAT, CRUISER or CAPITAL additionally set bit 13 of
+`SetLocalShadowReceiver`. RP9 routes these large dynamic hulls through the same
+near-map radial fade as static stations, preserving NPC filter tiers and shadow
+reach. Static ship solars already use that static receiver route. Small NPC ships
+retain their previous far-map route. Clearing the receiver scope clears bit 13.
+This reuses the existing static/moving near maps; it does not add a per-ship map.
+There are two spatial resolution levels, not separate 8K/4K/2K/1K cascades.
+
+The extended production-RP9 fixture in `tools/graphics_settings/check_space_depth.py`
+checks large-hull reception, radial transition to the far map, 4K/2K medium
+constants, unchanged small-NPC behavior and scope reset. Medium's larger near maps
+increase its memory footprint; high's map allocation is unchanged.
+
 Shader (`surface_material.hlsl`, `local_shadow.hlsl`):
 - Near and far maps have their own resolution (`shadow_near_resolution`,
   `shadow_far_resolution`, default 4096, falling back to `shadow_resolution`); the far texel

@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "family": "pi_family_freighter",
+  "round": "round_01",
+  "date": "2026-11-26",
+  "mode": "built-in image_gen",
+  "selected_concept": null,
+  "status": "two generated concept sheets awaiting user review",
+  "original_user_request": "сделай мне пару прототипов",
+  "generations": [
+    {
+      "id": "TF01",
+      "title": "Продольный трюм и раскрытые плечи",
+      "prompt": "Use case: stylized-concept. Create a carefully resolved production concept sheet for ONE new player-sized cargo spacecraft in the Freelancer (2003) universe, the freighter of the Legionnaire/Centurion/Titan family. This is a functional ordinary family member. Highest priority: recognizably descended from its OWN fighters in their EXTENDED FLIGHT state.\n\nREFERENCE ROLES, in supplied order:\nImage 1 is PRIMARY design authority: the existing Legionnaire, Centurion and Titan in extended flight. Study the broad thick shoulders dropping outward, faceted tapering masses, narrow small central cockpit, paired engines, and obelisk-like blunt tapered dorsal keels. Transfer that construction language into a cargo vessel.\nImage 2 is cockpit evidence. The MIDDLE ROW labeled ku_fighter supplies the immutable native cockpit glazing and immediate frame: slanted blue-grey canopy, original center strip, original side glazing boundary. The TOP ROW shows how its related cockpit sits within the Titan family. Preserve the recognizable native cockpit proportions and window pattern. Do not invent a new modern jet canopy, a large bridge or a wraparound greenhouse. Do not copy the bottom-row ku_freighter cockpit.\nImage 3, ordinary bw_freighter, supplies SECONDARY longitudinal cargo massing: small forward cockpit, shaped neck transition, substantial elongated faceted cargo trunk, narrowing stern. It is a proportion/functional reference, NOT the source of family styling, nose glazing or wing shape.\nImage 4 supplies the native ku_capships surface palette: warm copper-brown armor, pale grey/tan diagonal panel insets, deep brown mechanical recesses, small ochre vent strips, sparse angular trim. Keep a maintained utilitarian vessel with mild wear.\n\nSHEET: Landscape presentation on clean pale warm-grey background. Four coherent views of exactly the SAME designed ship. Top row: large front three-quarter and equally useful rear three-quarter, both showing the ENTIRE ship including cockpit, wings, tail and all engines. Bottom row: accurate side elevation and top plan. Clear separated views without overlap. The camera points at the same underlying construction in all four views. Main views in OPEN EXTENDED FLIGHT pose only; never fold the wings vertically for the hero view. Labels FRONT 3/4, REAR 3/4, SIDE, TOP. Title supplied below. No additional ships, space scenes, people or posters.\n\nDESIGN INVARIANTS: A medium compact freighter, longer than its deployed span; real enclosed cargo volume; fixed hull and two engines; symmetric port/starboard construction. Family shoulders begin directly behind the small cockpit and blend into the cargo flanks. Short substantial outer panels emerge from meaningful hinges on thick stationary roots and spread to the sides in flight, slightly drooping like the Titan. A single dorsal tapered keel/spine integrated into the roof. Obelisk-like means volumetric tapered prisms, broad attachment, large bevels, truncated ends and stern structural weight, not stone monuments or a collection of towers. Distinct nose, shoulders, cargo trunk and stern joined by believable sloped transitions. Medium detail: large stepped lips, several backed recesses, visible hinge seats, engine rims and service hatches. Geometry should carry the identity before panel texture is applied. Keep a plausible unobstructed small belly cargo-door seam between engine structures, not a gigantic roof hatch. No open pipes, trusswork, skeletal frame, tiny greeble carpet, paper-thin Japanese fans, sails, pagoda, cathedral, demon spikes, skulls, flags, huge gun arrays, long needle nose or capital-ship bridge.\n\nRENDER: polished hard-surface concept illustration, disciplined tangible geometry and native Freelancer design proportions, readable material blocks and warm metal paneling, restrained fine linework, studio shading. Keep the cockpit legible in the front perspective and the two engine mouths legible from the rear. Spend visual effort on a convincing unified ship and consistent orthographic projections.\n\nVARIANT TF01 — LONG CARGO SPINE:\nBuild an elongated cargo trunk with an octagonal cross-section and one calm broad upper deck. The small original cockpit sits on a short projecting tapered neck. Thick Titan shoulders branch near the FRONT HALF of the trunk; their narrow solid outer blades spread out and slightly down. A modest upturned blunt tip terminates each blade. The fixed shoulder bases continue rearward as sculpted obelisk-like flank volumes and finish as TWO visible polygonal engine pods, separated by a recessed central stern wall. Cargo bulk is concentrated BETWEEN the side volumes, mostly behind the cockpit, with a stepped rising roof and deliberate deep diagonal side panels. One fairly narrow upright tapered dorsal keel grows from the aft deck, with a substantial but compact foot. Maintain a longitudinal profile reminiscent of the ordinary BW freighter while making the front and rear unmistakably Titan-derived. This design should be elegant and long, with a clear forward neck and distinctly separate thick shoulder roots.\nExact title: \"TF01 — TITAN FREIGHTER\".",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create a carefully resolved production concept sheet for ONE new player-sized cargo spacecraft in the Freelancer (2003) universe, the freighter of the Legionnaire/Centurion/Titan family. This is a functional ordinary family member. Highest priority: recognizably descended from its OWN fighters in their EXTENDED FLIGHT state.\n\nREFERENCE ROLES, in supplied order:\nImage 1 is PRIMARY design authority: the existing Legionnaire, Centurion and Titan in extended flight. Study the broad thick shoulders dropping outward, faceted tapering masses, narrow small central cockpit, paired engines, and obelisk-like blunt tapered dorsal keels. Transfer that construction language into a cargo vessel.\nImage 2 is cockpit evidence. The MIDDLE ROW labeled ku_fighter supplies the immutable native cockpit glazing and immediate frame: slanted blue-grey canopy, original center strip, original side glazing boundary. The TOP ROW shows how its related cockpit sits within the Titan family. Preserve the recognizable native cockpit proportions and window pattern. Do not invent a new modern jet canopy, a large bridge or a wraparound greenhouse. Do not copy the bottom-row ku_freighter cockpit.\nImage 3, ordinary bw_freighter, supplies SECONDARY longitudinal cargo massing: small forward cockpit, shaped neck transition, substantial elongated faceted cargo trunk, narrowing stern. It is a proportion/functional reference, NOT the source of family styling, nose glazing or wing shape.\nImage 4 supplies the native ku_capships surface palette: warm copper-brown armor, pale grey/tan diagonal panel insets, deep brown mechanical recesses, small ochre vent strips, sparse angular trim. Keep a maintained utilitarian vessel with mild wear.\n\nSHEET: Landscape presentation on clean pale warm-grey background. Four coherent views of exactly the SAME designed ship. Top row: large front three-quarter and equally useful rear three-quarter, both showing the ENTIRE ship including cockpit, wings, tail and all engines. Bottom row: accurate side elevation and top plan. Clear separated views without overlap. The camera points at the same underlying construction in all four views. Main views in OPEN EXTENDED FLIGHT pose only; never fold the wings vertically for the hero view. Labels FRONT 3/4, REAR 3/4, SIDE, TOP. Title supplied below. No additional ships, space scenes, people or posters.\n\nDESIGN INVARIANTS: A medium compact freighter, longer than its deployed span; real enclosed cargo volume; fixed hull and two engines; symmetric port/starboard construction. Family shoulders begin directly behind the small cockpit and blend into the cargo flanks. Short substantial outer panels emerge from meaningful hinges on thick stationary roots and spread to the sides in flight, slightly drooping like the Titan. A single dorsal tapered keel/spine integrated into the roof. Obelisk-like means volumetric tapered prisms, broad attachment, large bevels, truncated ends and stern structural weight, not stone monuments or a collection of towers. Distinct nose, shoulders, cargo trunk and stern joined by believable sloped transitions. Medium detail: large stepped lips, several backed recesses, visible hinge seats, engine rims and service hatches. Geometry should carry the identity before panel texture is applied. Keep a plausible unobstructed small belly cargo-door seam between engine structures, not a gigantic roof hatch. No open pipes, trusswork, skeletal frame, tiny greeble carpet, paper-thin Japanese fans, sails, pagoda, cathedral, demon spikes, skulls, flags, huge gun arrays, long needle nose or capital-ship bridge.\n\nRENDER: polished hard-surface concept illustration, disciplined tangible geometry and native Freelancer design proportions, readable material blocks and warm metal paneling, restrained fine linework, studio shading. Keep the cockpit legible in the front perspective and the two engine mouths legible from the rear. Spend visual effort on a convincing unified ship and consistent orthographic projections.\n\nVARIANT TF01 — LONG CARGO SPINE:\nBuild an elongated cargo trunk with an octagonal cross-section and one calm broad upper deck. The small original cockpit sits on a short projecting tapered neck. Thick Titan shoulders branch near the FRONT HALF of the trunk; their narrow solid outer blades spread out and slightly down. A modest upturned blunt tip terminates each blade. The fixed shoulder bases continue rearward as sculpted obelisk-like flank volumes and finish as TWO visible polygonal engine pods, separated by a recessed central stern wall. Cargo bulk is concentrated BETWEEN the side volumes, mostly behind the cockpit, with a stepped rising roof and deliberate deep diagonal side panels. One fairly narrow upright tapered dorsal keel grows from the aft deck, with a substantial but compact foot. Maintain a longitudinal profile reminiscent of the ordinary BW freighter while making the front and rear unmistakably Titan-derived. This design should be elegant and long, with a clear forward neck and distinctly separate thick shoulder roots.\nExact title: \"TF01 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/bw_freighter_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-d8953000-ecff-4497-8470-3e8273cef947.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF01.png",
+        "sha256": "edd733bad9dccc2a842ced9e31f5b1ad2681b286ea3bbdbbf30cb0d553cbd365",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/outputs/TF01.png",
+          "sha256": "edd733bad9dccc2a842ced9e31f5b1ad2681b286ea3bbdbbf30cb0d553cbd365"
+        }
+      },
+      "review": {
+        "whole_ship_front_and_rear": true,
+        "side_and_top": true,
+        "extended_flight": true,
+        "twin_engines": true,
+        "form": "elongated central cargo trunk, forward shoulders, tall tapered aft keel",
+        "cockpit_exact_geometry_verified": false,
+        "animation_clearance_verified": false,
+        "selected": false
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "primary extended Titan family",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/01_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg",
+          "role": "native cockpit donor",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/02_cockpit_donors.jpg",
+            "sha256": "0cd2cfeeedb7a42f23184de2631596748f328bdd8175693c92e21c4c1262e73a"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/bw_freighter_flight.jpg",
+          "role": "secondary BW freighter massing",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/03_bw_freighter_flight.jpg",
+            "sha256": "495767863549cad9051403805ee7ee5809b36ed13db323869d5bb1155af35037"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF02",
+      "title": "Бортовые грузовые объёмы и тяжёлая корма",
+      "prompt": "Use case: stylized-concept. Create a carefully resolved production concept sheet for ONE new player-sized cargo spacecraft in the Freelancer (2003) universe, the freighter of the Legionnaire/Centurion/Titan family. This is a functional ordinary family member. Highest priority: recognizably descended from its OWN fighters in their EXTENDED FLIGHT state.\n\nREFERENCE ROLES, in supplied order:\nImage 1 is PRIMARY design authority: the existing Legionnaire, Centurion and Titan in extended flight. Study the broad thick shoulders dropping outward, faceted tapering masses, narrow small central cockpit, paired engines, and obelisk-like blunt tapered dorsal keels. Transfer that construction language into a cargo vessel.\nImage 2 is cockpit evidence. The MIDDLE ROW labeled ku_fighter supplies the immutable native cockpit glazing and immediate frame: slanted blue-grey canopy, original center strip, original side glazing boundary. The TOP ROW shows how its related cockpit sits within the Titan family. Preserve the recognizable native cockpit proportions and window pattern. Do not invent a new modern jet canopy, a large bridge or a wraparound greenhouse. Do not copy the bottom-row ku_freighter cockpit.\nImage 3, ordinary bw_freighter, supplies SECONDARY longitudinal cargo massing: small forward cockpit, shaped neck transition, substantial elongated faceted cargo trunk, narrowing stern. It is a proportion/functional reference, NOT the source of family styling, nose glazing or wing shape.\nImage 4 supplies the native ku_capships surface palette: warm copper-brown armor, pale grey/tan diagonal panel insets, deep brown mechanical recesses, small ochre vent strips, sparse angular trim. Keep a maintained utilitarian vessel with mild wear.\n\nSHEET: Landscape presentation on clean pale warm-grey background. Four coherent views of exactly the SAME designed ship. Top row: large front three-quarter and equally useful rear three-quarter, both showing the ENTIRE ship including cockpit, wings, tail and all engines. Bottom row: accurate side elevation and top plan. Clear separated views without overlap. The camera points at the same underlying construction in all four views. Main views in OPEN EXTENDED FLIGHT pose only; never fold the wings vertically for the hero view. Labels FRONT 3/4, REAR 3/4, SIDE, TOP. Title supplied below. No additional ships, space scenes, people or posters.\n\nDESIGN INVARIANTS: A medium compact freighter, longer than its deployed span; real enclosed cargo volume; fixed hull and two engines; symmetric port/starboard construction. Family shoulders begin directly behind the small cockpit and blend into the cargo flanks. Short substantial outer panels emerge from meaningful hinges on thick stationary roots and spread to the sides in flight, slightly drooping like the Titan. A single dorsal tapered keel/spine integrated into the roof. Obelisk-like means volumetric tapered prisms, broad attachment, large bevels, truncated ends and stern structural weight, not stone monuments or a collection of towers. Distinct nose, shoulders, cargo trunk and stern joined by believable sloped transitions. Medium detail: large stepped lips, several backed recesses, visible hinge seats, engine rims and service hatches. Geometry should carry the identity before panel texture is applied. Keep a plausible unobstructed small belly cargo-door seam between engine structures, not a gigantic roof hatch. No open pipes, trusswork, skeletal frame, tiny greeble carpet, paper-thin Japanese fans, sails, pagoda, cathedral, demon spikes, skulls, flags, huge gun arrays, long needle nose or capital-ship bridge.\n\nRENDER: polished hard-surface concept illustration, disciplined tangible geometry and native Freelancer design proportions, readable material blocks and warm metal paneling, restrained fine linework, studio shading. Keep the cockpit legible in the front perspective and the two engine mouths legible from the rear. Spend visual effort on a convincing unified ship and consistent orthographic projections.\n\nVARIANT TF02 — FACETED SHOULDER HOLD:\nMake a distinct alternative to a narrow spine-and-pods freighter: the cargo hull is a BROADER, LOWER elongated faceted body with two substantial raised angular shoulder volumes that carry cargo as well as structure. The original small cockpit nests forward between sloping shoulder cheeks; there is only a short neck. These long shoulders merge into a stepped central cargo shell with broad sloping sides. The widest lateral structures sit around the MIDDLE of the ship, swept slightly back; short blunt solid tapered outer panels hinge from the shoulders and extend to the sides in flight. The rear ends of the shoulders integrate TWO large squat polygonal engine mouths, giving a heavy architectural stern with a narrow central cargo-wall recess. A low elongated dorsal obelisk-shaped ridge, thicker at its root and ending in a blunt aft taper, follows the upper hull; it is lower and longer than a tall fighter fin. Use larger planar bevels, staggered sloping armor blocks and a few deep functional cutouts. Total ship remains longer than its wingspan and reads as a cargo vessel from the side. Strong Titan identity through horizontal shoulders, native small cockpit, twin stern engines and tapered prismatic forms. Do not duplicate the TF01 thin longitudinal spine with separate engine pods; redistribute the main cargo mass into the integrated shoulders.\nExact title: \"TF02 — TITAN FREIGHTER\".",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create a carefully resolved production concept sheet for ONE new player-sized cargo spacecraft in the Freelancer (2003) universe, the freighter of the Legionnaire/Centurion/Titan family. This is a functional ordinary family member. Highest priority: recognizably descended from its OWN fighters in their EXTENDED FLIGHT state.\n\nREFERENCE ROLES, in supplied order:\nImage 1 is PRIMARY design authority: the existing Legionnaire, Centurion and Titan in extended flight. Study the broad thick shoulders dropping outward, faceted tapering masses, narrow small central cockpit, paired engines, and obelisk-like blunt tapered dorsal keels. Transfer that construction language into a cargo vessel.\nImage 2 is cockpit evidence. The MIDDLE ROW labeled ku_fighter supplies the immutable native cockpit glazing and immediate frame: slanted blue-grey canopy, original center strip, original side glazing boundary. The TOP ROW shows how its related cockpit sits within the Titan family. Preserve the recognizable native cockpit proportions and window pattern. Do not invent a new modern jet canopy, a large bridge or a wraparound greenhouse. Do not copy the bottom-row ku_freighter cockpit.\nImage 3, ordinary bw_freighter, supplies SECONDARY longitudinal cargo massing: small forward cockpit, shaped neck transition, substantial elongated faceted cargo trunk, narrowing stern. It is a proportion/functional reference, NOT the source of family styling, nose glazing or wing shape.\nImage 4 supplies the native ku_capships surface palette: warm copper-brown armor, pale grey/tan diagonal panel insets, deep brown mechanical recesses, small ochre vent strips, sparse angular trim. Keep a maintained utilitarian vessel with mild wear.\n\nSHEET: Landscape presentation on clean pale warm-grey background. Four coherent views of exactly the SAME designed ship. Top row: large front three-quarter and equally useful rear three-quarter, both showing the ENTIRE ship including cockpit, wings, tail and all engines. Bottom row: accurate side elevation and top plan. Clear separated views without overlap. The camera points at the same underlying construction in all four views. Main views in OPEN EXTENDED FLIGHT pose only; never fold the wings vertically for the hero view. Labels FRONT 3/4, REAR 3/4, SIDE, TOP. Title supplied below. No additional ships, space scenes, people or posters.\n\nDESIGN INVARIANTS: A medium compact freighter, longer than its deployed span; real enclosed cargo volume; fixed hull and two engines; symmetric port/starboard construction. Family shoulders begin directly behind the small cockpit and blend into the cargo flanks. Short substantial outer panels emerge from meaningful hinges on thick stationary roots and spread to the sides in flight, slightly drooping like the Titan. A single dorsal tapered keel/spine integrated into the roof. Obelisk-like means volumetric tapered prisms, broad attachment, large bevels, truncated ends and stern structural weight, not stone monuments or a collection of towers. Distinct nose, shoulders, cargo trunk and stern joined by believable sloped transitions. Medium detail: large stepped lips, several backed recesses, visible hinge seats, engine rims and service hatches. Geometry should carry the identity before panel texture is applied. Keep a plausible unobstructed small belly cargo-door seam between engine structures, not a gigantic roof hatch. No open pipes, trusswork, skeletal frame, tiny greeble carpet, paper-thin Japanese fans, sails, pagoda, cathedral, demon spikes, skulls, flags, huge gun arrays, long needle nose or capital-ship bridge.\n\nRENDER: polished hard-surface concept illustration, disciplined tangible geometry and native Freelancer design proportions, readable material blocks and warm metal paneling, restrained fine linework, studio shading. Keep the cockpit legible in the front perspective and the two engine mouths legible from the rear. Spend visual effort on a convincing unified ship and consistent orthographic projections.\n\nVARIANT TF02 — FACETED SHOULDER HOLD:\nMake a distinct alternative to a narrow spine-and-pods freighter: the cargo hull is a BROADER, LOWER elongated faceted body with two substantial raised angular shoulder volumes that carry cargo as well as structure. The original small cockpit nests forward between sloping shoulder cheeks; there is only a short neck. These long shoulders merge into a stepped central cargo shell with broad sloping sides. The widest lateral structures sit around the MIDDLE of the ship, swept slightly back; short blunt solid tapered outer panels hinge from the shoulders and extend to the sides in flight. The rear ends of the shoulders integrate TWO large squat polygonal engine mouths, giving a heavy architectural stern with a narrow central cargo-wall recess. A low elongated dorsal obelisk-shaped ridge, thicker at its root and ending in a blunt aft taper, follows the upper hull; it is lower and longer than a tall fighter fin. Use larger planar bevels, staggered sloping armor blocks and a few deep functional cutouts. Total ship remains longer than its wingspan and reads as a cargo vessel from the side. Strong Titan identity through horizontal shoulders, native small cockpit, twin stern engines and tapered prismatic forms. Do not duplicate the TF01 thin longitudinal spine with separate engine pods; redistribute the main cargo mass into the integrated shoulders.\nExact title: \"TF02 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/bw_freighter_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-4eba3ffd-7b05-4c13-8c99-65b61ba00658.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+        "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/outputs/TF02.png",
+          "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+        }
+      },
+      "review": {
+        "whole_ship_front_and_rear": true,
+        "side_and_top": true,
+        "extended_flight": true,
+        "twin_engines": true,
+        "form": "broad integrated side cargo volumes, squat stern, low long dorsal ridge",
+        "cockpit_exact_geometry_verified": false,
+        "animation_clearance_verified": false,
+        "selected": false
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "primary extended Titan family",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/01_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg",
+          "role": "native cockpit donor",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/02_cockpit_donors.jpg",
+            "sha256": "0cd2cfeeedb7a42f23184de2631596748f328bdd8175693c92e21c4c1262e73a"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/bw_freighter_flight.jpg",
+          "role": "secondary BW freighter massing",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/03_bw_freighter_flight.jpg",
+            "sha256": "495767863549cad9051403805ee7ee5809b36ed13db323869d5bb1155af35037"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_01/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Exact tool prompts and parameters retained.",
+    "Reference order preserved with independent archived image copies.",
+    "Historical results do not imply selection.",
+    "No CLI/API fallback, new model, rig or game installation."
+  ]
+}

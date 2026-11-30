@@ -1,0 +1,417 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "topic": "cv_family/bird_freighter",
+  "round": "round_01",
+  "expected_count": 5,
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "Historical EF01-EF05: user rejected the fighter-like direction; all images and exact calls retained",
+  "archive_status": "Historical EF01-EF05: user rejected the fighter-like direction; all images and exact calls retained",
+  "latest_user_feedback": "Слишком близко к истребителям. Нужен новый грузовик, затем гражданский характер, затем лёгкая птичья идея. Орёл необязателен; не делать акцент на крыле. Главный якорь — форма стекла, не привязка к модельке.",
+  "user_request": "Придумать грузовик для ge_fighter4–6, ближе к орлиной форме.",
+  "interpretation": "Five exploratory freight hulls based on the current Hawk/Falcon/Eagle family; native cockpit glazing/frame retained, surrounding hull newly integrated. CF12 remains the separate preferred Star-series concept.",
+  "source_policy": "Use current Eagle civ_elite.cmp, not the older unused cv_vheavy_fighter.cmp. Source flight t=0; native wing t=end is folded. New mechanism proposals may be simpler.",
+  "gallery": {
+    "title": "История EF01–EF05 — слишком близко к истребителям",
+    "intro": "Направление не принято пользователем: корабли по-прежнему похожи на истребители, а крыло определяет форму. Арты и точные запросы сохранены как история. Продолжение EF06–EF10 строится от грузового объёма, сохраняет форму стекла и лишь слабо использует птичьи пропорции."
+  },
+  "references": [
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF02.png",
+      "order": 4,
+      "role": "Edit target only for EF02_C01: actual generated EF02 sheet, preserving design while correcting SIDE engine projection."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+      "order": 1,
+      "role": "Primary and exclusive lineage: Hawk/Falcon/Eagle ge_fighter4-6 in deployed flight; horizontal fuselage and coherent kinked broad wings."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+      "order": 2,
+      "role": "Immutable native Civilian glazing and immediate rim from current Eagle. Surrounding nose, cheeks, brow and hull are free to redesign."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg",
+      "order": 3,
+      "role": "Current mod Eagle, civ_elite.cmp, six whole-ship flight views. Wing anhedral/kinks, fore-aft layering, central rear engines, native panel treatment."
+    }
+  ],
+  "generations": [
+    {
+      "id": "EF01",
+      "title": "Орлиное крыло над глубоким трюмом",
+      "subtitle": "DEEP KEEL",
+      "idea": "Продольный грузовой корпус с глубоким цельным низом. Широкое ломаное крыло входит в высокие плечи, два двигателя стоят вертикально по центру кормы.",
+      "motion": "Нижние грузовые створки; наружные две секции каждого крыла складываются к неподвижному грузовому корню.",
+      "geometry": "A deep-keel Eagle-line freighter with a long horizontal upper fuselage and substantial chamfered hold beneath it. A short redesigned blunt cabin face with the preserved native visor flows straight into the continuous roof and diagonal cargo shoulders; no pasted-on fighter head. Make the cargo body about twice as deep as the source fighter at midships while keeping a purposeful lean longitudinal shape. The main wings emerge from high shoulders at mid-length: thick fixed roots smoothly become broad thin angular inner panels, then a clear elbow and downturned outer panels with the original family's slightly forward-reaching sharp tips. Wings are one coherent continuous shape per side, NOT feather fingers. Two circular engines stacked VERTICALLY on the stern centerline, one above the other; in true TOP they overlap rather than sit side by side. One medium swept dorsal tail fin and a small low aft stabilizer pair behind the main wings. Strong dark diagonal side service recesses and a lower closed cargo-door seam. Distinct silhouette: broad eagle span above a deep cargo keel, a long level top, compact central stacked propulsion. Span about 1.35 times total length.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one high-quality complete concept design sheet for a NEW CIVILIAN FREIGHTER in Freelancer (2003), specifically the ge_fighter4 / ge_fighter5 / ge_fighter6 family: HAWK, FALCON, EAGLE. The user wants a more EAGLE-LIKE silhouette. This is a separate freight design from the earlier Star-series CF12; do not use CF12 or Starflier as the base.\nInputs: 1 = whole Hawk/Falcon/Eagle family in deployed flight, authoritative silhouette/style. 2 = current Eagle cockpit, ONLY its single blue-gray glazing and immediate thin rim are immutable. 3 = current Eagle six-view flight reference for wings, silhouette and rear layout. Redesign all hull geometry surrounding the native glass: brow, cheeks, short nose, belly, cargo shoulders. Integrate the cockpit into the new vessel's surfaces; avoid a fighter head simply glued onto a box. Keep native visor outline/proportions, single broad window, thinner lower edge, softly clipped upper corners, no added center mullion, no extra roof window or bubble canopy.\nFAMILY ESSENCE: a relatively horizontal elongated center hull, broad angular avian-like wings with distinct planform kinks and a front-view gull/anhedral bend, coherent sheet-like outer consoles, a clearly composed aft assembly. One continuous wing per side with meaningful articulated sections; no feathers, teeth, bird eyes, literal beak or eagle ornament. The image should be recognizably a Freelancer civilian engineering design, not an Earth airliner, modern white yacht, sci-fi eagle statue or Kusari paper wing.\nFREIGHTER: add useful enclosed cargo mass through the center body and/or thick FIXED wing roots. The outer wing panels are thinner moving parts and carry NO cargo volume. Do not uniformly scale up the fighter, hang crates, or fill a whole rectangular block and paste on fins. Strong purposeful proportions and continuous structural transitions. Symmetric main design. Medium meaningful detail: real bevels, hull steps, closed maintenance recesses, spar root collars, a few vents; fine rivets are texture-only. No exposed pipe bundles, open skeletons/cages or clutter of equipment.\nMATERIALS: use the reference's native civilian gray-beige, pale olive and brown sheet-metal palette, diagonal X/Y reinforcement fields and broad rim bands, dark inset machinery. Functional maintained ordinary civilian ship with restrained wear; no blood-red pirate scheme, skulls or rusty junk.\nMECHANICS IN ART: all four views in extended FLIGHT pose. Broad outer wing segments may fold at visible meaningful hinge seams for docking; fixed cargo roots remain with the body. Closed ventral loading doors under the center hold with a modest visible seam from the side, structurally clear of engine mounts. Hatch and fold movements are concepts for future validation, don't draw arrows or impossible open mechanisms. No dominant weapons.\nSHEET: landscape 3:2, light warm neutral studio background. FOUR LARGE consistent whole-vessel views: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, TOP lower right. Give wing tips comfortable margins; do NOT crop wings, nose or tail. Both perspective views must show the ENTIRE vessel. Engine count and relative positions, wing roots, cockpit and cargo mass must agree in all panels. True orthographic SIDE and TOP. Clear premium industrial concept illustration with crisp planes and readable volumes. Labels only ID/title and view names.\nSPECIFIC NEW DESIGN:\nA deep-keel Eagle-line freighter with a long horizontal upper fuselage and substantial chamfered hold beneath it. A short redesigned blunt cabin face with the preserved native visor flows straight into the continuous roof and diagonal cargo shoulders; no pasted-on fighter head. Make the cargo body about twice as deep as the source fighter at midships while keeping a purposeful lean longitudinal shape. The main wings emerge from high shoulders at mid-length: thick fixed roots smoothly become broad thin angular inner panels, then a clear elbow and downturned outer panels with the original family's slightly forward-reaching sharp tips. Wings are one coherent continuous shape per side, NOT feather fingers. Two circular engines stacked VERTICALLY on the stern centerline, one above the other; in true TOP they overlap rather than sit side by side. One medium swept dorsal tail fin and a small low aft stabilizer pair behind the main wings. Strong dark diagonal side service recesses and a lower closed cargo-door seam. Distinct silhouette: broad eagle span above a deep cargo keel, a long level top, compact central stacked propulsion. Span about 1.35 times total length.\n\nTitle: 'EF01 / DEEP KEEL'. Prioritize a striking eagle-family spacecraft silhouette AND convincing freighter capacity. Draw every panel of this same new design, not different variant ships on one sheet.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-d97bd04a-7790-4ad3-bf38-79e3caf5456d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF01.png",
+        "sha256": "5fbdc9b567d753fd0ced90c1bd261e292896e1115a031f6c9e663da40332dd4e",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/outputs/EF01.png",
+          "sha256": "5fbdc9b567d753fd0ced90c1bd261e292896e1115a031f6c9e663da40332dd4e"
+        }
+      },
+      "review": {
+        "observed": "Deep long hold beneath high shoulder wing, central vertical twin engines, dorsal keel and small lower tail.",
+        "limitation": "Plan/side hull width, wing-root load paths and below-cockpit belly need dimensional reconciliation."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "order": 1,
+          "role": "Primary and exclusive lineage: Hawk/Falcon/Eagle ge_fighter4-6 in deployed flight; horizontal fuselage and coherent kinked broad wings.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/01_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Immutable native Civilian glazing and immediate rim from current Eagle. Surrounding nose, cheeks, brow and hull are free to redesign.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg",
+          "order": 3,
+          "role": "Current mod Eagle, civ_elite.cmp, six whole-ship flight views. Wing anhedral/kinks, fore-aft layering, central rear engines, native panel treatment.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/03_native_flight.jpg",
+            "sha256": "e6395a9b4cb63e67ef0c54d50c6d88f31715ce90010698d435bba59719d221db"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF02",
+      "disposition": "superseded_by_projection_correction_EF02_C01",
+      "title": "Грузовой объём в плечах крыла",
+      "subtitle": "BROAD MANTLE",
+      "idea": "Трюм расширен поперёк корабля и занимает толстые неподвижные корни крыла. Кабина вписана в общий широкий нос, внешние консоли тонкие и складные.",
+      "motion": "Две нижние створки центрального трюма; поворачиваются только внешние консоли, грузовые корни неподвижны.",
+      "geometry": "A broad-mantle freighter: make a shallow but substantial CLOSED cargo shoulder extending continuously across the center hull and fixed wing roots. The common front surface carries the native single visor in its leading central portion, with diagonal folds spreading immediately into both shoulders; no distinct narrow fighter muzzle attached to a cargo slab. In plan the center cargo mass is a tapered shield/hexagon, with a narrower longitudinal raised roof. The wings continue from this thick cargo shoulder as much thinner angular outer consoles with a pronounced elbow and downward cant, ending in cohesive hooked tips inspired by Hawk/Eagle; NOT thin separate fins and not a flying-wing bomber. Two compact circular engines SIDE BY SIDE at the back of the central cargo mass, a clear single low dorsal fin farther aft between them, and very short lower aft stabilizers. The cockpit sits forward and centered with clear sightlines. Large diagonal reinforced native sheet-metal panels, a few deep closed service bays, restrained roof hatches. Distinct silhouette: a wide integral cargo mantle, a shorter central body and a generous bird-like outer wing span; belly clearly has volume, not a flat pancake. Do not draw a ray or any organic animal.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one high-quality complete concept design sheet for a NEW CIVILIAN FREIGHTER in Freelancer (2003), specifically the ge_fighter4 / ge_fighter5 / ge_fighter6 family: HAWK, FALCON, EAGLE. The user wants a more EAGLE-LIKE silhouette. This is a separate freight design from the earlier Star-series CF12; do not use CF12 or Starflier as the base.\nInputs: 1 = whole Hawk/Falcon/Eagle family in deployed flight, authoritative silhouette/style. 2 = current Eagle cockpit, ONLY its single blue-gray glazing and immediate thin rim are immutable. 3 = current Eagle six-view flight reference for wings, silhouette and rear layout. Redesign all hull geometry surrounding the native glass: brow, cheeks, short nose, belly, cargo shoulders. Integrate the cockpit into the new vessel's surfaces; avoid a fighter head simply glued onto a box. Keep native visor outline/proportions, single broad window, thinner lower edge, softly clipped upper corners, no added center mullion, no extra roof window or bubble canopy.\nFAMILY ESSENCE: a relatively horizontal elongated center hull, broad angular avian-like wings with distinct planform kinks and a front-view gull/anhedral bend, coherent sheet-like outer consoles, a clearly composed aft assembly. One continuous wing per side with meaningful articulated sections; no feathers, teeth, bird eyes, literal beak or eagle ornament. The image should be recognizably a Freelancer civilian engineering design, not an Earth airliner, modern white yacht, sci-fi eagle statue or Kusari paper wing.\nFREIGHTER: add useful enclosed cargo mass through the center body and/or thick FIXED wing roots. The outer wing panels are thinner moving parts and carry NO cargo volume. Do not uniformly scale up the fighter, hang crates, or fill a whole rectangular block and paste on fins. Strong purposeful proportions and continuous structural transitions. Symmetric main design. Medium meaningful detail: real bevels, hull steps, closed maintenance recesses, spar root collars, a few vents; fine rivets are texture-only. No exposed pipe bundles, open skeletons/cages or clutter of equipment.\nMATERIALS: use the reference's native civilian gray-beige, pale olive and brown sheet-metal palette, diagonal X/Y reinforcement fields and broad rim bands, dark inset machinery. Functional maintained ordinary civilian ship with restrained wear; no blood-red pirate scheme, skulls or rusty junk.\nMECHANICS IN ART: all four views in extended FLIGHT pose. Broad outer wing segments may fold at visible meaningful hinge seams for docking; fixed cargo roots remain with the body. Closed ventral loading doors under the center hold with a modest visible seam from the side, structurally clear of engine mounts. Hatch and fold movements are concepts for future validation, don't draw arrows or impossible open mechanisms. No dominant weapons.\nSHEET: landscape 3:2, light warm neutral studio background. FOUR LARGE consistent whole-vessel views: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, TOP lower right. Give wing tips comfortable margins; do NOT crop wings, nose or tail. Both perspective views must show the ENTIRE vessel. Engine count and relative positions, wing roots, cockpit and cargo mass must agree in all panels. True orthographic SIDE and TOP. Clear premium industrial concept illustration with crisp planes and readable volumes. Labels only ID/title and view names.\nSPECIFIC NEW DESIGN:\nA broad-mantle freighter: make a shallow but substantial CLOSED cargo shoulder extending continuously across the center hull and fixed wing roots. The common front surface carries the native single visor in its leading central portion, with diagonal folds spreading immediately into both shoulders; no distinct narrow fighter muzzle attached to a cargo slab. In plan the center cargo mass is a tapered shield/hexagon, with a narrower longitudinal raised roof. The wings continue from this thick cargo shoulder as much thinner angular outer consoles with a pronounced elbow and downward cant, ending in cohesive hooked tips inspired by Hawk/Eagle; NOT thin separate fins and not a flying-wing bomber. Two compact circular engines SIDE BY SIDE at the back of the central cargo mass, a clear single low dorsal fin farther aft between them, and very short lower aft stabilizers. The cockpit sits forward and centered with clear sightlines. Large diagonal reinforced native sheet-metal panels, a few deep closed service bays, restrained roof hatches. Distinct silhouette: a wide integral cargo mantle, a shorter central body and a generous bird-like outer wing span; belly clearly has volume, not a flat pancake. Do not draw a ray or any organic animal.\n\nTitle: 'EF02 / BROAD MANTLE'. Prioritize a striking eagle-family spacecraft silhouette AND convincing freighter capacity. Draw every panel of this same new design, not different variant ships on one sheet.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-3a015053-43e5-42dd-a3a0-1f3fac1d5b84.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF02.png",
+        "sha256": "3c7b3ed19c8b0ea1161bc5e3e975af87c89bf1096f7dd6a73af30ab59e1518c2",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/outputs/EF02.png",
+          "sha256": "3c7b3ed19c8b0ea1161bc5e3e975af87c89bf1096f7dd6a73af30ab59e1518c2"
+        }
+      },
+      "review": {
+        "observed": "Initial broad cargo mantle concept; rear/top have side-by-side engines.",
+        "limitation": "Original SIDE incorrectly stacked two engines vertically. Preserved as historical source, replaced in gallery by EF02_C01.",
+        "disposition": "superseded_by_projection_correction_EF02_C01"
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "order": 1,
+          "role": "Primary and exclusive lineage: Hawk/Falcon/Eagle ge_fighter4-6 in deployed flight; horizontal fuselage and coherent kinked broad wings.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/01_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Immutable native Civilian glazing and immediate rim from current Eagle. Surrounding nose, cheeks, brow and hull are free to redesign.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg",
+          "order": 3,
+          "role": "Current mod Eagle, civ_elite.cmp, six whole-ship flight views. Wing anhedral/kinks, fore-aft layering, central rear engines, native panel treatment.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/03_native_flight.jpg",
+            "sha256": "e6395a9b4cb63e67ef0c54d50c6d88f31715ce90010698d435bba59719d221db"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF02_C01",
+      "title": "Грузовой объём в плечах крыла — исправленный профиль",
+      "subtitle": "BROAD MANTLE",
+      "idea": "Трюм расширен поперёк корабля и занимает толстые неподвижные корни крыла. Кабина вписана в общий широкий нос, внешние консоли тонкие и складные.",
+      "motion": "Две нижние створки центрального трюма; поворачиваются только внешние консоли, грузовые корни неподвижны.",
+      "geometry": "A broad-mantle freighter: make a shallow but substantial CLOSED cargo shoulder extending continuously across the center hull and fixed wing roots. The common front surface carries the native single visor in its leading central portion, with diagonal folds spreading immediately into both shoulders; no distinct narrow fighter muzzle attached to a cargo slab. In plan the center cargo mass is a tapered shield/hexagon, with a narrower longitudinal raised roof. The wings continue from this thick cargo shoulder as much thinner angular outer consoles with a pronounced elbow and downward cant, ending in cohesive hooked tips inspired by Hawk/Eagle; NOT thin separate fins and not a flying-wing bomber. Two compact circular engines SIDE BY SIDE at the back of the central cargo mass, a clear single low dorsal fin farther aft between them, and very short lower aft stabilizers. The cockpit sits forward and centered with clear sightlines. Large diagonal reinforced native sheet-metal panels, a few deep closed service bays, restrained roof hatches. Distinct silhouette: a wide integral cargo mantle, a shorter central body and a generous bird-like outer wing span; belly clearly has volume, not a flat pancake. Do not draw a ray or any organic animal.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Edit the attached EF02 / BROAD MANTLE four-view ship design sheet. Preserve the existing ship design, glazing, all wings, colors, paneling, lettering, layout and dimensions. This is a narrowly targeted projection correction, not a redesign. The REAR 3/4 view and TOP view correctly show TWO engines SIDE BY SIDE at the SAME HEIGHT, on either side of the centerline. Therefore in the exact SIDE orthographic view at bottom left, those two engines must project onto EACH OTHER. Show only ONE visible circular-engine side silhouette at the upper existing engine's height and position, with the far engine hidden behind it. REMOVE the second erroneous lower engine silhouette from the SIDE panel and reconstruct the closed native hull skin/stern contour and small lower tail-plane attachment in its place. No additional nozzle or opening below the remaining engine. Keep the original broad cargo hull, cockpit and side wing outline unchanged. The upper-left FRONT 3/4, upper-right REAR 3/4 and lower-right TOP panels must remain as they are. Keep the visible title 'EF02 / BROAD MANTLE' exactly. The result must still be the full four-view sheet, all ships and wing tips fully within frame.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF02.png"
+        ],
+        "transparent_background": false
+      },
+      "corrects": "EF02",
+      "correction_reason": "SIDE view incorrectly shows vertically stacked engines despite paired side-by-side rear and top views.",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-95ed47f0-b941-4744-b81c-0c9f2d4fe22c.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF02_C01.png",
+        "sha256": "c189d5dcd7a258f2a6fc98820d700c3e8d46553c265fdd7d68a1bc2364fd442e",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/outputs/EF02_C01.png",
+          "sha256": "c189d5dcd7a258f2a6fc98820d700c3e8d46553c265fdd7d68a1bc2364fd442e"
+        }
+      },
+      "review": {
+        "observed": "Corrected EF02. SIDE now shows one visible engine profile at the same height as the side-by-side rear pair; lower erroneous nozzle removed and hull closed. Overall four-view design visually retained.",
+        "limitation": "No claim of pixel-identical unchanged panels or exact engineering projection. Cargo/hinge geometry remains conceptual."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF02.png",
+          "order": 1,
+          "role": "Edit target only for EF02_C01: actual generated EF02 sheet, preserving design while correcting SIDE engine projection.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/04_EF02.png",
+            "sha256": "3c7b3ed19c8b0ea1161bc5e3e975af87c89bf1096f7dd6a73af30ab59e1518c2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF03",
+      "title": "Длинный корпус и сдвинутое назад крыло",
+      "subtitle": "LONG HAUL",
+      "idea": "Узкий вытянутый трюм, кабина встроена в низкий нос. Основное крыло расположено ближе к корме; силовая группа с одним центральным двигателем по мотивам Hawk.",
+      "motion": "Продольные нижние створки; ломаные внешние секции крыла складываются двумя простыми шарнирами.",
+      "geometry": "A long-haul cargo ship with a slim elongated horizontal faceted capsule hull and a moderately deep enclosed belly. Preserve the native windshield, but set it into a newly sculpted low short rounded-chamfered bow whose cheek surfaces continue down the ENTIRE length of the hold. Move the broad main wing roots to the REAR THIRD of the ship. Wings have the family's distinctive wide cranked planform, forward-reaching tips, a clear shoulder elbow and down-canted outer segments; the span is broad, but the long front cargo body is the defining difference. ONE substantial centerline round engine outlet in a stepped aft housing, using the Hawk branch's simpler propulsion principle. A long low dorsal ridge rises into a modest swept tail fin, no enormous sail, with tiny aft stabilizers tucked behind the main wings. Native diagonal panel fields in long calm rows, two large recessed service fields along each side rather than repeated boxes. A long closed ventral cargo hatch, no hanging external crates. Distinct silhouette: long low cargo fuselage leading the aft-set eagle wings, a single compact stern engine, an elegant practical courier/freighter, not a fighter enlarged uniformly. Span roughly equal to total length.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one high-quality complete concept design sheet for a NEW CIVILIAN FREIGHTER in Freelancer (2003), specifically the ge_fighter4 / ge_fighter5 / ge_fighter6 family: HAWK, FALCON, EAGLE. The user wants a more EAGLE-LIKE silhouette. This is a separate freight design from the earlier Star-series CF12; do not use CF12 or Starflier as the base.\nInputs: 1 = whole Hawk/Falcon/Eagle family in deployed flight, authoritative silhouette/style. 2 = current Eagle cockpit, ONLY its single blue-gray glazing and immediate thin rim are immutable. 3 = current Eagle six-view flight reference for wings, silhouette and rear layout. Redesign all hull geometry surrounding the native glass: brow, cheeks, short nose, belly, cargo shoulders. Integrate the cockpit into the new vessel's surfaces; avoid a fighter head simply glued onto a box. Keep native visor outline/proportions, single broad window, thinner lower edge, softly clipped upper corners, no added center mullion, no extra roof window or bubble canopy.\nFAMILY ESSENCE: a relatively horizontal elongated center hull, broad angular avian-like wings with distinct planform kinks and a front-view gull/anhedral bend, coherent sheet-like outer consoles, a clearly composed aft assembly. One continuous wing per side with meaningful articulated sections; no feathers, teeth, bird eyes, literal beak or eagle ornament. The image should be recognizably a Freelancer civilian engineering design, not an Earth airliner, modern white yacht, sci-fi eagle statue or Kusari paper wing.\nFREIGHTER: add useful enclosed cargo mass through the center body and/or thick FIXED wing roots. The outer wing panels are thinner moving parts and carry NO cargo volume. Do not uniformly scale up the fighter, hang crates, or fill a whole rectangular block and paste on fins. Strong purposeful proportions and continuous structural transitions. Symmetric main design. Medium meaningful detail: real bevels, hull steps, closed maintenance recesses, spar root collars, a few vents; fine rivets are texture-only. No exposed pipe bundles, open skeletons/cages or clutter of equipment.\nMATERIALS: use the reference's native civilian gray-beige, pale olive and brown sheet-metal palette, diagonal X/Y reinforcement fields and broad rim bands, dark inset machinery. Functional maintained ordinary civilian ship with restrained wear; no blood-red pirate scheme, skulls or rusty junk.\nMECHANICS IN ART: all four views in extended FLIGHT pose. Broad outer wing segments may fold at visible meaningful hinge seams for docking; fixed cargo roots remain with the body. Closed ventral loading doors under the center hold with a modest visible seam from the side, structurally clear of engine mounts. Hatch and fold movements are concepts for future validation, don't draw arrows or impossible open mechanisms. No dominant weapons.\nSHEET: landscape 3:2, light warm neutral studio background. FOUR LARGE consistent whole-vessel views: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, TOP lower right. Give wing tips comfortable margins; do NOT crop wings, nose or tail. Both perspective views must show the ENTIRE vessel. Engine count and relative positions, wing roots, cockpit and cargo mass must agree in all panels. True orthographic SIDE and TOP. Clear premium industrial concept illustration with crisp planes and readable volumes. Labels only ID/title and view names.\nSPECIFIC NEW DESIGN:\nA long-haul cargo ship with a slim elongated horizontal faceted capsule hull and a moderately deep enclosed belly. Preserve the native windshield, but set it into a newly sculpted low short rounded-chamfered bow whose cheek surfaces continue down the ENTIRE length of the hold. Move the broad main wing roots to the REAR THIRD of the ship. Wings have the family's distinctive wide cranked planform, forward-reaching tips, a clear shoulder elbow and down-canted outer segments; the span is broad, but the long front cargo body is the defining difference. ONE substantial centerline round engine outlet in a stepped aft housing, using the Hawk branch's simpler propulsion principle. A long low dorsal ridge rises into a modest swept tail fin, no enormous sail, with tiny aft stabilizers tucked behind the main wings. Native diagonal panel fields in long calm rows, two large recessed service fields along each side rather than repeated boxes. A long closed ventral cargo hatch, no hanging external crates. Distinct silhouette: long low cargo fuselage leading the aft-set eagle wings, a single compact stern engine, an elegant practical courier/freighter, not a fighter enlarged uniformly. Span roughly equal to total length.\n\nTitle: 'EF03 / LONG HAUL'. Prioritize a striking eagle-family spacecraft silhouette AND convincing freighter capacity. Draw every panel of this same new design, not different variant ships on one sheet.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-4ea3a2b6-d2fb-4a0e-bc1b-6333a59773ca.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF03.png",
+        "sha256": "8b2780af77452d6a8cd083574b728266f0170acbd058d10981d5003a56ce0adb",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/outputs/EF03.png",
+          "sha256": "8b2780af77452d6a8cd083574b728266f0170acbd058d10981d5003a56ce0adb"
+        }
+      },
+      "review": {
+        "observed": "Longest and slimmest hold, aft-set broad wing, single central engine, moderate dorsal keel.",
+        "limitation": "Very long side grille fields should become controlled native-texture/recess layouts, not millions of modeled grille slats; preserve meaningful freight volume."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "order": 1,
+          "role": "Primary and exclusive lineage: Hawk/Falcon/Eagle ge_fighter4-6 in deployed flight; horizontal fuselage and coherent kinked broad wings.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/01_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Immutable native Civilian glazing and immediate rim from current Eagle. Surrounding nose, cheeks, brow and hull are free to redesign.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg",
+          "order": 3,
+          "role": "Current mod Eagle, civ_elite.cmp, six whole-ship flight views. Wing anhedral/kinks, fore-aft layering, central rear engines, native panel treatment.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/03_native_flight.jpg",
+            "sha256": "e6395a9b4cb63e67ef0c54d50c6d88f31715ce90010698d435bba59719d221db"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF04",
+      "title": "Поднятые плечи и низкие двигатели",
+      "subtitle": "HIGH SHOULDER",
+      "idea": "Компактный многогранный трюм расположен под приподнятыми корнями крыла. Кабина включена в широкий передний корпус; два двигателя стоят по сторонам кормы ниже крыла.",
+      "motion": "Нижний погрузочный люк; внешние секции складываются с поднятых корней, оставляя грузовой корпус неподвижным.",
+      "geometry": "A compact high-shoulder cargo aircraft-like SPACE ship in the actual Freelancer Eagle lineage. Build a continuous deep octagonal cargo belly beneath two broad raised shoulder housings. The native visor is embedded in the front upper corner of the cargo hull itself, not mounted as a truck cabin or separate fighter head; a smooth faceted brow transitions into the shoulder deck. The wing ROOTS rise briefly upward from the shoulders then break outward and downward into broad thin panels, creating a stronger inverted-gull cross-section than the source. Keep the planform recognizably Eagle: strong broad angular consoles, not ordinary straight airplane wings. Two short engines sit LOW and separated on either side of the aft cargo hull, attached directly to substantial flank seats BELOW the wings; no exposed support trusses or long nacelles. One short central swept dorsal keel on the rear roof, and a small paired rear stabilizer below it. Large diagonal native skin fields, thick wing root fairings and shallow folded-panel recesses, medium detail. Distinct silhouette: compact deep freight body hung beneath high bent wing shoulders, lower separated engines, short integrated nose. Entire ship closed and functional, no external containers or landing wheels. Span about 1.4 times body length.",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one high-quality complete concept design sheet for a NEW CIVILIAN FREIGHTER in Freelancer (2003), specifically the ge_fighter4 / ge_fighter5 / ge_fighter6 family: HAWK, FALCON, EAGLE. The user wants a more EAGLE-LIKE silhouette. This is a separate freight design from the earlier Star-series CF12; do not use CF12 or Starflier as the base.\nInputs: 1 = whole Hawk/Falcon/Eagle family in deployed flight, authoritative silhouette/style. 2 = current Eagle cockpit, ONLY its single blue-gray glazing and immediate thin rim are immutable. 3 = current Eagle six-view flight reference for wings, silhouette and rear layout. Redesign all hull geometry surrounding the native glass: brow, cheeks, short nose, belly, cargo shoulders. Integrate the cockpit into the new vessel's surfaces; avoid a fighter head simply glued onto a box. Keep native visor outline/proportions, single broad window, thinner lower edge, softly clipped upper corners, no added center mullion, no extra roof window or bubble canopy.\nFAMILY ESSENCE: a relatively horizontal elongated center hull, broad angular avian-like wings with distinct planform kinks and a front-view gull/anhedral bend, coherent sheet-like outer consoles, a clearly composed aft assembly. One continuous wing per side with meaningful articulated sections; no feathers, teeth, bird eyes, literal beak or eagle ornament. The image should be recognizably a Freelancer civilian engineering design, not an Earth airliner, modern white yacht, sci-fi eagle statue or Kusari paper wing.\nFREIGHTER: add useful enclosed cargo mass through the center body and/or thick FIXED wing roots. The outer wing panels are thinner moving parts and carry NO cargo volume. Do not uniformly scale up the fighter, hang crates, or fill a whole rectangular block and paste on fins. Strong purposeful proportions and continuous structural transitions. Symmetric main design. Medium meaningful detail: real bevels, hull steps, closed maintenance recesses, spar root collars, a few vents; fine rivets are texture-only. No exposed pipe bundles, open skeletons/cages or clutter of equipment.\nMATERIALS: use the reference's native civilian gray-beige, pale olive and brown sheet-metal palette, diagonal X/Y reinforcement fields and broad rim bands, dark inset machinery. Functional maintained ordinary civilian ship with restrained wear; no blood-red pirate scheme, skulls or rusty junk.\nMECHANICS IN ART: all four views in extended FLIGHT pose. Broad outer wing segments may fold at visible meaningful hinge seams for docking; fixed cargo roots remain with the body. Closed ventral loading doors under the center hold with a modest visible seam from the side, structurally clear of engine mounts. Hatch and fold movements are concepts for future validation, don't draw arrows or impossible open mechanisms. No dominant weapons.\nSHEET: landscape 3:2, light warm neutral studio background. FOUR LARGE consistent whole-vessel views: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, TOP lower right. Give wing tips comfortable margins; do NOT crop wings, nose or tail. Both perspective views must show the ENTIRE vessel. Engine count and relative positions, wing roots, cockpit and cargo mass must agree in all panels. True orthographic SIDE and TOP. Clear premium industrial concept illustration with crisp planes and readable volumes. Labels only ID/title and view names.\nSPECIFIC NEW DESIGN:\nA compact high-shoulder cargo aircraft-like SPACE ship in the actual Freelancer Eagle lineage. Build a continuous deep octagonal cargo belly beneath two broad raised shoulder housings. The native visor is embedded in the front upper corner of the cargo hull itself, not mounted as a truck cabin or separate fighter head; a smooth faceted brow transitions into the shoulder deck. The wing ROOTS rise briefly upward from the shoulders then break outward and downward into broad thin panels, creating a stronger inverted-gull cross-section than the source. Keep the planform recognizably Eagle: strong broad angular consoles, not ordinary straight airplane wings. Two short engines sit LOW and separated on either side of the aft cargo hull, attached directly to substantial flank seats BELOW the wings; no exposed support trusses or long nacelles. One short central swept dorsal keel on the rear roof, and a small paired rear stabilizer below it. Large diagonal native skin fields, thick wing root fairings and shallow folded-panel recesses, medium detail. Distinct silhouette: compact deep freight body hung beneath high bent wing shoulders, lower separated engines, short integrated nose. Entire ship closed and functional, no external containers or landing wheels. Span about 1.4 times body length.\n\nTitle: 'EF04 / HIGH SHOULDER'. Prioritize a striking eagle-family spacecraft silhouette AND convincing freighter capacity. Draw every panel of this same new design, not different variant ships on one sheet.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-00d71818-94a9-4084-9ba9-60c0af5d27ff.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF04.png",
+        "sha256": "3476de1fd81703a1d050bd902ab1321b247e91fa716e9ebb8093563f86797eee",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/outputs/EF04.png",
+          "sha256": "3476de1fd81703a1d050bd902ab1321b247e91fa716e9ebb8093563f86797eee"
+        }
+      },
+      "review": {
+        "observed": "Compact deep center hold under raised inverted-gull shoulders, low separate engines, short bow.",
+        "limitation": "Secondary aft surfaces appeared high beside the dorsal keel rather than strictly lower as requested; preserve as exploration, resolve attachment/sweep on chosen design."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "order": 1,
+          "role": "Primary and exclusive lineage: Hawk/Falcon/Eagle ge_fighter4-6 in deployed flight; horizontal fuselage and coherent kinked broad wings.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/01_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Immutable native Civilian glazing and immediate rim from current Eagle. Surrounding nose, cheeks, brow and hull are free to redesign.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg",
+          "order": 3,
+          "role": "Current mod Eagle, civ_elite.cmp, six whole-ship flight views. Wing anhedral/kinks, fore-aft layering, central rear engines, native panel treatment.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/03_native_flight.jpg",
+            "sha256": "e6395a9b4cb63e67ef0c54d50c6d88f31715ce90010698d435bba59719d221db"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF05",
+      "title": "Грузовой нос и вытянутая хвостовая часть",
+      "subtitle": "FAN TAIL",
+      "idea": "Основной трюм сосредоточен впереди и в плечах крыла. Корпус сужается к длинной корме; компактные парные кили меняют силуэт хвоста.",
+      "motion": "Нижние створки переднего трюма; складные внешние консоли и короткое убираемое нижнее оперение.",
+      "geometry": "A fan-tail Eagle cargo variant with the freight volume concentrated in a broad forward/mid hull which narrows into a longer but solid and substantial rear engine body. The native visor sits in a short wide chamfered bow; the roof and cheek folds lead directly into cargo shoulders, not a pasted original nose. Main wings attach slightly FORWARD of midships and form large broken chevrons: broad rigid inner panels, one clear elbow, downturned outside portions and forward-reaching tips. The solid tapered aft hull extends visibly beyond the main wing trailing edge, with no spindly boom or skeletal gap. Two round engines VERTICALLY stacked on the stern centerline; true TOP shows their centerline alignment, not a side-by-side pair. Replace the single tall Eagle dorsal sail with TWO SHORT raked dorsal keels straddling the aft roof, plus two small low aft tail planes sweeping outward. Keep these tail surfaces modest so the main broad eagle wings dominate. Native formed-metal bevels, large diagonal panel motifs, closed cargo body and meaningful inset maintenance wells. Distinct silhouette: wide forward freight shoulders, forward wing roots, visibly elongated tapered stern, modest twin rear keels. A freighter in this family rather than a bird sculpture.",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one high-quality complete concept design sheet for a NEW CIVILIAN FREIGHTER in Freelancer (2003), specifically the ge_fighter4 / ge_fighter5 / ge_fighter6 family: HAWK, FALCON, EAGLE. The user wants a more EAGLE-LIKE silhouette. This is a separate freight design from the earlier Star-series CF12; do not use CF12 or Starflier as the base.\nInputs: 1 = whole Hawk/Falcon/Eagle family in deployed flight, authoritative silhouette/style. 2 = current Eagle cockpit, ONLY its single blue-gray glazing and immediate thin rim are immutable. 3 = current Eagle six-view flight reference for wings, silhouette and rear layout. Redesign all hull geometry surrounding the native glass: brow, cheeks, short nose, belly, cargo shoulders. Integrate the cockpit into the new vessel's surfaces; avoid a fighter head simply glued onto a box. Keep native visor outline/proportions, single broad window, thinner lower edge, softly clipped upper corners, no added center mullion, no extra roof window or bubble canopy.\nFAMILY ESSENCE: a relatively horizontal elongated center hull, broad angular avian-like wings with distinct planform kinks and a front-view gull/anhedral bend, coherent sheet-like outer consoles, a clearly composed aft assembly. One continuous wing per side with meaningful articulated sections; no feathers, teeth, bird eyes, literal beak or eagle ornament. The image should be recognizably a Freelancer civilian engineering design, not an Earth airliner, modern white yacht, sci-fi eagle statue or Kusari paper wing.\nFREIGHTER: add useful enclosed cargo mass through the center body and/or thick FIXED wing roots. The outer wing panels are thinner moving parts and carry NO cargo volume. Do not uniformly scale up the fighter, hang crates, or fill a whole rectangular block and paste on fins. Strong purposeful proportions and continuous structural transitions. Symmetric main design. Medium meaningful detail: real bevels, hull steps, closed maintenance recesses, spar root collars, a few vents; fine rivets are texture-only. No exposed pipe bundles, open skeletons/cages or clutter of equipment.\nMATERIALS: use the reference's native civilian gray-beige, pale olive and brown sheet-metal palette, diagonal X/Y reinforcement fields and broad rim bands, dark inset machinery. Functional maintained ordinary civilian ship with restrained wear; no blood-red pirate scheme, skulls or rusty junk.\nMECHANICS IN ART: all four views in extended FLIGHT pose. Broad outer wing segments may fold at visible meaningful hinge seams for docking; fixed cargo roots remain with the body. Closed ventral loading doors under the center hold with a modest visible seam from the side, structurally clear of engine mounts. Hatch and fold movements are concepts for future validation, don't draw arrows or impossible open mechanisms. No dominant weapons.\nSHEET: landscape 3:2, light warm neutral studio background. FOUR LARGE consistent whole-vessel views: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, TOP lower right. Give wing tips comfortable margins; do NOT crop wings, nose or tail. Both perspective views must show the ENTIRE vessel. Engine count and relative positions, wing roots, cockpit and cargo mass must agree in all panels. True orthographic SIDE and TOP. Clear premium industrial concept illustration with crisp planes and readable volumes. Labels only ID/title and view names.\nSPECIFIC NEW DESIGN:\nA fan-tail Eagle cargo variant with the freight volume concentrated in a broad forward/mid hull which narrows into a longer but solid and substantial rear engine body. The native visor sits in a short wide chamfered bow; the roof and cheek folds lead directly into cargo shoulders, not a pasted original nose. Main wings attach slightly FORWARD of midships and form large broken chevrons: broad rigid inner panels, one clear elbow, downturned outside portions and forward-reaching tips. The solid tapered aft hull extends visibly beyond the main wing trailing edge, with no spindly boom or skeletal gap. Two round engines VERTICALLY stacked on the stern centerline; true TOP shows their centerline alignment, not a side-by-side pair. Replace the single tall Eagle dorsal sail with TWO SHORT raked dorsal keels straddling the aft roof, plus two small low aft tail planes sweeping outward. Keep these tail surfaces modest so the main broad eagle wings dominate. Native formed-metal bevels, large diagonal panel motifs, closed cargo body and meaningful inset maintenance wells. Distinct silhouette: wide forward freight shoulders, forward wing roots, visibly elongated tapered stern, modest twin rear keels. A freighter in this family rather than a bird sculpture.\n\nTitle: 'EF05 / FAN TAIL'. Prioritize a striking eagle-family spacecraft silhouette AND convincing freighter capacity. Draw every panel of this same new design, not different variant ships on one sheet.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-2d19e50f-6d75-4aff-ab57-bc9b79a6d053.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF05.png",
+        "sha256": "8e284e9794648c9822cdecaff5757df86bf7a42c4fb3913e13170c58e52d523a",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/outputs/EF05.png",
+          "sha256": "8e284e9794648c9822cdecaff5757df86bf7a42c4fb3913e13170c58e52d523a"
+        }
+      },
+      "review": {
+        "observed": "Forward cargo mass with tapered longer stern, vertical twin engines, two short dorsal keel elements and lower tail surfaces.",
+        "limitation": "Two dorsal keels are rendered with inconsistent fore-aft/lateral arrangement across panels. Treat twin-keel concept as unresolved; explicitly choose symmetric side-by-side or tandem arrangement before geometry. Main wing roots stayed around mid-length rather than strongly forward."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "order": 1,
+          "role": "Primary and exclusive lineage: Hawk/Falcon/Eagle ge_fighter4-6 in deployed flight; horizontal fuselage and coherent kinked broad wings.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/01_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Immutable native Civilian glazing and immediate rim from current Eagle. Surrounding nose, cheeks, brow and hull are free to redesign.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/native_flight.jpg",
+          "order": 3,
+          "role": "Current mod Eagle, civ_elite.cmp, six whole-ship flight views. Wing anhedral/kinks, fore-aft layering, central rear engines, native panel treatment.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_01/references/03_native_flight.jpg",
+            "sha256": "e6395a9b4cb63e67ef0c54d50c6d88f31715ce90010698d435bba59719d221db"
+          }
+        }
+      ]
+    }
+  ]
+}

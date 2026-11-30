@@ -1,0 +1,279 @@
+{
+  "date": "2026-11-27",
+  "topic": "pi_family/blood",
+  "round": "round_05",
+  "mode": "built-in image_gen",
+  "expected_count": 3,
+  "subjects": [
+    "elite2"
+  ],
+  "selected_concept": null,
+  "preferred_basis": "BT01",
+  "user_request": "что-то я не понял. суть улучшений в крыльях была верной. а ты добавил маловато. улучшил бы плавники. и сделал ещё более мощные наросты на крыльях",
+  "interpretation": "Continue only TITAN/elite2. User endorses the wing-improvement direction but asks for a much stronger result: improved fin silhouettes and powerful integrated growths on the lateral wings. Do not redirect the iteration toward engine placement or cockpit redesign. Three variants use cabin-corrected BT32 as a direct editable descendant of preferred BT01.",
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+      "role": "Direct edit base for one ELITE2. Keep cabin, central hull, two engines and overall blood-Titan identity. Substantially develop lateral wing masses and all fin profiles."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+      "role": "Native cockpit invariant. Preserve the compact original glazing/frame and short blunt pod; do not return to BT01's long canopy."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+      "role": "Native unfolded ELITE2 reference: central upper/lower keels and distinct wing-tip endplates extending both above and below the wing. Current real animation has two sequential rotating wing sections per side."
+    }
+  ],
+  "source_audit": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/source_manifest.json",
+  "prior_identity_check": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/source_validation.json",
+  "gallery": {
+    "title": "Титан ELITE2 — мощные крылья и плавники: BT33–BT35",
+    "intro": "Три развития Титана на основе BT01 и уточнённого BT32. Основные изменения — крупные наплывы на самих крыльях и новые формы плавников.",
+    "details": "BT33 — продольные гранёные гребни; BT34 — диагональные наплывы; BT35 — двухступенчатые объёмные консоли. Развиваются центральные кили и концевые плавники выше и ниже крыла. Корпус, короткая кабина и два двигателя служат неизменной опорой. Все корабли показаны целиком спереди, сзади и сверху; нового выбора нет."
+  },
+  "generations": [
+    {
+      "id": "BT33",
+      "title": "Продольные гребни и ступенчатые плавники",
+      "subtitle": "WING RIDGES",
+      "form_plan": "On the OUTBOARD wing panels, place a single prominent raised fore-aft polygonal RIDGE on each side, roughly halfway between the large inner shoulder and the tip. It grows from the wing surface into a broad chamfered wedge with a flat narrow crown, long sloping front, truncated rear, and one dark recessed side field; its volume is clearly separate from the unchanged inner shoulder but joined to the wing. The ridge occupies around one-third of the outer panel area and is thick enough to silhouette distinctly. Give each wing-tip endplate one broad stepped aft contour and substantial upper AND lower clipped blades, with a widened solid middle connecting them through the wing. The central dorsal keel has a forward-leaning clipped top and one shoulder-like step in its aft edge; the lower keel echoes the profile at smaller size. This variant emphasizes long muscular ridges and straight disciplined solid fins.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate ONE new complete BLOOD TITAN / ELITE2 concept sheet by developing input 1 (BT32).\nLATEST USER CORRECTION: the direction of improving the WINGS was right, but the changes were far too timid. Improve the FINS and add MUCH MORE POWERFUL SCULPTED MASSES ON THE WINGS THEMSELVES. This is the heavy fighter TITAN / ELITE2 only.\n\nINPUT ROLES:\n1 The current BT32 whole ship is the edit target. Keep its short cockpit, central hull, paired shoulder recesses, two rear engines and crimson/pale Freelancer material style. Its BT01 ancestry remains.\n2 Native cockpit reference: retain this compact original pod and broad glazing/frame. Do not redesign or lengthen the cabin.\n3 Native ELITE2: use the principle of one central upper and lower keel and outer wing-tip endplates that extend BOTH UP and DOWN from the wing. Do not copy the original thin plain surfaces.\n\nWHAT MUST VISIBLY CHANGE:\nThe middle and OUTER HALF of EACH LATERAL WING must gain a substantial solid faceted armored growth / ridge / haunch. Not merely larger inner shoulder boxes near the cockpit, and not just more engraved panel lines. These new volumes must change the silhouette in both front and rear 3/4 and be clearly visible in top plan.\nBuild each new mass INTO the wing skin with broad bevelled transitions, a tapered front/rear and a real attached root. It should feel like a reinforced wing mechanism housing, not a separate dangling pod, gun, engine or cargo box. Keep a broad single dark backed recess under its raised lip and clear useful planar surfaces.\nSubstantially redesign the fins: central dorsal and ventral keels get stepped faceted profiles and strong low integrated roots; outer tip fins are larger coherent solid upper/lower endplates, with a broad clipped outline. The paired outer endplates are the native TITAN's wing features, not two replacement dorsal tails. ONE central upper keel and ONE lower keel remain.\nThese are bold medium/large-form changes, about 40-60 percent more LOCAL volume in the wing reinforcement zones than input 1, while the CENTRAL BODY stays the same thickness. Remain a broad compact cruciform fighter, not a wider freighter or a fat hull covered with boxes. Keep the outer span close to input 1. No uniform scaling of the whole craft.\nLarge surfaces must flow into each other. Closed backed recesses, real thickness, sparse deliberate joint seams. Wing ornaments should not be loose shards or piles of miniature plates.\nTwo successive moving outer-wing sections per side should remain visually understandable; no rigid added structure bridges the visible moving joints. These art views are unfolded flight, not folded docking. Keep the original small lower cargo opening area clear and keep exactly TWO rear engines in their existing arrangement.\n\nINVARIANTS:\nPreserve the compact cockpit and central hull proportions, blood crimson/burgundy palette with pale angular panels, engine count/positions, functional heavy-fighter character, medium useful detail and intact appearance. No tiny greeble carpet, skeletal frames, exposed pipe bundles, demon horns, spikes, skulls, sawteeth, organic growth, Japanese fans or neon paint. 'Powerful' means strong integrated armor volumes and clear fin shapes, not grotesque fantasy parts.\n\nPRESENTATION:\nOne single ELITE2, THREE complete views of the SAME design: large FRONT 3/4 upper left, equally useful REAR 3/4 upper right, large TOP plan below. Use slightly low perspective angles so the outer reinforcements, central keels and both upper/lower tip endplates are legible. Leave generous margins around every fin and wing. Pale warm studio background, crisp polished hard-surface game-concept lighting, native-scale panel details, no weapons obscuring the shape. No fighter/elite rows. Small labels FRONT 3/4, REAR 3/4, TOP.\n\nVARIANT GEOMETRY:\nOn the OUTBOARD wing panels, place a single prominent raised fore-aft polygonal RIDGE on each side, roughly halfway between the large inner shoulder and the tip. It grows from the wing surface into a broad chamfered wedge with a flat narrow crown, long sloping front, truncated rear, and one dark recessed side field; its volume is clearly separate from the unchanged inner shoulder but joined to the wing. The ridge occupies around one-third of the outer panel area and is thick enough to silhouette distinctly. Give each wing-tip endplate one broad stepped aft contour and substantial upper AND lower clipped blades, with a widened solid middle connecting them through the wing. The central dorsal keel has a forward-leaning clipped top and one shoulder-like step in its aft edge; the lower keel echoes the profile at smaller size. This variant emphasizes long muscular ridges and straight disciplined solid fins.\nExact title: 'BLOOD TITAN / ELITE2 / BT33'. Small subtitle: 'WING RIDGES'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-00f8812b-7eb5-4b2b-afe0-c742c7cf617d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_05/BT33.png",
+        "sha256": "a8404b689720d3cf520f981ac516578f3818cc974601a39f76d082b94c82cdfa",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/outputs/BT33.png",
+          "sha256": "a8404b689720d3cf520f981ac516578f3818cc974601a39f76d082b94c82cdfa"
+        }
+      },
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "full_ship_front_rear_three_quarter_and_top": true,
+        "extended_flight_pose": true,
+        "preferred_lineage": "BT01 through cabin-corrected BT32",
+        "visibly_increased_outer_wing_volume": true,
+        "central_upper_lower_keels": true,
+        "wing_tip_fins_extend_above_and_below": true,
+        "two_stern_engines": true,
+        "cockpit_visual": "Compact BT32-type blunt pod retained; exact native glazing/frame is still a modeling invariant, not proved by these images.",
+        "design_limit": "Requested 40-60 percent local volume increase is prompt direction, not measured geometry. The new outer housings are visually substantial; actual wing ownership, joints and clearance require modeling.",
+        "selected": false,
+        "model_authored": false,
+        "installed": false,
+        "form": "A distinct raised faceted crest on each outer panel, with a dark recessed field below its lip. Large upper/lower endplates have stepped trailing contours. Central dorsal keel has a strong rear step.",
+        "observations": "New crests change the front and rear silhouette. They read broader and more transverse than a strictly fore-aft longitudinal ridge; retain the actual visual result rather than assume literal prompt orientation. Endplates are the tallest/heaviest-ended of the three.",
+        "scope": "Direct visual inspection of three generated ELITE2-only sheets BT33-BT35. No geometry, precise source-cockpit identity, fold sweep or baydoor clearance validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+          "role": "Direct edit base for one ELITE2. Keep cabin, central hull, two engines and overall blood-Titan identity. Substantially develop lateral wing masses and all fin profiles.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/01_BT32.png",
+            "sha256": "5f2b04591d5ddba29084cbdbec4b9cdec2709246c353fa9904f81d2d193b5bce"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Native cockpit invariant. Preserve the compact original glazing/frame and short blunt pod; do not return to BT01's long canopy.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+          "role": "Native unfolded ELITE2 reference: central upper/lower keels and distinct wing-tip endplates extending both above and below the wing. Current real animation has two sequential rotating wing sections per side.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/03_native_flight.jpg",
+            "sha256": "498fa39ca838df8e9a7676fee6b412fc08713360e109814b1a000ff57fe5204b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT34",
+      "title": "Скошенные наплывы и широкие концевые плавники",
+      "subtitle": "CANTED WING HAUNCHES",
+      "form_plan": "Instead of a straight longitudinal ridge, each outer wing gets one LARGE DIAGONAL WEDGE HAUNCH: its broad foot follows the cranked wing root, its upper crest sweeps OUTWARD and FORWARD toward the wing tip, and its pale bevel slopes back down into the outer panel. Make it a major sculpted change, rising visibly above the formerly flat outer wing and extending modestly beneath it as one closed armored housing. The solid housing must attach across a wide real base, not sit atop a stalk. The wing-tip fins are broad swept parallelogram endplates extending above AND below the wing, slightly canted outward, with blunt clipped corners and a deep inset diagonal field. The single central dorsal keel uses a taller narrow upper blade above a broad low triangular root; its forward contour is stepped once. The ventral keel has a corresponding blunt angled silhouette. This variant should have the strongest diagonal, confident wing architecture, not horns.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate ONE new complete BLOOD TITAN / ELITE2 concept sheet by developing input 1 (BT32).\nLATEST USER CORRECTION: the direction of improving the WINGS was right, but the changes were far too timid. Improve the FINS and add MUCH MORE POWERFUL SCULPTED MASSES ON THE WINGS THEMSELVES. This is the heavy fighter TITAN / ELITE2 only.\n\nINPUT ROLES:\n1 The current BT32 whole ship is the edit target. Keep its short cockpit, central hull, paired shoulder recesses, two rear engines and crimson/pale Freelancer material style. Its BT01 ancestry remains.\n2 Native cockpit reference: retain this compact original pod and broad glazing/frame. Do not redesign or lengthen the cabin.\n3 Native ELITE2: use the principle of one central upper and lower keel and outer wing-tip endplates that extend BOTH UP and DOWN from the wing. Do not copy the original thin plain surfaces.\n\nWHAT MUST VISIBLY CHANGE:\nThe middle and OUTER HALF of EACH LATERAL WING must gain a substantial solid faceted armored growth / ridge / haunch. Not merely larger inner shoulder boxes near the cockpit, and not just more engraved panel lines. These new volumes must change the silhouette in both front and rear 3/4 and be clearly visible in top plan.\nBuild each new mass INTO the wing skin with broad bevelled transitions, a tapered front/rear and a real attached root. It should feel like a reinforced wing mechanism housing, not a separate dangling pod, gun, engine or cargo box. Keep a broad single dark backed recess under its raised lip and clear useful planar surfaces.\nSubstantially redesign the fins: central dorsal and ventral keels get stepped faceted profiles and strong low integrated roots; outer tip fins are larger coherent solid upper/lower endplates, with a broad clipped outline. The paired outer endplates are the native TITAN's wing features, not two replacement dorsal tails. ONE central upper keel and ONE lower keel remain.\nThese are bold medium/large-form changes, about 40-60 percent more LOCAL volume in the wing reinforcement zones than input 1, while the CENTRAL BODY stays the same thickness. Remain a broad compact cruciform fighter, not a wider freighter or a fat hull covered with boxes. Keep the outer span close to input 1. No uniform scaling of the whole craft.\nLarge surfaces must flow into each other. Closed backed recesses, real thickness, sparse deliberate joint seams. Wing ornaments should not be loose shards or piles of miniature plates.\nTwo successive moving outer-wing sections per side should remain visually understandable; no rigid added structure bridges the visible moving joints. These art views are unfolded flight, not folded docking. Keep the original small lower cargo opening area clear and keep exactly TWO rear engines in their existing arrangement.\n\nINVARIANTS:\nPreserve the compact cockpit and central hull proportions, blood crimson/burgundy palette with pale angular panels, engine count/positions, functional heavy-fighter character, medium useful detail and intact appearance. No tiny greeble carpet, skeletal frames, exposed pipe bundles, demon horns, spikes, skulls, sawteeth, organic growth, Japanese fans or neon paint. 'Powerful' means strong integrated armor volumes and clear fin shapes, not grotesque fantasy parts.\n\nPRESENTATION:\nOne single ELITE2, THREE complete views of the SAME design: large FRONT 3/4 upper left, equally useful REAR 3/4 upper right, large TOP plan below. Use slightly low perspective angles so the outer reinforcements, central keels and both upper/lower tip endplates are legible. Leave generous margins around every fin and wing. Pale warm studio background, crisp polished hard-surface game-concept lighting, native-scale panel details, no weapons obscuring the shape. No fighter/elite rows. Small labels FRONT 3/4, REAR 3/4, TOP.\n\nVARIANT GEOMETRY:\nInstead of a straight longitudinal ridge, each outer wing gets one LARGE DIAGONAL WEDGE HAUNCH: its broad foot follows the cranked wing root, its upper crest sweeps OUTWARD and FORWARD toward the wing tip, and its pale bevel slopes back down into the outer panel. Make it a major sculpted change, rising visibly above the formerly flat outer wing and extending modestly beneath it as one closed armored housing. The solid housing must attach across a wide real base, not sit atop a stalk. The wing-tip fins are broad swept parallelogram endplates extending above AND below the wing, slightly canted outward, with blunt clipped corners and a deep inset diagonal field. The single central dorsal keel uses a taller narrow upper blade above a broad low triangular root; its forward contour is stepped once. The ventral keel has a corresponding blunt angled silhouette. This variant should have the strongest diagonal, confident wing architecture, not horns.\nExact title: 'BLOOD TITAN / ELITE2 / BT34'. Small subtitle: 'CANTED WING HAUNCHES'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-aa88af93-22f7-4610-a1f5-76f1f9a7124f.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_05/BT34.png",
+        "sha256": "04f3d2edbbab376e2f7f0b1a1b0c15fbbc1989fc8f4bc800142f9f6e7e64b437",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/outputs/BT34.png",
+          "sha256": "04f3d2edbbab376e2f7f0b1a1b0c15fbbc1989fc8f4bc800142f9f6e7e64b437"
+        }
+      },
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "full_ship_front_rear_three_quarter_and_top": true,
+        "extended_flight_pose": true,
+        "preferred_lineage": "BT01 through cabin-corrected BT32",
+        "visibly_increased_outer_wing_volume": true,
+        "central_upper_lower_keels": true,
+        "wing_tip_fins_extend_above_and_below": true,
+        "two_stern_engines": true,
+        "cockpit_visual": "Compact BT32-type blunt pod retained; exact native glazing/frame is still a modeling invariant, not proved by these images.",
+        "design_limit": "Requested 40-60 percent local volume increase is prompt direction, not measured geometry. The new outer housings are visually substantial; actual wing ownership, joints and clearance require modeling.",
+        "selected": false,
+        "model_authored": false,
+        "installed": false,
+        "form": "Continuous diagonal wing haunches taper outward into broad canted tip endplates. The wing middle itself becomes a thick sculpted wedge. Central dorsal keel has one step on its leading contour and a broad low root.",
+        "observations": "The most continuous transition between the new wing growth and existing shoulder. Less of a separate cap than BT33. Two rear engines and the central body remain recognizable.",
+        "scope": "Direct visual inspection of three generated ELITE2-only sheets BT33-BT35. No geometry, precise source-cockpit identity, fold sweep or baydoor clearance validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+          "role": "Direct edit base for one ELITE2. Keep cabin, central hull, two engines and overall blood-Titan identity. Substantially develop lateral wing masses and all fin profiles.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/01_BT32.png",
+            "sha256": "5f2b04591d5ddba29084cbdbec4b9cdec2709246c353fa9904f81d2d193b5bce"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Native cockpit invariant. Preserve the compact original glazing/frame and short blunt pod; do not return to BT01's long canopy.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+          "role": "Native unfolded ELITE2 reference: central upper/lower keels and distinct wing-tip endplates extending both above and below the wing. Current real animation has two sequential rotating wing sections per side.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/03_native_flight.jpg",
+            "sha256": "498fa39ca838df8e9a7676fee6b412fc08713360e109814b1a000ff57fe5204b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT35",
+      "title": "Двухступенчатые консоли и гранёные лопасти",
+      "subtitle": "STEPPED WING ARMOR",
+      "form_plan": "Turn the outer wing itself into an INTEGRATED TWO-STEP ARMORED CONSOLE. A broad raised trapezoidal upper volume begins just outside the main shoulder and steps down into a second lower wedge toward the tip; both are part of one continuous sculpted wing, not separate boxes. Put one deep backed horizontal slot beneath the first raised lip and a clear solid border around it. Give the outer panels a broad clipped diamond plan and a strong thick edge. The tip endplate is an imposing tapered faceted blade extending above AND below, with a wider center at the wing and clipped top/bottom, one open-contour shallow step on the trailing edge, no internal through-holes. The central dorsal keel becomes a broad swept blade with a long low forward foot, a clipped peak, a single stepped rear shoulder and large calm pale side field; the lower keel echoes that chunky planar style. More substantial local armor than BT33, but keep the central hull and twin engines exactly at the original size. This variant emphasizes tiered wing volume and broad blade-like fins.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate ONE new complete BLOOD TITAN / ELITE2 concept sheet by developing input 1 (BT32).\nLATEST USER CORRECTION: the direction of improving the WINGS was right, but the changes were far too timid. Improve the FINS and add MUCH MORE POWERFUL SCULPTED MASSES ON THE WINGS THEMSELVES. This is the heavy fighter TITAN / ELITE2 only.\n\nINPUT ROLES:\n1 The current BT32 whole ship is the edit target. Keep its short cockpit, central hull, paired shoulder recesses, two rear engines and crimson/pale Freelancer material style. Its BT01 ancestry remains.\n2 Native cockpit reference: retain this compact original pod and broad glazing/frame. Do not redesign or lengthen the cabin.\n3 Native ELITE2: use the principle of one central upper and lower keel and outer wing-tip endplates that extend BOTH UP and DOWN from the wing. Do not copy the original thin plain surfaces.\n\nWHAT MUST VISIBLY CHANGE:\nThe middle and OUTER HALF of EACH LATERAL WING must gain a substantial solid faceted armored growth / ridge / haunch. Not merely larger inner shoulder boxes near the cockpit, and not just more engraved panel lines. These new volumes must change the silhouette in both front and rear 3/4 and be clearly visible in top plan.\nBuild each new mass INTO the wing skin with broad bevelled transitions, a tapered front/rear and a real attached root. It should feel like a reinforced wing mechanism housing, not a separate dangling pod, gun, engine or cargo box. Keep a broad single dark backed recess under its raised lip and clear useful planar surfaces.\nSubstantially redesign the fins: central dorsal and ventral keels get stepped faceted profiles and strong low integrated roots; outer tip fins are larger coherent solid upper/lower endplates, with a broad clipped outline. The paired outer endplates are the native TITAN's wing features, not two replacement dorsal tails. ONE central upper keel and ONE lower keel remain.\nThese are bold medium/large-form changes, about 40-60 percent more LOCAL volume in the wing reinforcement zones than input 1, while the CENTRAL BODY stays the same thickness. Remain a broad compact cruciform fighter, not a wider freighter or a fat hull covered with boxes. Keep the outer span close to input 1. No uniform scaling of the whole craft.\nLarge surfaces must flow into each other. Closed backed recesses, real thickness, sparse deliberate joint seams. Wing ornaments should not be loose shards or piles of miniature plates.\nTwo successive moving outer-wing sections per side should remain visually understandable; no rigid added structure bridges the visible moving joints. These art views are unfolded flight, not folded docking. Keep the original small lower cargo opening area clear and keep exactly TWO rear engines in their existing arrangement.\n\nINVARIANTS:\nPreserve the compact cockpit and central hull proportions, blood crimson/burgundy palette with pale angular panels, engine count/positions, functional heavy-fighter character, medium useful detail and intact appearance. No tiny greeble carpet, skeletal frames, exposed pipe bundles, demon horns, spikes, skulls, sawteeth, organic growth, Japanese fans or neon paint. 'Powerful' means strong integrated armor volumes and clear fin shapes, not grotesque fantasy parts.\n\nPRESENTATION:\nOne single ELITE2, THREE complete views of the SAME design: large FRONT 3/4 upper left, equally useful REAR 3/4 upper right, large TOP plan below. Use slightly low perspective angles so the outer reinforcements, central keels and both upper/lower tip endplates are legible. Leave generous margins around every fin and wing. Pale warm studio background, crisp polished hard-surface game-concept lighting, native-scale panel details, no weapons obscuring the shape. No fighter/elite rows. Small labels FRONT 3/4, REAR 3/4, TOP.\n\nVARIANT GEOMETRY:\nTurn the outer wing itself into an INTEGRATED TWO-STEP ARMORED CONSOLE. A broad raised trapezoidal upper volume begins just outside the main shoulder and steps down into a second lower wedge toward the tip; both are part of one continuous sculpted wing, not separate boxes. Put one deep backed horizontal slot beneath the first raised lip and a clear solid border around it. Give the outer panels a broad clipped diamond plan and a strong thick edge. The tip endplate is an imposing tapered faceted blade extending above AND below, with a wider center at the wing and clipped top/bottom, one open-contour shallow step on the trailing edge, no internal through-holes. The central dorsal keel becomes a broad swept blade with a long low forward foot, a clipped peak, a single stepped rear shoulder and large calm pale side field; the lower keel echoes that chunky planar style. More substantial local armor than BT33, but keep the central hull and twin engines exactly at the original size. This variant emphasizes tiered wing volume and broad blade-like fins.\nExact title: 'BLOOD TITAN / ELITE2 / BT35'. Small subtitle: 'STEPPED WING ARMOR'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-88cb9cf3-df74-4515-9824-77f26051671e.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_05/BT35.png",
+        "sha256": "230166720f8f74a1b67b43b18e3bd13d1c2228f47ddb106d452b0b06f53398f2",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/outputs/BT35.png",
+          "sha256": "230166720f8f74a1b67b43b18e3bd13d1c2228f47ddb106d452b0b06f53398f2"
+        }
+      },
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "full_ship_front_rear_three_quarter_and_top": true,
+        "extended_flight_pose": true,
+        "preferred_lineage": "BT01 through cabin-corrected BT32",
+        "visibly_increased_outer_wing_volume": true,
+        "central_upper_lower_keels": true,
+        "wing_tip_fins_extend_above_and_below": true,
+        "two_stern_engines": true,
+        "cockpit_visual": "Compact BT32-type blunt pod retained; exact native glazing/frame is still a modeling invariant, not proved by these images.",
+        "design_limit": "Requested 40-60 percent local volume increase is prompt direction, not measured geometry. The new outer housings are visually substantial; actual wing ownership, joints and clearance require modeling.",
+        "selected": false,
+        "model_authored": false,
+        "installed": false,
+        "form": "Wide two-level wing consoles with broad raised upper armor and deep horizontal backed slots. Clipped outer panels join solid upper/lower endplates. Central dorsal keel is a broader swept blade.",
+        "observations": "The largest apparent wing armor mass and widest outer planes. The stepped upper planes are visible from both main perspectives; no extra engines or detached decorative parts are introduced.",
+        "scope": "Direct visual inspection of three generated ELITE2-only sheets BT33-BT35. No geometry, precise source-cockpit identity, fold sweep or baydoor clearance validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+          "role": "Direct edit base for one ELITE2. Keep cabin, central hull, two engines and overall blood-Titan identity. Substantially develop lateral wing masses and all fin profiles.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/01_BT32.png",
+            "sha256": "5f2b04591d5ddba29084cbdbec4b9cdec2709246c353fa9904f81d2d193b5bce"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Native cockpit invariant. Preserve the compact original glazing/frame and short blunt pod; do not return to BT01's long canopy.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+          "role": "Native unfolded ELITE2 reference: central upper/lower keels and distinct wing-tip endplates extending both above and below the wing. Current real animation has two sequential rotating wing sections per side.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_05/references/03_native_flight.jpg",
+            "sha256": "498fa39ca838df8e9a7676fee6b412fc08713360e109814b1a000ff57fe5204b"
+          }
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "status": "Awaiting user review; no fighter concept selected"
+}

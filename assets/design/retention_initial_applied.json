@@ -1,0 +1,9 @@
+{
+  "status": "complete",
+  "plan_sha256": "5b77911fcc7167da7cafebaf575c385d3015c90000cb60c7c396d798b886bfbe",
+  "manifest": "snapshots/20261127T183336_336082Z_retained.json",
+  "kept_files": 14377,
+  "removed_files": 4908,
+  "removed_bytes": 7546893439,
+  "workspace_and_game_untouched": true
+}

@@ -1,0 +1,533 @@
+{
+  "schema": 1,
+  "captured_on": "2026-11-27",
+  "purpose": "Integrity/navigation index of key authoring anchors; not a backup or complete dependency closure",
+  "source_trees_do_not_blanket_clean": [
+    "D:\\work\\Freelancer-Decomp\\out\\ship_design",
+    "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships",
+    "D:\\work\\Freelancer-Decomp\\docs\\ru\\ship_design\\prompt_archive"
+  ],
+  "current_bw_elite2": {
+    "accepted_shape": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_05",
+    "current_animation": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_06",
+    "animation_visual_approval": "pending",
+    "hp_source": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\references\\elite2_b04_06\\review_open.cmp"
+  },
+  "git_ignored_authoring_tree": true,
+  "independent_backup_verified": false,
+  "files": [
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_05\\bw_pir_elite2_b04.blend",
+      "model": "BW ELITE2 accepted B04/05",
+      "role": "editable scene",
+      "bytes": 13030522,
+      "sha256": "bb8a2a36057b160d799384bd8f2b49a804dcb8ad4fb5e35293201484bfa6a8b8"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_05\\geometry.json",
+      "model": "BW ELITE2 accepted B04/05",
+      "role": "authoring data or lineage record",
+      "bytes": 26360707,
+      "sha256": "44813da3005b9da29d08ef0fca51893be7769c73d83387a16d3edb88be46def4"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_05\\manifest.json",
+      "model": "BW ELITE2 accepted B04/05",
+      "role": "authoring data or lineage record",
+      "bytes": 29910,
+      "sha256": "6fa0bb32a095478a6b0f90163d215184c5c9334fa1c6fca51a76a1a6bf58a20b"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_05\\bw_pir_elite2_b04_review_open.cmp",
+      "model": "BW ELITE2 accepted B04/05",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 1046420,
+      "sha256": "5051114b0c5a613c8bd8a472dcae32b3d2f5dbfd6475cee1802051bcbbad1b0e"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_06\\bw_pir_elite2_b04.blend",
+      "model": "BW ELITE2 current timing B04/06",
+      "role": "editable scene",
+      "bytes": 13031480,
+      "sha256": "11617bcf39066e24c24cfe36386ab330bb8fc50ecb94b032b3651d1eafe32184"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_06\\geometry.json",
+      "model": "BW ELITE2 current timing B04/06",
+      "role": "authoring data or lineage record",
+      "bytes": 26360165,
+      "sha256": "30f1fe864a49451505b40f5a056d8a6b2141f21367531cb22e334c8f80c1d421"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_06\\manifest.json",
+      "model": "BW ELITE2 current timing B04/06",
+      "role": "authoring data or lineage record",
+      "bytes": 15436,
+      "sha256": "bbeecf9fc3885296ddcf0fd827d777c1770e0b7dd8b90e81dbf6facad2fabcff"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_06\\bw_pir_elite2_b04_review_open.cmp",
+      "model": "BW ELITE2 current timing B04/06",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 1046420,
+      "sha256": "ad2001e4c1abb288e52e6e583693dd2dcfd8c28d01ec538d1c9e028e9fe4d4a8"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_16\\bw_pir_elite_b04_animated.blend",
+      "model": "BW elite accepted UV16",
+      "role": "editable scene",
+      "bytes": 8378444,
+      "sha256": "f2f8b768355b1cfdbd917aee679bdada7d2a9249ef8bf6f3b4cab5a57f546211"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_16\\geometry.json",
+      "model": "BW elite accepted UV16",
+      "role": "authoring data or lineage record",
+      "bytes": 10620498,
+      "sha256": "c31533183fff0a2c83f2d0724ad5eb813a9ea5deab1565bcd9df473311b6f630"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_16\\manifest.json",
+      "model": "BW elite accepted UV16",
+      "role": "authoring data or lineage record",
+      "bytes": 425944,
+      "sha256": "267bcbf89eb8a866a7c5db711dfef81ccc8fa98177073e6403ec0c40a6738df0"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_16\\bw_pir_elite_b04_review_open.cmp",
+      "model": "BW elite accepted UV16",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 871004,
+      "sha256": "9e4572ae2eb552f613916cf00a6489f41ffdefd6e3af098e5ec2a1bd069d99c0"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\bw_pir_elite\\bw_pir_elite.blend",
+      "model": "BW elite production authoring",
+      "role": "editable scene",
+      "bytes": 16108704,
+      "sha256": "7f9f8310aeba92032ed567a425fc2746a7fbd423258a133075ea736174f6e102"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\bw_pir_elite\\source_manifest.json",
+      "model": "BW elite production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 4301,
+      "sha256": "06182efc08a44b0a206f3c84aa0509d27d27c57b7e8223b01c8532f069821f36"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\bw_pir_elite\\release_manifest.json",
+      "model": "BW elite production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 4460,
+      "sha256": "aa7e3fa38d5df548f2b868a3d1b4ec2387cff7f0c4a7399ad16b8618fababad1"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\bw_pir_elite\\bw_pir_elite_review_open.cmp",
+      "model": "BW elite production authoring",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 1262868,
+      "sha256": "6b8b01a631dce47bc5ecef494353bf175ae17aa0ca403ca302af935daebccbe5"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\fighter\\bw_pir_fighter\\bw_pir_fighter.blend",
+      "model": "BW fighter production authoring",
+      "role": "editable scene",
+      "bytes": 15710214,
+      "sha256": "f8e2d1a7c2bfcfc46acfdf77e6a4f4591c6c7fcb9eec3268b0c1956e2da11908"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\fighter\\bw_pir_fighter\\source_manifest.json",
+      "model": "BW fighter production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 4344,
+      "sha256": "74c48074874ae42d563833881b0873f805259b3ef4592630bd790b5d7c711304"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\fighter\\bw_pir_fighter\\release_manifest.json",
+      "model": "BW fighter production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 4641,
+      "sha256": "cab1c9bddaa7eb01eea9ea94d521cc59b78d63ceef99eeccbfba6084b4fcec33"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\fighter\\bw_pir_fighter\\bw_pir_fighter_review_open.cmp",
+      "model": "BW fighter production authoring",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 889488,
+      "sha256": "42be07a0af7c116c26c98055a82c14002a61b9162791bf73d62c899d0e799087"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_fighter\\rh_pir_fighter\\rh_pir_fighter.blend",
+      "model": "RH fighter production authoring",
+      "role": "editable scene",
+      "bytes": 24723857,
+      "sha256": "5046ca29857dad919109985cbc455463a05498ae4ab684362bdfa5f2a20dce9d"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_fighter\\rh_pir_fighter\\user_hardpoint_source.json",
+      "model": "RH fighter production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 387,
+      "sha256": "18cd1f944daf6272705fe1a35c037155953f9257b258d66d03b71c948012a67a"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_fighter\\rh_pir_fighter\\manifest.json",
+      "model": "RH fighter production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 16243,
+      "sha256": "759a40746063d519a6e220a770eb5e429c5fa654e5914b7ff9aa417f4e226c92"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_fighter\\rh_pir_fighter\\rh_pir_fighter_review_open.cmp",
+      "model": "RH fighter production authoring",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 1585548,
+      "sha256": "be65b950f8d990005c07dc3697131bbf6bbad9b581390261d8a2994b0869dc63"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_freighter\\rh_pir_freighter\\rh_pir_freighter.blend",
+      "model": "RH freighter production authoring",
+      "role": "editable scene",
+      "bytes": 22935334,
+      "sha256": "aba696f31438b05f2bb51835e4ed13a69edad4d4e6961e6cb5a2a71c00d8c4f4"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_freighter\\rh_pir_freighter\\source_manifest.json",
+      "model": "RH freighter production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 3568,
+      "sha256": "c14086f3ca4c04659583f3f637f316a2a759765bd4358d62fa259a228d8faf10"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_freighter\\rh_pir_freighter\\rh_pir_freighter_review_open.cmp",
+      "model": "RH freighter production authoring",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 2784964,
+      "sha256": "ee74ba56b0471b3db3029a05e128bb22775ff26b74c567d91c0a0f7c2c035e7f"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\release\\rh_pir_elite_release.blend",
+      "model": "RH elite production authoring",
+      "role": "editable scene",
+      "bytes": 25565426,
+      "sha256": "43a5e163896558b997cef79e69a01ea0784d771fcba831713fba5a8e8bacf595"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\release\\lod_geometry.json",
+      "model": "RH elite production authoring",
+      "role": "authoring data or lineage record",
+      "bytes": 1798923,
+      "sha256": "db30b7e73534a7877a293dd93f3c2f380062cbbc01110c4b74d5406e01a10e26"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\revision_03\\rh_pir_elite_tail_refine.blend",
+      "model": "RH elite accepted tail form",
+      "role": "editable scene",
+      "bytes": 19179027,
+      "sha256": "7074348c408e6a282fc77b291b7564f371dfbb78ae62c0f17e3c6b4159219f28"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\revision_03\\geometry.json",
+      "model": "RH elite accepted tail form",
+      "role": "authoring data or lineage record",
+      "bytes": 2743840,
+      "sha256": "8d56862eb1c70955b497b6af66992da55edfeee28feac7eb5722ac0c349571aa"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\damage_05\\rh_pir_elite_damage.blend",
+      "model": "RH elite accepted damage",
+      "role": "editable scene",
+      "bytes": 22731211,
+      "sha256": "de53925968ed99fc6b8d0e7121d81e868f23d972537024a52b83a8c4f6188979"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\damage_05\\frame_split_geometry.json",
+      "model": "RH elite accepted damage",
+      "role": "authoring data or lineage record",
+      "bytes": 1076091,
+      "sha256": "3cbfd807fc14f43770b937cb7f8df10a7612745f7f2ec142a34a09360311ca63"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_elite\\rh_pir_elite\\tail_rim\\damage_05\\source_manifest.json",
+      "model": "RH elite accepted damage",
+      "role": "authoring data or lineage record",
+      "bytes": 2952,
+      "sha256": "d5dd49e1a7ba898295f12f9d8b36fce62e193024dede63d5bac436a35397c6f0"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_freighter\\prototypes\\uv_15\\rh_pir_freighter_prototype.blend",
+      "model": "RH freighter accepted UV15",
+      "role": "editable scene",
+      "bytes": 19005715,
+      "sha256": "09bd653071f9ef72f43b87d6965b07d0f20aa643476bf07c8dc56e4859a30eab"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_freighter\\prototypes\\uv_15\\rh_pir_freighter_review_open.cmp",
+      "model": "RH freighter accepted UV15",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 1554296,
+      "sha256": "9b169791451dfb8632975665936c157e0934ef96d086ddced739d7cf3bacd8c2"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_fighter\\prototypes\\f01_uv_03\\rh_pir_fighter_f01_uv3.blend",
+      "model": "RH fighter accepted F01 UV03",
+      "role": "editable scene",
+      "bytes": 18704364,
+      "sha256": "956492d523ad4843f1d5e3acc7d84dbdcff85606629c085efc5edce7e8230aea"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\rh_fighter\\prototypes\\f01_uv_03\\geometry.json",
+      "model": "RH fighter accepted F01 UV03",
+      "role": "authoring data or lineage record",
+      "bytes": 16683568,
+      "sha256": "00297295b3ef027212ba7432b685b3d943ddc874fed86f011f7a9270aef8ffe9"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_11\\bw_pir_elite_b04.blend",
+      "model": "BW elite protected UV11 rollback baseline",
+      "role": "editable scene",
+      "bytes": 12858776,
+      "sha256": "88bc0ac0b20c1a34238c552e8d0e295ec0fb80a470a0e46bf7042b786008c508"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_11\\geometry.json",
+      "model": "BW elite protected UV11 rollback baseline",
+      "role": "authoring data or lineage record",
+      "bytes": 8524292,
+      "sha256": "53492ccfe6d433765cfd28ae561f3cd23481cb23154a5016f8392adf0e188c9c"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_11\\manifest.json",
+      "model": "BW elite protected UV11 rollback baseline",
+      "role": "authoring data or lineage record",
+      "bytes": 517630,
+      "sha256": "1e7b9e080151a08baf629602534afaf782998118349eb129d4a3710ab372d0b7"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_11\\bw_pir_elite_b04_review_open.cmp",
+      "model": "BW elite protected UV11 rollback baseline",
+      "role": "review source; preserve manual edits before regeneration",
+      "bytes": 734172,
+      "sha256": "832586f540db6a2cb08ee393385cce54e70050205bed5e9f75885bce3f0ee8cf"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_05\\bw_pir_elite2_b04_animated.cmp",
+      "model": "BW ELITE2 b04_05",
+      "role": "native animation checkpoint",
+      "bytes": 1056312,
+      "sha256": "7901b51ef56e14aa12344b809ed6b652cd4bdb5499c73662aa7db45b98c50106"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\vheavy_fighter\\prototypes\\b04_06\\bw_pir_elite2_b04_animated.cmp",
+      "model": "BW ELITE2 b04_06",
+      "role": "native animation checkpoint",
+      "bytes": 1057592,
+      "sha256": "08a5621dcab72e9023008f08c9e97101d5df52a51778bcfacc6200fda5d40a55"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_01.py",
+      "model": "BW ELITE2",
+      "role": "generator/previous-stage dependency",
+      "bytes": 13276,
+      "sha256": "ddcfde4b564b4dcdaa273a294337a834926e67a9218409a34e478b89c087f77b"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_02.py",
+      "model": "BW ELITE2",
+      "role": "generator/previous-stage dependency",
+      "bytes": 10961,
+      "sha256": "cd792e6a986165e6ce923cec5fe05868ca2a956b3e6bf6283a6306253ada54c6"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_03.py",
+      "model": "BW ELITE2",
+      "role": "generator/previous-stage dependency",
+      "bytes": 14970,
+      "sha256": "1da5240ee74c82b5e8c15805d213fea8fabe4c1baa42f7dc4ffdcec566588276"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_04.py",
+      "model": "BW ELITE2",
+      "role": "generator/previous-stage dependency",
+      "bytes": 16773,
+      "sha256": "f74c6e6df3606235c33fff4564bbfada7008e292610c2b983b1837b089ac7b0d"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_05.py",
+      "model": "BW ELITE2",
+      "role": "generator/previous-stage dependency",
+      "bytes": 11826,
+      "sha256": "1afecca81758dc0945f68ef94312a23cd257d3eaaca85ba91116f525e8145da9"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_06.py",
+      "model": "BW ELITE2",
+      "role": "generator/previous-stage dependency",
+      "bytes": 7198,
+      "sha256": "c6c84eb06e5988fd6db1af226c8c35a83004fbf0ac491c903abe005eb6d97cfc"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_06_blender.py",
+      "model": "BW ELITE2",
+      "role": "current editable preview/review recipe",
+      "bytes": 18012,
+      "sha256": "edaa32f06a9761dd111284b7f535ebc60f25dc057b8247274c7b5d114120b014"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\procedural_ships\\bw_elite2_b04_06_review.py",
+      "model": "BW ELITE2",
+      "role": "current editable preview/review recipe",
+      "bytes": 7621,
+      "sha256": "0f70f7b0d727aacf69147368d68f5d374495815f7c2d27480ae1543a79536b1a"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\tools\\blender_workspace.py",
+      "model": "Shared",
+      "role": "Blender environment and GPU recipe",
+      "bytes": 4209,
+      "sha256": "9ef94b5e6cdf2f6613a860511a72d393edc59abdccec7c8bccd0c4ad436ddf28",
+      "previous_versions": [
+        {
+          "sha256": "a2c07577b73f7fee2b89d550ff078c8ee8113217b16664dcb9f310a862add4ac",
+          "bytes": 3654,
+          "preserved_at": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\references\\authoring_tools\\blender_workspace_before_design_archive.py",
+          "reason": "Automatic project design checkpoint hook added on 2026-11-27; historical bytes match original registered SHA256"
+        }
+      ]
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\arch_close.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 3236942,
+      "sha256": "5e0ee58a6940b65e221c1ff80266788c464f20bbc8f83a27f6efed06059720da"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\belly_close.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 3567868,
+      "sha256": "e05f8fc7096de91cbf80ebd3a2a9c437f8fbe520c9c51b2daf670ebb04e980d2"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_belly.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2878417,
+      "sha256": "66861de1f955cec4ea1810fac8de3489f8d8f085739c296287fb23b2b9e990bb"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_front_34.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2852639,
+      "sha256": "650be115df943a5ee2cc35c4087c7e2a3e531a12850ad03581d4276835dfe9b1"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_hold.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2891892,
+      "sha256": "c31f4da01c8bdef42d2d75b88e7b7d8f7a8833561d77ca74c7f4dd157925b4a9"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_rear.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2162825,
+      "sha256": "571057f2fe21d84ee5fe6054c297fcd67b5afcd19d6fa93340b44521cef76cf3"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_rear_34.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2746336,
+      "sha256": "c9f19395fe424eca6c6af216d08a9233dc9e0930f9afbec5756ef23d07dddb25"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_side.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2220192,
+      "sha256": "a58f34621694fa2141834ff37551059ab1b98200ca38146132a267639e853fa6"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_top.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2488380,
+      "sha256": "9de990efea55d9aa69d38236e74a0a6f5371f109f4dae86dd689765dda257075"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\form_upper_rear_34.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 2520771,
+      "sha256": "c7990fc076329c44c7775af7294978a37cb9ee24e69fdd6c28f719fb91b180c1"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\front_outlet_close.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 3268865,
+      "sha256": "8a2142c776c437dc865e23b114b3530c4895a29f65cf61fc18d7ac339a3a3750"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\prototypes\\b04_uv_04\\metal03.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 317876,
+      "sha256": "b08eb17e2c17feacc5c839f9e7e0668d5179e601cf0001d05f4fdeed5d05aa4d"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\debris.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 4647276,
+      "sha256": "704f5ce2b30621623bb37bac66a349aa84442e476c87c8bdd9a3086d36b81dcd"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\engine_128.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 554466,
+      "sha256": "34f58bdee6da5164a09751c7fb5ea8c9bd6d0f0abc15adfcdebf756f05c4cb0b"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\engine_grill01.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 1070541,
+      "sha256": "51b1afe1b7762cc325f93a48e433fd492d43af971d7ea8e9c9cb0c9a12fc709a"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\pir_bw_engine.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 1378787,
+      "sha256": "196f38b3936666d678b2d24edb4d4f07f2e361cc7a86342db62438fcc65fa6f5"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\pir_bw_panel_128.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 1658665,
+      "sha256": "402500b5c6092354f65775cf6e13790de2e8c7dd479518b0b12ae95588cc0fb5"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\pir_bw_panel_256.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 1634265,
+      "sha256": "30371448c86c275e6a193c9d6bedcf7a086939d5ee43ed984cbad80e38d25213"
+    },
+    {
+      "path": "D:\\work\\Freelancer-Decomp\\out\\ship_design\\bw_family\\elite\\references\\native_uv\\weaponplate2.png",
+      "model": "BW ELITE2",
+      "role": "existing image dependency; preserve old prototype folder",
+      "bytes": 1224210,
+      "sha256": "45557ad964b078f3b75440d51b1d90577ba3329bf16f118e2e0e1ac7d817dcdf"
+    }
+  ],
+  "local_project_archive": "D:/work/Freelancer-Decomp/assets/design"
+}

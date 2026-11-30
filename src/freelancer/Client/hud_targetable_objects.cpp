@@ -10,6 +10,7 @@
 #include "best_path.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
 #include "cargo_bar_control.h" // ToolTipHoverInit
 #include "common_archetype.h" // Archetype::Munition
+#include "common_server_asteroid.h"
 #include "dalib_net.h"        // CDPClient::GetPingDelay
 #include "game_options.h"     // GetGameOption (FUN_005792b0)
 #include "menu_ui_init.h"     // PlayOrRewindUiSoundSlot (FUN_005645c0)
@@ -1466,6 +1467,10 @@ namespace
     // faction short name) under its id, with its ids_name (FUN_005472a0).
     void FeedObjectToolTip(FToolTipHoverInfo* Info, CSimple const* Object, int UnvisitedIds)
     {
+        // Physical picking still drives the firing cursor, but these unnamed
+        // non-targetable rocks must not produce an "Unknown" hover caption.
+        if (IsServerAsteroidType(Object->TypeBits))
+            return;
         if (HudIsUnvisitedSolar(Object))   // FUN_004d4c70
         {
             Info->IdsAlt = static_cast<int>(HudObjectTypeIds(Object));   // FUN_004d4d50

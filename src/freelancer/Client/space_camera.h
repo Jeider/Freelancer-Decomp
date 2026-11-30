@@ -284,6 +284,10 @@ void ReleaseSpaceCameraControllerParts();
 // Retail keeps the player's first/third-person preference in controller + 0xba4 and reuses it
 // whenever the mode is spelled "player".
 int GetSpaceCameraPlayerPreference();
+struct IObjRW;
+class Transform;
+bool PlayerRequiresExternalCamera();
+bool GetDockingCameraTransform(IObjRW const* port, int index, Transform& pose);
 // The space init's write to controller + 0xba4 (0x0054ae06, with 0 under session flag 8).
 void SetSpaceCameraPlayerPreference(int Preference);
 

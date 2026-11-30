@@ -7,6 +7,7 @@
 
 #include "common_archetype.h"
 #include "common_gravity.h"
+#include "tractor_magnet.h"
 #include "solar_animation.h"
 #include "common_server_asteroid.h"
 #ifdef FREELANCER_EQUIPMENT_SLOTS
@@ -473,6 +474,7 @@ namespace Archetype
     Root::~Root()
     {
         CmnGravity::ForgetDefinition(this);
+        TractorMagnet::Forget(this);
 #ifdef FREELANCER_EQUIPMENT_SLOTS
         EquipmentSlots::ResetDefinition(*this);
 #endif

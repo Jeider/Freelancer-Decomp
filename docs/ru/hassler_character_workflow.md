@@ -8,9 +8,18 @@
 
 ## Где продолжать работу
 
+Уточнение хранения, 27 ноября: в постоянном архиве оставляем только компактный
+редактируемый `hassler_body.blend` с упакованными текстурами. Из копии удалены
+скрытые предыдущие итерации и референсы. После повторного открытия проверено
+совпадение рабочей геометрии, UV, весов и скелета со step_27. Оригинальный рабочий
+`out/character_rounding` целиком сохранён; его старые файлы больше не дублируются
+в архиве. Опыт остальных персонажей перенесён в
+[D:\work\Freelancer-Decomp\docs\ru\character_rounding_experience.md](D:/work/Freelancer-Decomp/docs/ru/character_rounding_experience.md).
+
 | Назначение | Абсолютный путь |
 |---|---|
-| Редактируемый исходник | [D:\work\Freelancer-Decomp\out\character_rounding\hassler\native_upper\step_27\hassler_native_upper.blend](D:/work/Freelancer-Decomp/out/character_rounding/hassler/native_upper/step_27/hassler_native_upper.blend) |
+| Компактный редактируемый исходник для хранения | [D:\work\Freelancer-Decomp\out\character_rounding\hassler\archive_source\hassler_body.blend](D:/work/Freelancer-Decomp/out/character_rounding/hassler/archive_source/hassler_body.blend) |
+| Исходная рабочая сцена step_27, сохранена в out | [D:\work\Freelancer-Decomp\out\character_rounding\hassler\native_upper\step_27\hassler_native_upper.blend](D:/work/Freelancer-Decomp/out/character_rounding/hassler/native_upper/step_27/hassler_native_upper.blend) |
 | Прочитанный обратно игровой DFM, все LOD | [D:\work\Freelancer-Decomp\out\character_rounding\hassler\native_upper\game\rh_hassler_body.blend](D:/work/Freelancer-Decomp/out/character_rounding/hassler/native_upper/game/rh_hassler_body.blend) |
 | Галерея с сопоставимыми ракурсами | [D:\work\Freelancer-Decomp\out\character_rounding\hassler\native_upper\index.html](D:/work/Freelancer-Decomp/out/character_rounding/hassler/native_upper/index.html) |
 | Установленная модель | `D:\Games\FL_MOD\DATA\CHARACTERS\BODIES\rh_hassler_body.dfm` |

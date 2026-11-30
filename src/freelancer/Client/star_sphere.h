@@ -9,6 +9,7 @@
 #ifdef FREELANCER_RP9
 // Distance-sorted solar sprite, including suns culled by the retail field object queue.
 void StarSphereDrawNebulaBillboard(void* Sphere, void* Camera);
+void StarSpherePreparePlanetHalos(void* Camera, bool Enabled);
 #endif
 
 // Retail SunEffect / StarSphere — freelancer.exe PTR_FUN_005db658 (7 slots).
@@ -172,6 +173,6 @@ bool StarSphereReplacesAttachedEffect(void const* Owner);
 struct ICamera;
 // Port-only: the sun halo after all world effects and cockpit, without geometric
 // occlusion, before AA and HUD; and the player's ship haze aura.
-void StarSphereDrawNebulaHalo(void* Cam); // the FSpaceCamera, as DrawBillboard takes it
+void StarSphereDrawNebulaHalo(void* Cam, float SceneFar); // opaque scene projection, before the billboard extends it
 void NebulaShipAuraDraw(ICamera* Camera);
 #endif

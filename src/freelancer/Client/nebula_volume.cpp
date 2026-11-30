@@ -34,6 +34,7 @@
 // Compiled only with FREELANCER_RP9 (src/Directory.Build.props).
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"
+#include "nebula_source_policy.h"
 #include "graphics_settings.h"
 #include "port_config.h"
 #include "globals.h" // GetClientElapsedTime (vein pulse)
@@ -743,6 +744,7 @@ namespace
         bool Volumetric; // authored permission in system INI [Nebula], not a visual override
         bool CameraExcluded; // refreshed before selection; also gates volume-dependent lighting
         bool Shadows; // source nebula INI [NebulaLight] shadows; independent of volumetric
+        bool MaterialFog; // reserved Pythonlancer source, cached at registration
         // Lightning scheduler (UpdateLightning): the time (SecondsNow) of the next strike, < 0 =
         // not armed yet; strikes left in the current burst and where the burst happens.
         double NextStrike;
@@ -3947,6 +3949,7 @@ void NebulaVolume::RegisterNebula(FNebulaEffect* Nebula, char const* File, bool 
     Entry.Volumetric = Volumetric;
     Entry.CameraExcluded = false;
     Entry.Shadows = ReadNebulaShadows(File);
+    Entry.MaterialFog = PythonlancerNebulaFile(File);
     DetectNebulaStyle(Entry.Style, sizeof(Entry.Style), File);
     BaseName(Entry.File, sizeof(Entry.File), File);
     Entry.NextStrike = -1.0;
@@ -3963,6 +3966,14 @@ void NebulaVolume::RegisterNebula(FNebulaEffect* Nebula, char const* File, bool 
         }
     }
     GNebulae.push_back(Entry);
+}
+
+bool NebulaVolume::UsesMaterialFog(FNebulaEffect const* Nebula)
+{
+    if(!Nebula) return false;
+    for(auto const& Entry:GNebulae)
+        if(Entry.Nebula==Nebula) return Entry.MaterialFog && !Entry.RingOwner;
+    return false;
 }
 
 bool NebulaVolume::SimplifyObjectsAt(float const* Position, bool PreviouslySimplified)

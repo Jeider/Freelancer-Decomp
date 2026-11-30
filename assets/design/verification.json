@@ -1,0 +1,48 @@
+{
+  "verified_utc": "2026-11-27T17:32:24.864021+00:00",
+  "status": "verified",
+  "snapshot": "snapshots/20261127T172658_508021Z.json",
+  "snapshot_sha256": "682bb4c2528749fab3fdba850aae711995dc8cf0562582ea0fdd618a66ec3baf",
+  "archived_files": 19025,
+  "source_bytes": 16404176467,
+  "blender_files": 320,
+  "full_verification": {
+    "snapshots": 3,
+    "file_versions": 19026,
+    "blobs_read": 19026,
+    "status": "verified"
+  },
+  "source_signatures_current": true,
+  "recovery_test": {
+    "restored_files": 41,
+    "scenes_reopened": 13,
+    "all_scene_dependencies_packed": true,
+    "reopened_scene_hashes_match": true,
+    "model_files_saved": false,
+    "temporary_restore_copies_removed": true
+  },
+  "regression_tests": {
+    "command": "python -B tools/test_design_archive.py -v",
+    "passed": 11
+  },
+  "anchor_check": {
+    "files": 72,
+    "missing": 0,
+    "changed": 0
+  },
+  "review_references": {
+    "preserved": 103,
+    "elite2_schemes_preserved_separately": 5,
+    "missing_temp_sources": [
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-Int7zq.png",
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-niElmj.png",
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-8TNymS.png",
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-urPHpN.png",
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-OAOhvY.png",
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-rcZwBE.png",
+      "C:\\Users\\Freel\\AppData\\Local\\Temp\\codex-clipboard-H7wSKc.png"
+    ]
+  },
+  "free_gib": 54.570804595947266,
+  "storage_scope": "Local project copies on drive D; Git LFS prepared; no commit, push or off-disk backup performed"
+}

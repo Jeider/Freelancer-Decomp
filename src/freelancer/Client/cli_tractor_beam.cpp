@@ -88,24 +88,44 @@ unsigned char FCliTractorBeam::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 
 unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
 {
-    FCliTractorBeam* const Self = this;
-    // LAB_00512da0 (RET 4). 0x00512da9..0x00512dca: the tractor's vtable +0xc
-    // (IsFunctioning); false returns it (AL = 0) before anything is drawn.
-    CETractor* const Tractor = BeamTractor(Self);
+    CETractor* const Tractor = BeamTractor(this);
     if (!Tractor->IsFunctioning())
         return 0;
 
+    Vector const Source = Tractor->GetSourcePos();
+    int drawn = 0;
+    for (auto const& arm : Tractor->GetTractorArms())
+    {
+        if (drawn > 10) break;
+        CLoot* loot = arm.TargetWatch.target() ? arm.GetTarget() : nullptr;
+        if (!loot) continue;
+        Vector centre;
+        float radius = static_cast<float>(loot->get_physical_radius_r(centre) * kLootRadiusScale);
+        DrawTractorBeamSegment(Cam, Source, arm.GetTipPos(), loot->WorldPosition,
+                              radius, Color, LineShape);
+        ++drawn;
+    }
+    return 1;
+}
+
+void DrawTractorBeamSegment(FSpaceCamera* Cam, Vector const& Source,
+                           Vector const& Tip, Vector const& LootPos, float Radius,
+                           float const Color[3], FTexShape* LineShape)
+{
+    if (!LineShape) return;
+    double dx = Tip.x - Source.x, dy = Tip.y - Source.y, dz = Tip.z - Source.z;
+    double lengthSquared = dx*dx + dy*dy + dz*dz;
+    if (!std::isfinite(lengthSquared) || lengthSquared < .000001) return;
     // 0x00512dcf..0x00512e4a: the source (CETractor::GetSourcePos), then the line record's
     // fixed fields: the colour (+0x70), the "line" shape's texture (its first dword; no null
     // test), jitter 0.2f (0x3e4ccccd), the eye (ICamera +0x0c) and side scale 1.0f. Retail
     // leaves the rest of its stack record unwritten until each draw fills it; the port
     // value-initialises it (no field is read before it is written).
-    Vector const Source = Tractor->GetSourcePos();
     FWin3DFuzzyLine Line = {};
-    Line.Color[0] = Self->Color[0];
-    Line.Color[1] = Self->Color[1];
-    Line.Color[2] = Self->Color[2];
-    Line.Texture = Self->LineShape->Texture;
+    Line.Color[0] = Color[0];
+    Line.Color[1] = Color[1];
+    Line.Color[2] = Color[2];
+    Line.Texture = LineShape->Texture;
     Line.JitterScale = kLineJitterScale;
     float const* const Eye = AsCamera(Cam)->GetPosition();
     Line.EyePos[0] = Eye[0];
@@ -118,39 +138,20 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
     Win3DDisable(kWin3DCullFace);
     Win3DApplyCamera(AsCamera(Cam));
 
-    // 0x00512e5f..0x0051336f: the arms, [+0x54, +0x58) stride 0x24. The drawn-arm count is
-    // tested before every arm (JG 0xa), so at most eleven are drawn.
-    std::vector<TractorArm> const& Arms = Tractor->GetTractorArms();
-    int Drawn = 0;
-    for (size_t ArmIndex = 0; ArmIndex < Arms.size(); ++ArmIndex)
     {
-        if (Drawn > 10)
-            break;
-        TractorArm const& Arm = Arms[ArmIndex];
-
-        // 0x00512e8b..0x00512e9e: the target watcher's Watchable and the CLoot 0x9c before
-        // it (TractorArm::GetTarget inlined); either null skips the arm without counting it.
-        if (Arm.TargetWatch.target() == nullptr)
-            continue;
-        CLoot* const Loot = Arm.GetTarget();
-        if (Loot == nullptr)
-            continue;
-
         // 0x00512ea4..0x00512f72: the tip (TractorArm::GetTipPos), the source -> tip distance
         // (y*y + z*z) + x*x stored as a float, and the unit direction (times 1.0f / distance).
-        Vector const Tip = Arm.GetTipPos();
         float const ToTip[3] = {Tip.x - Source.x, Tip.y - Source.y, Tip.z - Source.z};
         float const TipDistance = static_cast<float>(
             sqrt(static_cast<double>(ToTip[1]) * ToTip[1] +
                  static_cast<double>(ToTip[2]) * ToTip[2] +
                  static_cast<double>(ToTip[0]) * ToTip[0]));
-        double const InvTipDistance = 1.0 / TipDistance;
+        double const InvTipDistance = TipDistance > .001f ? 1.0 / TipDistance : 0;
         float const TipDir[3] = {static_cast<float>(ToTip[0] * InvTipDistance),
                                  static_cast<float>(ToTip[1] * InvTipDistance),
                                  static_cast<float>(ToTip[2] * InvTipDistance)};
 
         // 0x00512f16..0x00512fc6: the loot's position (+0x2c) and the source -> loot vector.
-        Vector const LootPos = Loot->WorldPosition;
         float const ToLoot[3] = {LootPos.x - Source.x, LootPos.y - Source.y,
                                  LootPos.z - Source.z};
         float const LootDistance = static_cast<float>(
@@ -161,9 +162,6 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         // 0x00512fca..0x0051300c: the loot's physical radius (CObject +0x64) times 0.2
         // (DAT_005cf100, a double); Reach = distance to its shell, Excess = how far the tip
         // is beyond it.
-        Vector RadiusCentre;
-        float const Radius =
-            static_cast<float>(Loot->get_physical_radius_r(RadiusCentre) * kLootRadiusScale);
         float const Reach = LootDistance - Radius;
         float EndPoint[3] = {Tip.x, Tip.y, Tip.z};
         float const Excess = TipDistance - Reach;
@@ -172,7 +170,7 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         // NaN included) the end stops on the shell, Source + ToLoot * (Reach / |ToLoot|) --
         // unscaled when |ToLoot|^2 compares equal to 0.0f (TEST AH,0x44 / JNP). z keeps its
         // product on the FPU into the sum; x and y are rounded first.
-        if (Excess > 0.0f)
+        if (Excess > 0.0f && Radius > .001f)
         {
             double const LootDistanceSq = static_cast<double>(ToLoot[1]) * ToLoot[1] +
                                           static_cast<double>(ToLoot[2]) * ToLoot[2] +
@@ -211,7 +209,7 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         Win3DDrawFuzzyLine(&Line);
 
         // 0x00513184..0x00513196: the same Excess test again for the sparks.
-        if (Excess > 0.0f)
+        if (Excess > 0.0f && Radius > .001f)
         {
             // 0x0051319c..0x005131bb: the spread Excess / Radius * 0.8 pi (DAT_005db708, a
             // double) and LookMatrixYup(ToLoot).
@@ -275,15 +273,12 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
             }
         }
 
-        // 0x00513350..0x0051335c.
-        ++Drawn;
     }
 
     // 0x00513375..0x00513396: depth write back on, culling on, blending off; true.
     Win3DSetDepthWrite(1);
     Win3DEnable(kWin3DCullFace);
     Win3DDisable(kWin3DBlend);
-    return 1;
 }
 
 FCliTractorBeam::FCliTractorBeam() : FEffectBase(kTractorBeamEffectType)

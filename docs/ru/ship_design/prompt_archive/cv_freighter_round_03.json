@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "topic": "cv_family/freighter",
+  "round": "round_03",
+  "expected_count": 5,
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "User preference recorded: CF12 / SADDLE; no new generation or model requested",
+  "archive_status": "User preference recorded: CF12 / SADDLE; no new generation or model requested",
+  "preferred_id": "CF12",
+  "preference": {
+    "date": "2026-11-28",
+    "user_quote": "мне очень понравился CF12",
+    "kind": "favorite_for_further_design",
+    "record_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/PREFERRED_CONCEPT.md"
+  },
+  "user_request": "Дать большую свободу компоновке грузовика и форме корпуса вокруг кабины; изучить, как кабина вписана в ge_fighter1–3 и 4–6, но сохранить стиль первой тройки. Не прицеплять готовую морду ge_fighter1–3.",
+  "interpretation": "Preserve native glazing and immediate frame; redesign all surrounding head/chin/brow and its placement. The user cites ge_fighter4-6 as an integration lesson only; it remains a distinct lineage.",
+  "reference_policy": "New allowance supersedes round_02's complete exclusion of ge_fighter4-6 reference imagery only for a limited cockpit-integration comparison. No full bird-family hull or wings are input.",
+  "gallery": {
+    "title": "Свободная компоновка Star-грузовика — CF11–CF15",
+    "intro": "Пять новых вариантов: родное стекло и тонкая рама встроены в заново придуманную форму. Нос, лоб, щёки, палуба и положение кабины свободнее. Стиль корпуса — Starflier / Startracker / Starblazer; Hawk показан генератору только как пример другого включения общего стекла в корпус."
+  },
+  "references": [
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+      "order": 1,
+      "role": "Primary Starflier/Startracker/Starblazer design language: thin fins, faceted formed skin, diagonal panel fields, stepped masses. Do not literally copy the complete nose."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+      "order": 2,
+      "role": "Only the native blue-gray glazing and its immediate thin rim are fixed. All surrounding original nose/roof/chin must be reinterpreted."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg",
+      "order": 3,
+      "role": "Hawk closeup demonstrates how the shared windshield is integrated into a DIFFERENT hull. Integration lesson only; ge_fighter4-6 remains a separate style, not a body/wing donor."
+    }
+  ],
+  "generations": [
+    {
+      "id": "CF11",
+      "title": "Короткий широкий лоб",
+      "subtitle": "CHISEL",
+      "idea": "Кабина включена в короткий широкий лоб грузового корпуса. Вместо длинной морды — цельный клиновидный переход к бортам и небольшая нижняя кромка.",
+      "motion": "Две верхние грузовые створки позади кабины; тонкие кормовые стабилизаторы поворачиваются к бортам.",
+      "geometry": "Design a COMPACT BLUNT CHISEL freighter. Replace the original long descending fighter muzzle completely with a very short broad faceted forward wall. Embed the unchanged trapezoidal visor almost flush in that front wall, with just a shallow solid lip beneath it: no beak or long chin. The upper cockpit shoulder fans immediately outward into the continuous load-bearing hull; make the silhouette in plan a chamfered irregular hexagon, broad at the front-middle and narrowing into a short raised stern. Cargo volume sits low and to both sides behind the integrated visor, one coherent sculpted mass. A shallow concave break along each flank divides upper shoulder from deep cargo belly. One centerline rear engine housed high in a compact tail, two very thin upward/outward stabilizers on the rear corners. The roof has two modest loading leaves behind the cockpit. Side profile is a short bluff wedge with a raised aft shoulder, NOT the original fighter's tilted elongated head. Generous clean polygonal compound surfaces and native diagonal panel fields.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one ambitious professional Freelancer (2003) CIVILIAN SMALL FREIGHTER design sheet. This is a new member of the ge_fighter1-3 / Starflier, Startracker, Starblazer lineage, with MUCH MORE FREEDOM in hull and cockpit-surround architecture than a stretched source fighter.\nInput 1: the first three ships define materials, thin planar appendages and faceted formed-sheet construction. Input 2: preserve ONLY the native broad blue-gray trapezoidal windshield and its immediate thin rim. EVERYTHING around that glass is open to redesign: brow, roof, cheeks, chin, cockpit placement and transition into the hold. Input 3: a Hawk closeup is ONLY a demonstration that the SAME window can blend into a very different body. Do not copy Hawk wings, muzzle or its aircraft layout.\nCRITICAL DESIGN INTENT: The cockpit must be part of the entire new freighter. Invent continuous lines, shoulders and shell surfaces which run through the cockpit surround and cargo body. Do not attach the original Starflier head to a larger block. Do not reuse its long pointed chin, complete original forehead panels, side hexagonal plate or separate neck. Preserve the native window outline, not the surrounding fighter mesh. The windshield assembly may be positioned higher/lower and given a coherent different rake as one unit; no stretching, extra glazing or new mullions. Single wide visor, narrow lower edge, clipped upper corners, thin rim. Avoid a double-storey canopy or bubble cockpit.\nKeep the first family's visual DNA through angular yet subtly rounded multi-facet skin, graceful diagonal changes of section, thin fins, functional steps, some dark inset service fields and muted warm gray/beige/olive native panels. But the WHOLE profile and mass distribution are allowed to change. Give the hull adequate enclosed freight volume, realistic compact single-pilot scale and confident purposeful proportions. Symmetric main construction. Medium structural detail; believable skin thickness, recessed bay seams, bevels and a few mechanical joints. Texture-only fine rivets, broad coherent panel motifs. No exposed pipe bundles or open skeletal frames, no heavy rust, no pirate decorations, no organic animal face, no fighter weapons obscuring the form. Do not default to a generic futuristic white ship; native Freelancer material character matters.\nSheet: landscape 3:2, light warm neutral background, soft studio lighting, detailed clear industrial concept painting. Four large complete views of THE SAME DESIGN: FRONT 3/4, REAR 3/4, SIDE, TOP. Both perspective views must show the entire ship including forward hull and fins. No cropped tail-only view. All panels share cockpit, engine count/position, fin roots, silhouette and closed hatch design. Draw a true orthographic TOP with correct projected engine layout. Fins in deployed flight state, loading doors closed. Labels only variant ID/title and view labels. No unrelated source fighter shown on the sheet.\nVARIANT-SPECIFIC ARCHITECTURE:\nDesign a COMPACT BLUNT CHISEL freighter. Replace the original long descending fighter muzzle completely with a very short broad faceted forward wall. Embed the unchanged trapezoidal visor almost flush in that front wall, with just a shallow solid lip beneath it: no beak or long chin. The upper cockpit shoulder fans immediately outward into the continuous load-bearing hull; make the silhouette in plan a chamfered irregular hexagon, broad at the front-middle and narrowing into a short raised stern. Cargo volume sits low and to both sides behind the integrated visor, one coherent sculpted mass. A shallow concave break along each flank divides upper shoulder from deep cargo belly. One centerline rear engine housed high in a compact tail, two very thin upward/outward stabilizers on the rear corners. The roof has two modest loading leaves behind the cockpit. Side profile is a short bluff wedge with a raised aft shoulder, NOT the original fighter's tilted elongated head. Generous clean polygonal compound surfaces and native diagonal panel fields.\n\nSheet title: 'CF11 / CHISEL'. Prioritize an elegant integrated NEW silhouette and authentic Freelancer identity. The native source fighter head must not appear as a recognizable pasted-on module.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-3a1c9096-0b9a-4241-8465-853ba066bedc.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/CF11.png",
+        "sha256": "55eee4717997d5e24ab26ce3634c090e4270ae7014248926563f8ec3facfc238",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/outputs/CF11.png",
+          "sha256": "55eee4717997d5e24ab26ce3634c090e4270ae7014248926563f8ec3facfc238"
+        }
+      },
+      "review": {
+        "observed": "Blunt short integrated visor face, large diagonal shoulder fold into deeper hold, high single rear engine, narrow aft V-fins.",
+        "limitation": "Top-view cargo hatch appears wider relative to the shoulders than in side view. Resolve projected dimensions and native cabin scale in 3D."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "order": 1,
+          "role": "Primary Starflier/Startracker/Starblazer design language: thin fins, faceted formed skin, diagonal panel fields, stepped masses. Do not literally copy the complete nose.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/01_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Only the native blue-gray glazing and its immediate thin rim are fixed. All surrounding original nose/roof/chin must be reinterpreted.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/02_cockpit_reference.jpg",
+            "sha256": "878000eacc2bf1711355189b3fb74aedf714bf2f5e1bf3b284c29f5cefb41475"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg",
+          "order": 3,
+          "role": "Hawk closeup demonstrates how the shared windshield is integrated into a DIFFERENT hull. Integration lesson only; ge_fighter4-6 remains a separate style, not a body/wing donor.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/03_cockpit_reference.jpg",
+            "sha256": "6c8a72d582ee4c457841542b98c7abc59b303ccac55ba752f0b811fe6b066579"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF12",
+      "user_preference": {
+        "date": "2026-11-28",
+        "quote": "мне очень понравился CF12",
+        "status": "favorite_for_further_design"
+      },
+      "title": "Кабина в седловине корпуса",
+      "subtitle": "SADDLE",
+      "idea": "Короткая кабина образует переднюю часть верхнего корпуса; за ней низкая перемычка и высокий грузовой объём. Бортовые переходы связывают всё в одну конструкцию.",
+      "motion": "Верхний люк на кормовом трюме; две тонкие плоскости на средних боковых плечах складываются к корпусу.",
+      "geometry": "Design a SADDLE-BACK freighter with a pronounced two-level side profile. The native visor lives in a short raised forward bridge blended into wide sloping front shoulders; the front surface under the visor ends quickly in a blunt curved-faceted lip, not a long pointed muzzle. Behind the bridge the roof dips by ONE shallow structural step and then climbs into a taller, wider rear cargo back. Join both masses with sweeping solid slanted flanks and one continuous belly, never a thin neck, separate cabin pod or skeletal connector. The bridge shell's panels run diagonally into the hull rather than making the source fighter forehead. Two compact rear engines sit low on either side of the hold, recessed into thick stern flanks. A slender fin pair attaches at mid-body shoulders and sweeps backward/upward alongside the cargo back; no giant main wings. Moderate dorsal loading hatch on the high rear hold. Distinct overall silhouette: short raised forward cabin, shallow saddle, substantial elevated rear hold, low engine seats.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one ambitious professional Freelancer (2003) CIVILIAN SMALL FREIGHTER design sheet. This is a new member of the ge_fighter1-3 / Starflier, Startracker, Starblazer lineage, with MUCH MORE FREEDOM in hull and cockpit-surround architecture than a stretched source fighter.\nInput 1: the first three ships define materials, thin planar appendages and faceted formed-sheet construction. Input 2: preserve ONLY the native broad blue-gray trapezoidal windshield and its immediate thin rim. EVERYTHING around that glass is open to redesign: brow, roof, cheeks, chin, cockpit placement and transition into the hold. Input 3: a Hawk closeup is ONLY a demonstration that the SAME window can blend into a very different body. Do not copy Hawk wings, muzzle or its aircraft layout.\nCRITICAL DESIGN INTENT: The cockpit must be part of the entire new freighter. Invent continuous lines, shoulders and shell surfaces which run through the cockpit surround and cargo body. Do not attach the original Starflier head to a larger block. Do not reuse its long pointed chin, complete original forehead panels, side hexagonal plate or separate neck. Preserve the native window outline, not the surrounding fighter mesh. The windshield assembly may be positioned higher/lower and given a coherent different rake as one unit; no stretching, extra glazing or new mullions. Single wide visor, narrow lower edge, clipped upper corners, thin rim. Avoid a double-storey canopy or bubble cockpit.\nKeep the first family's visual DNA through angular yet subtly rounded multi-facet skin, graceful diagonal changes of section, thin fins, functional steps, some dark inset service fields and muted warm gray/beige/olive native panels. But the WHOLE profile and mass distribution are allowed to change. Give the hull adequate enclosed freight volume, realistic compact single-pilot scale and confident purposeful proportions. Symmetric main construction. Medium structural detail; believable skin thickness, recessed bay seams, bevels and a few mechanical joints. Texture-only fine rivets, broad coherent panel motifs. No exposed pipe bundles or open skeletal frames, no heavy rust, no pirate decorations, no organic animal face, no fighter weapons obscuring the form. Do not default to a generic futuristic white ship; native Freelancer material character matters.\nSheet: landscape 3:2, light warm neutral background, soft studio lighting, detailed clear industrial concept painting. Four large complete views of THE SAME DESIGN: FRONT 3/4, REAR 3/4, SIDE, TOP. Both perspective views must show the entire ship including forward hull and fins. No cropped tail-only view. All panels share cockpit, engine count/position, fin roots, silhouette and closed hatch design. Draw a true orthographic TOP with correct projected engine layout. Fins in deployed flight state, loading doors closed. Labels only variant ID/title and view labels. No unrelated source fighter shown on the sheet.\nVARIANT-SPECIFIC ARCHITECTURE:\nDesign a SADDLE-BACK freighter with a pronounced two-level side profile. The native visor lives in a short raised forward bridge blended into wide sloping front shoulders; the front surface under the visor ends quickly in a blunt curved-faceted lip, not a long pointed muzzle. Behind the bridge the roof dips by ONE shallow structural step and then climbs into a taller, wider rear cargo back. Join both masses with sweeping solid slanted flanks and one continuous belly, never a thin neck, separate cabin pod or skeletal connector. The bridge shell's panels run diagonally into the hull rather than making the source fighter forehead. Two compact rear engines sit low on either side of the hold, recessed into thick stern flanks. A slender fin pair attaches at mid-body shoulders and sweeps backward/upward alongside the cargo back; no giant main wings. Moderate dorsal loading hatch on the high rear hold. Distinct overall silhouette: short raised forward cabin, shallow saddle, substantial elevated rear hold, low engine seats.\n\nSheet title: 'CF12 / SADDLE'. Prioritize an elegant integrated NEW silhouette and authentic Freelancer identity. The native source fighter head must not appear as a recognizable pasted-on module.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-a6f64b6d-99b7-4a8c-839f-1a0b99a04407.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/CF12.png",
+        "sha256": "6283e25a02d635fb708f231578dbd9d961132b0f98be5a3d51c231f06ee51922",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/outputs/CF12.png",
+          "sha256": "6283e25a02d635fb708f231578dbd9d961132b0f98be5a3d51c231f06ee51922"
+        }
+      },
+      "review": {
+        "observed": "Forward integrated cabin, shallow roof saddle, tall aft hold, two low side engines, thin side fins. Full source muzzle no longer carried.",
+        "limitation": "Rear cargo hatch appears as one broad closed cover rather than proven paired leaves. Fin hinge/sweep near the tall hold requires clearance study."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "order": 1,
+          "role": "Primary Starflier/Startracker/Starblazer design language: thin fins, faceted formed skin, diagonal panel fields, stepped masses. Do not literally copy the complete nose.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/01_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Only the native blue-gray glazing and its immediate thin rim are fixed. All surrounding original nose/roof/chin must be reinterpreted.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/02_cockpit_reference.jpg",
+            "sha256": "878000eacc2bf1711355189b3fb74aedf714bf2f5e1bf3b284c29f5cefb41475"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg",
+          "order": 3,
+          "role": "Hawk closeup demonstrates how the shared windshield is integrated into a DIFFERENT hull. Integration lesson only; ge_fighter4-6 remains a separate style, not a body/wing donor.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/03_cockpit_reference.jpg",
+            "sha256": "6c8a72d582ee4c457841542b98c7abc59b303ccac55ba752f0b811fe6b066579"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF13",
+      "title": "Кабина между грузовыми бортами",
+      "subtitle": "JOINED HULL",
+      "idea": "Два продольных грузовых борта связаны общей нижней оболочкой. Кабина входит в их переднюю перемычку, а не вынесена отдельной головой.",
+      "motion": "Два небольших верхних погрузочных люка в бортах; кормовая V-пара имеет обычные поворотные шарниры.",
+      "geometry": "Design a JOINED DOUBLE-SHOULDER freighter with two long low cargo lobes joined by a full continuous underside and roof bridge. This is one pressure hull, NOT an open catamaran or two ships. At the forward center install the native trapezoidal visor in a short oblique inset between the two LOW shoulder tips. The left/right cargo shoulders begin alongside the cockpit frame and continue rearward, remaining BELOW the pilot's forward/sidelong sightlines. The visor and the shoulders together make the front silhouette; there is NO central projecting fighter muzzle at all. From top view use a shallow broad W-like forward perimeter with one shallow center chamfer, not a deep slot. Two strong long diagonal folds along the cargo flanks, calm closed panels, one raised narrow service spine aft. A SINGLE high centerline rear engine on the spine, the substantial hull lobes finish below it. Two thin long rear V-fins. Two small roof loading panels, one on each cargo lobe. Distinct silhouette: elongated twin low shoulders and short integrated central visor, high slender aft engine spine. Sculpted formed-sheet skin, not generic rectangular twin nacelles.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one ambitious professional Freelancer (2003) CIVILIAN SMALL FREIGHTER design sheet. This is a new member of the ge_fighter1-3 / Starflier, Startracker, Starblazer lineage, with MUCH MORE FREEDOM in hull and cockpit-surround architecture than a stretched source fighter.\nInput 1: the first three ships define materials, thin planar appendages and faceted formed-sheet construction. Input 2: preserve ONLY the native broad blue-gray trapezoidal windshield and its immediate thin rim. EVERYTHING around that glass is open to redesign: brow, roof, cheeks, chin, cockpit placement and transition into the hold. Input 3: a Hawk closeup is ONLY a demonstration that the SAME window can blend into a very different body. Do not copy Hawk wings, muzzle or its aircraft layout.\nCRITICAL DESIGN INTENT: The cockpit must be part of the entire new freighter. Invent continuous lines, shoulders and shell surfaces which run through the cockpit surround and cargo body. Do not attach the original Starflier head to a larger block. Do not reuse its long pointed chin, complete original forehead panels, side hexagonal plate or separate neck. Preserve the native window outline, not the surrounding fighter mesh. The windshield assembly may be positioned higher/lower and given a coherent different rake as one unit; no stretching, extra glazing or new mullions. Single wide visor, narrow lower edge, clipped upper corners, thin rim. Avoid a double-storey canopy or bubble cockpit.\nKeep the first family's visual DNA through angular yet subtly rounded multi-facet skin, graceful diagonal changes of section, thin fins, functional steps, some dark inset service fields and muted warm gray/beige/olive native panels. But the WHOLE profile and mass distribution are allowed to change. Give the hull adequate enclosed freight volume, realistic compact single-pilot scale and confident purposeful proportions. Symmetric main construction. Medium structural detail; believable skin thickness, recessed bay seams, bevels and a few mechanical joints. Texture-only fine rivets, broad coherent panel motifs. No exposed pipe bundles or open skeletal frames, no heavy rust, no pirate decorations, no organic animal face, no fighter weapons obscuring the form. Do not default to a generic futuristic white ship; native Freelancer material character matters.\nSheet: landscape 3:2, light warm neutral background, soft studio lighting, detailed clear industrial concept painting. Four large complete views of THE SAME DESIGN: FRONT 3/4, REAR 3/4, SIDE, TOP. Both perspective views must show the entire ship including forward hull and fins. No cropped tail-only view. All panels share cockpit, engine count/position, fin roots, silhouette and closed hatch design. Draw a true orthographic TOP with correct projected engine layout. Fins in deployed flight state, loading doors closed. Labels only variant ID/title and view labels. No unrelated source fighter shown on the sheet.\nVARIANT-SPECIFIC ARCHITECTURE:\nDesign a JOINED DOUBLE-SHOULDER freighter with two long low cargo lobes joined by a full continuous underside and roof bridge. This is one pressure hull, NOT an open catamaran or two ships. At the forward center install the native trapezoidal visor in a short oblique inset between the two LOW shoulder tips. The left/right cargo shoulders begin alongside the cockpit frame and continue rearward, remaining BELOW the pilot's forward/sidelong sightlines. The visor and the shoulders together make the front silhouette; there is NO central projecting fighter muzzle at all. From top view use a shallow broad W-like forward perimeter with one shallow center chamfer, not a deep slot. Two strong long diagonal folds along the cargo flanks, calm closed panels, one raised narrow service spine aft. A SINGLE high centerline rear engine on the spine, the substantial hull lobes finish below it. Two thin long rear V-fins. Two small roof loading panels, one on each cargo lobe. Distinct silhouette: elongated twin low shoulders and short integrated central visor, high slender aft engine spine. Sculpted formed-sheet skin, not generic rectangular twin nacelles.\n\nSheet title: 'CF13 / JOINED HULL'. Prioritize an elegant integrated NEW silhouette and authentic Freelancer identity. The native source fighter head must not appear as a recognizable pasted-on module.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-86eaf6d9-4e2c-4ce2-994e-066dc368b32d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/CF13.png",
+        "sha256": "d39ecb63eede62c818ef30ac134944cfbd0a1289090a7bc687b2f68590dc79ef",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/outputs/CF13.png",
+          "sha256": "d39ecb63eede62c818ef30ac134944cfbd0a1289090a7bc687b2f68590dc79ef"
+        }
+      },
+      "review": {
+        "observed": "Visor fits between two low continuous cargo shoulders joined underneath; single high rear engine. Long integral lobes carry the body.",
+        "limitation": "Shoulder tips rise near the lower visor edge; verify actual pilot lateral/forward sightlines. Small roof hatches may need enlargement for cargo loading."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "order": 1,
+          "role": "Primary Starflier/Startracker/Starblazer design language: thin fins, faceted formed skin, diagonal panel fields, stepped masses. Do not literally copy the complete nose.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/01_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Only the native blue-gray glazing and its immediate thin rim are fixed. All surrounding original nose/roof/chin must be reinterpreted.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/02_cockpit_reference.jpg",
+            "sha256": "878000eacc2bf1711355189b3fb74aedf714bf2f5e1bf3b284c29f5cefb41475"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg",
+          "order": 3,
+          "role": "Hawk closeup demonstrates how the shared windshield is integrated into a DIFFERENT hull. Integration lesson only; ge_fighter4-6 remains a separate style, not a body/wing donor.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/03_cockpit_reference.jpg",
+            "sha256": "6c8a72d582ee4c457841542b98c7abc59b303ccac55ba752f0b811fe6b066579"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF14",
+      "title": "Грузовой корпус с широким разворотом бортов",
+      "subtitle": "SWEEP",
+      "idea": "Короткая кабина утоплена в общую наклонную поверхность. Грузовые борта расходятся назад широкими скосами; двигатели входят в их кормовые окончания.",
+      "motion": "Центральный верхний люк; короткие тонкие стабилизаторы на боковых плечах убираются к корпусу.",
+      "geometry": "Design a SWEPT SHOULDER civilian freighter. Place the unchanged visor high and flush within ONE broad continuous sloping forward surface whose diagonal folds spread outward into thick swept-back cargo shoulders. Eliminate the long nose tip; use a short chamfered lower bow immediately below the window, with the bow width carried by the body, not a separate head. From top view this vessel is a broad soft-faceted chevron with thick enclosed cargo volume through the shoulders and a gently tapering stern. The shoulders are volumetric cargo flanks, NOT thin aircraft wings and not a bird fighter. Two small engines are partly embedded in their aft ends, separated by a shallow center service deck. Two SHORT thin angled fins sprout from the upper outer shoulder folds near mid-length, rather than a stereotyped long aft V-tail. A small closed central roof hatch lies behind the cabin, surrounded by real cargo deck. Balanced medium width, substantial cargo depth, no extreme flat pancake. Preserve Star-series formed-sheet metal faceting, native diagonal reinforcement motifs and dark technical notches. Distinct silhouette: integrated visor in a wide swept bow-to-cargo plane, thick rearward spreading body, short side fins.",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one ambitious professional Freelancer (2003) CIVILIAN SMALL FREIGHTER design sheet. This is a new member of the ge_fighter1-3 / Starflier, Startracker, Starblazer lineage, with MUCH MORE FREEDOM in hull and cockpit-surround architecture than a stretched source fighter.\nInput 1: the first three ships define materials, thin planar appendages and faceted formed-sheet construction. Input 2: preserve ONLY the native broad blue-gray trapezoidal windshield and its immediate thin rim. EVERYTHING around that glass is open to redesign: brow, roof, cheeks, chin, cockpit placement and transition into the hold. Input 3: a Hawk closeup is ONLY a demonstration that the SAME window can blend into a very different body. Do not copy Hawk wings, muzzle or its aircraft layout.\nCRITICAL DESIGN INTENT: The cockpit must be part of the entire new freighter. Invent continuous lines, shoulders and shell surfaces which run through the cockpit surround and cargo body. Do not attach the original Starflier head to a larger block. Do not reuse its long pointed chin, complete original forehead panels, side hexagonal plate or separate neck. Preserve the native window outline, not the surrounding fighter mesh. The windshield assembly may be positioned higher/lower and given a coherent different rake as one unit; no stretching, extra glazing or new mullions. Single wide visor, narrow lower edge, clipped upper corners, thin rim. Avoid a double-storey canopy or bubble cockpit.\nKeep the first family's visual DNA through angular yet subtly rounded multi-facet skin, graceful diagonal changes of section, thin fins, functional steps, some dark inset service fields and muted warm gray/beige/olive native panels. But the WHOLE profile and mass distribution are allowed to change. Give the hull adequate enclosed freight volume, realistic compact single-pilot scale and confident purposeful proportions. Symmetric main construction. Medium structural detail; believable skin thickness, recessed bay seams, bevels and a few mechanical joints. Texture-only fine rivets, broad coherent panel motifs. No exposed pipe bundles or open skeletal frames, no heavy rust, no pirate decorations, no organic animal face, no fighter weapons obscuring the form. Do not default to a generic futuristic white ship; native Freelancer material character matters.\nSheet: landscape 3:2, light warm neutral background, soft studio lighting, detailed clear industrial concept painting. Four large complete views of THE SAME DESIGN: FRONT 3/4, REAR 3/4, SIDE, TOP. Both perspective views must show the entire ship including forward hull and fins. No cropped tail-only view. All panels share cockpit, engine count/position, fin roots, silhouette and closed hatch design. Draw a true orthographic TOP with correct projected engine layout. Fins in deployed flight state, loading doors closed. Labels only variant ID/title and view labels. No unrelated source fighter shown on the sheet.\nVARIANT-SPECIFIC ARCHITECTURE:\nDesign a SWEPT SHOULDER civilian freighter. Place the unchanged visor high and flush within ONE broad continuous sloping forward surface whose diagonal folds spread outward into thick swept-back cargo shoulders. Eliminate the long nose tip; use a short chamfered lower bow immediately below the window, with the bow width carried by the body, not a separate head. From top view this vessel is a broad soft-faceted chevron with thick enclosed cargo volume through the shoulders and a gently tapering stern. The shoulders are volumetric cargo flanks, NOT thin aircraft wings and not a bird fighter. Two small engines are partly embedded in their aft ends, separated by a shallow center service deck. Two SHORT thin angled fins sprout from the upper outer shoulder folds near mid-length, rather than a stereotyped long aft V-tail. A small closed central roof hatch lies behind the cabin, surrounded by real cargo deck. Balanced medium width, substantial cargo depth, no extreme flat pancake. Preserve Star-series formed-sheet metal faceting, native diagonal reinforcement motifs and dark technical notches. Distinct silhouette: integrated visor in a wide swept bow-to-cargo plane, thick rearward spreading body, short side fins.\n\nSheet title: 'CF14 / SWEEP'. Prioritize an elegant integrated NEW silhouette and authentic Freelancer identity. The native source fighter head must not appear as a recognizable pasted-on module.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-39881b52-687a-43ad-95d0-a37c6f1a3d8d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/CF14.png",
+        "sha256": "7e41953b62aa9d44c5369667d10ce3df5c376205e4a365df54cbac447bf8fca4",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/outputs/CF14.png",
+          "sha256": "7e41953b62aa9d44c5369667d10ce3df5c376205e4a365df54cbac447bf8fca4"
+        }
+      },
+      "review": {
+        "observed": "Broad continuous sloping bow flows into thick swept shoulders; short fins, two embedded rear engines. No separate source head.",
+        "limitation": "Much wider planform than side suggests; retain actual freight volume. Fin positions are in the aft half, not as far forward as the original prompt proposed."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "order": 1,
+          "role": "Primary Starflier/Startracker/Starblazer design language: thin fins, faceted formed skin, diagonal panel fields, stepped masses. Do not literally copy the complete nose.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/01_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Only the native blue-gray glazing and its immediate thin rim are fixed. All surrounding original nose/roof/chin must be reinterpreted.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/02_cockpit_reference.jpg",
+            "sha256": "878000eacc2bf1711355189b3fb74aedf714bf2f5e1bf3b284c29f5cefb41475"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg",
+          "order": 3,
+          "role": "Hawk closeup demonstrates how the shared windshield is integrated into a DIFFERENT hull. Integration lesson only; ge_fighter4-6 remains a separate style, not a body/wing donor.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/03_cockpit_reference.jpg",
+            "sha256": "6c8a72d582ee4c457841542b98c7abc59b303ccac55ba752f0b811fe6b066579"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF15",
+      "title": "Высокая кабина и нисходящая корма",
+      "subtitle": "UPPER DECK",
+      "idea": "Кабина поднята к верхней палубе и встроена в широкий передний объём. Трюм занимает нижнюю часть, спина снижается к корме, двигатели расположены ниже.",
+      "motion": "Два верхних люка за кабиной; тонкие кормовые плоскости складываются вдоль скосов.",
+      "geometry": "Design a HIGH FRONT-DECK freighter, deliberately reversing the previous nose-down formula without losing the family. Place the native visor as a rigid unchanged glazing/frame unit high on the leading upper deck, integrated into a broad short sloping cabin front; its lower edge sits ABOVE the hull's main midline. Below it, a deep faceted cargo prow forms a short solid round-chamfered chin and blends directly into a keel that continues through the whole hold. The cabin is not a pod sitting on a flat box: its roof, side cheeks and front wall are the upper corners of the actual hull. From the high front shoulder, let the upper silhouette step gently DOWN toward a compact lower stern. Two small engines sit side by side low at the rear under a narrow aft equipment deck. Thin swept rear stabilizers grow from the rear upper side folds. In plan view use a tapering hexagonal capsule rather than the original narrow pointed forehead. A pair of modest loading leaves lies behind the high forward cabin. The overall cargo hull is larger below the glazing than above it, so the pilot's position and design read quite differently from Starflier's original head while the single visor, thin fins and braced sculpted metal skin clearly belong to Star-series. No tall truck cab, no CSV stepped windows, no separate forehead extension.",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate one ambitious professional Freelancer (2003) CIVILIAN SMALL FREIGHTER design sheet. This is a new member of the ge_fighter1-3 / Starflier, Startracker, Starblazer lineage, with MUCH MORE FREEDOM in hull and cockpit-surround architecture than a stretched source fighter.\nInput 1: the first three ships define materials, thin planar appendages and faceted formed-sheet construction. Input 2: preserve ONLY the native broad blue-gray trapezoidal windshield and its immediate thin rim. EVERYTHING around that glass is open to redesign: brow, roof, cheeks, chin, cockpit placement and transition into the hold. Input 3: a Hawk closeup is ONLY a demonstration that the SAME window can blend into a very different body. Do not copy Hawk wings, muzzle or its aircraft layout.\nCRITICAL DESIGN INTENT: The cockpit must be part of the entire new freighter. Invent continuous lines, shoulders and shell surfaces which run through the cockpit surround and cargo body. Do not attach the original Starflier head to a larger block. Do not reuse its long pointed chin, complete original forehead panels, side hexagonal plate or separate neck. Preserve the native window outline, not the surrounding fighter mesh. The windshield assembly may be positioned higher/lower and given a coherent different rake as one unit; no stretching, extra glazing or new mullions. Single wide visor, narrow lower edge, clipped upper corners, thin rim. Avoid a double-storey canopy or bubble cockpit.\nKeep the first family's visual DNA through angular yet subtly rounded multi-facet skin, graceful diagonal changes of section, thin fins, functional steps, some dark inset service fields and muted warm gray/beige/olive native panels. But the WHOLE profile and mass distribution are allowed to change. Give the hull adequate enclosed freight volume, realistic compact single-pilot scale and confident purposeful proportions. Symmetric main construction. Medium structural detail; believable skin thickness, recessed bay seams, bevels and a few mechanical joints. Texture-only fine rivets, broad coherent panel motifs. No exposed pipe bundles or open skeletal frames, no heavy rust, no pirate decorations, no organic animal face, no fighter weapons obscuring the form. Do not default to a generic futuristic white ship; native Freelancer material character matters.\nSheet: landscape 3:2, light warm neutral background, soft studio lighting, detailed clear industrial concept painting. Four large complete views of THE SAME DESIGN: FRONT 3/4, REAR 3/4, SIDE, TOP. Both perspective views must show the entire ship including forward hull and fins. No cropped tail-only view. All panels share cockpit, engine count/position, fin roots, silhouette and closed hatch design. Draw a true orthographic TOP with correct projected engine layout. Fins in deployed flight state, loading doors closed. Labels only variant ID/title and view labels. No unrelated source fighter shown on the sheet.\nVARIANT-SPECIFIC ARCHITECTURE:\nDesign a HIGH FRONT-DECK freighter, deliberately reversing the previous nose-down formula without losing the family. Place the native visor as a rigid unchanged glazing/frame unit high on the leading upper deck, integrated into a broad short sloping cabin front; its lower edge sits ABOVE the hull's main midline. Below it, a deep faceted cargo prow forms a short solid round-chamfered chin and blends directly into a keel that continues through the whole hold. The cabin is not a pod sitting on a flat box: its roof, side cheeks and front wall are the upper corners of the actual hull. From the high front shoulder, let the upper silhouette step gently DOWN toward a compact lower stern. Two small engines sit side by side low at the rear under a narrow aft equipment deck. Thin swept rear stabilizers grow from the rear upper side folds. In plan view use a tapering hexagonal capsule rather than the original narrow pointed forehead. A pair of modest loading leaves lies behind the high forward cabin. The overall cargo hull is larger below the glazing than above it, so the pilot's position and design read quite differently from Starflier's original head while the single visor, thin fins and braced sculpted metal skin clearly belong to Star-series. No tall truck cab, no CSV stepped windows, no separate forehead extension.\n\nSheet title: 'CF15 / UPPER DECK'. Prioritize an elegant integrated NEW silhouette and authentic Freelancer identity. The native source fighter head must not appear as a recognizable pasted-on module.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-4e5bfa2d-d26e-436e-979c-a2d0587140d2.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/CF15.png",
+        "sha256": "3c4737d8e2222f32e9c11ff59491b7d820f81a2e4e6f38997379b03733793ef4",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/outputs/CF15.png",
+          "sha256": "3c4737d8e2222f32e9c11ff59491b7d820f81a2e4e6f38997379b03733793ef4"
+        }
+      },
+      "review": {
+        "observed": "Native-style visor high in the forward hull, deep cargo volume beneath, roof descending toward lower twin-engine stern. Strongest reversal of former nose-down formula.",
+        "limitation": "Upper cockpit-to-main-hull transitions and side cargo fields need exact dimension reconciliation. Rear fins are thicker than source sheets and could be reduced during modeling, subject to user choice."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "order": 1,
+          "role": "Primary Starflier/Startracker/Starblazer design language: thin fins, faceted formed skin, diagonal panel fields, stepped masses. Do not literally copy the complete nose.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/01_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/starflier/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Only the native blue-gray glazing and its immediate thin rim are fixed. All surrounding original nose/roof/chin must be reinterpreted.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/02_cockpit_reference.jpg",
+            "sha256": "878000eacc2bf1711355189b3fb74aedf714bf2f5e1bf3b284c29f5cefb41475"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/fighter/cockpit_reference.jpg",
+          "order": 3,
+          "role": "Hawk closeup demonstrates how the shared windshield is integrated into a DIFFERENT hull. Integration lesson only; ge_fighter4-6 remains a separate style, not a body/wing donor.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_03/references/03_cockpit_reference.jpg",
+            "sha256": "6c8a72d582ee4c457841542b98c7abc59b303ccac55ba752f0b811fe6b066579"
+          }
+        }
+      ]
+    }
+  ]
+}

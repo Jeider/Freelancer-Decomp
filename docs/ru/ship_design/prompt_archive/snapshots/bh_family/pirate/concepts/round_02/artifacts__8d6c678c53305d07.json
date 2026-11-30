@@ -1,0 +1,157 @@
+{
+  "date": "2026-11-25",
+  "topic": "bh_family",
+  "scope": "pirate_fighter_family",
+  "selected_id": null,
+  "requested_count": 5,
+  "generation_calls": 8,
+  "outputs": [
+    {
+      "id": "BHP03",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_family.png",
+      "sha256": "9d5139661384225a0454dfdc42bf5e4058d5c6352af4996f98b3f49a32a9943a",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-f1576620-4572-445d-b14c-19cb95af2130.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP04",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP04_family.png",
+      "sha256": "de83ced3d5e94f607a046de68f3b14c47f65d332a85f8d99958ec0aebb188561",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-3e78c9a7-0bca-43cc-899a-b70407108806.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP05",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+      "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-52e0c6f7-778d-402a-88e1-d37e2e1fb9c0.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP06",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP06_family.png",
+      "sha256": "5f4f49df7cb48f2529e3299cf2cfb96d7d10e4d4ae00c27b54a36c27d7166d5c",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-53e98a5c-6aca-4954-a710-322540b8c746.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP07",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP07_family.png",
+      "sha256": "3d5ee730192180a54911e555377660a48cb7591b83e9f3c5b0ab991f1c9f7786",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-7d74437c-9047-4dd8-a115-7e3fb76a6b00.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP03_C01",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_C01_family.png",
+      "sha256": "311c3235fa738210b3f07e9c14927e97102316087e46e8d7b4520fab6b5f3a48",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-73e81a90-c9e2-4708-b186-bdd79cc9a1ef.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP04_C01",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP04_C01_family.png",
+      "sha256": "68359bab35b10146a77f4baeef08c2389eb1d2206be2909edfec2d9cce7a10cf",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-df54d745-c346-4cc6-b883-6003aaefd9b3.png",
+      "copy_matches_tool_output": true
+    },
+    {
+      "id": "BHP03_C02",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP03_C02_family.png",
+      "sha256": "e68531f5bc82e73d24b355370f68049b6a1a35b145124ef1f210bed7f5972695",
+      "size": [
+        1536,
+        1024
+      ],
+      "source": "C:\\Users\\Freel\\.codex\\generated_images\\01a1e6a7-c264-7af2-b492-60ed1b9d3daf\\exec-4f9c4711-e198-4e02-a47e-6efa614ac60e.png",
+      "copy_matches_tool_output": true
+    }
+  ],
+  "source_checks": [
+    {
+      "path": "D:/Games/FL_MOD/DATA/ships/bounty_hunter/bh_fighter/bh_fighter.cmp",
+      "sha256": "66322940bd7ec0c2eaf68ff015de5a22b2d79964419fa21770a63e780b3ecb07",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/ships/liberty/li_playerships.mat",
+      "sha256": "3977b98d4f55ccb9625fe0e8d3bf3b90d0609b3ec968277cff895c69631deeb8",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/fx/envmapbasic.mat",
+      "sha256": "7586554f412d0c4cdc5d58ba04121452baf1d6c62efffb3ba864e2cdcfe497be",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/cockpits/liberty/bh_fighter.ini",
+      "sha256": "39b9a69f0ff1ebe6b16ae2b3b23b3e339afdad89b7c96ae191636211737111b6",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/ships/bounty_hunter/bh_pir_elite/bh_pir_elite.cmp",
+      "sha256": "04e69c7da9010d8e24486d7d99bb9c64dc4a8832d1b2be56b2c2fdd683019ed0",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/ships/liberty/li_pir_playerships.mat",
+      "sha256": "1192ea02af7a53162a43de11807e739a9d02ad0ebcd7d2db04b1fc072b7fa400",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/fx/envmapbasic.mat",
+      "sha256": "7586554f412d0c4cdc5d58ba04121452baf1d6c62efffb3ba864e2cdcfe497be",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/cockpits/liberty/bh_elite.ini",
+      "sha256": "ad41aa04d691d204d00f8c962f5d7f90d5f7652cc9d43a28474e94a4ebeeaf76",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/ships/bounty_hunter/bh_pir_vheavy_fighter/bh_pir_vheavy_fighter.cmp",
+      "sha256": "1ed0638c39d472a4787703fc06d707643f36e2d5026e4d879e70ae73d701d61d",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/ships/liberty/li_pir_playerships.mat",
+      "sha256": "1192ea02af7a53162a43de11807e739a9d02ad0ebcd7d2db04b1fc072b7fa400",
+      "unchanged": true
+    },
+    {
+      "path": "D:/Games/FL_MOD/DATA/cockpits/liberty/bh_elite2.ini",
+      "sha256": "ad41aa04d691d204d00f8c962f5d7f90d5f7652cc9d43a28474e94a4ebeeaf76",
+      "unchanged": true
+    }
+  ],
+  "model_changed": false,
+  "installed": false
+}

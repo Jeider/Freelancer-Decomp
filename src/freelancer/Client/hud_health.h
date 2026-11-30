@@ -5,8 +5,6 @@
 
 class HUD_Status;
 bool HealthOwnsShipView(HUD_Status const* source);
-bool HealthHostProperty(HUD_Status const* source, int msg, uintptr_t a, uintptr_t b);
-void HealthUpdateHostButtons(HUD_Status const* source);
 bool HealthWindowOpen();
 void HealthSetWindowOpen(bool open);
 void HealthNotifyDamageMessage(unsigned messageId);
@@ -29,8 +27,6 @@ public:
     void OnScaleFinished() override;
     bool OnEvent(unsigned) override { return false; }
     bool Owns(HUD_Status const* source) const;
-    bool HostProperty(int msg, uintptr_t a, uintptr_t b);
-    void UpdateHostButtons();
     bool WindowOpen() const { return windowState.open; }
     void SetWindowOpen(bool open);
     void NotifyDamage();
@@ -51,18 +47,11 @@ private:
     Motion motion = Motion::None;
     bool IsAnimating() const { return motion != Motion::None; }
     HUD_Status* owner = nullptr;
-    WinControl* hostButton = nullptr;
-    WinControl* lockButton = nullptr;
+    WinControl* windowButton = nullptr;
     WinControl* closeButton = nullptr;
     WinControl* slideIcon = nullptr;
     WinControl* toolbar[4] = {};
     WinControl* weaponGroups[3] = {};
-    WinControl* cloakButton = nullptr;
-    WinControl* cloakTimerText = nullptr;
-    int cloakTimerValue = -999;
-    WinControl* repairDroidButton = nullptr;
-    WinControl* repairDroidReserveText = nullptr;
-    int repairDroidReserveValue = -1;
     bool viewLeft = false;
     FButtonMontageTile tiles[16] = {};
     FButtonMontageTile* originalTiles[16] = {};
@@ -70,7 +59,6 @@ private:
     HealthWindowState windowState;
     HealthDamageState damageState;
     unsigned savedStateRevision = ~0u;
-    float savedConsumableOffsets[4][3] = {};
     FVector center = {0.152f, -0.300f, -1.0f};
     bool enabled = true;
     bool open = false;

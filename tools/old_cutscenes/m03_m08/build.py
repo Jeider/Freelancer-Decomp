@@ -6,9 +6,10 @@ import json
 import math
 import re
 import sys
-import textwrap
 from pathlib import Path
 from inventory import OUT, PL, REPO, sha
+from relative_timing import plan_relative_timing, emit_relative_timing
+import mission7_review
 
 sys.path.insert(0, str(PL))
 from story import actors
@@ -24,17 +25,22 @@ for cls_name, cls in vars(anim).items():
         for key, value in vars(cls).items():
             if isinstance(value, str) and value.startswith('Sc_'):
                 ANIMS.setdefault(value, cls_name + '.' + key)
-SCRIPTS = {}
-for mission in range(3, 9):
-    tree = ast.parse((OUT / f'master_mission{mission}.py').read_text(encoding='utf-8-sig'))
-    for cls in tree.body:
-        if not isinstance(cls, ast.ClassDef) or not any(isinstance(b, ast.Attribute) and b.attr == 'CutsceneProps' for b in cls.bases):
-            continue
-        alias = next(ast.literal_eval(n.value) for n in cls.body if isinstance(n, ast.Assign) and n.targets[0].id == 'ALIAS')
-        lines = {ast.literal_eval(n.args[0]): {'actor': n.args[1].id,
-                 'ru': next(ast.literal_eval(k.value) for k in n.keywords if k.arg == 'ru')}
-                 for n in ast.walk(cls) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'VoiceLine'}
-        SCRIPTS[f'm{mission:02}_{alias}'] = dict(mission=mission, cls=cls.name, lines=lines)
+
+
+def load_scripts(working=False):
+    scripts = {}
+    for mission in range(3, 9):
+        path = PL / f'story/scripts/main/mission{mission}.py' if working else OUT / f'master_mission{mission}.py'
+        tree = ast.parse(path.read_text(encoding='utf-8-sig'))
+        for cls in tree.body:
+            if not isinstance(cls, ast.ClassDef) or not any(isinstance(b, ast.Attribute) and b.attr == 'CutsceneProps' for b in cls.bases):
+                continue
+            alias = next(ast.literal_eval(n.value) for n in cls.body if isinstance(n, ast.Assign) and n.targets[0].id == 'ALIAS')
+            lines = {ast.literal_eval(n.args[0]): {'actor': n.args[1].id,
+                     'ru': next(ast.literal_eval(k.value) for k in n.keywords if k.arg == 'ru')}
+                     for n in ast.walk(cls) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'VoiceLine'}
+            scripts[f'm{mission:02}_{alias}'] = dict(mission=mission, cls=cls.name, lines=lines)
+    return scripts
 
 
 def variable(name):
@@ -46,7 +52,12 @@ def class_name(name):
     return ''.join(s.capitalize() for s in name.split('_')) + 'Scene'
 
 
-def build(name):
+def build(name, clock='auto', working_scripts=False):
+    scripts = load_scripts(working_scripts)
+    review_current = working_scripts and name.startswith('m07_')
+    # Cached source dialogue identifies old cues even when the current script
+    # deleted or renumbered them. This never reads/fetches a Git branch.
+    source_scripts = load_scripts(False) if review_current else scripts
     folder = OUT / name
     source = json.loads((folder / 'source.json').read_text())
     # Use the previous reports only to locate the old Blender points. Their
@@ -74,7 +85,7 @@ def build(name):
         match = re.fullmatch(r'DX_(m\d+_.+)_(\d+)_([^_]+)', e[2][0], re.I)
         assert match, e
         prefix, index, speaker = match[1], int(match[2]), match[3]
-        info = SCRIPTS[prefix]['lines'][index]
+        info = source_scripts[prefix]['lines'][index]
         assert ACTORS[info['actor']].NAME.lower() == speaker.lower(), (name, e, info)
         voice_events.add(i)
         previous = next((s for s in speech if s['start'] == e[0] and s['sound'] == e[2][0]), None)
@@ -109,6 +120,13 @@ def build(name):
                           max(clips, key=lambda pair: (pair[1][0], pair[0]))[1][3]['duration'] - line['start']) if clips else None
         line['source_gap'] = round(next_start - line['start'] - line['window'], 6) if clips else None
         line['gap'] = max(0, line['source_gap']) if clips else next_start - line['start']
+        if review_current:
+            # Removing a later voice must not turn its obsolete allocated
+            # interval into a new silent pause or enlarge this facial window.
+            line['allocated_window'] = min(line['window'], next_start - line['start']) if clips else None
+    review = None
+    if review_current:
+        speech, review = mission7_review.reconcile(name, speech, scripts, ACTORS)
     # A line with no new mouth cue is not assigned a made-up facial window.
     # In particular Rockford's continuation in Cadiz remains an audio event.
     actor_for = {}
@@ -154,16 +172,21 @@ def build(name):
     for e in events:
         if e[1] == 'START_SPATIAL_PROP_ANIM' and len(e[2]) == 2 and e[2][0] in characters and names[e[2][1]] in points:
             placements[names[e[2][1]]] = e[2][0]
-    primary = name if name in SCRIPTS else (speech[-1]['prefix'] if speech else None)
+    primary = name if name in scripts else (speech[-1]['prefix'] if speech else None)
     if name == 'm07_tau_arrival':
         primary = name  # Reuses Omega13's recorded line through explicit props.
     for suffix in ('_accept', '_decision'):
-        if name.endswith(suffix) and name.removesuffix(suffix) in SCRIPTS:
+        if name.endswith(suffix) and name.removesuffix(suffix) in scripts:
             primary = name.removesuffix(suffix)
     foreign = {s['prefix'] for s in speech if s['prefix'] != primary}
-    absolute = old['clock'] == 'absolute' or not speech or name in ('m06_mount', 'm07_tau_arrival')
+    absolute = old['clock'] == 'absolute' or not speech or name == 'm07_tau_arrival' and not review_current
+    if clock != 'auto':
+        absolute = clock == 'absolute'
+    if not absolute and not speech:
+        raise ValueError('Relative dialogue timing requires spoken cues')
     cls = class_name(name)
-    lines = [f'"""{name}: полная постановка из master; точки в {name}.blend."""',
+    description = 'текущий сценарий; изменения отмечены REVIEW' if review_current else 'полная постановка из master'
+    lines = [f'"""{name}: {description}; точки в {name}.blend."""',
              'from story.cutscenes.scene import Scene', 'from story.cutscenes.content import *',
              'from story.cutscenes.anim import *', 'from story import actors', '']
     prop_classes, extra_actors = {}, {}
@@ -187,8 +210,10 @@ def build(name):
     ambient = next((e['ambient'] for e in entities.values() if e['type'] == 'SCENE' and 'ambient' in e), [0, 0, 0])
     lines += ['', '', f'class {cls}(Scene):', f'    DUMP_FILE = {name!r}', f'    SCENE_AMBIENT = {ambient!r}',
               '', '    def action(self):', '        main_group = self.get_group(MAIN)']
+    if review and review['notes']:
+        lines += [''] + ['        # ' + note for note in review['notes']]
     for prefix in sorted(foreign):
-        meta = SCRIPTS[prefix]
+        meta = scripts[prefix]
         lines += [f'        from story.scripts.main.mission{meta["mission"]} import {meta["cls"]}',
                   f'        {prefix}_props = {meta["cls"]}(self.props.mission)']
     if absolute:
@@ -421,6 +446,9 @@ def build(name):
             excluded_events.append(i)
         elif i not in voice_events | lip_events | attachment_events:
             actions.append((i, event, convert(event)))
+    anchor_overrides = {}
+    if review_current:
+        actions, anchor_overrides = mission7_review.review_actions(name, actions)
     lines += ['', '        # Исходные точки взгляда.']
     for marker, (char, part) in ik.items():
         lines.append(f'        {objects[char]}.move_{part}_ik(group=MAIN, target_name=self.get_automarker_name({names[marker]!r}), immediately=True)')
@@ -445,7 +473,9 @@ def build(name):
         else:
             lines.append(f'        line_sound = self.lookup_single_sound({line["index"]}{prop})')
             lines.append(f'        SoundEvent(root=self, group={group}, sound_name=line_sound.get_nickname())')
+            return 'line_sound.get_duration(self.russian)'
 
+    timing = None
     if absolute:
         lines += ['', '        # Абсолютное время исходной сцены; часы MAIN не сдвигаются.']
         emit(actions, 0)
@@ -455,29 +485,10 @@ def build(name):
                       f'        self.add_group({group!r}, time={line["start"]!r})']
             voice(line, repr(group), False)
     else:
-        lines += ['', '        # Вход.']
-        emit([a for a in actions if a[1][0] < speech[0]['start']], 0)
-        lines.append(f'        main_group.append_time({speech[0]["start"]!r})')
-        for j, line in enumerate(speech):
-            start = line['start']
-            end = speech[j + 1]['start'] if j + 1 < len(speech) else data['duration']
-            section = [a for a in actions if start <= a[1][0] < end or j == len(speech) - 1 and a[1][0] >= end]
-            lines += ['', f'        # {line["prefix"]} {line["index"]}: {line["actor"]}.']
-            lines += ['        # ' + part for part in textwrap.wrap(line['ru'], width=100)]
-            if line['window'] is None:
-                emit(section, start)
-                voice(line)
-                lines.append(f'        main_group.append_time({end - start:g})')
-            else:
-                lip_end = start + line['window']
-                emit([a for a in section if a[1][0] < lip_end], start)
-                voice(line)
-                tail = [a for a in section if a[1][0] >= lip_end]
-                if tail:
-                    lines.append('        # Действие после исходного окна реплики.')
-                    emit(tail, lip_end)
-                if line['gap']:
-                    lines.append(f'        main_group.append_time({line["gap"]:g})')
+        timing = plan_relative_timing(speech, actions, data['duration'], cameras, characters,
+                                      blocks=mission7_review.BLOCKS.get(name, []) if review_current else [],
+                                      anchor_overrides=anchor_overrides)
+        emit_relative_timing(lines, speech, actions, timing, voice)
     output = '\n'.join(lines) + '\n'
     # Explicit imports keep the resulting scene usable as hand-authored code.
     tree = ast.parse(output)
@@ -501,25 +512,31 @@ def build(name):
                 names=names, objects=objects, characters=sorted(characters), cameras=sorted(cameras), ik=ik, focus=focus,
                 points=points, old_points=point_old, placements=placements, scales=scales,
                 actions=[i for i, _, _ in actions], lip_events=sorted(lip_events), voice_events=sorted(voice_events),
+                relative_timing=timing,
+                dialogue_review=review,
+                working_scripts=working_scripts,
                 duplicates=duplicates, excluded_events=excluded_events, attachment_events=sorted(attachment_events),
-                source_scene_sha256=sha(output.encode()), original_scene_sha256=INV['scenes'][name]['working_scene_sha256'],
+                source_scene_sha256=sha((folder / (name + '.py')).read_bytes()), original_scene_sha256=INV['scenes'][name]['working_scene_sha256'],
                 original_blend_sha256=sha(existing_blend.read_bytes()) if existing_blend.exists() else None,
                 original_dump_sha256=sha(existing_dump.read_bytes()) if existing_dump.exists() else None)
     (folder / 'spec.json').write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding='utf-8')
-    print(f'{name}: {len(speech)} master lines, {len(actions)} actions, {"absolute" if absolute else "relative"}', flush=True)
+    print(f'{name}: {len(speech)} source lines, {len(actions)} actions, {"absolute" if absolute else "relative"}', flush=True)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scene')
+    parser.add_argument('--clock', choices=('auto', 'relative', 'absolute'), default='auto')
+    parser.add_argument('--working-scripts', action='store_true', help='Use current dialogue scripts with the saved source timing audit')
     args = parser.parse_args()
     failures = {}
     for name in ([args.scene] if args.scene else INV['scenes']):
         try:
-            build(name)
+            build(name, clock=args.clock, working_scripts=args.working_scripts)
         except Exception as exc:
             failures[name] = repr(exc)
             print(name, repr(exc), flush=True)
-    (OUT / 'build_failures.json').write_text(json.dumps(failures, indent=2), encoding='utf-8')
+    report = OUT / args.scene / 'build_failures.json' if args.scene else OUT / 'build_failures.json'
+    report.write_text(json.dumps(failures, indent=2), encoding='utf-8')
     if failures:
         raise SystemExit(1)

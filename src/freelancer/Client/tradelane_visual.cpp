@@ -2,6 +2,7 @@
 #include "tradelane_visual_style.h"
 #include "graphics_settings.h"
 #include "travel_quality.h"
+#include "tradelane_exit_light.h"
 
 #ifdef FREELANCER_RP9
 #include "tradelane_visual_mesh.h"
@@ -39,6 +40,7 @@ namespace
         FTradeLaneVisualStyle Style;
     };
     FTravelState G_Travel;
+    float G_ExitRayTime = 0;
     FTradeLaneVertex G_Vertices[TradeLaneVertexCount];
     bool G_GeometryReady = false, G_ProgramTried = false;
     FRPExProgram* G_Program = nullptr;
@@ -215,6 +217,7 @@ void TradeLaneVisualStart(FTransform const& Lane, unsigned RouteId)
     if (G_Travel.Active && !G_Travel.Stopping) return;
     G_Travel = FTravelState();
     G_Travel.Active = true;
+    G_ExitRayTime = 0;
     G_Travel.Rotation = Lane.Rotation;
     G_Travel.Style = TradeLaneVisualResolveStyle(Lane, RouteId);
     G_Travel.Previous[0] = Lane.Translation.X;
@@ -230,13 +233,16 @@ void TradeLaneVisualStop()
     G_Travel.Stopping = true;
     G_Travel.ExitAge = 0;
     G_Travel.ExitIntensity = G_Travel.Intensity;
+    G_ExitRayTime = .65f + .5f;
 #endif
 }
 
 void TradeLaneVisualTick(float Dt, float X, float Y, float Z)
 {
 #ifdef FREELANCER_RP9
-    if (!G_Travel.Active || !std::isfinite(Dt) || Dt <= 0) return;
+    if (!std::isfinite(Dt) || Dt <= 0) return;
+    G_ExitRayTime = std::fmax(0.f,G_ExitRayTime-Dt);
+    if (!G_Travel.Active) return;
     float const Position[3] = {X, Y, Z};
     double Distance = 0;
     // Freelancer travels along local -Z (LaneAction::Update advances along -column 2).
@@ -256,7 +262,7 @@ void TradeLaneVisualTick(float Dt, float X, float Y, float Z)
     {
         G_Travel.ExitAge += Dt;
         G_Travel.Intensity = G_Travel.ExitIntensity * (1.0f - Smooth(G_Travel.ExitAge / 0.65f));
-        if (G_Travel.ExitAge >= 0.65f) TradeLaneVisualReset();
+        if (G_Travel.ExitAge >= 0.65f) G_Travel = FTravelState();
     }
     else G_Travel.Intensity = Smooth(G_Travel.Age / 0.30f);
 #endif
@@ -266,6 +272,16 @@ void TradeLaneVisualReset()
 {
 #ifdef FREELANCER_RP9
     G_Travel = FTravelState();
+    G_ExitRayTime = 0;
+#endif
+}
+
+float TradeLaneVisualSunRayScale()
+{
+#ifdef FREELANCER_RP9
+    return TradeLaneExitRayScale(G_ExitRayTime);
+#else
+    return 1;
 #endif
 }
 

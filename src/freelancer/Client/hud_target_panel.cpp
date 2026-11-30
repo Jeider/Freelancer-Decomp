@@ -1298,7 +1298,6 @@ void HudTarget::Slot16()
 
 intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 {
-    if (TargetingHostProperty(this, Msg, A, B)) return 1;
     // FUN_004e19e0.
     if (Msg == 0x26)
     {

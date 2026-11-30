@@ -1,0 +1,518 @@
+{
+  "date": "2026-11-27",
+  "topic": "pi_family/blood",
+  "round": "round_04",
+  "mode": "built-in image_gen",
+  "expected_count": 3,
+  "subjects": [
+    "elite2"
+  ],
+  "selected_concept": null,
+  "preferred_basis": "BT01",
+  "selection_status": "BT01 preferred for further experiments; not final ship approval",
+  "user_requests": [
+    "мне честно говоря все равно больше всего первый понравился. BT01. Попробуй еще раз с ним поэкспериментировать и сделать более яркого Титана",
+    "титан это elite2. он больно скучный вышел"
+  ],
+  "interpretation": "Only TITAN / elite2 is redesigned. Three complete-ship directions derived from the preferred BT01 bottom row. Fighter and elite are not redesigned. More expressive major form, classic cross and moderate thickness; native cockpit remains mandatory. BT01 is preferred as a basis, not declared a final approved mesh.",
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+      "role": "User-preferred design basis. Develop only the bottom ELITE2 row: stepped shoulder armor, paired deep backed recesses, transverse compact body, blood material language. Do not reproduce the other classes."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+      "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+      "role": "Actual source TITAN / co_elite2 in extended flight: central dorsal and ventral fins, substantial wing roots, two engines and outer wing endplates. Not a demand to copy the original flat surfaces."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT27.png",
+      "role": "Direct edit target BT27. Keep this entire heavy fighter design and all three views. Correct the copied elongated cockpit only."
+    },
+    {
+      "order": 5,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT28.png",
+      "role": "Direct edit target BT28. Keep this entire heavy fighter design and all three views. Correct the copied elongated cockpit only."
+    },
+    {
+      "order": 6,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT29.png",
+      "role": "Direct edit target BT29. Keep this entire heavy fighter design and all three views. Correct the copied elongated cockpit only."
+    }
+  ],
+  "gallery": {
+    "title": "Кровавый Титан ELITE2 — развитие BT01: BT30–BT32",
+    "intro": "Три варианта только Титана — elite2. Каждый показан целиком спереди, сзади и сверху. За основу взят понравившийся пользователю BT01.",
+    "details": "BT30 — ломаные плечи и короткие консоли; BT31 — разнесённые двигатели и собранный центр; BT32 — широкий ломаный контур крыльев. BT27–BT29 сохранены в истории до исправления кабины. BT01 — предпочтительная основа; финального выбора нет."
+  },
+  "generations": [
+    {
+      "id": "BT27",
+      "title": "Ломаные плечи и мощный центральный киль",
+      "subtitle": "CRANKED SHOULDERS",
+      "form_plan": "Rebuild the BT01 shoulder cap as a continuous faceted rising wedge with a broad overhanging forward brow, then a clear downward elbow into the outer wing. One deep diagonal-backed undercut beneath each shoulder replaces stacked little boxes. The lateral silhouette has an unmistakable broad cranked drop, ending in a short level clipped trapezoid and a modest solid tip endplate. Keep the two engine saddles snug behind the inner shoulder corners. The single dorsal obelisk rises from a low faceted diamond saddle; its leading contour leans slightly FORWARD, its summit is clipped, and its aft contour has one meaningful step. The shorter ventral keel balances it. This variant feels like a powerful single carved construction rather than a flat wing plus an attached tower.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: one complete redesigned BLOOD TITAN / ELITE2 spacecraft concept sheet for Freelancer.\nThe user explicitly clarified that TITAN means ELITE2, and only this heavy fighter is being improved now. Draw ONE design in three views, not a fighter/elite/elite2 family. The user prefers the early BT01 concept over the later experiments, but its ELITE2 was too bland.\n\nINPUT IMAGES:\n1 BT01 is the preferred visual starting point. Study ONLY its BOTTOM ELITE2 row: paired substantial forward shoulder caps, deep dark horizontal backed recesses, integrated stepped wing roots, cropped outer wings, two large rear engines, medium detail, crimson/pale geometric panels. Keep that ancestry unmistakable. Do not simply add a fin to unchanged BT01; give its primary shoulder/wing/engine transitions a memorable integrated shape.\n2 STRICT original cockpit closeup: transplant this SHORT native pod, broad sloped glazing, central bridge/side posts, original immediate shell and blunt chin with original proportions. Do NOT reproduce BT01's mistakenly long pointed canopy. Keep the pod unchanged; redesign the surrounding hull connection only.\n3 Actual native ELITE2 in unfolded flight is the structural reference for the single central dorsal and ventral obelisk keels, two lateral engines and solid wing tips. Restore the dorsal keel missing from BT01, but this is only one part of the redesign.\n\nFORM AND FUNCTION:\nClassic cruciform arrangement: ONE lateral wing assembly each side, ONE central dorsal keel, ONE central ventral keel. Solid shoulder roots, moderate robust thickness, tapered outer planes. Broad and short with span roughly 2.2 times fore-aft length. No long jet, freighter, thin paper aircraft or piled armor mountain. Keep BT01's useful depth and substantial mass without making it fatter.\nCreate sculptural relationships among three or four LARGE volumes. Change contours, offsets, tapers and the direction of transitions; avoid a stack of generic rectangular boxes. Use a few purposeful backed cuts and broad recesses, calm intact surfaces between them. Every blade has thickness and a real root. Modest tip endplates are integral to outer panels.\nExactly TWO stern exhausts, left and right, not four. Front dark fields are backed grilles/recesses, not extra engines. Keep fixed engine saddles separate from visibly jointed outer wing segments. Native TITAN uses two successive rotating wing sections per side; indicate plausible joint boundaries in the deployed wings. No invented arrows claiming validated animation. Keep a small central underside cargo hatch and its downward sweep free of the lower fin.\nBlood Kusari material language: oxblood/crimson hull, pale warm-grey angular panel fields, deep burgundy recesses, restrained ochre grille accents. An intact operational spacecraft with light wear. Expressiveness comes from silhouette and medium-scale construction, not brighter neon paint.\nNo demons, horns, skulls, gore, cages, open framework, exposed pipe bundles, needle spikes, excessive tiny greebles, giant guns, Japanese fan wings or detached decorations.\n\nPRESENTATION:\nA polished landscape design plate with a pale neutral studio background and clear sculpted hard-surface lighting. Two LARGE entire-ship perspectives across the upper area: FRONT 3/4 at left and REAR 3/4 at right. One clean TOP plan centered below. All three depict exactly the same single ELITE2, extended flight. Preserve complete wing tips and both central keels in frame. Angles low enough that the four-direction cross is visible. No other ship classes, family rows or freighter. Use useful large views with coherent panel placement. Labels only: 'FRONT 3/4', 'REAR 3/4', 'TOP', and the exact title below.\n\nTHIS VARIANT'S PRIMARY FORM:\nRebuild the BT01 shoulder cap as a continuous faceted rising wedge with a broad overhanging forward brow, then a clear downward elbow into the outer wing. One deep diagonal-backed undercut beneath each shoulder replaces stacked little boxes. The lateral silhouette has an unmistakable broad cranked drop, ending in a short level clipped trapezoid and a modest solid tip endplate. Keep the two engine saddles snug behind the inner shoulder corners. The single dorsal obelisk rises from a low faceted diamond saddle; its leading contour leans slightly FORWARD, its summit is clipped, and its aft contour has one meaningful step. The shorter ventral keel balances it. This variant feels like a powerful single carved construction rather than a flat wing plus an attached tower.\nExact title: 'BLOOD TITAN / ELITE2 / BT27'. Small subtitle: 'CRANKED SHOULDERS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-719832d3-0788-4456-8620-453c35e0e893.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT27.png",
+        "sha256": "7e0f4562e237a74f059209deb5c077125140c5816113b242257e880ec47e03c9",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/outputs/BT27.png",
+          "sha256": "7e0f4562e237a74f059209deb5c077125140c5816113b242257e880ec47e03c9"
+        }
+      },
+      "disposition": "superseded_by_BT30",
+      "correction_reason": "Long cockpit copied from BT01; targeted cabin correction preserves this hull experiment.",
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "single_ship_three_views": true,
+        "whole_front_and_rear_three_quarter": true,
+        "top_plan_style_view": true,
+        "extended_flight_pose": true,
+        "preferred_art_basis": "BT01 bottom ELITE2 row; preferred for experimentation, not final approval",
+        "classic_cross": true,
+        "two_lateral_stern_engines": true,
+        "cockpit_rule": "Reuse the actual native cockpit mesh when modeling. The corrected concepts restore a compact blunt pod and broad glazing, but exact native mesh/frame identity is not established by an AI drawing.",
+        "animation_limit": "Two native successive wing rotations and downward baydoor are references only. New wing/fin/door clearances have not been demonstrated.",
+        "model_authored": false,
+        "installed": false,
+        "selected": false,
+        "disposition": "superseded_by_BT30",
+        "form": "Broad angular shoulder brows transition downward into narrow outer wings, deep paired recesses, a tall central dorsal keel and shorter ventral keel.",
+        "observations": "Still copied BT01's elongated pointed canopy; targeted correction required. Intended forward keel lean was not clearly achieved.",
+        "scope": "Direct visual inspection of six generated ELITE2-only sheets. BT27-BT29 are historical first passes; BT30-BT32 are the three current cabin-corrected experiments. No model or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "role": "User-preferred design basis. Develop only the bottom ELITE2 row: stepped shoulder armor, paired deep backed recesses, transverse compact body, blood material language. Do not reproduce the other classes.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/01_BT01.png",
+            "sha256": "e86ac830baf372f80698734e16208205030be0c116e173ab49d07bfc3fec846b"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+          "role": "Actual source TITAN / co_elite2 in extended flight: central dorsal and ventral fins, substantial wing roots, two engines and outer wing endplates. Not a demand to copy the original flat surfaces.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/03_native_flight.jpg",
+            "sha256": "498fa39ca838df8e9a7676fee6b412fc08713360e109814b1a000ff57fe5204b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT28",
+      "title": "Разнесённые двигатели и собранный центр",
+      "subtitle": "OUTBOARD ENGINE SADDLES",
+      "form_plan": "The defining change is engine placement and the masses around it. Shift each of the TWO engine saddles moderately outward into the trailing inner shoulders; their separation is clearly wider than BT01, without increasing total span. Sculpt a narrower solid central spine and lower rear deck between them, NOT a giant empty frame. BT01's forward shoulder brows now flow diagonally outward/back into these distinct polygonal engine fairings. Wing roots emerge slightly forward of the engines, forming broad aft-swept cropped outer panels with a single strong trailing-edge notch near each fairing. The paired engine shells have real forward attachment faces; no dangling pods. One tall central dorsal obelisk sits slightly aft on a long LOW angular base, with a straight clipped forward edge and one recessed side field. One ventral keel. Rear three-quarter must make the new distribution of mass obvious while front three-quarter still strongly recalls BT01.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: one complete redesigned BLOOD TITAN / ELITE2 spacecraft concept sheet for Freelancer.\nThe user explicitly clarified that TITAN means ELITE2, and only this heavy fighter is being improved now. Draw ONE design in three views, not a fighter/elite/elite2 family. The user prefers the early BT01 concept over the later experiments, but its ELITE2 was too bland.\n\nINPUT IMAGES:\n1 BT01 is the preferred visual starting point. Study ONLY its BOTTOM ELITE2 row: paired substantial forward shoulder caps, deep dark horizontal backed recesses, integrated stepped wing roots, cropped outer wings, two large rear engines, medium detail, crimson/pale geometric panels. Keep that ancestry unmistakable. Do not simply add a fin to unchanged BT01; give its primary shoulder/wing/engine transitions a memorable integrated shape.\n2 STRICT original cockpit closeup: transplant this SHORT native pod, broad sloped glazing, central bridge/side posts, original immediate shell and blunt chin with original proportions. Do NOT reproduce BT01's mistakenly long pointed canopy. Keep the pod unchanged; redesign the surrounding hull connection only.\n3 Actual native ELITE2 in unfolded flight is the structural reference for the single central dorsal and ventral obelisk keels, two lateral engines and solid wing tips. Restore the dorsal keel missing from BT01, but this is only one part of the redesign.\n\nFORM AND FUNCTION:\nClassic cruciform arrangement: ONE lateral wing assembly each side, ONE central dorsal keel, ONE central ventral keel. Solid shoulder roots, moderate robust thickness, tapered outer planes. Broad and short with span roughly 2.2 times fore-aft length. No long jet, freighter, thin paper aircraft or piled armor mountain. Keep BT01's useful depth and substantial mass without making it fatter.\nCreate sculptural relationships among three or four LARGE volumes. Change contours, offsets, tapers and the direction of transitions; avoid a stack of generic rectangular boxes. Use a few purposeful backed cuts and broad recesses, calm intact surfaces between them. Every blade has thickness and a real root. Modest tip endplates are integral to outer panels.\nExactly TWO stern exhausts, left and right, not four. Front dark fields are backed grilles/recesses, not extra engines. Keep fixed engine saddles separate from visibly jointed outer wing segments. Native TITAN uses two successive rotating wing sections per side; indicate plausible joint boundaries in the deployed wings. No invented arrows claiming validated animation. Keep a small central underside cargo hatch and its downward sweep free of the lower fin.\nBlood Kusari material language: oxblood/crimson hull, pale warm-grey angular panel fields, deep burgundy recesses, restrained ochre grille accents. An intact operational spacecraft with light wear. Expressiveness comes from silhouette and medium-scale construction, not brighter neon paint.\nNo demons, horns, skulls, gore, cages, open framework, exposed pipe bundles, needle spikes, excessive tiny greebles, giant guns, Japanese fan wings or detached decorations.\n\nPRESENTATION:\nA polished landscape design plate with a pale neutral studio background and clear sculpted hard-surface lighting. Two LARGE entire-ship perspectives across the upper area: FRONT 3/4 at left and REAR 3/4 at right. One clean TOP plan centered below. All three depict exactly the same single ELITE2, extended flight. Preserve complete wing tips and both central keels in frame. Angles low enough that the four-direction cross is visible. No other ship classes, family rows or freighter. Use useful large views with coherent panel placement. Labels only: 'FRONT 3/4', 'REAR 3/4', 'TOP', and the exact title below.\n\nTHIS VARIANT'S PRIMARY FORM:\nThe defining change is engine placement and the masses around it. Shift each of the TWO engine saddles moderately outward into the trailing inner shoulders; their separation is clearly wider than BT01, without increasing total span. Sculpt a narrower solid central spine and lower rear deck between them, NOT a giant empty frame. BT01's forward shoulder brows now flow diagonally outward/back into these distinct polygonal engine fairings. Wing roots emerge slightly forward of the engines, forming broad aft-swept cropped outer panels with a single strong trailing-edge notch near each fairing. The paired engine shells have real forward attachment faces; no dangling pods. One tall central dorsal obelisk sits slightly aft on a long LOW angular base, with a straight clipped forward edge and one recessed side field. One ventral keel. Rear three-quarter must make the new distribution of mass obvious while front three-quarter still strongly recalls BT01.\nExact title: 'BLOOD TITAN / ELITE2 / BT28'. Small subtitle: 'OUTBOARD ENGINE SADDLES'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-63c2182e-6d1b-450c-bfce-dc9f57b77fba.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT28.png",
+        "sha256": "909429d4c45e90490d4ddf8d88b655ae6bf2f35295a9e88c75332f7158e1702c",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/outputs/BT28.png",
+          "sha256": "909429d4c45e90490d4ddf8d88b655ae6bf2f35295a9e88c75332f7158e1702c"
+        }
+      },
+      "disposition": "superseded_by_BT31",
+      "correction_reason": "Long cockpit copied from BT01; targeted cabin correction preserves this hull experiment.",
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "single_ship_three_views": true,
+        "whole_front_and_rear_three_quarter": true,
+        "top_plan_style_view": true,
+        "extended_flight_pose": true,
+        "preferred_art_basis": "BT01 bottom ELITE2 row; preferred for experimentation, not final approval",
+        "classic_cross": true,
+        "two_lateral_stern_engines": true,
+        "cockpit_rule": "Reuse the actual native cockpit mesh when modeling. The corrected concepts restore a compact blunt pod and broad glazing, but exact native mesh/frame identity is not established by an AI drawing.",
+        "animation_limit": "Two native successive wing rotations and downward baydoor are references only. New wing/fin/door clearances have not been demonstrated.",
+        "model_authored": false,
+        "installed": false,
+        "selected": false,
+        "disposition": "superseded_by_BT31",
+        "form": "Engine shells are more separated with a narrower center stern, shoulders flow into the outboard saddles; the dorsal fin has a dark inset face.",
+        "observations": "The engine distribution changes more clearly than the first variant, but the cockpit remained the incorrect long BT01 interpretation.",
+        "scope": "Direct visual inspection of six generated ELITE2-only sheets. BT27-BT29 are historical first passes; BT30-BT32 are the three current cabin-corrected experiments. No model or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "role": "User-preferred design basis. Develop only the bottom ELITE2 row: stepped shoulder armor, paired deep backed recesses, transverse compact body, blood material language. Do not reproduce the other classes.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/01_BT01.png",
+            "sha256": "e86ac830baf372f80698734e16208205030be0c116e173ab49d07bfc3fec846b"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+          "role": "Actual source TITAN / co_elite2 in extended flight: central dorsal and ventral fins, substantial wing roots, two engines and outer wing endplates. Not a demand to copy the original flat surfaces.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/03_native_flight.jpg",
+            "sha256": "498fa39ca838df8e9a7676fee6b412fc08713360e109814b1a000ff57fe5204b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT29",
+      "title": "Вынесенные вперёд консоли и диагональные ниши",
+      "subtitle": "FORWARD CRANKED WINGS",
+      "form_plan": "Give the BT01 broad transverse shoulder blocks a striking two-part wing outline. The fixed inner shoulders sweep gently aft, but after a clear thick elbow the short BROAD outer panels sweep FORWARD, creating a shallow angular W in TOP plan. Their blunt cropped tips end clearly ahead of the elbows, near the forward shoulder line, but behind the unchanged cockpit. Make this forward return genuinely visible, not just an angled panel marking. No thin hooked talons. Moderate solid endplates follow the cropped tips. Carve a single diagonal deep BACKED recess on each shoulder flank, then join the lower shoulder cleanly to the wing. Two compact engines stay tucked beneath the aft inner shoulders. A single central dorsal obelisk leans modestly backward, with a broad swept foot and clipped summit; shorter ventral keel below. This is a compact, confident blood-Titan heavy fighter, not a bird or a spiky fantasy craft.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: one complete redesigned BLOOD TITAN / ELITE2 spacecraft concept sheet for Freelancer.\nThe user explicitly clarified that TITAN means ELITE2, and only this heavy fighter is being improved now. Draw ONE design in three views, not a fighter/elite/elite2 family. The user prefers the early BT01 concept over the later experiments, but its ELITE2 was too bland.\n\nINPUT IMAGES:\n1 BT01 is the preferred visual starting point. Study ONLY its BOTTOM ELITE2 row: paired substantial forward shoulder caps, deep dark horizontal backed recesses, integrated stepped wing roots, cropped outer wings, two large rear engines, medium detail, crimson/pale geometric panels. Keep that ancestry unmistakable. Do not simply add a fin to unchanged BT01; give its primary shoulder/wing/engine transitions a memorable integrated shape.\n2 STRICT original cockpit closeup: transplant this SHORT native pod, broad sloped glazing, central bridge/side posts, original immediate shell and blunt chin with original proportions. Do NOT reproduce BT01's mistakenly long pointed canopy. Keep the pod unchanged; redesign the surrounding hull connection only.\n3 Actual native ELITE2 in unfolded flight is the structural reference for the single central dorsal and ventral obelisk keels, two lateral engines and solid wing tips. Restore the dorsal keel missing from BT01, but this is only one part of the redesign.\n\nFORM AND FUNCTION:\nClassic cruciform arrangement: ONE lateral wing assembly each side, ONE central dorsal keel, ONE central ventral keel. Solid shoulder roots, moderate robust thickness, tapered outer planes. Broad and short with span roughly 2.2 times fore-aft length. No long jet, freighter, thin paper aircraft or piled armor mountain. Keep BT01's useful depth and substantial mass without making it fatter.\nCreate sculptural relationships among three or four LARGE volumes. Change contours, offsets, tapers and the direction of transitions; avoid a stack of generic rectangular boxes. Use a few purposeful backed cuts and broad recesses, calm intact surfaces between them. Every blade has thickness and a real root. Modest tip endplates are integral to outer panels.\nExactly TWO stern exhausts, left and right, not four. Front dark fields are backed grilles/recesses, not extra engines. Keep fixed engine saddles separate from visibly jointed outer wing segments. Native TITAN uses two successive rotating wing sections per side; indicate plausible joint boundaries in the deployed wings. No invented arrows claiming validated animation. Keep a small central underside cargo hatch and its downward sweep free of the lower fin.\nBlood Kusari material language: oxblood/crimson hull, pale warm-grey angular panel fields, deep burgundy recesses, restrained ochre grille accents. An intact operational spacecraft with light wear. Expressiveness comes from silhouette and medium-scale construction, not brighter neon paint.\nNo demons, horns, skulls, gore, cages, open framework, exposed pipe bundles, needle spikes, excessive tiny greebles, giant guns, Japanese fan wings or detached decorations.\n\nPRESENTATION:\nA polished landscape design plate with a pale neutral studio background and clear sculpted hard-surface lighting. Two LARGE entire-ship perspectives across the upper area: FRONT 3/4 at left and REAR 3/4 at right. One clean TOP plan centered below. All three depict exactly the same single ELITE2, extended flight. Preserve complete wing tips and both central keels in frame. Angles low enough that the four-direction cross is visible. No other ship classes, family rows or freighter. Use useful large views with coherent panel placement. Labels only: 'FRONT 3/4', 'REAR 3/4', 'TOP', and the exact title below.\n\nTHIS VARIANT'S PRIMARY FORM:\nGive the BT01 broad transverse shoulder blocks a striking two-part wing outline. The fixed inner shoulders sweep gently aft, but after a clear thick elbow the short BROAD outer panels sweep FORWARD, creating a shallow angular W in TOP plan. Their blunt cropped tips end clearly ahead of the elbows, near the forward shoulder line, but behind the unchanged cockpit. Make this forward return genuinely visible, not just an angled panel marking. No thin hooked talons. Moderate solid endplates follow the cropped tips. Carve a single diagonal deep BACKED recess on each shoulder flank, then join the lower shoulder cleanly to the wing. Two compact engines stay tucked beneath the aft inner shoulders. A single central dorsal obelisk leans modestly backward, with a broad swept foot and clipped summit; shorter ventral keel below. This is a compact, confident blood-Titan heavy fighter, not a bird or a spiky fantasy craft.\nExact title: 'BLOOD TITAN / ELITE2 / BT29'. Small subtitle: 'FORWARD CRANKED WINGS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-9abdbbee-4ea3-4fff-8142-4f1da962ca5b.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT29.png",
+        "sha256": "a3348e638c167557eee8a3a81efa312486e2d0f9bb7627b6536bc4cba927963b",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/outputs/BT29.png",
+          "sha256": "a3348e638c167557eee8a3a81efa312486e2d0f9bb7627b6536bc4cba927963b"
+        }
+      },
+      "disposition": "superseded_by_BT32",
+      "correction_reason": "Long cockpit copied from BT01; targeted cabin correction preserves this hull experiment.",
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "single_ship_three_views": true,
+        "whole_front_and_rear_three_quarter": true,
+        "top_plan_style_view": true,
+        "extended_flight_pose": true,
+        "preferred_art_basis": "BT01 bottom ELITE2 row; preferred for experimentation, not final approval",
+        "classic_cross": true,
+        "two_lateral_stern_engines": true,
+        "cockpit_rule": "Reuse the actual native cockpit mesh when modeling. The corrected concepts restore a compact blunt pod and broad glazing, but exact native mesh/frame identity is not established by an AI drawing.",
+        "animation_limit": "Two native successive wing rotations and downward baydoor are references only. New wing/fin/door clearances have not been demonstrated.",
+        "model_authored": false,
+        "installed": false,
+        "selected": false,
+        "disposition": "superseded_by_BT32",
+        "form": "Wide angular outer consoles and deeper shoulder flank recesses, compact paired engine arrangement.",
+        "observations": "The wide cranked contour is visible. The requested forward return of the outer tips is weak, not a fully realized forward-swept W; the label expresses prompt intent. Long cockpit still incorrect.",
+        "scope": "Direct visual inspection of six generated ELITE2-only sheets. BT27-BT29 are historical first passes; BT30-BT32 are the three current cabin-corrected experiments. No model or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "role": "User-preferred design basis. Develop only the bottom ELITE2 row: stepped shoulder armor, paired deep backed recesses, transverse compact body, blood material language. Do not reproduce the other classes.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/01_BT01.png",
+            "sha256": "e86ac830baf372f80698734e16208205030be0c116e173ab49d07bfc3fec846b"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/vheavy_fighter/native_flight.jpg",
+          "role": "Actual source TITAN / co_elite2 in extended flight: central dorsal and ventral fins, substantial wing roots, two engines and outer wing endplates. Not a demand to copy the original flat surfaces.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/03_native_flight.jpg",
+            "sha256": "498fa39ca838df8e9a7676fee6b412fc08713360e109814b1a000ff57fe5204b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT30",
+      "title": "Ломаные плечи — уточнение родной кабины",
+      "subtitle": "CRANKED SHOULDERS",
+      "gallery_order": 0,
+      "status": "generated",
+      "corrects": "BT27",
+      "correction_reason": "Native cockpit invariant violated: generated initial art retained BT01 elongated nose. Correct the pod across all views, leaving the developed hull untouched.",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nInput 1 is the STRICT REAL NATIVE COCKPIT reference. Input 2 is the edit target: one BLOOD TITAN / ELITE2 design sheet, BT27.\nThe hull design in input 2 is to be kept. A previous generation ignored the cockpit reference and repeated an elongated pointed jet nose. This correction MUST replace that mistaken cockpit unit in ALL THREE views.\n\nREQUIRED SINGLE GEOMETRY EDIT:\nReplace ONLY the small projecting cockpit pod at the FRONT CENTER of the ship with the actual compact cockpit from input 1. Match the real pod's shape and proportions: a SHORT blunt faceted chin, a broad steeply sloping blue windshield with rounded upper corners, native dark/thick border posts and pale lower sill, wraparound side glazing. The front of the pod is a broad clipped rounded face, NOT a long tapering beak. Preserve the original direct cockpit housing proportions, too.\nThe corrected pod should be roughly 35-40 percent SHORTER fore-aft than the incorrectly drawn nose of input 2, while maintaining its current approximate width. The glazing should be wider and more upright in proportion, not a long slender angular jet canopy. It sits as a small distinct native unit just ahead of the unchanged shoulder connection.\nUse the same corrected pod in front 3/4 and TOP, and its visible rear portions in REAR 3/4. Do not just repaint the long existing glass. CHANGE its outline and actual length to the short native unit in input 1. Top-plan nose must also clearly become shorter and blunt.\nReference 1 is a screenshot of the real original asset; recreate that SAME unit in the polished rendering style of input 2, with the surrounding blood-red ship materials. It does not authorize adding a new central windshield division or a new pointed armored prow.\n\nINVARIANTS:\nKeep EVERYTHING ELSE from input 2: the full hull silhouette, wings and outer endplates, wing joints, shoulder caps/recesses, single dorsal/ventral keels, exactly two aft engines and their positions, panel patterns, color distribution, medium details, lighting, pale backdrop, layout and full-ship cameras. Do not simplify or redesign the shoulders. Do not make the ship thinner, fatter, wider or longer. No other ship classes or freighter.\nKeep the whole ship in each of the three views, unclipped. FRONT 3/4 and REAR 3/4 across the top, TOP plan below. In the title change ONLY the concept ID from BT27 to BT30. Keep 'BLOOD TITAN / ELITE2' and the existing small variant subtitle.\n",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT27.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-608e3713-d6b5-480b-9211-f5d3b3ccbd23.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT30.png",
+        "sha256": "9adca55c52d4ecca09ad69bf8c4ef969fdd7fd83284bd92f0bee719ba4066683",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/outputs/BT30.png",
+          "sha256": "9adca55c52d4ecca09ad69bf8c4ef969fdd7fd83284bd92f0bee719ba4066683"
+        }
+      },
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "single_ship_three_views": true,
+        "whole_front_and_rear_three_quarter": true,
+        "top_plan_style_view": true,
+        "extended_flight_pose": true,
+        "preferred_art_basis": "BT01 bottom ELITE2 row; preferred for experimentation, not final approval",
+        "classic_cross": true,
+        "two_lateral_stern_engines": true,
+        "cockpit_rule": "Reuse the actual native cockpit mesh when modeling. The corrected concepts restore a compact blunt pod and broad glazing, but exact native mesh/frame identity is not established by an AI drawing.",
+        "animation_limit": "Two native successive wing rotations and downward baydoor are references only. New wing/fin/door clearances have not been demonstrated.",
+        "model_authored": false,
+        "installed": false,
+        "selected": false,
+        "corrects": "BT27",
+        "form": "Large continuous cranked shoulder surface, a dark backed undercut beneath each brow, short tapered outer wings and a tall clipped central keel.",
+        "observations": "Compact blunt native-like cockpit replaces the pointed nose while the developed hull is retained. Its glass/frame remain an artistic approximation. Central fin leans aft more than the original forward-lean intent.",
+        "scope": "Direct visual inspection of six generated ELITE2-only sheets. BT27-BT29 are historical first passes; BT30-BT32 are the three current cabin-corrected experiments. No model or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT27.png",
+          "role": "Direct edit target BT27. Keep this entire heavy fighter design and all three views. Correct the copied elongated cockpit only.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/04_BT27.png",
+            "sha256": "7e0f4562e237a74f059209deb5c077125140c5816113b242257e880ec47e03c9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT31",
+      "title": "Разнесённая корма — уточнение родной кабины",
+      "subtitle": "OUTBOARD ENGINE SADDLES",
+      "gallery_order": 1,
+      "status": "generated",
+      "corrects": "BT28",
+      "correction_reason": "Native cockpit invariant violated: generated initial art retained BT01 elongated nose. Correct the pod across all views, leaving the developed hull untouched.",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nInput 1 is the STRICT REAL NATIVE COCKPIT reference. Input 2 is the edit target: one BLOOD TITAN / ELITE2 design sheet, BT28.\nThe hull design in input 2 is to be kept. A previous generation ignored the cockpit reference and repeated an elongated pointed jet nose. This correction MUST replace that mistaken cockpit unit in ALL THREE views.\n\nREQUIRED SINGLE GEOMETRY EDIT:\nReplace ONLY the small projecting cockpit pod at the FRONT CENTER of the ship with the actual compact cockpit from input 1. Match the real pod's shape and proportions: a SHORT blunt faceted chin, a broad steeply sloping blue windshield with rounded upper corners, native dark/thick border posts and pale lower sill, wraparound side glazing. The front of the pod is a broad clipped rounded face, NOT a long tapering beak. Preserve the original direct cockpit housing proportions, too.\nThe corrected pod should be roughly 35-40 percent SHORTER fore-aft than the incorrectly drawn nose of input 2, while maintaining its current approximate width. The glazing should be wider and more upright in proportion, not a long slender angular jet canopy. It sits as a small distinct native unit just ahead of the unchanged shoulder connection.\nUse the same corrected pod in front 3/4 and TOP, and its visible rear portions in REAR 3/4. Do not just repaint the long existing glass. CHANGE its outline and actual length to the short native unit in input 1. Top-plan nose must also clearly become shorter and blunt.\nReference 1 is a screenshot of the real original asset; recreate that SAME unit in the polished rendering style of input 2, with the surrounding blood-red ship materials. It does not authorize adding a new central windshield division or a new pointed armored prow.\n\nINVARIANTS:\nKeep EVERYTHING ELSE from input 2: the full hull silhouette, wings and outer endplates, wing joints, shoulder caps/recesses, single dorsal/ventral keels, exactly two aft engines and their positions, panel patterns, color distribution, medium details, lighting, pale backdrop, layout and full-ship cameras. Do not simplify or redesign the shoulders. Do not make the ship thinner, fatter, wider or longer. No other ship classes or freighter.\nKeep the whole ship in each of the three views, unclipped. FRONT 3/4 and REAR 3/4 across the top, TOP plan below. In the title change ONLY the concept ID from BT28 to BT31. Keep 'BLOOD TITAN / ELITE2' and the existing small variant subtitle.\n",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT28.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-8058f731-77db-46ae-9fd5-6e8a33e92683.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT31.png",
+        "sha256": "88ac484dcfbd354327bd3b801ecf3ccfb786aa1fc2e974c3b13f150ea670e903",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/outputs/BT31.png",
+          "sha256": "88ac484dcfbd354327bd3b801ecf3ccfb786aa1fc2e974c3b13f150ea670e903"
+        }
+      },
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "single_ship_three_views": true,
+        "whole_front_and_rear_three_quarter": true,
+        "top_plan_style_view": true,
+        "extended_flight_pose": true,
+        "preferred_art_basis": "BT01 bottom ELITE2 row; preferred for experimentation, not final approval",
+        "classic_cross": true,
+        "two_lateral_stern_engines": true,
+        "cockpit_rule": "Reuse the actual native cockpit mesh when modeling. The corrected concepts restore a compact blunt pod and broad glazing, but exact native mesh/frame identity is not established by an AI drawing.",
+        "animation_limit": "Two native successive wing rotations and downward baydoor are references only. New wing/fin/door clearances have not been demonstrated.",
+        "model_authored": false,
+        "installed": false,
+        "selected": false,
+        "corrects": "BT28",
+        "form": "Two more widely separated engine saddles, faceted shoulders enclosing each shell, narrow central stern and inset dorsal fin.",
+        "observations": "The strongest stern-layout change of the three. Compact cockpit is closer to the native unit, though pane divisions differ in the drawing. It remains a paired-engine solid assembly.",
+        "scope": "Direct visual inspection of six generated ELITE2-only sheets. BT27-BT29 are historical first passes; BT30-BT32 are the three current cabin-corrected experiments. No model or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT28.png",
+          "role": "Direct edit target BT28. Keep this entire heavy fighter design and all three views. Correct the copied elongated cockpit only.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/05_BT28.png",
+            "sha256": "909429d4c45e90490d4ddf8d88b655ae6bf2f35295a9e88c75332f7158e1702c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT32",
+      "title": "Широкие консоли — уточнение родной кабины",
+      "subtitle": "FORWARD CRANKED WINGS",
+      "gallery_order": 2,
+      "status": "generated",
+      "corrects": "BT29",
+      "correction_reason": "Native cockpit invariant violated: generated initial art retained BT01 elongated nose. Correct the pod across all views, leaving the developed hull untouched.",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nInput 1 is the STRICT REAL NATIVE COCKPIT reference. Input 2 is the edit target: one BLOOD TITAN / ELITE2 design sheet, BT29.\nThe hull design in input 2 is to be kept. A previous generation ignored the cockpit reference and repeated an elongated pointed jet nose. This correction MUST replace that mistaken cockpit unit in ALL THREE views.\n\nREQUIRED SINGLE GEOMETRY EDIT:\nReplace ONLY the small projecting cockpit pod at the FRONT CENTER of the ship with the actual compact cockpit from input 1. Match the real pod's shape and proportions: a SHORT blunt faceted chin, a broad steeply sloping blue windshield with rounded upper corners, native dark/thick border posts and pale lower sill, wraparound side glazing. The front of the pod is a broad clipped rounded face, NOT a long tapering beak. Preserve the original direct cockpit housing proportions, too.\nThe corrected pod should be roughly 35-40 percent SHORTER fore-aft than the incorrectly drawn nose of input 2, while maintaining its current approximate width. The glazing should be wider and more upright in proportion, not a long slender angular jet canopy. It sits as a small distinct native unit just ahead of the unchanged shoulder connection.\nUse the same corrected pod in front 3/4 and TOP, and its visible rear portions in REAR 3/4. Do not just repaint the long existing glass. CHANGE its outline and actual length to the short native unit in input 1. Top-plan nose must also clearly become shorter and blunt.\nReference 1 is a screenshot of the real original asset; recreate that SAME unit in the polished rendering style of input 2, with the surrounding blood-red ship materials. It does not authorize adding a new central windshield division or a new pointed armored prow.\n\nINVARIANTS:\nKeep EVERYTHING ELSE from input 2: the full hull silhouette, wings and outer endplates, wing joints, shoulder caps/recesses, single dorsal/ventral keels, exactly two aft engines and their positions, panel patterns, color distribution, medium details, lighting, pale backdrop, layout and full-ship cameras. Do not simplify or redesign the shoulders. Do not make the ship thinner, fatter, wider or longer. No other ship classes or freighter.\nKeep the whole ship in each of the three views, unclipped. FRONT 3/4 and REAR 3/4 across the top, TOP plan below. In the title change ONLY the concept ID from BT29 to BT32. Keep 'BLOOD TITAN / ELITE2' and the existing small variant subtitle.\n",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT29.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-84cac9ad-0ff7-4e67-9e4f-dd3442687388.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT32.png",
+        "sha256": "5f2b04591d5ddba29084cbdbec4b9cdec2709246c353fa9904f81d2d193b5bce",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/outputs/BT32.png",
+          "sha256": "5f2b04591d5ddba29084cbdbec4b9cdec2709246c353fa9904f81d2d193b5bce"
+        }
+      },
+      "review": {
+        "subjects": [
+          "elite2"
+        ],
+        "single_ship_three_views": true,
+        "whole_front_and_rear_three_quarter": true,
+        "top_plan_style_view": true,
+        "extended_flight_pose": true,
+        "preferred_art_basis": "BT01 bottom ELITE2 row; preferred for experimentation, not final approval",
+        "classic_cross": true,
+        "two_lateral_stern_engines": true,
+        "cockpit_rule": "Reuse the actual native cockpit mesh when modeling. The corrected concepts restore a compact blunt pod and broad glazing, but exact native mesh/frame identity is not established by an AI drawing.",
+        "animation_limit": "Two native successive wing rotations and downward baydoor are references only. New wing/fin/door clearances have not been demonstrated.",
+        "model_authored": false,
+        "installed": false,
+        "selected": false,
+        "corrects": "BT29",
+        "form": "Broad angular outer wing consoles, stepped roots, diagonal-sided shoulder wells and a compact pair of rear engines.",
+        "observations": "Short native-like cockpit now replaces the long pointed unit. More evident wing contour change than BT30/BT31; forward sweep requested by the prompt is still weak. Do not infer an approved fold mechanism from the painted joints.",
+        "scope": "Direct visual inspection of six generated ELITE2-only sheets. BT27-BT29 are historical first passes; BT30-BT32 are the three current cabin-corrected experiments. No model or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict native shared PI/KU cockpit identity: short blunt pod, original glazing/frame and immediate housing. Supersedes the incorrect long cockpit drawn in BT01.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/BT29.png",
+          "role": "Direct edit target BT29. Keep this entire heavy fighter design and all three views. Correct the copied elongated cockpit only.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_04/references/06_BT29.png",
+            "sha256": "a3348e638c167557eee8a3a81efa312486e2d0f9bb7627b6536bc4cba927963b"
+          }
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "status": "Awaiting user review; no fighter concept selected"
+}

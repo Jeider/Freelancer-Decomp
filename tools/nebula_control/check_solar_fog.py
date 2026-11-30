@@ -49,10 +49,9 @@ def main():
     from check_gravity import function
     policy='src/freelancer/Client/nebula_fog_shape.h'
     stub=queue.STUB.replace('unsigned DrawStateA=','unsigned get_id(){return 0;} unsigned DrawStateA=')
-    stub=stub.replace('unsigned NebulaFogShapeScope(){return trial?512:0;}',r'''
-unsigned activeSystem=15;int quality=3;
-unsigned CreateID(char const* name){return !strcmp(name,"om15")?15:!strcmp(name,"om7")?7:!strcmp(name,"rh_stut")?20:99;}
-unsigned StarSysGetActiveSystemId(){return activeSystem;}
+    stub=stub.replace('unsigned NebulaFogShapeScope(FNebulaEffect const* = nullptr){return trial?512:0;}',r'''
+bool generatedSource=true;int quality=3;
+namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const* n){return n && generatedSource;}}
 namespace GraphicsSettings {enum {Nebulae};int Get(int){return quality;}}
 int PortConfigInt(char const*,char const* key,int value){return !strcmp(key,"nebula_object_fog_shape_test")?1:value;}
 bool IsPlayerShipId(unsigned){return false;}bool G_SimplifyNebulaObjects=true;
@@ -64,8 +63,8 @@ bool IsPlayerShipId(unsigned){return false;}bool G_SimplifyNebulaObjects=true;
     for signature in ('void GameobjUpdateDrawLighting(','void EnqueueObject(','bool NativeNebulaObject('):code+=function(target,signature)
     code+=r'''
 int main(){
- for(unsigned system:{15u,7u,20u,99u})for(int q=0;q<=3;++q){activeSystem=system;quality=q;assert((NebulaFogShapeScope()!=0)==(q>=2&&system!=99));}
- activeSystem=15;quality=3;FClientSolarGameobj solar;FSpaceCamera camera;
+ for(bool source:{false,true})for(int q=0;q<=3;++q){generatedSource=source;quality=q;assert((NebulaFogShapeScope(&nebula)!=0)==(q>=2&&source));}
+ generatedSource=true;quality=3;FClientSolarGameobj solar;FSpaceCamera camera;
  for(unsigned type:{0x10u,0x20u,0x40u,0x80u,0x100u,0x400u,0x1000u,0x2000u,0x4000u,0x8000u,0x20000000u,SERVER_ASTEROID_TYPE}){
   solar.type=solar.solar.TypeBits=type;assert(NebulaFogSolarHull(2,type));bucket=-1;
   EnqueueObject(&solar,&camera);assert(bucket==1);GameobjUpdateDrawLighting(&solar,&camera);assert(lastFogEnd==2500);
@@ -77,7 +76,7 @@ int main(){
  G_FieldEnclosure=0;bucket=-1;EnqueueObject(&solar,&camera);assert(bucket==0);G_FieldEnclosure=1;
  solar.pos={4035,0,0};assert(!NativeNebulaObject(&solar,&camera));solar.pos.x=4036;assert(NativeNebulaObject(&solar,&camera));
  G_SimplifyNebulaObjects=false;assert(!NativeNebulaObject(&solar,&camera));
- puts("PASS system/quality gates, solar hull types, camera fog, queue cover order, unchanged 4000 m hull-distance simplification");
+ puts("PASS source/quality gates, solar hull types, camera fog, queue cover order, unchanged 4000 m hull-distance simplification");
 }
 '''
     cpu=PROBE/'policy.cpp';cpu.write_text('#include <initializer_list>\n'+code)

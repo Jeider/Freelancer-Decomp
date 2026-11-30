@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "topic": "cv_family/freighter",
+  "expected_count": 5,
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "Retained by user as useful CSV concepts; current freighter task is strictly ge_fighter1-3",
+  "archive_status": "Retained by user as useful CSV concepts; current freighter task is strictly ge_fighter1-3",
+  "disposition": "retained_csv_study",
+  "latest_user_correction": "CSV-концепты полезны для будущей отдельной работы. Сейчас нужен грузовик строго для ge_fighter1–3; ge_fighter4–6 — самостоятельная линейка.",
+  "gallery": {
+    "title": "CSV — сохранённые концепты CF01–CF05",
+    "intro": "Пять концептов на основе CSV. Пользователь сохранил их как полезную отдельную серию для будущей работы с гражданской спецтехникой. Текущий грузовик проектируется строго для ge_fighter1–3; эти арты не являются его основой. Исходные промпты и результаты сохранены без изменений."
+  },
+  "user_request": "Спроектировать и сгенерировать 5 разных вариантов гражданского грузовика на основе анализа Civilian/CSV и опыта прошлых грузовиков.",
+  "assumption": "For this first series use the unchanged exterior CSV glazing/frame; surrounding hull is open to redesign. This is not a finalized model selection.",
+  "references": [
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+      "role": "Immutable CSV glazing and its immediate frame; shape authority",
+      "order": 1
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+      "role": "Existing CSV utility architecture, compact scale and industrial surfaces; body may be redesigned",
+      "order": 2
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+      "role": "Civilian Star-series hull transitions, compact upper body and stepped silhouette; do not copy its cockpit",
+      "order": 3
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+      "role": "Civilian Hawk/Falcon/Eagle broad shoulders and angular planar vocabulary; do not copy its cockpit",
+      "order": 4
+    }
+  ],
+  "generations": [
+    {
+      "id": "CF01",
+      "title": "Портовый грузовик",
+      "subtitle": "PORTER",
+      "ref": 2,
+      "idea": "Компактная широкая платформа, высокая кабина и короткая корма; одно крупное сопло.",
+      "motion": "Нижние створки трюма; два малых боковых плавника убираются в плечи. Предложение, без проверки геометрии.",
+      "geometry": "A COMPACT WINGLESS PORT FREIGHTER: a squat broad chamfered cargo platform with an octagonal plan, not a square block. The unchanged CSV canopy sits high at the front-center, with two broad descending solid shoulders wrapping beside and below it. The cargo floor is carried in a deeper central belly, with lower chamfered side skirts. Replace the original long thin tail boom with one short broad dorsal spine that descends into the stern. Exactly ONE large central rear engine, visibly recessed in a substantial polygonal surround, between two rear service shoulders. A continuous stepped perimeter belt gives the platform depth. Two small retractable flat fins at the rear quarters, not full wings. Length about 1.35 times main hull width. The character is a compact load-carrying port workhorse with a clear high cabin / low deck relationship.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept, reference-based spaceship redesign.\nCreate ONE polished complete concept sheet of a NEW CIVILIAN FREIGHTER for the 2003 game FREELANCER. This is an ordinary civilian working cargo ship, developed from CSV and the Civilian design family. It must have a memorable coherent large-scale silhouette and useful cargo volume at playable freighter scale.\n\nREFERENCE PRIORITY:\nImage 1 is the immutable exterior CSV cockpit. Preserve its exact distinctive stepped sloping canopy: the original broad forward glazing, separate upper glazing, smaller side glazing, their clipped polygon outlines, immediate frames, relative sizes and angles. Embed that SAME complete glazing/frame unit into the new body. Do not turn it into a bubble, generic fighter visor or a truck windshield. The surrounding old nose base, supporting platform, roof fittings, antenna and long original tail beam are NOT mandatory. Keep the cockpit recognizably the same size relative to a modest Freelancer freighter.\nImage 2 is the existing CSV: use its functional utility-craft character and material language, but substantially redesign the main body according to the variant below.\nImage 3 gives the Civilian family design language only: purposeful angular shoulders, bevelled metal panels, broad diagonal reinforcement motifs and backed technical recesses. Do not copy that image's cockpit or make an enlarged fighter.\n\nDESIGN QUALITY:\nTreat this as a serious production concept: integrated large planes, sculpted changes of section, meaningful stepped rims, a few deep closed-backed recesses and readable connections between cabin, cargo hull and engines. Medium-rich structural detail, with calm large fields between a few well-placed service panels. Prioritize silhouette, volumes and medium-size relief over a carpet of small parts. No featureless rectangular brick and no rounded ball covered in detail. Moderate freighter mass, not a capital transport.\nNative Freelancer civilian materials: muted warm gray / beige / olive metal, dark brown-gray recessed mechanical fields, restrained worn mustard-yellow utility panels, blue-gray native glass. Maintained working machine, light age and use only. Painted diagonal stiffeners belong on SOLID panels; no open truss or skeletal cage, no bundles of exposed pipes, no dangling cables. No pirate insignia, skulls, spikes, demonic forms, blood-red livery, ornate palace decoration, giant guns or cargo containers merely glued to a fighter.\nUse real cargo-hull masses and grounded engine seats. Keep the shell bilaterally balanced. One small stowed utility manipulator or its covered service socket may appear low on the hull, subordinate to the design. No huge crane dominating the ship.\nCargo access must have a believable compact opening boundary on the underside and an enclosed hold; show it CLOSED in the main views. Leave a clear opening direction. Small retracting fins or a simple folding short plane are allowed; do not invent elaborate multi-stage transformations or moving structures passing through the cockpit.\n\nSHEET:\nLandscape concept board, pale warm-gray studio background, clean readable hard-surface game concept rendering and soft directional shadows. FOUR complete consistent views of ONE ship: large FRONT 3/4 and equally large REAR 3/4 across the upper half; clear SIDE profile and TOP plan in the lower half. All hull, engines, tips and fins visible with generous margins; no cropped rear-only study. Same hull, same cockpit, same engine count and arrangement in every view. Full flight configuration, closed cargo doors. Short view labels only; no speculative dimensions or long annotations. The exact title and variant-specific geometry follow.\n\nVARIANT GEOMETRY:\nA COMPACT WINGLESS PORT FREIGHTER: a squat broad chamfered cargo platform with an octagonal plan, not a square block. The unchanged CSV canopy sits high at the front-center, with two broad descending solid shoulders wrapping beside and below it. The cargo floor is carried in a deeper central belly, with lower chamfered side skirts. Replace the original long thin tail boom with one short broad dorsal spine that descends into the stern. Exactly ONE large central rear engine, visibly recessed in a substantial polygonal surround, between two rear service shoulders. A continuous stepped perimeter belt gives the platform depth. Two small retractable flat fins at the rear quarters, not full wings. Length about 1.35 times main hull width. The character is a compact load-carrying port workhorse with a clear high cabin / low deck relationship.\n\nExact title: 'CIVILIAN FREIGHTER / CF01'. Small subtitle: 'PORTER'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-f7d38225-f2b1-4775-944b-3c345fe59a12.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/CF01.png",
+        "sha256": "0e60b3f4282311f4791ef717ca37c43fbdf4e8bc906379ae955af554865b792d",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/outputs/CF01.png",
+          "sha256": "0e60b3f4282311f4791ef717ca37c43fbdf4e8bc906379ae955af554865b792d"
+        }
+      },
+      "review": {
+        "observed": "Компактная многогранная платформа, высокая кабина, одно центральное сопло; короткие кормовые плоскости.",
+        "check_later": "Сверить наклон и масштаб кабины, конструкцию нижнего люка и точный профиль коротких плавников между видами."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "role": "Immutable CSV glazing and its immediate frame; shape authority",
+          "order": 1,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/01_cockpit_reference.jpg",
+            "sha256": "3fee675204f2da7e8fd38f1613932a30710f2aa77c6fc7bcc0fd0954521c2277"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "role": "Existing CSV utility architecture, compact scale and industrial surfaces; body may be redesigned",
+          "order": 2,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/02_native_flight.jpg",
+            "sha256": "4d4fb08371705f3ef8c08758814f57da04e478adf7376a7b13ea850b53bbc61f"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "role": "Civilian Star-series hull transitions, compact upper body and stepped silhouette; do not copy its cockpit",
+          "order": 3,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/03_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF02",
+      "title": "Продольный грузовик",
+      "subtitle": "KEEL",
+      "ref": 2,
+      "idea": "Вытянутый корпус с переломом спины, узким носом и двумя боковыми двигателями.",
+      "motion": "Парные нижние створки; короткая задняя пара плоскостей складывается одним поворотом.",
+      "geometry": "A LONGITUDINAL CIVILIAN HAULER: a clearly elongated angular cargo body, roughly twice as long as wide, with a broad low center keel and a stepped roof that rises behind the unchanged CSV cockpit. The cabin is integrated into the descending front section; no extra long pointed nose in front of the native glass. Two large uninterrupted diagonal side cheeks lead from the nose to a long rectangular-but-chamfered hold. Give each flank ONE long backed chevron recess with a thick rim, crossing a change of hull plane. Exactly TWO compact engines on short solid outboard stern seats, set slightly lower than the roof; their shapes must blend into the rear quarters. A single pair of short thick trapezoidal rear stabilizers emerges from the side wall at mid-height, well behind the cabin. Strong front-to-rear rhythm, calm upper deck, defined undercut belly. Different topology from a broad CSV platform.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept, reference-based spaceship redesign.\nCreate ONE polished complete concept sheet of a NEW CIVILIAN FREIGHTER for the 2003 game FREELANCER. This is an ordinary civilian working cargo ship, developed from CSV and the Civilian design family. It must have a memorable coherent large-scale silhouette and useful cargo volume at playable freighter scale.\n\nREFERENCE PRIORITY:\nImage 1 is the immutable exterior CSV cockpit. Preserve its exact distinctive stepped sloping canopy: the original broad forward glazing, separate upper glazing, smaller side glazing, their clipped polygon outlines, immediate frames, relative sizes and angles. Embed that SAME complete glazing/frame unit into the new body. Do not turn it into a bubble, generic fighter visor or a truck windshield. The surrounding old nose base, supporting platform, roof fittings, antenna and long original tail beam are NOT mandatory. Keep the cockpit recognizably the same size relative to a modest Freelancer freighter.\nImage 2 is the existing CSV: use its functional utility-craft character and material language, but substantially redesign the main body according to the variant below.\nImage 3 gives the Civilian family design language only: purposeful angular shoulders, bevelled metal panels, broad diagonal reinforcement motifs and backed technical recesses. Do not copy that image's cockpit or make an enlarged fighter.\n\nDESIGN QUALITY:\nTreat this as a serious production concept: integrated large planes, sculpted changes of section, meaningful stepped rims, a few deep closed-backed recesses and readable connections between cabin, cargo hull and engines. Medium-rich structural detail, with calm large fields between a few well-placed service panels. Prioritize silhouette, volumes and medium-size relief over a carpet of small parts. No featureless rectangular brick and no rounded ball covered in detail. Moderate freighter mass, not a capital transport.\nNative Freelancer civilian materials: muted warm gray / beige / olive metal, dark brown-gray recessed mechanical fields, restrained worn mustard-yellow utility panels, blue-gray native glass. Maintained working machine, light age and use only. Painted diagonal stiffeners belong on SOLID panels; no open truss or skeletal cage, no bundles of exposed pipes, no dangling cables. No pirate insignia, skulls, spikes, demonic forms, blood-red livery, ornate palace decoration, giant guns or cargo containers merely glued to a fighter.\nUse real cargo-hull masses and grounded engine seats. Keep the shell bilaterally balanced. One small stowed utility manipulator or its covered service socket may appear low on the hull, subordinate to the design. No huge crane dominating the ship.\nCargo access must have a believable compact opening boundary on the underside and an enclosed hold; show it CLOSED in the main views. Leave a clear opening direction. Small retracting fins or a simple folding short plane are allowed; do not invent elaborate multi-stage transformations or moving structures passing through the cockpit.\n\nSHEET:\nLandscape concept board, pale warm-gray studio background, clean readable hard-surface game concept rendering and soft directional shadows. FOUR complete consistent views of ONE ship: large FRONT 3/4 and equally large REAR 3/4 across the upper half; clear SIDE profile and TOP plan in the lower half. All hull, engines, tips and fins visible with generous margins; no cropped rear-only study. Same hull, same cockpit, same engine count and arrangement in every view. Full flight configuration, closed cargo doors. Short view labels only; no speculative dimensions or long annotations. The exact title and variant-specific geometry follow.\n\nVARIANT GEOMETRY:\nA LONGITUDINAL CIVILIAN HAULER: a clearly elongated angular cargo body, roughly twice as long as wide, with a broad low center keel and a stepped roof that rises behind the unchanged CSV cockpit. The cabin is integrated into the descending front section; no extra long pointed nose in front of the native glass. Two large uninterrupted diagonal side cheeks lead from the nose to a long rectangular-but-chamfered hold. Give each flank ONE long backed chevron recess with a thick rim, crossing a change of hull plane. Exactly TWO compact engines on short solid outboard stern seats, set slightly lower than the roof; their shapes must blend into the rear quarters. A single pair of short thick trapezoidal rear stabilizers emerges from the side wall at mid-height, well behind the cabin. Strong front-to-rear rhythm, calm upper deck, defined undercut belly. Different topology from a broad CSV platform.\n\nExact title: 'CIVILIAN FREIGHTER / CF02'. Small subtitle: 'KEEL'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-05ea9a7d-7979-47c7-98bb-f3fddfa76b5f.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/CF02.png",
+        "sha256": "6283a1f28ec80e1b0403932229db2f0b4ba2bbfca65eb1408dcf88c8ec26d3bf",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/outputs/CF02.png",
+          "sha256": "6283a1f28ec80e1b0403932229db2f0b4ba2bbfca65eb1408dcf88c8ec26d3bf"
+        }
+      },
+      "review": {
+        "observed": "Вытянутый корпус с большим бортовым углублением, двумя вынесенными двигателями и короткой парой крыльев.",
+        "check_later": "Центральная кормовая решётка не должна автоматически стать третьим двигателем. Согласовать посадки двух сопел и ниши в геометрии."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "role": "Immutable CSV glazing and its immediate frame; shape authority",
+          "order": 1,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/01_cockpit_reference.jpg",
+            "sha256": "3fee675204f2da7e8fd38f1613932a30710f2aa77c6fc7bcc0fd0954521c2277"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "role": "Existing CSV utility architecture, compact scale and industrial surfaces; body may be redesigned",
+          "order": 2,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/02_native_flight.jpg",
+            "sha256": "4d4fb08371705f3ef8c08758814f57da04e478adf7376a7b13ea850b53bbc61f"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "role": "Civilian Star-series hull transitions, compact upper body and stepped silhouette; do not copy its cockpit",
+          "order": 3,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/03_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF03",
+      "title": "Широкий несущий корпус",
+      "subtitle": "DELTA",
+      "ref": 3,
+      "idea": "Широкие скошенные грузовые плечи и низкая корма; кабина выступает из центрального хребта.",
+      "motion": "Нижний грузовой люк; четыре коротких выдвижных стабилизатора по краям кормы.",
+      "geometry": "A BROAD LOW LIFTING-BODY FREIGHTER inspired by the geometric shoulders of the Civilian birds, with width about 0.9 of its length. Its main cargo hull forms a clipped swept pentagonal / broad arrowhead plan with two massive integral side shoulders. These shoulders are THICK ENCLOSED CARGO VOLUMES, not thin fighter wings. The unchanged CSV cockpit rises from the narrow forward central ridge and is smoothly joined by angular stepped cheeks. A low central roof ridge divides broad sloping port/starboard roof fields. Create one decisive inward notch at each rear shoulder to expose a thick engine seat, not a serrated edge. Exactly TWO rear engines sit partly buried in the wide stern, separated by a recessed central cargo-service spine. Four very short sliding stabilizer tabs at the rear perimeter, no big wings or tail sail. Faceted cargo thickness beneath the roof, broad useful floor, uncluttered solid surfaces, unmistakably a new wide-body civilian truck.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept, reference-based spaceship redesign.\nCreate ONE polished complete concept sheet of a NEW CIVILIAN FREIGHTER for the 2003 game FREELANCER. This is an ordinary civilian working cargo ship, developed from CSV and the Civilian design family. It must have a memorable coherent large-scale silhouette and useful cargo volume at playable freighter scale.\n\nREFERENCE PRIORITY:\nImage 1 is the immutable exterior CSV cockpit. Preserve its exact distinctive stepped sloping canopy: the original broad forward glazing, separate upper glazing, smaller side glazing, their clipped polygon outlines, immediate frames, relative sizes and angles. Embed that SAME complete glazing/frame unit into the new body. Do not turn it into a bubble, generic fighter visor or a truck windshield. The surrounding old nose base, supporting platform, roof fittings, antenna and long original tail beam are NOT mandatory. Keep the cockpit recognizably the same size relative to a modest Freelancer freighter.\nImage 2 is the existing CSV: use its functional utility-craft character and material language, but substantially redesign the main body according to the variant below.\nImage 3 gives the Civilian family design language only: purposeful angular shoulders, bevelled metal panels, broad diagonal reinforcement motifs and backed technical recesses. Do not copy that image's cockpit or make an enlarged fighter.\n\nDESIGN QUALITY:\nTreat this as a serious production concept: integrated large planes, sculpted changes of section, meaningful stepped rims, a few deep closed-backed recesses and readable connections between cabin, cargo hull and engines. Medium-rich structural detail, with calm large fields between a few well-placed service panels. Prioritize silhouette, volumes and medium-size relief over a carpet of small parts. No featureless rectangular brick and no rounded ball covered in detail. Moderate freighter mass, not a capital transport.\nNative Freelancer civilian materials: muted warm gray / beige / olive metal, dark brown-gray recessed mechanical fields, restrained worn mustard-yellow utility panels, blue-gray native glass. Maintained working machine, light age and use only. Painted diagonal stiffeners belong on SOLID panels; no open truss or skeletal cage, no bundles of exposed pipes, no dangling cables. No pirate insignia, skulls, spikes, demonic forms, blood-red livery, ornate palace decoration, giant guns or cargo containers merely glued to a fighter.\nUse real cargo-hull masses and grounded engine seats. Keep the shell bilaterally balanced. One small stowed utility manipulator or its covered service socket may appear low on the hull, subordinate to the design. No huge crane dominating the ship.\nCargo access must have a believable compact opening boundary on the underside and an enclosed hold; show it CLOSED in the main views. Leave a clear opening direction. Small retracting fins or a simple folding short plane are allowed; do not invent elaborate multi-stage transformations or moving structures passing through the cockpit.\n\nSHEET:\nLandscape concept board, pale warm-gray studio background, clean readable hard-surface game concept rendering and soft directional shadows. FOUR complete consistent views of ONE ship: large FRONT 3/4 and equally large REAR 3/4 across the upper half; clear SIDE profile and TOP plan in the lower half. All hull, engines, tips and fins visible with generous margins; no cropped rear-only study. Same hull, same cockpit, same engine count and arrangement in every view. Full flight configuration, closed cargo doors. Short view labels only; no speculative dimensions or long annotations. The exact title and variant-specific geometry follow.\n\nVARIANT GEOMETRY:\nA BROAD LOW LIFTING-BODY FREIGHTER inspired by the geometric shoulders of the Civilian birds, with width about 0.9 of its length. Its main cargo hull forms a clipped swept pentagonal / broad arrowhead plan with two massive integral side shoulders. These shoulders are THICK ENCLOSED CARGO VOLUMES, not thin fighter wings. The unchanged CSV cockpit rises from the narrow forward central ridge and is smoothly joined by angular stepped cheeks. A low central roof ridge divides broad sloping port/starboard roof fields. Create one decisive inward notch at each rear shoulder to expose a thick engine seat, not a serrated edge. Exactly TWO rear engines sit partly buried in the wide stern, separated by a recessed central cargo-service spine. Four very short sliding stabilizer tabs at the rear perimeter, no big wings or tail sail. Faceted cargo thickness beneath the roof, broad useful floor, uncluttered solid surfaces, unmistakably a new wide-body civilian truck.\n\nExact title: 'CIVILIAN FREIGHTER / CF03'. Small subtitle: 'DELTA'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-4f51cb79-b6d3-4c37-8d0e-d77d1dc4aa69.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/CF03.png",
+        "sha256": "e7f91134c25fc602b16249951ef95319cf06288a31497aae282468712c47193c",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/outputs/CF03.png",
+          "sha256": "e7f91134c25fc602b16249951ef95319cf06288a31497aae282468712c47193c"
+        }
+      },
+      "review": {
+        "observed": "Широкий низкий корпус с массивными грузовыми плечами, двумя утопленными кормовыми двигателями и короткими краевыми плоскостями.",
+        "check_later": "Сверить реальный объём трюма и толщину плеч; не уменьшать их до пустых тонких крыльев."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "role": "Immutable CSV glazing and its immediate frame; shape authority",
+          "order": 1,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/01_cockpit_reference.jpg",
+            "sha256": "3fee675204f2da7e8fd38f1613932a30710f2aa77c6fc7bcc0fd0954521c2277"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "role": "Existing CSV utility architecture, compact scale and industrial surfaces; body may be redesigned",
+          "order": 2,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/02_native_flight.jpg",
+            "sha256": "4d4fb08371705f3ef8c08758814f57da04e478adf7376a7b13ea850b53bbc61f"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "role": "Civilian Hawk/Falcon/Eagle broad shoulders and angular planar vocabulary; do not copy its cockpit",
+          "order": 3,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/04_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF04",
+      "title": "Высокий грузовой отсек",
+      "subtitle": "SADDLE",
+      "ref": 2,
+      "idea": "Низкая носовая площадка, высокий трюм за кабиной и вертикальная пара двигателей.",
+      "motion": "Широкие нижние створки трюма; две малые боковые плоскости втягиваются в корпус.",
+      "geometry": "A TALL COMPACT SADDLE-BACK FREIGHTER with a very different side silhouette. Keep the original CSV canopy at the front on a low solid nose platform. Immediately behind the cabin rises ONE broad faceted cargo hump, with a sloping front transition, a restrained flat crown and a tapered rear drop. The cargo hump is about one-and-a-half cabin heights, an integrated enclosed vessel, not a tower or ornamental pedestal. Short broad diagonal shoulders connect it all the way down to the low nose and belly; no narrow neck or exposed framework. Exactly TWO rear engines stacked VERTICALLY on the centerline, echoing the functional engine hierarchy of Falcon / Starblazer; the stern armor forms a strong joined housing around them. Small lateral service ledges, no large wings and no giant dorsal fin. The side view should have a memorable low nose / high middle hold / descending stern rhythm. Main length around 1.6 times width. A strong lower cargo door perimeter and a few large recessed service fields complete the volume.",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept, reference-based spaceship redesign.\nCreate ONE polished complete concept sheet of a NEW CIVILIAN FREIGHTER for the 2003 game FREELANCER. This is an ordinary civilian working cargo ship, developed from CSV and the Civilian design family. It must have a memorable coherent large-scale silhouette and useful cargo volume at playable freighter scale.\n\nREFERENCE PRIORITY:\nImage 1 is the immutable exterior CSV cockpit. Preserve its exact distinctive stepped sloping canopy: the original broad forward glazing, separate upper glazing, smaller side glazing, their clipped polygon outlines, immediate frames, relative sizes and angles. Embed that SAME complete glazing/frame unit into the new body. Do not turn it into a bubble, generic fighter visor or a truck windshield. The surrounding old nose base, supporting platform, roof fittings, antenna and long original tail beam are NOT mandatory. Keep the cockpit recognizably the same size relative to a modest Freelancer freighter.\nImage 2 is the existing CSV: use its functional utility-craft character and material language, but substantially redesign the main body according to the variant below.\nImage 3 gives the Civilian family design language only: purposeful angular shoulders, bevelled metal panels, broad diagonal reinforcement motifs and backed technical recesses. Do not copy that image's cockpit or make an enlarged fighter.\n\nDESIGN QUALITY:\nTreat this as a serious production concept: integrated large planes, sculpted changes of section, meaningful stepped rims, a few deep closed-backed recesses and readable connections between cabin, cargo hull and engines. Medium-rich structural detail, with calm large fields between a few well-placed service panels. Prioritize silhouette, volumes and medium-size relief over a carpet of small parts. No featureless rectangular brick and no rounded ball covered in detail. Moderate freighter mass, not a capital transport.\nNative Freelancer civilian materials: muted warm gray / beige / olive metal, dark brown-gray recessed mechanical fields, restrained worn mustard-yellow utility panels, blue-gray native glass. Maintained working machine, light age and use only. Painted diagonal stiffeners belong on SOLID panels; no open truss or skeletal cage, no bundles of exposed pipes, no dangling cables. No pirate insignia, skulls, spikes, demonic forms, blood-red livery, ornate palace decoration, giant guns or cargo containers merely glued to a fighter.\nUse real cargo-hull masses and grounded engine seats. Keep the shell bilaterally balanced. One small stowed utility manipulator or its covered service socket may appear low on the hull, subordinate to the design. No huge crane dominating the ship.\nCargo access must have a believable compact opening boundary on the underside and an enclosed hold; show it CLOSED in the main views. Leave a clear opening direction. Small retracting fins or a simple folding short plane are allowed; do not invent elaborate multi-stage transformations or moving structures passing through the cockpit.\n\nSHEET:\nLandscape concept board, pale warm-gray studio background, clean readable hard-surface game concept rendering and soft directional shadows. FOUR complete consistent views of ONE ship: large FRONT 3/4 and equally large REAR 3/4 across the upper half; clear SIDE profile and TOP plan in the lower half. All hull, engines, tips and fins visible with generous margins; no cropped rear-only study. Same hull, same cockpit, same engine count and arrangement in every view. Full flight configuration, closed cargo doors. Short view labels only; no speculative dimensions or long annotations. The exact title and variant-specific geometry follow.\n\nVARIANT GEOMETRY:\nA TALL COMPACT SADDLE-BACK FREIGHTER with a very different side silhouette. Keep the original CSV canopy at the front on a low solid nose platform. Immediately behind the cabin rises ONE broad faceted cargo hump, with a sloping front transition, a restrained flat crown and a tapered rear drop. The cargo hump is about one-and-a-half cabin heights, an integrated enclosed vessel, not a tower or ornamental pedestal. Short broad diagonal shoulders connect it all the way down to the low nose and belly; no narrow neck or exposed framework. Exactly TWO rear engines stacked VERTICALLY on the centerline, echoing the functional engine hierarchy of Falcon / Starblazer; the stern armor forms a strong joined housing around them. Small lateral service ledges, no large wings and no giant dorsal fin. The side view should have a memorable low nose / high middle hold / descending stern rhythm. Main length around 1.6 times width. A strong lower cargo door perimeter and a few large recessed service fields complete the volume.\n\nExact title: 'CIVILIAN FREIGHTER / CF04'. Small subtitle: 'SADDLE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e57f5fc2-9b56-42b6-8b63-f938f5c7bcb2.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/CF04.png",
+        "sha256": "58a96525e98d8c4ab9454e0b203f1a9e9f2b509d67494246f868f385d4c917fb",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/outputs/CF04.png",
+          "sha256": "58a96525e98d8c4ab9454e0b203f1a9e9f2b509d67494246f868f385d4c917fb"
+        }
+      },
+      "review": {
+        "observed": "Высокий цельный трюм за низкой кабиной; два двигателя вертикальной парой. Наиболее высокий профиль серии.",
+        "check_later": "Малые боковые убираемые элементы из замысла выражены слабо; конкретная анимация не следует из этого арта."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "role": "Immutable CSV glazing and its immediate frame; shape authority",
+          "order": 1,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/01_cockpit_reference.jpg",
+            "sha256": "3fee675204f2da7e8fd38f1613932a30710f2aa77c6fc7bcc0fd0954521c2277"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "role": "Existing CSV utility architecture, compact scale and industrial surfaces; body may be redesigned",
+          "order": 2,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/02_native_flight.jpg",
+            "sha256": "4d4fb08371705f3ef8c08758814f57da04e478adf7376a7b13ea850b53bbc61f"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/star_series.jpg",
+          "role": "Civilian Star-series hull transitions, compact upper body and stepped silhouette; do not copy its cockpit",
+          "order": 3,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/03_star_series.jpg",
+            "sha256": "e054ea17b63bf7a96408b9281f1cc52f6e3c8291db25a90772122011d6312854"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CF05",
+      "title": "Два бортовых трюма",
+      "subtitle": "FORK",
+      "ref": 3,
+      "idea": "Парные продольные грузовые объёмы, центральная кабина и два разнесённых кормовых сопла.",
+      "motion": "Отдельные нижние двери двух трюмов; два коротких кормовых плавника складываются внутрь.",
+      "geometry": "A TWIN-SIDED CIVILIAN CARGO SHIP: two substantial elongated closed cargo lobes flank a compact central cockpit-and-spine body. Preserve the CSV glazing/frame exactly; it projects forward in the center, with the two beveled cargo shoulders beginning a little behind it. The cargo lobes are purpose-designed hull volumes with angular foreheads, tapered noses, large calm side panels and thick stepped lower edges, not detachable rectangular shipping containers. Join them to the central body with broad continuous SOLID hull webs and a shared lower floor, avoiding any open cage. A shallow recessed longitudinal service valley remains between the two roof shoulders behind the cabin; it has a solid backing and is not a through-cut. Exactly TWO clearly separated engines, one at the end of each side cargo lobe. The central stern is slightly shorter, creating a controlled forked rear outline. No conventional big wings, only a small solid retracting fin at each outer rear corner. Length around 1.65 times width, symmetric, sturdy, compact, clearly distinct from a single-hump freighter.",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept, reference-based spaceship redesign.\nCreate ONE polished complete concept sheet of a NEW CIVILIAN FREIGHTER for the 2003 game FREELANCER. This is an ordinary civilian working cargo ship, developed from CSV and the Civilian design family. It must have a memorable coherent large-scale silhouette and useful cargo volume at playable freighter scale.\n\nREFERENCE PRIORITY:\nImage 1 is the immutable exterior CSV cockpit. Preserve its exact distinctive stepped sloping canopy: the original broad forward glazing, separate upper glazing, smaller side glazing, their clipped polygon outlines, immediate frames, relative sizes and angles. Embed that SAME complete glazing/frame unit into the new body. Do not turn it into a bubble, generic fighter visor or a truck windshield. The surrounding old nose base, supporting platform, roof fittings, antenna and long original tail beam are NOT mandatory. Keep the cockpit recognizably the same size relative to a modest Freelancer freighter.\nImage 2 is the existing CSV: use its functional utility-craft character and material language, but substantially redesign the main body according to the variant below.\nImage 3 gives the Civilian family design language only: purposeful angular shoulders, bevelled metal panels, broad diagonal reinforcement motifs and backed technical recesses. Do not copy that image's cockpit or make an enlarged fighter.\n\nDESIGN QUALITY:\nTreat this as a serious production concept: integrated large planes, sculpted changes of section, meaningful stepped rims, a few deep closed-backed recesses and readable connections between cabin, cargo hull and engines. Medium-rich structural detail, with calm large fields between a few well-placed service panels. Prioritize silhouette, volumes and medium-size relief over a carpet of small parts. No featureless rectangular brick and no rounded ball covered in detail. Moderate freighter mass, not a capital transport.\nNative Freelancer civilian materials: muted warm gray / beige / olive metal, dark brown-gray recessed mechanical fields, restrained worn mustard-yellow utility panels, blue-gray native glass. Maintained working machine, light age and use only. Painted diagonal stiffeners belong on SOLID panels; no open truss or skeletal cage, no bundles of exposed pipes, no dangling cables. No pirate insignia, skulls, spikes, demonic forms, blood-red livery, ornate palace decoration, giant guns or cargo containers merely glued to a fighter.\nUse real cargo-hull masses and grounded engine seats. Keep the shell bilaterally balanced. One small stowed utility manipulator or its covered service socket may appear low on the hull, subordinate to the design. No huge crane dominating the ship.\nCargo access must have a believable compact opening boundary on the underside and an enclosed hold; show it CLOSED in the main views. Leave a clear opening direction. Small retracting fins or a simple folding short plane are allowed; do not invent elaborate multi-stage transformations or moving structures passing through the cockpit.\n\nSHEET:\nLandscape concept board, pale warm-gray studio background, clean readable hard-surface game concept rendering and soft directional shadows. FOUR complete consistent views of ONE ship: large FRONT 3/4 and equally large REAR 3/4 across the upper half; clear SIDE profile and TOP plan in the lower half. All hull, engines, tips and fins visible with generous margins; no cropped rear-only study. Same hull, same cockpit, same engine count and arrangement in every view. Full flight configuration, closed cargo doors. Short view labels only; no speculative dimensions or long annotations. The exact title and variant-specific geometry follow.\n\nVARIANT GEOMETRY:\nA TWIN-SIDED CIVILIAN CARGO SHIP: two substantial elongated closed cargo lobes flank a compact central cockpit-and-spine body. Preserve the CSV glazing/frame exactly; it projects forward in the center, with the two beveled cargo shoulders beginning a little behind it. The cargo lobes are purpose-designed hull volumes with angular foreheads, tapered noses, large calm side panels and thick stepped lower edges, not detachable rectangular shipping containers. Join them to the central body with broad continuous SOLID hull webs and a shared lower floor, avoiding any open cage. A shallow recessed longitudinal service valley remains between the two roof shoulders behind the cabin; it has a solid backing and is not a through-cut. Exactly TWO clearly separated engines, one at the end of each side cargo lobe. The central stern is slightly shorter, creating a controlled forked rear outline. No conventional big wings, only a small solid retracting fin at each outer rear corner. Length around 1.65 times width, symmetric, sturdy, compact, clearly distinct from a single-hump freighter.\n\nExact title: 'CIVILIAN FREIGHTER / CF05'. Small subtitle: 'FORK'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1af0336e-43ba-46ab-9819-6b888bba5da6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/CF05.png",
+        "sha256": "f840db0b4302035359022c64cc50b2eaf48f8d259bcb49f67e592153346f183b",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/outputs/CF05.png",
+          "sha256": "f840db0b4302035359022c64cc50b2eaf48f8d259bcb49f67e592153346f183b"
+        }
+      },
+      "review": {
+        "observed": "Два продольных грузовых корпуса, центральная кабина между ними и два разнесённых сопла; короткие кормовые плавники.",
+        "check_later": "Кабина получилась глубже между плечами, чем предполагал запрос. Это вариант формы для выбора, но обзор и границу родной рамы нужно проверить. Боковые трюмы не являются отдельными висящими контейнерами."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/cockpit_reference.jpg",
+          "role": "Immutable CSV glazing and its immediate frame; shape authority",
+          "order": 1,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/01_cockpit_reference.jpg",
+            "sha256": "3fee675204f2da7e8fd38f1613932a30710f2aa77c6fc7bcc0fd0954521c2277"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/csv/native_flight.jpg",
+          "role": "Existing CSV utility architecture, compact scale and industrial surfaces; body may be redesigned",
+          "order": 2,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/02_native_flight.jpg",
+            "sha256": "4d4fb08371705f3ef8c08758814f57da04e478adf7376a7b13ea850b53bbc61f"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "role": "Civilian Hawk/Falcon/Eagle broad shoulders and angular planar vocabulary; do not copy its cockpit",
+          "order": 3,
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/freighter/round_01/references/04_bird_series.jpg",
+            "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+          }
+        }
+      ]
+    }
+  ]
+}

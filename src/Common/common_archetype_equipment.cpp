@@ -11,6 +11,7 @@
 
 #include "common_archetype.h"
 #include "common_gravity.h"
+#include "tractor_magnet.h"
 #ifdef FREELANCER_EQUIPMENT_SLOTS
 #include "equipment_slots.h"
 #endif
@@ -41,6 +42,7 @@
 #include <map>
 #include <math.h>
 #include <memory>
+#include <set>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
@@ -221,6 +223,9 @@ namespace Archetype
                         break;
 
                     case AClassCargoPod:
+                        (CargoPod&)*this = (CargoPod const&)Src;
+                        break;
+
                     case AClassShield:
                         (AttachedEquipment&)*this = (AttachedEquipment const&)Src;
                         break;
@@ -418,6 +423,7 @@ namespace Archetype
                 EquipmentSlots::CopyDefinition(*this, *Donor);
 #endif
                 CmnGravity::CopyDefinition(*this, *Donor);
+                TractorMagnet::Copy(*this, *Donor);
                 return true;
             }
 
@@ -481,6 +487,7 @@ namespace Archetype
         Equipment const* Donor = (Equipment const*)&Other;
         bRadarValuable = Donor->bRadarValuable;
         CmnGravity::CopyDefinition(*this, *Donor);
+        TractorMagnet::Copy(*this, *Donor);
 #ifdef FREELANCER_EQUIPMENT_SLOTS
         EquipmentSlots::CopyDefinition(*this, *Donor);
 #endif
@@ -1341,6 +1348,7 @@ namespace Archetype
     // Common.dll.c 0x94b80
     bool Tractor::read(INI_Reader& Reader)
     {
+        if (TractorMagnet::Read(*this, Reader)) return true;
         if (Equipment::read(Reader))
             return true;
         if (Reader.is_value("max_length"))
@@ -1382,6 +1390,69 @@ namespace Archetype
     CargoPod::CargoPod(ICliObj* InCompanion)
         : AttachedEquipment(InCompanion)
     {
+    }
+
+    namespace
+    {
+        // Keep the retail CargoPod layout: external DLLs allocate this class too.
+        std::set<CargoPod const*>& ReputationCargoPods()
+        {
+            static auto* Pods = new std::set<CargoPod const*>;
+            return *Pods;
+        }
+    }
+
+    CargoPod::CargoPod(CargoPod const& Other) : AttachedEquipment(Other)
+    {
+        set_reputation_on_destroy(Other.reputation_on_destroy());
+    }
+
+    CargoPod& CargoPod::operator=(CargoPod const& Other)
+    {
+        if (this != &Other)
+        {
+            AttachedEquipment::operator=(Other);
+            set_reputation_on_destroy(Other.reputation_on_destroy());
+        }
+        return *this;
+    }
+
+    CargoPod::~CargoPod()
+    {
+        ReputationCargoPods().erase(this);
+    }
+
+    bool CargoPod::reputation_on_destroy() const
+    {
+        return ReputationCargoPods().count(this) != 0;
+    }
+
+    bool CargoPod::is_reputation_destruction(float PreviousHealth, float Health, bool OwnerDestroyed) const
+    {
+        return reputation_on_destroy() && !OwnerDestroyed && PreviousHealth > 0.0f && Health <= 0.0f;
+    }
+
+    void CargoPod::set_reputation_on_destroy(bool Enabled)
+    {
+        if (Enabled) ReputationCargoPods().insert(this);
+        else ReputationCargoPods().erase(this);
+    }
+
+    bool CargoPod::read(INI_Reader& Reader)
+    {
+        if (Reader.is_value("reputation_on_destroy"))
+        {
+            set_reputation_on_destroy(Reader.get_value_bool(0));
+            return true;
+        }
+        return AttachedEquipment::read(Reader);
+    }
+
+    void CargoPod::redefine(Root const& Other)
+    {
+        AttachedEquipment::redefine(Other);
+        auto const* Pod = dynamic_cast<CargoPod const*>(&Other);
+        set_reputation_on_destroy(Pod && Pod->reputation_on_destroy());
     }
 
     AClassType CargoPod::get_class_type() const
@@ -1478,6 +1549,7 @@ namespace Archetype
         {
             Equipment::operator=(Other);
             CmnGravity::CopyDefinition(*this, Other);
+            TractorMagnet::Copy(*this, Other);
         }
         return *this;
     }

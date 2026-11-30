@@ -1,5 +1,13 @@
 Pythonlancer old THN motion parsing
 
+Metadata-only M01-M08 facial dump: tools/old_cutscenes/dump_facial.py.
+Run with the Pythonlancer venv and -B. Default mode stages under
+D:/work/Freelancer-Decomp/out/story_cutscenes/facial_meta/; --apply updates only
+D:/Games/FL_MOD/Assets/Pythonlancer/story/cutscenes/db/audio_meta.json.
+Source sound names and facial parameters are preserved, including obsolete
+dialogue. Existing metadata is never overwritten. M06 briefing and native M08
+Sprague/Prince Wales are excluded. Scene code and auto_lip are never changed.
+
 The staged sources replace the regex extractor in story/cutscenes/old_format.py
 and add story/cutscenes/thn_parser.py. Existing delay, animation, props and facial
 keys remain. Added targets contains all target names; parameters maps property

@@ -1906,6 +1906,9 @@ FClientSolarGameobj::FClientSolarGameobj()
 
 FClientSolarGameobj::~FClientSolarGameobj()
 {
+#ifdef FREELANCER_RP9
+    SpaceShadowSolarRemoved(this);
+#endif
     ProceduralAsteroidClientForget(this);
     ClientSolarAnimationForget(this);
     TradeLaneRingAnimForget(this);
@@ -1948,6 +1951,9 @@ bool FClientSolarGameobj::find(unsigned const& Id)
 
 void FClientSolarGameobj::Slot170()
 {
+#ifdef FREELANCER_RP9
+    SpaceShadowSolarChanged(this);
+#endif
     // FUN_00547850 (bare RET). 0x00547853: EquippedObj's slot 92 (FUN_00533e10), called
     // directly; 0x00547858..0x0054786d: the nebula at get_position (vt+0) into +0x38 and its
     // fog factor into +0x3c (FUN_005553b0, no hint).
@@ -2073,7 +2079,7 @@ unsigned* FClientSolarGameobj::Slot188(unsigned* OutLod, void* Camera, unsigned 
         // Port-only: the far bucket draws planets without depth; the Direct3D 9 volumetric
         // nebula ends its rays on their bounding sphere instead (nebula_volume.cpp). Only while
         // it is active.
-        if (NebulaVolume::IsActive())
+        if (NebulaVolume::IsActive() && SpacePlanetDrawOpacity()>=1)
         {
             Vector Centre;
             const float Radius = Slot178(Centre);
@@ -2763,6 +2769,15 @@ namespace
 
 void FClientSolarGameobj::notify(Event Code, void* Param)
 {
+#ifdef FREELANCER_RP9
+    // Door/gate animation and detached equipment/collision groups are events,
+    // not reasons to compare every stationary component transform every frame.
+    int const ShadowEvent = static_cast<int>(Code);
+    if (ShadowEvent == 0 || ShadowEvent == 1 || ShadowEvent == 0x11)
+        SpaceShadowSolarChanged(this, true);
+    else if (ShadowEvent >= 5 && ShadowEvent <= 8)
+        SpaceShadowSolarChanged(this);
+#endif
     // FUN_005478f0 (INotify slot 0 on the +0xac sub-object, RET 8). Codes 0, 1 and 0x11; every
     // path ends in EquippedObj's notify (0x00548092).
     int const Kind = static_cast<int>(Code);
@@ -4364,9 +4379,7 @@ void FClientShipGameobj::RequestLand(FClientGameobj* DockGo, unsigned const* Bas
             Csys.Translation.x = 0.0f;
             Csys.Translation.y = 0.0f;
             Csys.Translation.z = 0.0f;
-            char HardpointName[0x40];
-            sprintf(HardpointName, "%s%c", "HPDockCam", 0x41);
-            if (DockGo->get_hardpoint(HardpointName, &Csys.Translation, &Csys.Rotation) == 0)
+            if (GetDockingCameraTransform(static_cast<IObjRW*>(DockGo), 0, Csys))
             {
                 CloseRearAndTurretViewsForDocking();
                 SetDockingCameraTransform(reinterpret_cast<const float*>(&Csys));
@@ -4670,8 +4683,7 @@ void FClientShipGameobj::LaunchFromDock(FClientGameobj* DockGo, int LaunchIndex)
     if (!bFound)
     {
         // 0x00543e85: fall back to the docking hardpoint of the same index.
-        sprintf(HardpointName, "%s%c", "HPDockCam", Suffix);
-        bFound = DockGo->get_hardpoint(HardpointName, &Csys.Translation, &Csys.Rotation) == 0;
+        bFound = GetDockingCameraTransform(static_cast<IObjRW*>(DockGo), LaunchIndex, Csys);
     }
 
     CloseRearAndTurretViewsForDocking(); // FUN_00549e30, on both arms (0x00543ebf / 0x00543eda)

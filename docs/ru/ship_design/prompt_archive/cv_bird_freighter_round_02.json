@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "topic": "cv_family/bird_freighter",
+  "round": "round_02",
+  "expected_count": 5,
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "Historical rejected EF06-EF10; preserve every exact call and output; superseded by EF11-EF12 exploration",
+  "user_request": "Отказаться от строгой формы ge_fighter4–6: прежние арты похожи на истребители. Нужен новый грузовик, затем гражданский корабль, затем лёгкий птичий характер; необязательно орёл. Не делать акцент на крыле. Главный якорь — форма стекла, не привязка к модельке.",
+  "user_quotes": [
+    "ну вышло так себе. нужно отказаться от строго следования форме. примерно как мы делали с ge_fighter1-3. И попробовать лишь базово вдохноваиться, а встроить это  совершенно новый дизайн. так как это выходят такие же истребители, я хочу грузовик. акцент на крыле не делай. лучше придумай чтобы это был не орел, а совсем другая птица. не обязательно быть орлом",
+    "то есть это в первую очередь грузовик, потом грузовик гражданский и ну да, это птица. главное тут кокпит и скорее его форма стекла, а не привязка к модельке"
+  ],
+  "priority": [
+    "freighter",
+    "civilian",
+    "subtle bird metaphor"
+  ],
+  "interpretation": "The recognizable glazing contour is the main retained reference; framing, mounting, nose and hull are newly designed. Later user clarification supersedes literal donor-model/frame fixation for this concept round.",
+  "reference_policy": "Only cockpit closeup and civilian texture sheet. No complete fighters, bird_series, previous EF01-EF05 or CF12 image passed to generation.",
+  "gallery": {
+    "title": "История EF06–EF10 — слишком простые капсулы",
+    "intro": "Новый поиск после отказа от истребительных EF01–EF05. Сначала грузовой объём, затем гражданский характер, лишь потом птичьи пропорции. Сохраняется узнаваемая форма стекла; корпус, обрамление и посадка кабины придуманы заново. Больших крыльев нет."
+  },
+  "references": [
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+      "order": 1,
+      "role": "Only the blue-gray single windshield SHAPE and proportions. Ignore the donor nose, brow, hardpoints, surrounding frame design and wing fragments."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+      "order": 2,
+      "role": "Civilian material and surface vocabulary only: g_fighter01/02/03 and g_fightercockpit broad panels, diagonal fields and bands. Ignore weaponplate hardware and do not turn equip_gen pipe art into exposed geometry."
+    }
+  ],
+  "generations": [
+    {
+      "id": "EF06",
+      "title": "Пеликан — глубокий передний трюм",
+      "subtitle": "PELICAN",
+      "idea": "Основной объём находится под передней половиной корпуса. Кабина входит в верхнюю часть короткого лба, а кормовой отсек заметно сужается.",
+      "motion": "Нижние грузовые створки; два небольших боковых щитка убираются в корпус.",
+      "geometry": "A civilian freighter with a deep forward cargo breast and a tapering raised rear body. All usefulness and visual mass are in ONE connected pressure hull. Place the recognizable native-shaped visor high in the short front oblique wall. Immediately beneath the glazing, the cargo volume expands DOWN and outward into a broad chamfered lower bow: a practical capacious hold with a long continuous angular keel. The forward body has layered sloped planes and a pronounced shoulder crease, not a sphere. The roof runs back at a gentle slope and the aft hull narrows considerably into two compact engines SIDE BY SIDE at equal height. The glass sits in the vessel's actual front skin, not in a detachable head or truck cabin. Two short retractable side plates near midships, each extending less than 10 percent of hull width; no dorsal fin or broad wing. One closed underbelly loading hatch, protected by simple solid rim steps. The abstract pelican cue is ONLY the unusually deep forward freight volume and compact higher visor, not a long beak or a bird throat. Read immediately as an enclosed working cargo spacecraft. Main hull length about 1.8 times width; deep front, light tapered stern.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a COMPLETELY NEW small-to-medium CARGO SPACECRAFT for Freelancer. Follow this exact priority:\n1. A useful FREIGHTER: the cargo hull, loading volume and clear working structure dominate the design.\n2. CIVILIAN: functional maintained commercial vessel in the native muted gray-beige/olive sheet-metal language.\n3. A very subtle BIRD-like proportion metaphor, ONLY after the first two priorities. It need not be an eagle.\nThe earlier designs were rejected because they still looked like fighters with larger bellies. Rebuild from the cargo volume outward. Do NOT derive this new silhouette from Hawk/Falcon/Eagle fuselages or broad wings. The new ship must look like a freighter even if every small appendage is removed.\n\nInput 1 is ONLY a reference for the SHAPE OF THE GLASS: a single broad blue-gray visor, wide top with clipped upper corners, sides tapering to a shorter lower edge, gentle native curvature. Preserve this recognizable glazing outline and proportions. Its surrounding nose, brow, framing structure, cheeks, roof and position are FREE to redesign and must integrate with the new cargo hull. Ignore the source model's nose profile, surface shapes, equipment hardpoints and wing fragments. Do not paste the source head onto the new body. No center mullion or extra windows. No obligation to reproduce the original mesh beyond the glazing identity.\nInput 2 is ONLY surface vocabulary and materials. Use broad calm g_fighter01/02/03 and g_fightercockpit panel fields, some diagonal X/Y reinforcement motifs, muted light gray/beige with darker olive/brown inset sections. No literal atlas sheet wrapped over the whole ship. Ignore weaponplate mounts, do not add yellow squares everywhere. Ignore exposed pipe layouts; recessed dark machinery only.\n\nThe ship is bilaterally symmetric, an enclosed civilian cargo hull with honest depth, a coherent interior volume, useful closed loading doors under the main hold, a handful of service access panels, and engines visibly integrated into the stern. Realistic structural transitions and interesting LARGE plane changes are more important than microdetail. Mix broad clean planar facets with gentle chamfered contour changes. Moderate detail, not a ball covered in tiny greebles, not a featureless brick, not a tower, not an aircraft fuselage. Fine rivets are texture-only. No exposed pipes, skeletal frames, detached containers, landing wheels, giant weapons, tall military fins or pirate livery.\nWings are OPTIONAL and subordinate. If any, they are very short utility plates or retractable fins close to the hull. The freight body itself occupies at least about 80-90 percent of total span; never the broad cranked eagle wings. No feather silhouettes, animal faces, beaks, eyes, bird decals or avian color patterns. Bird names on the sheet are conceptual names, not instructions to depict a bird.\n\nFour-view professional concept sheet, landscape 3:2, warm light neutral background, clear soft studio lighting, detailed crisp industrial design painting. FRONT 3/4 upper left, REAR 3/4 upper right, true SIDE lower left, true TOP lower right. Show the same WHOLE ship completely in every panel with margins. Rear view must include forward hull, not a tail-only crop. Respect one consistent engine count, cockpit outline and actual appendage placement. All cargo doors CLOSED; small control plates in restrained flight pose. Do not show other reference fighters, bird drawings, crew, a space battle or text paragraphs.\nSPECIFIC FREIGHTER CONFIGURATION:\nA civilian freighter with a deep forward cargo breast and a tapering raised rear body. All usefulness and visual mass are in ONE connected pressure hull. Place the recognizable native-shaped visor high in the short front oblique wall. Immediately beneath the glazing, the cargo volume expands DOWN and outward into a broad chamfered lower bow: a practical capacious hold with a long continuous angular keel. The forward body has layered sloped planes and a pronounced shoulder crease, not a sphere. The roof runs back at a gentle slope and the aft hull narrows considerably into two compact engines SIDE BY SIDE at equal height. The glass sits in the vessel's actual front skin, not in a detachable head or truck cabin. Two short retractable side plates near midships, each extending less than 10 percent of hull width; no dorsal fin or broad wing. One closed underbelly loading hatch, protected by simple solid rim steps. The abstract pelican cue is ONLY the unusually deep forward freight volume and compact higher visor, not a long beak or a bird throat. Read immediately as an enclosed working cargo spacecraft. Main hull length about 1.8 times width; deep front, light tapered stern.\n\nSheet title: 'EF06 / PELICAN'. Labels only title and four view names. The resulting vessel should be a beautiful practical freighter with a fresh integrated hull; the familiar visor must be recognizable but its donor fighter body must not be.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-65742e9b-bedc-4a7b-ac10-0dd283268d33.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_02/EF06.png",
+        "sha256": "2fcb280fb20fc6bc1a0e07698145b07a0c56bad3e71c10126e6404a10357eba1",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/outputs/EF06.png",
+          "sha256": "2fcb280fb20fc6bc1a0e07698145b07a0c56bad3e71c10126e6404a10357eba1"
+        }
+      },
+      "review": {
+        "observed": "Deep forward hold under a high visor, sloping roof and narrowing raised stern; two side-by-side exposed engine bodies and short side tabs.",
+        "limitation": "Tall forward windshield and front-body proportions vary slightly between perspective and plan. The fine vertical glass line is ambiguous shading, not a required mullion."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 1,
+          "role": "Only the blue-gray single windshield SHAPE and proportions. Ignore the donor nose, brow, hardpoints, surrounding frame design and wing fragments.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/01_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "order": 2,
+          "role": "Civilian material and surface vocabulary only: g_fighter01/02/03 and g_fightercockpit broad panels, diagonal fields and bands. Ignore weaponplate hardware and do not turn equip_gen pipe art into exposed geometry.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/02_normal_textures.jpg",
+            "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF07",
+      "title": "Тупик — компактный высокий грузовик",
+      "subtitle": "PUFFIN",
+      "idea": "Короткий высокий многогранный корпус с кабиной в верхнем переднем углу. Полезный трюм занимает большую часть высоты и ширины.",
+      "motion": "Нижняя грузовая дверь; два маленьких боковых стабилизатора складываются в неглубокие карманы.",
+      "geometry": "A short, tall, compact civilian freighter. Build a capacious chamfered octagonal hold with a high forward shoulder and a short truncated sloping bow. Embed the familiar native-shaped blue-gray windshield in the upper front corner of the MAIN hull, just below a low brow; freely redesign that brow and immediate surround. The front body is wide and blunt, with NO pointed fighter nose. Use broad flat sides with two intentional diagonal breaks, a tapering lower keel and a two-step low rear roof; the vessel must be angular and sculpted rather than a round ball covered in panels. ONE large centerline engine at the upper-middle stern, surrounded by a thick purposeful closed service collar. Two tiny folding lateral tabs near the front-middle, almost flush with the hull; no giant wings and no tall tail sail. Freight access through a wide closed lower hatch plus one small service door on each side. The abstract puffin cue is the squat upright body and small high window, with absolutely no literal animal face, black-and-white bird painting or beak. Hull length around 1.35 times width; generous height and useful enclosed hold. A compact space delivery truck, not a fighter.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a COMPLETELY NEW small-to-medium CARGO SPACECRAFT for Freelancer. Follow this exact priority:\n1. A useful FREIGHTER: the cargo hull, loading volume and clear working structure dominate the design.\n2. CIVILIAN: functional maintained commercial vessel in the native muted gray-beige/olive sheet-metal language.\n3. A very subtle BIRD-like proportion metaphor, ONLY after the first two priorities. It need not be an eagle.\nThe earlier designs were rejected because they still looked like fighters with larger bellies. Rebuild from the cargo volume outward. Do NOT derive this new silhouette from Hawk/Falcon/Eagle fuselages or broad wings. The new ship must look like a freighter even if every small appendage is removed.\n\nInput 1 is ONLY a reference for the SHAPE OF THE GLASS: a single broad blue-gray visor, wide top with clipped upper corners, sides tapering to a shorter lower edge, gentle native curvature. Preserve this recognizable glazing outline and proportions. Its surrounding nose, brow, framing structure, cheeks, roof and position are FREE to redesign and must integrate with the new cargo hull. Ignore the source model's nose profile, surface shapes, equipment hardpoints and wing fragments. Do not paste the source head onto the new body. No center mullion or extra windows. No obligation to reproduce the original mesh beyond the glazing identity.\nInput 2 is ONLY surface vocabulary and materials. Use broad calm g_fighter01/02/03 and g_fightercockpit panel fields, some diagonal X/Y reinforcement motifs, muted light gray/beige with darker olive/brown inset sections. No literal atlas sheet wrapped over the whole ship. Ignore weaponplate mounts, do not add yellow squares everywhere. Ignore exposed pipe layouts; recessed dark machinery only.\n\nThe ship is bilaterally symmetric, an enclosed civilian cargo hull with honest depth, a coherent interior volume, useful closed loading doors under the main hold, a handful of service access panels, and engines visibly integrated into the stern. Realistic structural transitions and interesting LARGE plane changes are more important than microdetail. Mix broad clean planar facets with gentle chamfered contour changes. Moderate detail, not a ball covered in tiny greebles, not a featureless brick, not a tower, not an aircraft fuselage. Fine rivets are texture-only. No exposed pipes, skeletal frames, detached containers, landing wheels, giant weapons, tall military fins or pirate livery.\nWings are OPTIONAL and subordinate. If any, they are very short utility plates or retractable fins close to the hull. The freight body itself occupies at least about 80-90 percent of total span; never the broad cranked eagle wings. No feather silhouettes, animal faces, beaks, eyes, bird decals or avian color patterns. Bird names on the sheet are conceptual names, not instructions to depict a bird.\n\nFour-view professional concept sheet, landscape 3:2, warm light neutral background, clear soft studio lighting, detailed crisp industrial design painting. FRONT 3/4 upper left, REAR 3/4 upper right, true SIDE lower left, true TOP lower right. Show the same WHOLE ship completely in every panel with margins. Rear view must include forward hull, not a tail-only crop. Respect one consistent engine count, cockpit outline and actual appendage placement. All cargo doors CLOSED; small control plates in restrained flight pose. Do not show other reference fighters, bird drawings, crew, a space battle or text paragraphs.\nSPECIFIC FREIGHTER CONFIGURATION:\nA short, tall, compact civilian freighter. Build a capacious chamfered octagonal hold with a high forward shoulder and a short truncated sloping bow. Embed the familiar native-shaped blue-gray windshield in the upper front corner of the MAIN hull, just below a low brow; freely redesign that brow and immediate surround. The front body is wide and blunt, with NO pointed fighter nose. Use broad flat sides with two intentional diagonal breaks, a tapering lower keel and a two-step low rear roof; the vessel must be angular and sculpted rather than a round ball covered in panels. ONE large centerline engine at the upper-middle stern, surrounded by a thick purposeful closed service collar. Two tiny folding lateral tabs near the front-middle, almost flush with the hull; no giant wings and no tall tail sail. Freight access through a wide closed lower hatch plus one small service door on each side. The abstract puffin cue is the squat upright body and small high window, with absolutely no literal animal face, black-and-white bird painting or beak. Hull length around 1.35 times width; generous height and useful enclosed hold. A compact space delivery truck, not a fighter.\n\nSheet title: 'EF07 / PUFFIN'. Labels only title and four view names. The resulting vessel should be a beautiful practical freighter with a fresh integrated hull; the familiar visor must be recognizable but its donor fighter body must not be.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-50bfec1f-a8f3-4414-974d-bd398a744e61.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_02/EF07.png",
+        "sha256": "6a35fbc6292bff402c357537282842c549dc13eff5ab4836fa1cadbb48fb7d54",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/outputs/EF07.png",
+          "sha256": "6a35fbc6292bff402c357537282842c549dc13eff5ab4836fa1cadbb48fb7d54"
+        }
+      },
+      "review": {
+        "observed": "Short high octagonal freight hull, upper-forward visor, one large centerline engine and two tiny lateral tabs. Closed lower cargo hatch visible in the perspective and side views.",
+        "limitation": "Visor occupies a large share of the front elevation; reconcile its dimensions with intended pilot scale if selected. Do not copy the old complete donor cabin to solve this."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 1,
+          "role": "Only the blue-gray single windshield SHAPE and proportions. Ignore the donor nose, brow, hardpoints, surrounding frame design and wing fragments.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/01_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "order": 2,
+          "role": "Civilian material and surface vocabulary only: g_fighter01/02/03 and g_fightercockpit broad panels, diagonal fields and bands. Ignore weaponplate hardware and do not turn equip_gen pipe art into exposed geometry.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/02_normal_textures.jpg",
+            "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF08",
+      "title": "Цапля — высокий обзор и длинный трюм",
+      "subtitle": "HERON",
+      "idea": "Кабина приподнята внутри переднего корпуса; за ней тянется длинный грузовой отсек с более низкой крышей. Переходы цельные, без тонкой шеи.",
+      "motion": "Две нижние грузовые створки; пара коротких выдвижных кормовых щитков.",
+      "geometry": "An elongated practical civilian cargo vessel with a raised forward viewing position and a long LOWER cargo deck behind it. The native-shaped visor sits high in the front portion of a solid angular rising forebody, formed directly by the hull: no separate cockpit pod, no thin neck, no long sharp nose. Wide diagonally tapered cheeks descend from the glazing into a continuous DEEP lower hold that runs all the way aft. Behind the high forward brow, the roof drops one broad gentle step and then extends over a long enclosed cargo box with faceted shoulders and soft chamfered corners. Keep this long hold thick and functional; it must not resemble a skinny fighter fuselage. Two compact engines at the rear SIDE BY SIDE, directly integrated into lower stern corners; no outriggers. Short retractable aft side tabs only, each at most 10 percent of hull width, no dorsal sail and no big wings. One long closed ventral loading door and a few calm inset side service fields. The abstract heron cue is only the raised viewpoint above a long lean body, not bird legs, a beak, or feathered wings. Main hull length roughly 2.4 times width, substantial freight depth, integrated structural transitions.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a COMPLETELY NEW small-to-medium CARGO SPACECRAFT for Freelancer. Follow this exact priority:\n1. A useful FREIGHTER: the cargo hull, loading volume and clear working structure dominate the design.\n2. CIVILIAN: functional maintained commercial vessel in the native muted gray-beige/olive sheet-metal language.\n3. A very subtle BIRD-like proportion metaphor, ONLY after the first two priorities. It need not be an eagle.\nThe earlier designs were rejected because they still looked like fighters with larger bellies. Rebuild from the cargo volume outward. Do NOT derive this new silhouette from Hawk/Falcon/Eagle fuselages or broad wings. The new ship must look like a freighter even if every small appendage is removed.\n\nInput 1 is ONLY a reference for the SHAPE OF THE GLASS: a single broad blue-gray visor, wide top with clipped upper corners, sides tapering to a shorter lower edge, gentle native curvature. Preserve this recognizable glazing outline and proportions. Its surrounding nose, brow, framing structure, cheeks, roof and position are FREE to redesign and must integrate with the new cargo hull. Ignore the source model's nose profile, surface shapes, equipment hardpoints and wing fragments. Do not paste the source head onto the new body. No center mullion or extra windows. No obligation to reproduce the original mesh beyond the glazing identity.\nInput 2 is ONLY surface vocabulary and materials. Use broad calm g_fighter01/02/03 and g_fightercockpit panel fields, some diagonal X/Y reinforcement motifs, muted light gray/beige with darker olive/brown inset sections. No literal atlas sheet wrapped over the whole ship. Ignore weaponplate mounts, do not add yellow squares everywhere. Ignore exposed pipe layouts; recessed dark machinery only.\n\nThe ship is bilaterally symmetric, an enclosed civilian cargo hull with honest depth, a coherent interior volume, useful closed loading doors under the main hold, a handful of service access panels, and engines visibly integrated into the stern. Realistic structural transitions and interesting LARGE plane changes are more important than microdetail. Mix broad clean planar facets with gentle chamfered contour changes. Moderate detail, not a ball covered in tiny greebles, not a featureless brick, not a tower, not an aircraft fuselage. Fine rivets are texture-only. No exposed pipes, skeletal frames, detached containers, landing wheels, giant weapons, tall military fins or pirate livery.\nWings are OPTIONAL and subordinate. If any, they are very short utility plates or retractable fins close to the hull. The freight body itself occupies at least about 80-90 percent of total span; never the broad cranked eagle wings. No feather silhouettes, animal faces, beaks, eyes, bird decals or avian color patterns. Bird names on the sheet are conceptual names, not instructions to depict a bird.\n\nFour-view professional concept sheet, landscape 3:2, warm light neutral background, clear soft studio lighting, detailed crisp industrial design painting. FRONT 3/4 upper left, REAR 3/4 upper right, true SIDE lower left, true TOP lower right. Show the same WHOLE ship completely in every panel with margins. Rear view must include forward hull, not a tail-only crop. Respect one consistent engine count, cockpit outline and actual appendage placement. All cargo doors CLOSED; small control plates in restrained flight pose. Do not show other reference fighters, bird drawings, crew, a space battle or text paragraphs.\nSPECIFIC FREIGHTER CONFIGURATION:\nAn elongated practical civilian cargo vessel with a raised forward viewing position and a long LOWER cargo deck behind it. The native-shaped visor sits high in the front portion of a solid angular rising forebody, formed directly by the hull: no separate cockpit pod, no thin neck, no long sharp nose. Wide diagonally tapered cheeks descend from the glazing into a continuous DEEP lower hold that runs all the way aft. Behind the high forward brow, the roof drops one broad gentle step and then extends over a long enclosed cargo box with faceted shoulders and soft chamfered corners. Keep this long hold thick and functional; it must not resemble a skinny fighter fuselage. Two compact engines at the rear SIDE BY SIDE, directly integrated into lower stern corners; no outriggers. Short retractable aft side tabs only, each at most 10 percent of hull width, no dorsal sail and no big wings. One long closed ventral loading door and a few calm inset side service fields. The abstract heron cue is only the raised viewpoint above a long lean body, not bird legs, a beak, or feathered wings. Main hull length roughly 2.4 times width, substantial freight depth, integrated structural transitions.\n\nSheet title: 'EF08 / HERON'. Labels only title and four view names. The resulting vessel should be a beautiful practical freighter with a fresh integrated hull; the familiar visor must be recognizable but its donor fighter body must not be.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-0c703293-34c7-4027-9032-a2d79d297416.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_02/EF08.png",
+        "sha256": "857488b5a66cd6a00cb8843dbdac56acbd6d05cfe3faa3d4554fb6954613dd48",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/outputs/EF08.png",
+          "sha256": "857488b5a66cd6a00cb8843dbdac56acbd6d05cfe3faa3d4554fb6954613dd48"
+        }
+      },
+      "review": {
+        "observed": "Longest design, elevated forward viewing position transitioning into a long lower cargo roof; continuous deep belly and two low side-by-side stern engines.",
+        "limitation": "Long uninterrupted side panel fields and repeated braces may need further shape development. The high front must remain part of the usable hull, not become a separate fighter head."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 1,
+          "role": "Only the blue-gray single windshield SHAPE and proportions. Ignore the donor nose, brow, hardpoints, surrounding frame design and wing fragments.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/01_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "order": 2,
+          "role": "Civilian material and surface vocabulary only: g_fighter01/02/03 and g_fightercockpit broad panels, diagonal fields and bands. Ignore weaponplate hardware and do not turn equip_gen pipe art into exposed geometry.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/02_normal_textures.jpg",
+            "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF09",
+      "title": "Альбатрос — широкий низкий трюм",
+      "subtitle": "ALBATROSS",
+      "idea": "Широкий низкий грузовой корпус с пологими плечами. Стекло вписано в общий передний скос, три компактных двигателя завершают короткую корму.",
+      "motion": "Нижние грузовые створки; четыре небольших щитка выдвигаются из верхних и нижних бортовых кромок.",
+      "geometry": "A broad low long-range civilian cargo ship with almost NO appendages. Distribute the enclosed hold sideways through two broad low integral shoulder volumes joined by a complete floor, central deck and short stern. This is ONE monolithic pressure hull, not an open catamaran or a flying wing. The familiar native-shaped visor is embedded at the front center in the same sloping solid surface that joins the shoulders, with a short practical blunt lower lip; no projecting fighter muzzle. Top view: a long chamfered hexagonal cargo capsule, wider at the forward-middle and gently tapering aft. Side view: low but visibly deep freight body, not a thin fighter wing. A raised central maintenance spine is shallow and broad. THREE small circular engine nozzles in a single HORIZONTAL row at the stern, equal height: the exact side view projects them together rather than stacking them. Four tiny retractable braking plates lie close to the side-edge corners; overall deployed width remains almost the width of the cargo hull. No long albatross wings; borrow only the bird's low calm stretched body proportions as a private design metaphor. Simple functional loading seam on the belly, large native civilian panel fields and purposeful diagonal folds. Length about 1.7 times hull width, no thin outer wings at all.",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a COMPLETELY NEW small-to-medium CARGO SPACECRAFT for Freelancer. Follow this exact priority:\n1. A useful FREIGHTER: the cargo hull, loading volume and clear working structure dominate the design.\n2. CIVILIAN: functional maintained commercial vessel in the native muted gray-beige/olive sheet-metal language.\n3. A very subtle BIRD-like proportion metaphor, ONLY after the first two priorities. It need not be an eagle.\nThe earlier designs were rejected because they still looked like fighters with larger bellies. Rebuild from the cargo volume outward. Do NOT derive this new silhouette from Hawk/Falcon/Eagle fuselages or broad wings. The new ship must look like a freighter even if every small appendage is removed.\n\nInput 1 is ONLY a reference for the SHAPE OF THE GLASS: a single broad blue-gray visor, wide top with clipped upper corners, sides tapering to a shorter lower edge, gentle native curvature. Preserve this recognizable glazing outline and proportions. Its surrounding nose, brow, framing structure, cheeks, roof and position are FREE to redesign and must integrate with the new cargo hull. Ignore the source model's nose profile, surface shapes, equipment hardpoints and wing fragments. Do not paste the source head onto the new body. No center mullion or extra windows. No obligation to reproduce the original mesh beyond the glazing identity.\nInput 2 is ONLY surface vocabulary and materials. Use broad calm g_fighter01/02/03 and g_fightercockpit panel fields, some diagonal X/Y reinforcement motifs, muted light gray/beige with darker olive/brown inset sections. No literal atlas sheet wrapped over the whole ship. Ignore weaponplate mounts, do not add yellow squares everywhere. Ignore exposed pipe layouts; recessed dark machinery only.\n\nThe ship is bilaterally symmetric, an enclosed civilian cargo hull with honest depth, a coherent interior volume, useful closed loading doors under the main hold, a handful of service access panels, and engines visibly integrated into the stern. Realistic structural transitions and interesting LARGE plane changes are more important than microdetail. Mix broad clean planar facets with gentle chamfered contour changes. Moderate detail, not a ball covered in tiny greebles, not a featureless brick, not a tower, not an aircraft fuselage. Fine rivets are texture-only. No exposed pipes, skeletal frames, detached containers, landing wheels, giant weapons, tall military fins or pirate livery.\nWings are OPTIONAL and subordinate. If any, they are very short utility plates or retractable fins close to the hull. The freight body itself occupies at least about 80-90 percent of total span; never the broad cranked eagle wings. No feather silhouettes, animal faces, beaks, eyes, bird decals or avian color patterns. Bird names on the sheet are conceptual names, not instructions to depict a bird.\n\nFour-view professional concept sheet, landscape 3:2, warm light neutral background, clear soft studio lighting, detailed crisp industrial design painting. FRONT 3/4 upper left, REAR 3/4 upper right, true SIDE lower left, true TOP lower right. Show the same WHOLE ship completely in every panel with margins. Rear view must include forward hull, not a tail-only crop. Respect one consistent engine count, cockpit outline and actual appendage placement. All cargo doors CLOSED; small control plates in restrained flight pose. Do not show other reference fighters, bird drawings, crew, a space battle or text paragraphs.\nSPECIFIC FREIGHTER CONFIGURATION:\nA broad low long-range civilian cargo ship with almost NO appendages. Distribute the enclosed hold sideways through two broad low integral shoulder volumes joined by a complete floor, central deck and short stern. This is ONE monolithic pressure hull, not an open catamaran or a flying wing. The familiar native-shaped visor is embedded at the front center in the same sloping solid surface that joins the shoulders, with a short practical blunt lower lip; no projecting fighter muzzle. Top view: a long chamfered hexagonal cargo capsule, wider at the forward-middle and gently tapering aft. Side view: low but visibly deep freight body, not a thin fighter wing. A raised central maintenance spine is shallow and broad. THREE small circular engine nozzles in a single HORIZONTAL row at the stern, equal height: the exact side view projects them together rather than stacking them. Four tiny retractable braking plates lie close to the side-edge corners; overall deployed width remains almost the width of the cargo hull. No long albatross wings; borrow only the bird's low calm stretched body proportions as a private design metaphor. Simple functional loading seam on the belly, large native civilian panel fields and purposeful diagonal folds. Length about 1.7 times hull width, no thin outer wings at all.\n\nSheet title: 'EF09 / ALBATROSS'. Labels only title and four view names. The resulting vessel should be a beautiful practical freighter with a fresh integrated hull; the familiar visor must be recognizable but its donor fighter body must not be.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-23a41e7f-e359-42a7-a3d4-a55dee62f6da.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_02/EF09.png",
+        "sha256": "f2fc8c8783c78d786281c7d9af266a959467d951eb7339098c8242abe9a959a1",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/outputs/EF09.png",
+          "sha256": "f2fc8c8783c78d786281c7d9af266a959467d951eb7339098c8242abe9a959a1"
+        }
+      },
+      "review": {
+        "observed": "Wide low enclosed freighter with integral sloping shoulders, shallow central ridge and three engines in a single horizontal row; four small control tabs.",
+        "limitation": "Lower body and cargo-door arrangement are only partially exposed in the views; keep enough internal height and plan the actual loading seam if selected."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 1,
+          "role": "Only the blue-gray single windshield SHAPE and proportions. Ignore the donor nose, brow, hardpoints, surrounding frame design and wing fragments.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/01_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "order": 2,
+          "role": "Civilian material and surface vocabulary only: g_fighter01/02/03 and g_fightercockpit broad panels, diagonal fields and bands. Ignore weaponplate hardware and do not turn equip_gen pipe art into exposed geometry.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/02_normal_textures.jpg",
+            "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF10",
+      "title": "Киви — бескрылый грузовой корпус",
+      "subtitle": "KIWI",
+      "idea": "Низкий компактный бескрылый корабль. Кабина встроена в короткий скос, трюм занимает весь широкий корпус, двигатели утоплены в кормовые углы.",
+      "motion": "Нижняя грузовая дверь; четыре малых выдвижных щитка складываются заподлицо с бортами.",
+      "geometry": "A completely WINGLESS squat civilian freighter. Invent a compact asymmetrically faceted-in-profile but bilaterally symmetric main cargo body, with a wide flat lower load floor, chamfered upper shoulders and a shallow downward-sloping roof. The unchanged recognizable visor outline is set into a short wide leading facet of the actual hull; no long chin, original fighter forehead or separate cabin. The cargo body has large calm plane changes, a shallow continuous side waist recess with CLOSED backing and a stepped keel. Avoid a ball, loaf or featureless slab: use a clear front shoulder, a middle load volume and a short carved-in stern, all one coherent construction. Two engines are recessed SIDE BY SIDE into low rear corners behind short thick protective lips; no exposed pods or skeletal supports. FOUR very small sliding control plates near the front and rear side edges can deploy a little from slots; in flight only short rectangular ends show, total span less than 1.15 times body width. This is the flightless-bird metaphor only in the compact grounded proportions and lack of wings, not a literal kiwi head or long beak. A clear closed underbelly cargo hatch and simple useful service access. Length around 1.45 times width. Strong industrial civilian character, medium detail, useful load capacity dominates.",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a COMPLETELY NEW small-to-medium CARGO SPACECRAFT for Freelancer. Follow this exact priority:\n1. A useful FREIGHTER: the cargo hull, loading volume and clear working structure dominate the design.\n2. CIVILIAN: functional maintained commercial vessel in the native muted gray-beige/olive sheet-metal language.\n3. A very subtle BIRD-like proportion metaphor, ONLY after the first two priorities. It need not be an eagle.\nThe earlier designs were rejected because they still looked like fighters with larger bellies. Rebuild from the cargo volume outward. Do NOT derive this new silhouette from Hawk/Falcon/Eagle fuselages or broad wings. The new ship must look like a freighter even if every small appendage is removed.\n\nInput 1 is ONLY a reference for the SHAPE OF THE GLASS: a single broad blue-gray visor, wide top with clipped upper corners, sides tapering to a shorter lower edge, gentle native curvature. Preserve this recognizable glazing outline and proportions. Its surrounding nose, brow, framing structure, cheeks, roof and position are FREE to redesign and must integrate with the new cargo hull. Ignore the source model's nose profile, surface shapes, equipment hardpoints and wing fragments. Do not paste the source head onto the new body. No center mullion or extra windows. No obligation to reproduce the original mesh beyond the glazing identity.\nInput 2 is ONLY surface vocabulary and materials. Use broad calm g_fighter01/02/03 and g_fightercockpit panel fields, some diagonal X/Y reinforcement motifs, muted light gray/beige with darker olive/brown inset sections. No literal atlas sheet wrapped over the whole ship. Ignore weaponplate mounts, do not add yellow squares everywhere. Ignore exposed pipe layouts; recessed dark machinery only.\n\nThe ship is bilaterally symmetric, an enclosed civilian cargo hull with honest depth, a coherent interior volume, useful closed loading doors under the main hold, a handful of service access panels, and engines visibly integrated into the stern. Realistic structural transitions and interesting LARGE plane changes are more important than microdetail. Mix broad clean planar facets with gentle chamfered contour changes. Moderate detail, not a ball covered in tiny greebles, not a featureless brick, not a tower, not an aircraft fuselage. Fine rivets are texture-only. No exposed pipes, skeletal frames, detached containers, landing wheels, giant weapons, tall military fins or pirate livery.\nWings are OPTIONAL and subordinate. If any, they are very short utility plates or retractable fins close to the hull. The freight body itself occupies at least about 80-90 percent of total span; never the broad cranked eagle wings. No feather silhouettes, animal faces, beaks, eyes, bird decals or avian color patterns. Bird names on the sheet are conceptual names, not instructions to depict a bird.\n\nFour-view professional concept sheet, landscape 3:2, warm light neutral background, clear soft studio lighting, detailed crisp industrial design painting. FRONT 3/4 upper left, REAR 3/4 upper right, true SIDE lower left, true TOP lower right. Show the same WHOLE ship completely in every panel with margins. Rear view must include forward hull, not a tail-only crop. Respect one consistent engine count, cockpit outline and actual appendage placement. All cargo doors CLOSED; small control plates in restrained flight pose. Do not show other reference fighters, bird drawings, crew, a space battle or text paragraphs.\nSPECIFIC FREIGHTER CONFIGURATION:\nA completely WINGLESS squat civilian freighter. Invent a compact asymmetrically faceted-in-profile but bilaterally symmetric main cargo body, with a wide flat lower load floor, chamfered upper shoulders and a shallow downward-sloping roof. The unchanged recognizable visor outline is set into a short wide leading facet of the actual hull; no long chin, original fighter forehead or separate cabin. The cargo body has large calm plane changes, a shallow continuous side waist recess with CLOSED backing and a stepped keel. Avoid a ball, loaf or featureless slab: use a clear front shoulder, a middle load volume and a short carved-in stern, all one coherent construction. Two engines are recessed SIDE BY SIDE into low rear corners behind short thick protective lips; no exposed pods or skeletal supports. FOUR very small sliding control plates near the front and rear side edges can deploy a little from slots; in flight only short rectangular ends show, total span less than 1.15 times body width. This is the flightless-bird metaphor only in the compact grounded proportions and lack of wings, not a literal kiwi head or long beak. A clear closed underbelly cargo hatch and simple useful service access. Length around 1.45 times width. Strong industrial civilian character, medium detail, useful load capacity dominates.\n\nSheet title: 'EF10 / KIWI'. Labels only title and four view names. The resulting vessel should be a beautiful practical freighter with a fresh integrated hull; the familiar visor must be recognizable but its donor fighter body must not be.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-5e469dee-fd55-4bbf-bfb3-5527c95884fc.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_02/EF10.png",
+        "sha256": "f9c83550a2eea525df9acbb22873e54c76e2527907ef79ee6664928b5d5a4ae8",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/outputs/EF10.png",
+          "sha256": "f9c83550a2eea525df9acbb22873e54c76e2527907ef79ee6664928b5d5a4ae8"
+        }
+      },
+      "review": {
+        "observed": "Compact wingless hull with a low wide forward visor, continuous side-waist band and two recessed lower-corner engines; four small sliding-plate ends.",
+        "limitation": "Paintings emphasize the waist band more than a deep backed recess. Engine lip depth and plate pockets remain unresolved geometry; no open slot through the cargo hold is implied."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 1,
+          "role": "Only the blue-gray single windshield SHAPE and proportions. Ignore the donor nose, brow, hardpoints, surrounding frame design and wing fragments.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/01_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "order": 2,
+          "role": "Civilian material and surface vocabulary only: g_fighter01/02/03 and g_fightercockpit broad panels, diagonal fields and bands. Ignore weaponplate hardware and do not turn equip_gen pipe art into exposed geometry.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/references/02_normal_textures.jpg",
+            "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+          }
+        }
+      ]
+    }
+  ],
+  "archive_status": "Historical rejected EF06-EF10; preserve every exact call and output; superseded by EF11-EF12 exploration",
+  "latest_user_feedback": "Too simplified and too monolithic. Must remain a freighter in the game visual style, not generic capsules."
+}

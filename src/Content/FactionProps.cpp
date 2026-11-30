@@ -984,6 +984,8 @@ void __cdecl LoadFactionEmpathy(char const* RelativePath)
                     Index = FactionEventTrainCargoLoss;
                 else if (_stricmp(Event, "train_locomotive_loss") == 0)
                     Index = FactionEventTrainLocomotiveLoss;
+                else if (_stricmp(Event, "cargo_pod_destruction") == 0)
+                    Index = FactionEventCargoPodDestruction;
                 else
                     continue;
                 float rate=Reader.get_value_float(1);

@@ -48,11 +48,6 @@ bool TargetingOwnsContent(HudTarget const* source)
     return ActivePanel && ActivePanel->OwnsContent(source);
 }
 
-bool TargetingHostProperty(HudTarget const* source, int msg, uintptr_t a, uintptr_t b)
-{
-    return TargetingOwnsContent(source) && ActivePanel->HostProperty(msg, a, b);
-}
-
 void TargetingUpdateHostButtons(HudTarget const* source)
 {
     if (TargetingOwnsContent(source)) ActivePanel->UpdateHostButtons();
@@ -115,8 +110,7 @@ void HUD_Targeting::ReleaseContent()
     // controller is alive; otherwise WinControl owns and destroys them here.
     if (HudTarget* source = Source())
     {
-        if (windowButton) { windowButton->Destroy(); delete windowButton; }
-        if (lockButton) { lockButton->Destroy(); delete lockButton; }
+        if (teamSlot) { teamSlot->Destroy(); delete teamSlot; }
         for (auto& saved : labels)
         {
             Win3DReparent(saved.label, source);
@@ -137,7 +131,7 @@ void HUD_Targeting::ReleaseContent()
             saved.button->SetPosition(source->Position);
         }
     }
-    windowButton = lockButton = nullptr;
+    teamSlot = nullptr;
     owner = nullptr;
 }
 
@@ -186,8 +180,13 @@ void HUD_Targeting::NormalizeIcon(WinControl* control, int index, float radius)
 
 FVector HUD_Targeting::IconHome() const
 {
-    return windowButton && Source() ? FVector{windowButton->Offset[0], windowButton->Offset[1], 0}
-                                   : FVector{center.X, center.Y, 0};
+    auto* source = Source();
+    float expanded = source && (source->bExpanded || source->ButtonScaler::IsActive()) ? 1.f : 0.f;
+    if (source && source->ButtonMover::IsActive())
+        expanded = (std::max)(0.f, (std::min)(1.f,
+            (source->ToggleButton->Offset[0] - source->HomePosition.X) / (-.375f - source->HomePosition.X)));
+    // Beside the minimized list button, or just beyond the expanded frame.
+    return {-.262f + .029f * expanded, -.370f, 0};
 }
 
 void HUD_Targeting::ReconcileVisibility()
@@ -232,6 +231,7 @@ void HUD_Targeting::TogglePanel()
         motion = Motion::OpeningSlide;
         FVector const home = IconHome();
         float const middle[] = {center.X, center.Y, 0.0f};
+        openButton->SetOffset(home.X, home.Y, 0);
         ButtonMover::Start(AnimSeconds);
         ButtonMover::AddButton(openButton, &home.X, middle);
     }
@@ -269,6 +269,8 @@ void HUD_Targeting::OnMoveFinished()
         motion = Motion::OpeningScale;
         ButtonScaler::Start(AnimSeconds);
         ButtonScaler::AddButton(background, 0.1f, 1.0f);
+        // Like HUD_Status, apply the opening scale in the transition frame.
+        ButtonScaler::Update();
     }
     else if (motion == Motion::ClosingSlide)
     {
@@ -316,9 +318,15 @@ bool HUD_Targeting::Init()
     openButton = CreateButtonControl("TargetingOpen", "interface\\hud\\hud_targetedobject.3db",
         nullptr, "ui_window_open", nullptr, openPos, nullptr, slideHalf, 0, 1, 0, 0, HudIds::TargetWindow, 0, 0);
     if (!openButton) return false;
-    NormalizeIcon(openButton, ProjectionCount + 2);
-    float const closeHalf[] = {0.014f, 0.014f, 0.0f};
-    float const closePos[] = {center.X + PanelHalfWidth + 0.008f, center.Y + 0.082f, 0.0f};
+    // Keep the native size shared by the moving icon and its resting button.
+    FVector const home = IconHome();
+    float const windowPos[] = {home.X, home.Y, 0};
+    float const windowHalf[] = {0.012f, 0.014f, 0};
+    windowButton = CreateButtonControl("TargetingWindow", "interface\\hud\\HUD_targetedobject.3db",
+        nullptr, "ui_item_select", nullptr, windowPos, nullptr, windowHalf, 0, 1, 0, 0, HudIds::TargetWindow, 0, 0);
+    if (!windowButton) return false;
+    float const closeHalf[] = {0.012f, 0.012f, 0.0f};
+    float const closePos[] = {center.X + PanelHalfWidth - 0.014f, center.Y + 0.068f, 0.0f};
     closeButton = CreateButtonControl("TargetingClose", "interface\\NeuroNet\\Inventory\\x.3db",
         nullptr, "ui_select_item", nullptr, closePos, nullptr, closeHalf, 0, 1, 0, 0,
         HudIds::TargetClose, 0, 0);
@@ -383,9 +391,11 @@ bool HUD_Targeting::BindContent()
     owner = source;
     float const zero[] = {0, 0, 0};
     float const half[] = {0.014f, 0.014f, 0};
-    windowButton = source->CreateButtonControl("TargetingWindow", "interface\\hud\\HUD_targetedobject.3db",
+    teamSlot = source->CreateButtonControl("TeamWindowReserved", "interface\\hud\\HUD_targetedobject.3db",
         nullptr, "ui_item_select", nullptr, zero, nullptr, half, 0, 1, 0, 0, HudIds::TargetWindow, 0, 0);
-    if (!windowButton) { ReleaseContent(); return false; }
+    if (!teamSlot) { ReleaseContent(); return false; }
+    teamSlot->SetProperty(1, 1, 0);
+    teamSlot->Flags &= ~kWin3DPickable;
     UpdateHostButtons();
     source->LabelRefreshTimer = 1.0f;
     source->Slot15();
@@ -403,21 +413,14 @@ bool HUD_Targeting::CanShow() const
 void HUD_Targeting::UpdateHostButtons()
 {
     HudTarget* source = Source();
-    if (!source || !windowButton) return;
+    if (!source || !teamSlot) return;
     WinControl* anchor = source->ContactListButton;
     bool const moving = source->ButtonMover::IsActive() || source->ButtonScaler::IsActive();
-    // Keep the replacement icon attached to the moving native anchor. Hiding
-    // it until the animation ends makes it pop into existence one frame late.
-    bool const visible = CanShow();
-    WinControl* buttons[] = {windowButton};
-    for (int i = 0; i < 1; ++i)
-    {
-        std::memcpy(buttons[i]->AttachPosition, anchor->AttachPosition, sizeof(anchor->AttachPosition));
-        // SetOffset repositions from Parent->Position. NnButtonControl adds its
-        // attach transform there; anchor->Position already includes that shift.
-        buttons[i]->SetOffset(anchor->Offset[0] - i * 0.034f, anchor->Offset[1], anchor->Offset[2]);
-        buttons[i]->SetProperty(1, visible ? 0 : 1, 0);
-    }
+    // Preserve the tuned HUD_Target slot, including its attachment and animation,
+    // for future HUD_Team. It must neither draw nor intercept clicks for now.
+    std::memcpy(teamSlot->AttachPosition, anchor->AttachPosition, sizeof(anchor->AttachPosition));
+    teamSlot->SetOffset(anchor->Offset[0], anchor->Offset[1], anchor->Offset[2]);
+    teamSlot->SetProperty(1, 1, 0);
     source->ContactListButton->SetProperty(1, 1, 0);
     source->TargetButton->SetProperty(1, 1, 0);
     if (source->bExpanded && !moving)
@@ -425,28 +428,19 @@ void HUD_Targeting::UpdateHostButtons()
         auto* scan = source->ScanButton;
         source->FormationButton->SetOffset(scan->Offset[0] + 0.029f, scan->Offset[1], scan->Offset[2]);
     }
-    windowButton->SetProperty(0xc, windowState.open ? 1 : 0, 0);
-}
-bool HUD_Targeting::HostProperty(int msg, uintptr_t a, uintptr_t /*b*/)
-{
-    WinControl* button = reinterpret_cast<WinControl*>(a);
-    if (!button || button != windowButton || !Source()) return false;
-    if (msg == 0x26 && CanShow())
-    {
-        ReconcileVisibility();
-        windowState.ToggleOpen();
-        SetSavedTargetingWindowOpen(windowState.open);
-        ReconcileVisibility();
-        UpdateHostButtons();
-        return true;
-    }
-    return false;
 }
 
 void HUD_Targeting::Update()
 {
     BindContent();
     ReconcileVisibility();
+    if (ButtonMover::IsActive()) {
+        FVector const home = IconHome();
+        for (auto& entry : ButtonMover::Entries) {
+            float* endpoint = motion == Motion::ClosingSlide ? entry.End : entry.Start;
+            std::memcpy(endpoint, &home.X, sizeof(entry.Start));
+        }
+    }
     if (ButtonScaler::IsActive()) ButtonScaler::Update();
     else if (ButtonMover::IsActive()) ButtonMover::Update();
     ReconcileVisibility();
@@ -462,30 +456,22 @@ void HUD_Targeting::Update()
 void HUD_Targeting::Draw()
 {
     if (!CanShow()) return;
-    if (ButtonScaler::IsActive())
+    if (ButtonScaler::IsActive()) background->Draw();
+    else if (ButtonMover::IsActive()) openButton->Draw();
+    else if (!collapsed)
     {
         background->Draw();
-        return;
+        if (HudTarget* source = windowState.targetId ? Source() : nullptr)
+        {
+            source->DrawTargetingView(viewCenter, ViewHalfWidth, ViewHalfHeight, projection);
+            // Keep the native labels attached for later placement, but devote the
+            // panel to the wireframe even when the pointer is over a subsystem.
+        }
+        for (auto* button : projections)
+            if (button->Flags & kWin3DVisible) button->Draw();
+        if (closeButton->Flags & kWin3DVisible) closeButton->Draw();
     }
-    if (ButtonMover::IsActive())
-    {
-        openButton->Draw();
-        return;
-    }
-    if (collapsed)
-    {
-        return;
-    }
-    background->Draw();
-    if (HudTarget* source = windowState.targetId ? Source() : nullptr)
-    {
-        source->DrawTargetingView(viewCenter, ViewHalfWidth, ViewHalfHeight, projection);
-        // Keep the native labels attached for later placement, but devote the
-        // panel to the wireframe even when the pointer is over a subsystem.
-    }
-    for (auto* button : projections)
-        if (button->Flags & kWin3DVisible) button->Draw();
-    if (closeButton->Flags & kWin3DVisible) closeButton->Draw();
+    if (windowButton->Flags & kWin3DVisible) windowButton->Draw();
 }
 
 bool HUD_Targeting::HitTest(float const* ray)
@@ -505,9 +491,13 @@ bool HUD_Targeting::MouseEvent(FWin3DMouseEvent const* event)
 
 void HUD_Targeting::UpdateButtons()
 {
+    FVector const home = IconHome();
+    windowButton->SetOffset(home.X, home.Y, 0);
     // Read session state even if the HUD already exists when another save loads.
     projection = static_cast<TargetingProjection>(GetSavedTargetingProjection());
     bool const visible = CanShow();
+    windowButton->SetProperty(1, !(visible && collapsed && !IsAnimating()), 0);
+    windowButton->SetProperty(0xc, windowState.open, 0);
     bool const expanded = visible && windowState.targetId && !collapsed && !IsAnimating();
     HudTarget* const source = Source();
     bool const hasTarget = source && source->ViewObject.target();
@@ -519,13 +509,24 @@ void HUD_Targeting::UpdateButtons()
         projections[i]->SetProperty(0xc, static_cast<int>(projection) == i ? 1 : 0, 0);
     }
     openButton->SetProperty(1, visible && ButtonMover::IsActive() ? 0 : 1, 0);
-    openButton->Flags &= ~(kWin3DActive | kWin3DPickable);
+    // Keep it drawable throughout the move, without accepting mouse input.
+    openButton->Flags &= ~kWin3DPickable;
     closeButton->SetProperty(1, visible && !collapsed && !IsAnimating() ? 0 : 1, 0);
     UpdateHostButtons();
 }
 
 intptr_t HUD_Targeting::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
+    if (msg == 0x26 && windowButton && a == reinterpret_cast<uintptr_t>(windowButton) &&
+        CanShow() && collapsed && !IsAnimating())
+    {
+        ReconcileVisibility();
+        windowState.ToggleOpen();
+        SetSavedTargetingWindowOpen(windowState.open);
+        ReconcileVisibility();
+        UpdateButtons();
+        return 1;
+    }
     if (msg == 0x26 && closeButton && a == reinterpret_cast<uintptr_t>(closeButton) &&
         CanShow() && !IsAnimating() && !collapsed)
     {

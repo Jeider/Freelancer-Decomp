@@ -69,6 +69,8 @@
     <ClInclude Include="..\include\common_dataconfig.h" />
     <ClInclude Include="common_geometry_internal.h" />
     <ClInclude Include="common_gravity.h" />
+    <ClInclude Include="..\include\tractor_magnet.h" />
+    <ClInclude Include="tractor_magnet_math.h" />
     <ClInclude Include="gravity_field.h" />
     <ClInclude Include="common_cobject_internal.h" />
     <ClInclude Include="common_adoxa.h" />
@@ -211,6 +213,8 @@
     <ClCompile Include="common_train.cpp" />
     <ClCompile Include="common_visible_draw.cpp" />
     <ClCompile Include="common_gravity.cpp" />
+    <ClCompile Include="common_tractor_magnet.cpp" />
+    <ClCompile Include="common_cargo_loading.cpp" />
     <ClCompile Include="solar_animation.cpp" />
     <ClCompile Include="common_asteroid_avoidance.cpp" />
     <ClCompile Include="common_csolar.cpp" />

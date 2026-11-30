@@ -602,6 +602,9 @@ public:
     // (decrementing DecayingCargoCount for decaying cargo before deleting it), Internal first
     // then External. Returns the total number of items removed.
     int CleanUp();
+    // Explicit transfer cleanup, including solar equipment retained by retail CleanUp.
+    // Only an already destroyed entry may be removed; unrelated entries stay intact.
+    bool RemoveDestroyedEquipment(unsigned short EquipId);
     int Size() const;
     bool HasDecayingCargo() const;
     // ?FindFirst@CEquipManager@@QBEPBVCEquip@@I@Z -- const, and it hands back a const CEquip.
@@ -1416,6 +1419,8 @@ public:
     // Common.dll.c 66010-66030 (0x3e730). World-space position of the tractor beam's source
     // hardpoint (owner ship's world Transform composed with this equip's own HpXform).
     Vector GetSourcePos() const;
+    // Port-only: full HpTractorSource pose, for a point offset in its local axes.
+    Transform GetSourceTransform(bool World) const;
     // Common.dll.c 66047-66064 (0x3e7a0). Null if no arm currently holds a target with this id.
     TractorArm const* GetTractorArm(unsigned TargetId) const;
     static CETractor* __cdecl cast(CEquip* Equip);

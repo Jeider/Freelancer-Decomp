@@ -1,0 +1,11 @@
+{
+  "plan_sha256": "121bc98018b54b119cb4005103376f89673c5125b018930f38220018545b6580",
+  "delete_files": 361,
+  "delete_bytes": 1662001751,
+  "kept_files": 14031,
+  "kept_bytes": 7207160938,
+  "protected_blends": 184,
+  "protected_art_notes": 3608,
+  "working_originals_unchanged": 356,
+  "archive_paths_only": true
+}

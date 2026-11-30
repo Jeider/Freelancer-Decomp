@@ -61,6 +61,7 @@
 
 #include "rich_text_win.h"
 #include "wincontrol_base.h"
+#include "texture_shapes.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -162,6 +163,14 @@ public:
 private:
     WireButtonControl(WireButtonControl const&) = delete;
     WireButtonControl& operator=(WireButtonControl const&) = delete;
+};
+
+// Hardware and cargo actions use the same native HUD fill under their frame.
+class PatternWireButtonControl : public WireButtonControl
+{
+    FTextureRef Background;
+public:
+    void Draw() override;
 };
 
 class RichTextWireButtonControl : public WireButtonControl

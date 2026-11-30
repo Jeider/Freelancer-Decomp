@@ -244,7 +244,8 @@ enum EFactionEmpathyEvent
     FactionEventTrainDeliveryLate = 4,
     FactionEventTrainCargoLoss = 5,
     FactionEventTrainLocomotiveLoss = 6,
-    FactionEventCount = 7
+    FactionEventCargoPodDestruction = 7,
+    FactionEventCount = 8
 };
 
 struct FFactionEmpathy

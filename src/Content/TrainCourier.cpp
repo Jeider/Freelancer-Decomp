@@ -68,8 +68,12 @@ struct Config {
     unsigned pickupFrom=0;
     float boardingCommDelay=3.f,boardingCommDelayMax=5.f;
     bool load() {
+        auto reject=[](char const* reason,char const* item="") {
+            FDUMP(0x100001,"TrainCourier: config rejected reason=%s item=%s",reason,item);
+            return false;
+        };
         INI_Reader reader;
-        if(!OpenContentDataIni("Missions\\TrainCourier\\courier.ini",&reader))return false;
+        if(!OpenContentDataIni("Missions\\TrainCourier\\courier.ini",&reader))return reject("missing-file","courier.ini");
         while(reader.read_header())while(reader.read_value()) {
             if(reader.is_value("first_wagons"))rules.firstWagons=reader.get_value_int(0);
             else if(reader.is_value("max_wagons"))rules.maxWagons=reader.get_value_int(0);
@@ -125,7 +129,7 @@ struct Config {
         if(!std::strcmp(language,"ru") && voiceRu)voice=voiceRu;
         else if(!std::strcmp(language,"en") && voiceEn)voice=voiceEn;
         composedAudio=composedAudio || voice==CreateID("atc_leg_m01_new");
-        if(!OpenContentDataIni("Missions\\TrainCourier\\catalog.ini",&reader))return false;
+        if(!OpenContentDataIni("Missions\\TrainCourier\\catalog.ini",&reader))return reject("missing-file","catalog.ini");
         while(reader.read_header()) {
             if(reader.is_header("CourierPoint") || reader.is_header("CourierParking")) {
                 bool parking=reader.is_header("CourierParking");
@@ -151,8 +155,10 @@ struct Config {
                 pub::GetBaseID(p.baseId,p.base.c_str());pub::GetSystemID(p.systemId,p.system.c_str());
                 // Trading points in this catalog are horizontal; reject unsupported
                 // poses rather than placing long cargo through a station.
-                if(angles.x!=0 || angles.z!=0 || !p.baseId || !p.systemId)return false;
-                if((p.largePlanet || p.refinery) && !p.freightHub)return false;
+                if(!p.baseId)return reject("unknown-base",p.base.c_str());
+                if(!p.systemId)return reject("unknown-system",p.system.c_str());
+                if(angles.x!=0 || angles.z!=0)return reject("unsupported-point-rotation",p.nickname.c_str());
+                if((p.largePlanet || p.refinery) && !p.freightHub)return reject("missing-freight-hub",p.nickname.c_str());
                 p.orientation=pointOrientation(angles.y);
                 // Clear the static moored trains and the approach to the fixture.
                 if(!parking)p.position.y+=350.f;
@@ -180,7 +186,7 @@ struct Config {
             }
         }
         reader.close();
-        if(!OpenContentDataIni("Missions\\TrainCourier\\descriptions.ini",&reader))return false;
+        if(!OpenContentDataIni("Missions\\TrainCourier\\descriptions.ini",&reader))return reject("missing-file","descriptions.ini");
         while(reader.read_header())if(reader.is_header("CourierDescription")) {
             std::string nick;std::vector<unsigned> variants;
             while(reader.read_value()) {
@@ -192,8 +198,9 @@ struct Config {
         if(!pickupFrom)pickupFrom=pickup; // compatibility with existing configs
         if(!missionTitle)missionTitle=title;
         if(!cargoName)cargoName=title;
-        return rules.valid() && description && timerIds && overdueIds && std::isfinite(timerX) && std::isfinite(timerY) &&
+        bool const valid=rules.valid() && description && timerIds && overdueIds && std::isfinite(timerX) && std::isfinite(timerY) &&
             std::isfinite(boardingCommDelay) && boardingCommDelay>=0 && std::isfinite(boardingCommDelayMax) && boardingCommDelayMax>=boardingCommDelay && title && board && pickup && deliver && park && question && launch && recover && !points.empty() && !parkingPoints.empty() && !routes.empty();
+        return valid || reject("invalid-rules-resources-or-empty-catalog");
     }
 };
 Point const* boardingPoint(Config const& config,unsigned base) {
@@ -1324,6 +1331,7 @@ public:
     CourierMission(unsigned const* id,FStoryMissionCreateParms const* parms):FMissionScript(id,parms) {
         HMODULE server=GetModuleHandleA("Server.dll");
         bridge=server?reinterpret_cast<BridgeFn>(GetProcAddress(server,BridgeExport)):nullptr;
+        if(!bridge)FDUMP(0x100001,"TrainCourier: init rejected player=%u reason=missing-server-bridge",PlayerId);
         ready=bridge && config.load();
         if(!ready)return;
         if(!restoreReader) {
@@ -1374,7 +1382,10 @@ public:
         if(msg==M::PlayerLoad)return;
         if(msg==M::MissionStart) {
             started=true;
-            if(!ready || !request(Operation::Register)){OnMissionFail();return;}
+            if(!ready || !request(Operation::Register)){
+                FDUMP(0x100001,"TrainCourier: mission start rejected player=%u ready=%u reason=initialization-or-server-register",PlayerId,unsigned(ready));
+                OnMissionFail();return;
+            }
         }
         if(msg==M::AbortMission && p && p[0]==PlayerId &&
            (swapped || evac.phase==TrainEvacuation::Phase::Away || evac.phase==TrainEvacuation::Phase::Returning)){
@@ -1438,7 +1449,10 @@ IDLL* CreateTrainCourier(char const*,unsigned id,void const* parms) {
 }
 bool TrainCourierCanStart(unsigned base) {
     Config config;
-    return config.load() && boardingPoint(config,base)!=nullptr;
+    if(!config.load())return false;
+    if(boardingPoint(config,base))return true;
+    FDUMP(0x100001,"TrainCourier: start rejected base=%u reason=no-local-berth-transfer-or-route",base);
+    return false;
 }
 bool TrainCourierCanReboard(unsigned player,unsigned target) {
     auto found=controllers.find(player);
@@ -1456,6 +1470,14 @@ extern "C" int __cdecl TrainCourierBaseTransfer(unsigned player,unsigned base,in
 }
 extern "C" int __cdecl TrainCourierShipTransfer(PlayerShipTransfer::Packet* packet,int phase) {
     if(!pub::SinglePlayer() || !packet || packet->size!=sizeof(*packet) || packet->version!=1)return 0;
+    if(PlayerShipTransfer::CargoTransfer(packet->purpose)) {
+        // Authorization and stand state belong to Server. Only refresh the
+        // shared Content player binding after its transaction has committed.
+        if(phase!=1)return 0;
+        FinishShipTransferDocking(packet->source);
+        auto* player=FindContentPlayerState(packet->player);
+        return player && player->ShipObject && player->ShipObject->RebindShip(packet->target,packet->ship.ShipArchetype);
+    }
     auto found=controllers.find(packet->player);
     return found!=controllers.end()?found->second->spaceTransfer(packet,phase):0;
 }

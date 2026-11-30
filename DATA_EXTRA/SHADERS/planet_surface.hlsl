@@ -55,6 +55,7 @@ float4 EclipseSun : register(c19);     // eclipse: sun centre (view), radius
 float4 EclipseControl : register(c20); // eclipse: x range behind the caster, y strength, w on
 float4 Quality : register(c21); // screen-size fades: base relief, detail relief, gas eddies/storms, terrain shadows
 
+#include "solar_halo_visibility.hlsli"
 static const float3 Luma = float3(0.299, 0.587, 0.114);
 
 // A planet eclipsing this one (port.ini planet_eclipses): the fraction of the sun left at a
@@ -445,5 +446,6 @@ float4 PSMain(SurfacePixel In) : COLOR0
             (Fog.w > 1.5 ? exp(-pow(Z * Fog.z, 2.0)) : exp(-Z * Fog.z));
         Result = lerp(FogColour.rgb, Result, Keep);
     }
-    return float4(Result, 1.0);
+    return float4(Result, PlanetReveal.x * PlanetHaloVisibility(In.ViewPosition,
+        float4(Centre.xyz, length(In.ViewPosition - Centre.xyz))));
 }

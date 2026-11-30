@@ -196,7 +196,15 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
 
     // 0x004bdbd2..0x004bdc68: a live hover anchors at its world box's corner instead. The
     // reciprocal is FST'd to float and that float scales Y and Z; X uses the unrounded one.
-    if (Info->bLive != 0)
+    bool const AboveControl = Info->bLive == kToolTipAnchorAbove;
+    if (AboveControl)
+    {
+        float const Scale = -1.0f / Info->WorldPos[2];
+        PosX = Info->WorldPos[0] * Scale;
+        PosY = Info->WorldPos[1] * Scale + 0.008f;
+        PosZ = -1.0f;
+    }
+    else if (Info->bLive != 0)
     {
         double const Scale = -1.0 / Info->WorldPos[2];
         float const StoredScale = static_cast<float>(Scale);
@@ -216,6 +224,15 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
     // 0x004bdc8b..0x004bdcb2: (width + 4) as an unsigned 64-bit FILD, over (near/near)*xscale.
     double const ExtentW = static_cast<unsigned>(Extent[0]) + 4u;
     double const Width = ExtentW / ((static_cast<double>(Cam->ZNear) / Cam->ZNear) * Cam->XScale);
+    if (AboveControl)
+    {
+        // Text is drawn downwards from its upper-left corner. Include the frame's
+        // two pixels of padding so its bottom stays above the skill, even when wrapped.
+        PosX -= static_cast<float>(Width * 0.5);
+        PosY += static_cast<float>((static_cast<unsigned>(Extent[1]) + 2u) / std::fabs(static_cast<double>(Cam->YScale)));
+        float const BoundTop = TopLeft.Y * (-1.0f / TopLeft.Z) - 0.004f;
+        if (PosY > BoundTop) PosY = BoundTop;
+    }
     // 0x004bdcba: TEST AH,0x41 / JNZ -- clamped only when strictly greater.
     if (PosX + Width > BoundRight)
         PosX = static_cast<float>(BoundRight - Width);
@@ -225,7 +242,7 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
 
     // 0x004bdcee..0x004bdd15: +0xf0 * +0xb0; TEST AH,5 / JP, ordered "less" only.
     double const VertBias = static_cast<double>(OffsetY_) * TextScale;
-    if (PosY + VertBias < BoundVert)
+    if (!AboveControl && PosY + VertBias < BoundVert)
         PosY = static_cast<float>(PosY - VertBias * 1.5f);
 
     // 0x004bdd1d: virtual slot 5 (+0x14).

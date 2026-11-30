@@ -143,8 +143,6 @@ void __cdecl HandleDamageReputation(FSubObjDamageEvent const* InEvent)
     if (Event.ObjId != 0)
     {
         pub::SpaceObj::GetType(Event.ObjId, VictimType);
-        if ((VictimType & 0x7fb110) == 0)
-            return;
     }
 
     // 06f70050-06f700a3.
@@ -157,10 +155,18 @@ void __cdecl HandleDamageReputation(FSubObjDamageEvent const* InEvent)
     unsigned int VictimAffiliation = 0xffffffffu;
     pub::Reputation::GetAffiliation(VictimRep, VictimAffiliation);
 
-    // 06f700a6-06f700de: type 0x2000 at no health hit on equipment type 0x800 (FCOMP 0.0,
-    // TEST AH,0x41, JP skip: below or equal goes on): -0.1 (0xbdcccccd) with empathy.
-    if (VictimType == 0x2000 && Event.RelativeHealth <= 0.0f && Event.EquipType == 0x800)
-        ApplyFactionReputationChange(AttackerRep, -0.1f, VictimAffiliation, true);
+    // The cargo policy belongs to the damaged equipment, independently of solar type.
+    // Keep the native faction/empathy path; the rate is configured in empathy.ini.
+    if (Event.bReputationCargoDestroyed && AttackerRep != -1 && VictimRep != -1 &&
+        VictimAffiliation != 0xffffffffu)
+    {
+        float const Rate = GetFactionEventRate(VictimAffiliation, FactionEventCargoPodDestruction);
+        ApplyFactionReputationChange(AttackerRep, Rate, VictimAffiliation, true);
+    }
+
+    // This retail type filter applies only to the remaining hostility reactions.
+    if (Event.ObjId != 0 && (VictimType & 0x7fb110) == 0)
+        return;
 
     // 06f700e1-06f700ff.
     if (AttackerRep == -1)

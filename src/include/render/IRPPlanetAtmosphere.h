@@ -16,3 +16,12 @@ struct IRPPlanetAtmosphere : IDAComponent
 {
     virtual GENRESULT DACOM_API SetPlanetAtmosphere(const FRPPlanetAtmosphere* Desc) = 0;
 };
+
+// Independent vtable: old Shading and old renderers retain their shell route.
+// A successful Begin collects shell draws until Composite, after opaque objects.
+struct IRPPlanetAtmosphereScene : IDAComponent
+{
+    virtual GENRESULT DACOM_API BeginPlanetAtmosphereScene(float Near, float Far) = 0;
+    virtual GENRESULT DACOM_API AddPlanetAtmosphereOccluder(const float* ViewSphere4) = 0;
+    virtual GENRESULT DACOM_API CompositePlanetAtmospheres() = 0;
+};

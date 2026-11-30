@@ -28,7 +28,7 @@ def canonical(groups,tolerance=1e-8,pairs=None):
     return result
 
 
-def conform(groups):
+def conform(groups,tolerance=4e-8):
     # Keep double precision until all triangles sharing a cut edge have the same
     # edge vertices. Early five-decimal rounding turns near-parallel bevels into
     # false T junctions and produces overlapping slivers.
@@ -45,7 +45,7 @@ def conform(groups):
                 candidates=points[tree.query_ball_point((a[:3]+b[:3])/2,length/2+1e-8)]
                 t=(candidates-a[:3])@d/(length*length)
                 error=np.linalg.norm(candidates-(a[:3]+t[:,None]*d),axis=1)
-                ids=np.where((t>1e-8)&(t<1-1e-8)&(error<4e-8))[0]
+                ids=np.where((t>1e-8)&(t<1-1e-8)&(error<tolerance))[0]
                 for ix in ids[np.argsort(t[ids])]:
                     v=a+(b-a)*t[ix];v[:3]=candidates[ix];loop.append(v)
             if len(loop)==3:out.append(tri)
@@ -58,9 +58,9 @@ def conform(groups):
     return result,splits
 
 
-def clean(groups,source,closed):
+def clean(groups,source,closed,conform_tolerance=4e-8):
     groups=canonical(groups)
-    groups,splits=conform(groups)
+    groups,splits=conform(groups,tolerance=conform_tolerance)
     groups=canonical(groups)
     # Only repair near-coincident intersections when they actually create
     # overlapping edge fans. Leave already manifold tiny edges to the

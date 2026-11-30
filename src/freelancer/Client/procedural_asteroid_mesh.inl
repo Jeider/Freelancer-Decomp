@@ -1,5 +1,6 @@
 // Shared geometry and placement buffers persist. A pose change patches its slot;
 // only crossing a camera cell (or replacing a snapshot) enumerates the field.
+#include "asteroid_placement_updates.inl"
 bool UpdateLocalMeshes(FCliAsteroid const* Field,FFarField& F,double const* Camera)
 {
     namespace P=ProceduralAsteroids;
@@ -8,27 +9,29 @@ bool UpdateLocalMeshes(FCliAsteroid const* Field,FFarField& F,double const* Came
     if(!ProceduralAsteroidClientRecipe(F.ZoneId,Seed,Models,Revision)||Models!=unsigned(F.TexCount))return false;
     ProceduralAsteroidClientCommitVisuals();
     bool full=!F.bLocalCellValid||Revision!=F.LocalRevision||std::memcmp(Cell,F.LocalCell,sizeof(Cell));
-    std::vector<P::Key> changes;ProceduralAsteroidClientChanges(changes);
+    auto& changes=F.ChangedKeys;ProceduralAsteroidClientChanges(F.ZoneId,changes);
     if(!full&&changes.empty())return !F.bFailed;
     RuntimeHitchScope hitch("render_prepare",full?"procedural asteroid cell build":"procedural asteroid changed poses");
     if(full){
         ++F.LocalCellRevision;
-        ProceduralAsteroidClientRenderer(F.ZoneId,false);F.LocalSlots.clear();F.LocalSlots.reserve(10000);
-        for(int i=0;i<F.TexCount;++i){F.Meshes[i].Instances.clear();F.Meshes[i].RockIndices.clear();}
+        ProceduralAsteroidClientRenderer(F.ZoneId,false);F.LocalSlots.reserve(10000);
+        for(int i=0;i<F.TexCount;++i){auto& mesh=F.Meshes[i];
+            mesh.Instances.clear();mesh.RockIndices.clear();mesh.DrawInstances.clear();
+            mesh.DrawIndices.clear();mesh.DrawSlots.clear();mesh.DirtySlots.clear();}
         F.RockCount=0;
     }
     float Radii[3];ZoneRadii(Field->Zone,Radii);
     float Edge=(std::min)(Radii[0],(std::min)(Radii[1],Radii[2]));double Axes[3][3];
     for(int k=0;k<3;++k)ZoneAxis(Field->Zone,k,Axes[k]);
-    size_t First[4]={SIZE_MAX,SIZE_MAX,SIZE_MAX,SIZE_MAX},Last[4]={};
-    auto dirty=[&](int model,size_t index){First[model]=(std::min)(First[model],index);Last[model]=(std::max)(Last[model],index+1);};
+    bool changed=full;
+    auto dirty=[&](int model,size_t index){F.Meshes[model].DirtySlots.push_back(index);changed=true;};
     auto apply=[&](P::Rock rock){
         auto old=F.LocalSlots.find(rock.key);
-        bool exists=old!=F.LocalSlots.end();
-        if(!ProceduralAsteroidClientResolve(F.ZoneId,rock)||ProceduralAsteroidClientNativeVisual(rock.key)){
+        bool exists=old!=F.LocalSlots.end()&&old->second.revision==F.LocalCellRevision;
+        if(ProceduralAsteroidClientNativeVisual(F.ZoneId,rock.key)||!ProceduralAsteroidClientResolve(F.ZoneId,rock)){
             if(exists){auto const& slot=old->second;auto& instance=F.Meshes[slot.model].Instances[slot.index];
                 if(instance.CentreRadius[3]!=0){instance.CentreRadius[3]=0;dirty(slot.model,slot.index);}}
-            ProceduralAsteroidClientHide(rock.key);return;
+            return;
         }
         // A hidden proxy must recover its radius even when the native body was
         // culled/suspended at the exact same position.
@@ -48,36 +51,34 @@ bool UpdateLocalMeshes(FCliAsteroid const* Field,FFarField& F,double const* Came
         double q2=0;for(int k=0;k<3;++k){double q=0;for(int a=0;a<3;++a)q+=(rock.position[a]-F.Anchor[a])*Axes[k][a];q/=Radii[k];q2+=q*q;}
         float fade=float(Clamp01(((1-std::sqrt(q2))*Edge-radius)/250.0));visible=visible&&fade>0;
         if(!visible&&!exists)return;
-        if(!exists){FFarField::LocalSlot slot={int(rock.model),mesh.Instances.size(),{}};
-            old=F.LocalSlots.emplace(rock.key,slot).first;mesh.Instances.push_back({});mesh.RockIndices.push_back(F.RockCount++);}
+        if(!exists){FFarField::LocalSlot slot={int(rock.model),mesh.Instances.size(),{},F.LocalCellRevision};
+            if(old==F.LocalSlots.end())old=F.LocalSlots.emplace(rock.key,slot).first;else old->second=slot;
+            mesh.Instances.push_back({});mesh.RockIndices.push_back(F.RockCount++);}
         auto& slot=old->second;std::memcpy(slot.position,rock.position,12);auto& instance=mesh.Instances[slot.index];
         for(int k=0;k<3;++k)instance.CentreRadius[k]=float(rock.position[k]-F.Anchor[k]);
         instance.CentreRadius[3]=visible?radius:0;std::memcpy(instance.Rotation,rock.rotation,16);
-        instance.Colour=rock.colour|(unsigned(fade*255)<<8);dirty(slot.model,slot.index);
-        if(visible)ProceduralAsteroidClientVisible(rock.key);else ProceduralAsteroidClientHide(rock.key);
+        instance.Colour=(rock.colour&0x00ffffffu)|(unsigned(fade*255)<<8)|
+            (NebulaVolume::DynamicAsteroidOpaqueAt(rock.position)?0xff000000u:0u);dirty(slot.model,slot.index);
     };
     if(full){
         float centre[3];for(int k=0;k<3;++k)centre[k]=(Cell[k]+.5f)*P::CellSize;
         P::Around(centre,P::View+867,Seed,Models,apply);
-        std::vector<P::Rock> extra;ProceduralAsteroidClientExtras(F.ZoneId,extra);
-        for(auto const& rock:extra)if(!F.LocalSlots.count(rock.key))apply(rock);
+        auto& extra=F.ExtraRocks;ProceduralAsteroidClientExtras(F.ZoneId,extra);
+        for(auto const& rock:extra){auto old=F.LocalSlots.find(rock.key);
+            if(old==F.LocalSlots.end()||old->second.revision!=F.LocalCellRevision)apply(rock);}
+        // Adjacent camera cells share most keys. Reuse their map nodes and only
+        // erase rocks that left the resident region (including a new snapshot).
+        for(auto it=F.LocalSlots.begin();it!=F.LocalSlots.end();)
+            if(it->second.revision!=F.LocalCellRevision)it=F.LocalSlots.erase(it);else ++it;
     }else for(auto key:changes)apply(P::Generate(key,Seed,Models));
     auto* ex=RenderEx::GetPipelineEx();if(!ex)return false;
-    for(int i=0;i<F.TexCount;++i){auto& mesh=F.Meshes[i];if(First[i]==SIZE_MAX)continue;
-        if(mesh.Instances.size()>mesh.PlacementCapacity||!mesh.Placement){
-            if(mesh.Placement)ex->DestroyExVertexBuffer(mesh.Placement);mesh.Placement=nullptr;
-            size_t capacity=((mesh.Instances.size()+511)/512)*512;std::vector<FMeshInstance> data(capacity);
-            std::copy(mesh.Instances.begin(),mesh.Instances.end(),data.begin());
-            if(ex->CreateExVertexBuffer(unsigned(data.size()*sizeof(FMeshInstance)),data.data(),&mesh.Placement)!=GR_OK){
-                F.bFailed=true;ProceduralAsteroidClientRenderer(F.ZoneId,false);return false;}
-            mesh.PlacementCapacity=capacity;
-        }else if(ex->UpdateExVertexBuffer(mesh.Placement,unsigned(First[i]*sizeof(FMeshInstance)),
-                     unsigned((Last[i]-First[i])*sizeof(FMeshInstance)),mesh.Instances.data()+First[i])!=GR_OK){
+    for(int i=0;i<F.TexCount;++i){auto& mesh=F.Meshes[i];if(!full&&mesh.DirtySlots.empty())continue;
+        if(!UpdateAsteroidPlacements(mesh,ex,full)){
             F.bFailed=true;ProceduralAsteroidClientRenderer(F.ZoneId,false);return false;
         }
     }
     F.Classes.clear();F.Classes.push_back({F.RockCount,F.MaxRockRadius});
     std::memcpy(F.LocalCell,Cell,sizeof(Cell));F.bLocalCellValid=true;F.LocalRevision=Revision;
-    if(full||First[0]!=SIZE_MAX||First[1]!=SIZE_MAX||First[2]!=SIZE_MAX||First[3]!=SIZE_MAX)++F.LocalMeshRevision;
+    if(changed)++F.LocalMeshRevision;
     ProceduralAsteroidClientRenderer(F.ZoneId,true);return true;
 }

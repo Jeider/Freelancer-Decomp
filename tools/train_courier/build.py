@@ -4,6 +4,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -14,7 +15,19 @@ def main():
     parser.add_argument('--rebuild',action='store_true',help='Recompile the selected projects from scratch')
     parser.add_argument('--production',action='store_true',help='Shipping build with crash dumps, without hang watchdog/legacy reporters or tick profiling; separate output tree')
     parser.add_argument('--base-neural',choices=['0','1'],help='Match the installed client optional base NR build profile')
+    parser.add_argument('--data',type=Path,default=Path('D:/Games/FL_MOD/DATA'),help='DATA to validate before RPG builds')
+    parser.add_argument('--check-only',action='store_true',help='Run applicable feature checks without building binaries')
     args=parser.parse_args()
+    if args.rpg=='1' and set(args.projects)&{'Common','Server','Content','freelancer'}:
+        subprocess.run([sys.executable,'-B',str(ROOT/'tools/check_features.py'),
+                        '--data',str(args.data.resolve())],cwd=ROOT,check=True)
+    elif 'freelancer' in args.projects:
+        subprocess.run([sys.executable,'-B',str(ROOT/'tools/check_features.py'),
+                        '--features','hardware_skills'],cwd=ROOT,check=True)
+    elif args.check_only:
+        print('No registered feature checks for this project/profile selection',flush=True)
+    if args.check_only:
+        return
     out=ROOT/'src/obj/train_courier'/('rpg'+args.rpg)
     if args.production:
         out=ROOT/'src/obj/production'/('rpg'+args.rpg)

@@ -217,8 +217,12 @@ struct FSubObjDamageEvent
     float Damage;                            // +0x18  hit points before - Entry.HitPts
     float RelativeDamage;                    // +0x1c  Damage / max hit points
     float RelativeHealth;                    // +0x20  Entry.HitPts / max hit points
+    // Port extension, set only for a live, opted-in pod killed by this hit.
+    // Administrative removal and destruction of the whole owner do not set it.
+    bool bReputationCargoDestroyed = false;
 };
-static_assert(sizeof(FSubObjDamageEvent) == 0x24, "FSubObjDamageEvent is nine dwords");
+static_assert(offsetof(FSubObjDamageEvent, bReputationCargoDestroyed) == 0x24,
+              "Preserve the retail damage event prefix");
 
 // Controller message 0x13 (FUN_06d43650): "this equipment is about to be
 // dropped as loot". Built by EqObj::destroy_equip (.text:06cea0b2..06cea109)

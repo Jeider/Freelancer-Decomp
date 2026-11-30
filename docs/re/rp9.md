@@ -1235,7 +1235,45 @@ port.ini `[Render]`: `planet_atmosphere` (1), `atmosphere_thickness` (0.06), `at
 `atmosphere_wrap` (0.3), `atmosphere_forward` (1.5), `atmosphere_warmth` (0.5), `atmosphere_veil`
 (0.5), `atmosphere_exclude`.
 
-The atmosphere pixel shader writes its own depth: the analytic surface point under the haze, or the closest approach to the planet for the limb glow (c7/c8 carry the projection z and w columns). Each pixel shades one side of the shell: the near side from outside the drawn (inflated) shell, the far side from inside it, so close to the surface the far side, hidden behind the planet by its own polygons, still passes the depth test.
+The immediate fallback pixel shader writes its own depth: the analytic surface point under the haze, or the closest approach to the planet for the limb glow (c7/c8 carry the projection z and w columns). Each pixel shades one side of the shell: the near side from outside the drawn (inflated) shell, the far side from inside it, so close to the surface the far side, hidden behind the planet by its own polygons, still passes the depth test.
+
+#### Atmosphere over asteroid geometry (2026-11-26)
+
+The client now queries the independent `RP9_IRPPlanetAtmosphereScene_v1` interface.
+`BeginPlanetAtmosphereScene` enables collection only with sampleable INTZ scene depth
+and compiled `VSComposite` / `PSComposite`. While collecting, the five native draw
+entries suppress the shell mesh after `ExAtmosphereBegin` captures its view-space
+parameters, light, eclipse and projection. Patches of one shell are deduplicated
+by material name, centre, radius and viewport, allowing floating-point rounding
+in the centre/radius. Comparing the complete constant block byte-for-byte was
+incorrect: Shading measures each patch's radius from its first vertex, so rounded
+radii produced multiple full-planet overlays and changing brightness. Distinct
+planet centres, material layers and materially different radii remain separate.
+The old Shading interface and its vtable are unchanged.
+
+`CompositePlanetAtmospheres` runs after `DrainMeshAndAsteroids`, before field dust,
+nebula volume and foreground effects. It draws the collected atmospheres far to
+near, clipped to conservative screen rectangles. For each pixel, scene depth limits
+the ray's path through the spherical shell: foreground objects receive no overlay,
+objects inside receive a partial overlay, and objects beyond receive the full one.
+The integral of a smooth radial density is analytic, with no ray marching or scene
+colour copy. `ShadeAtmosphere` retains the existing artistic tint, limb profile,
+terminator and eclipse. This is depth-aware haze/glow, not optical refraction.
+
+Up to 32 visible PLANET/MOON solid spheres also limit the ray, because distant
+planet draws can disable depth writes. The atmosphere's own sphere is its analytic
+endpoint. Without INTZ or a working composite shader the original immediate shell
+route remains active. Device release clears the pending queue and both shaders.
+The startup shader manifest includes the composite pair.
+
+`tools/graphics_settings/check_space_depth.py` exercises production RP9 object code
+on a hidden D3D9 HAL device: foreground/interior/background depths, continuous
+partial coverage, an airless foreground planet, viewport depth range, deduplication,
+state restoration and the immediate fallback. It is not an in-game visual check.
+The follow-up `tools/graphics_settings/check_atmosphere_stability.py` varies native-
+style patch counts and rounded radii over 60 frames: the original collector gives
+50 unstable frames (blue channel 72..192), the corrected collector gives zero
+(72..72). This fixture also checks that separate planets/layers are not merged.
 
 ### Planet surface
 
@@ -2078,3 +2116,52 @@ modern FFP can exceed unit cone attenuation, while the material shader clamps
 (10/255 difference in the fixture). This is compatibility with the wrapper's
 correction, not a replacement lighting model. The reported bar scene still needs
 visual confirmation in game.
+
+### Planet initialization and atmosphere CPU work (2026-11-29)
+
+Planet surface selections now own their material/detail-map names and cache by
+name, mode and both detail maps. Family/layer classification, exclusions, water,
+ice, glow and deterministic gas-storm parameters are initialized on first use.
+Hits copy the prepared constants; tile rates and mesh radius are still supplied
+by the current draw. No resource-address key is retained. Scope reset with a null
+descriptor does not initialize unused settings or shaders.
+
+Atmosphere names are interned in the renderer-owned material map. Exclusion and
+normalized tint/density are prepared once, or when tint/alpha actually change.
+Queue entries refer to these owned identities without allocating strings. Both
+collection/composite vectors retain capacity and are cleared on all return paths.
+Duplicate native SPH patches are rejected by the existing name/centre/radius/
+viewport criteria before collecting lights or computing eclipse constants.
+The inverse projection is recomputed only when its matrix changes. View positions,
+sun direction, eclipse, opacity and animated surface time remain live.
+
+The atmosphere scene no longer reads the INI every frame. The authored enable
+flag is cached alongside its settings; the in-memory user override is checked at
+use. Starting an empty frame does not create atmosphere shaders. The composite
+pair is created for the first actual queued shell; the immediate pair is created
+only when fallback drawing is needed. Failure remains latched until an explicit
+reset/reload. Surface shaders likewise retain their existing lazy creation.
+
+World warmup, explicit Ex-program reload and full GPU release invalidate owned
+material/config caches after clearing queued references. Reinitialization preserves
+the gas animation clock. Config reload rebuilds derived constants and exclusions.
+Shader files, visual settings, planet fade/halo behavior and native interfaces are
+unchanged. Deployment is RP9.dll and its PDB only.
+
+Native x86 Release fixture with the client's STL settings: 4840 surface selections
+match the previous state hash exactly. The real D3D9 atmosphere image is identical;
+rounded SPH patch stability, foreground/interior/background depth, occlusion,
+viewport ranges and immediate fallback pass. Additional checks cover lazy setup,
+zero warmed allocations, changed tint/density/tile/radius/opacity/FOV, world/reset,
+config reload, clock continuity and reused caller-string addresses.
+
+Measured CPU medians (standalone, not game FPS): terrestrial selection
+1795.8 -> 663.4 ns (19 -> 0 allocations), gas selection 1636.8 -> 821.9 ns
+(19 -> 0), atmosphere selection 514.2 -> 446.7 ns (6 -> 0), frame begin
+39956.4 -> 283.7 ns, six-patch atmosphere preparation 48614.8 -> 2885.2 ns
+(50 -> 0 allocations). GPU shading cost itself is unchanged.
+
+Runner: `tools/graphics_settings/planet_performance.py` with `build`, `check`,
+`prepare`, `install`, `verify`. Evidence and authoritative installation status:
+`out/graphics_settings/space_depth/performance/`; the baseline source snapshots
+and outputs are retained separately from disposable build/probe binaries.

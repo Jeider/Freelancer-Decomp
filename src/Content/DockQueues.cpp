@@ -37,6 +37,7 @@
 #include "server_cobject.h"      // EQInfo, TerminalInfo, ActivateEquipment, GetTerminalInfo
 #ifdef FREELANCER_RPG_WORLD
 #include "train_courier_bridge.h"
+#include "cargo_loading_bridge.h"
 #include "TrainCourier.h"
 #include <windows.h>
 #endif
@@ -905,6 +906,13 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* ClassIds, int c
         // timer and hull, then still use the normal berth/approach checks below.
         bCourierReturn = TrainCourierCanReboard(Player->PlayerId, *DockTargetId);
         HMODULE Server = GetModuleHandleA("Server.dll");
+        auto Loading = Server ? reinterpret_cast<CargoLoadingTest::Bridge>(
+            GetProcAddress(Server, CargoLoadingTest::Export)) : nullptr;
+        CargoLoadingTest::Packet LoadingRequest;
+        LoadingRequest.player = Player->PlayerId;
+        LoadingRequest.command = CargoLoadingTest::Command::Query;
+        LoadingRequest.carrier = *DockTargetId;
+        bCourierReturn |= Loading && Loading(&LoadingRequest) && LoadingRequest.canBoard;
         auto Bridge = Server ? reinterpret_cast<TrainCourier::BridgeFn>(
             GetProcAddress(Server, TrainCourier::BridgeExport)) : nullptr;
         TrainCourier::Packet Request;

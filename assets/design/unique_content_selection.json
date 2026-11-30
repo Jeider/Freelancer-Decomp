@@ -1,0 +1,840 @@
+{
+  "blend_paths": [
+    "out/ship_design/rh_fighter/rh_pir_fighter/rh_pir_fighter.blend",
+    "out/ship_design/rh_freighter/rh_pir_freighter/hold_repair/rh_pir_freighter_review.blend",
+    "out/ship_design/rh_elite/rh_pir_elite/tail_rim/release/rh_pir_elite_release.blend",
+    "out/ship_design/bw_family/elite/bw_pir_elite/bw_pir_elite.blend",
+    "out/ship_design/bw_family/fighter/bw_pir_fighter/bw_pir_fighter.blend",
+    "out/ship_design/bw_family/vheavy_fighter/prototypes/b04_06/bw_pir_elite2_b04.blend",
+    "out/ship_design/rh_freighter/rh_pir_freighter/rh_pir_freighter.blend"
+  ],
+  "hassler": "out/character_rounding/hassler/archive_source/hassler_body.blend",
+  "texture_paths": [
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/debris.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/engine_grill01.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/equip_gen.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/metal03.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/pir_r_dmg3.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/pir_r_panel01_256.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/pir_r_panel02_256.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/pir_r_panel03_256.png",
+    "out/ship_design/rh_freighter/rh_pir_freighter/textures/weaponplate2.png"
+  ],
+  "other_blend_paths": [
+    "out/base_interiors/depot_family/br_depot_deck/modeled/br_depot_deck_relief.blend",
+    "out/base_interiors/depot_family/ku_depot_deck/modeled/ku_depot_deck_relief.blend",
+    "out/base_interiors/depot_family/li_depot_deck/modeled/li_depot_deck_relief.blend",
+    "out/base_interiors/li_for_01_base/bar/counter_rework/baseline/forbes_bar_counter.blend",
+    "out/base_interiors/li_for_01_base/bar/counter_rework/modeled/forbes_bar_counter.blend",
+    "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+    "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/rework/depot_original_review.blend",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/rework/modeled/rh_depot_deck_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/rheinland_relief.blend",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/rheinland_relief.blend",
+    "out/nomad_character/alien/alien.blend",
+    "out/space_arch_chunks/chunk1a/chunk1a_form_preview.blend",
+    "out/space_arch_chunks/chunk1a/chunk1a_open_preview.blend",
+    "out/space_arch_chunks/chunk1a/chunk1a_reshape_preview.blend",
+    "out/space_arch_chunks/chunk1a/from_scratch/chunk1a_new.blend"
+  ],
+  "other_texture_paths": [
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/19355599d979.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/284324421ec9.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/360fe4f75e52.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/47f547cc9f1e.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/4f3d23983940.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/53b0117beb7e.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/6452c464ce87.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/673ff2861641.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/68b36f0845c9.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/6f86a286a424.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/7a7e50650e5c.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/84a40153231b.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/8b8d0936710f.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/8d6790c88ade.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/8ee136ce4a04.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/961115fb3086.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/ab633127797e.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/bc059374c284.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/c3be4a081607.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/c64b89425b86.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/c8740ed17f62.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/ca72119f0b72.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/d52753f3ce50.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/e400d3c0ba1f.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/e40fc9f8eafb.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/f42c6e4cbca6.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_bar/textures/f8319f1be005.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/06e53da35abf.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/0a698ccc5e2c.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/254b3be7e4ce.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/2ca96179d0f9.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/2f44ec861798.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/46c46041a3f4.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/4f79e6ca583b.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/505b63d8cb3d.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/5f4bf5c24df2.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/64828e2d56f3.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/7112bdb2ddc2.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/77d80159514b.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/7db2c5aa52f8.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/7e66e2420279.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/87f98a49bdac.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/943de5d3e3e6.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/a3e22c43d481.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/ab432789d1e4.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/b783df602621.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/cf9c4825d08a.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/da5e94c3c49a.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/de7653f275a8.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/ea64b2a9fced.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/ecde6767f494.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/fb72725a28a7.png",
+    "out/base_interiors/rheinland_batch/rh_battleship_deck/textures/fdc2ca5e1565.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/0369142ae44f.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/0be262dc167f.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/0d71caa937c0.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/13078bea9a11.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/14b093b27257.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/1a2c0e75cc34.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/2b51bce3852f.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/32d540c8fa5b.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/35f8acede478.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/4dcf0a036aad.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/5e02d7472482.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/674cfcd60e11.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/6c6bc7a8caf0.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/6e8d28e8043a.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/7aefa9f09eb0.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/8152ca700a36.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/81fbe7279dc8.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/93e075aeb0c3.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/95eb3f95969d.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/95f0a56b5211.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/a88202f74431.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/b3541bf34ab2.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/bb34586f6f4f.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/beb30f26a315.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/c00a375363ce.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/d1960f2f8787.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/d65fca6af13f.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/e58a24422229.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/e8fa27776d31.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/f4e8671dd8e0.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_bar/textures/fe7a4489d776.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/1429096bf80d.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/1c068a936d67.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/259380cca364.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/4f13851bfb9a.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/5ae3fdcad517.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/611e965183c7.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/611eecc962d5.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/6bc8e0b83218.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/6d88e69dced6.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/839373a37c67.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/840582b27b4b.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/966bef916bd5.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/9747af4f720d.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/a7ca2a1d7505.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/b30e50090429.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/bcaca49ac28a.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/be07d10ce46e.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/d3dcaf2c47f7.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/d3ff1ad2fb0e.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/dc5b549ada75.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/ebe7f9cf7dbf.png",
+    "out/base_interiors/rheinland_batch/rh_berlin_equip/textures/f0fde409b729.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/10bd6a97fa78.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/1178b52ba39a.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/15107e8e8328.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/1ea6953f4125.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/26d67e900966.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/299598e35dc0.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/2b80f7e73b50.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/2cf0479ce7e4.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/2e183545e61c.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/34d7ebe755c7.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/36346bb27bbf.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/38f6c11265c5.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/3a5680afa4b0.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/3fdf6f23cabc.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/50f5059e49da.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/5bdb235ea8a0.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/718787b45317.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/74b33435250c.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/762e35e3be20.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/7846ceb0a56b.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/7ad2d452ee3b.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/89399ebc2d8f.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/8e0048f19bf3.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/96dabff57843.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/98a03ca3a7b7.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/9901a75cb6dd.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/9fa3dce36c04.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/a0a197bdebe2.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/a23012d67b0d.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/a42a047d519b.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/b4f5fc636a69.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/b70d86dd4800.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/b9c4281152dd.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/c7485ff61c3c.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/c83489a75c47.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/ca4bba9e2772.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/d2493182b904.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/d8247be2044a.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/ddb993710c1a.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/e19cd5efeffb.png",
+    "out/base_interiors/rheinland_batch/rh_bizmark_equip/textures/f3df1b9829d4.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/01611e2aba11.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/028e8975ae38.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/0ebaa106a04a.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/13fff6aa1757.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/1a89ef2c0d77.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/35106da4696a.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/3ddd6f04ffe6.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/3e19dceaf96e.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/55e3ec9d4478.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/5d3120006b3f.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/6a78700c3b49.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/72437e49662c.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/88b502874555.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/947d5127805d.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/9afd396e544a.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/9d9112a4435f.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/9e7d6234f506.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/a55d512d985a.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/bcb6a3a85d28.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/c3dccc0f18b1.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/c61757b74ef2.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/ccfac88b436f.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/cdb6b4ddfcf4.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/d8af79e4d3ab.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/db8cb3aa1ed1.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/dc1c3fd2e1f7.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/df2d94273321.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/e6175f66959a.png",
+    "out/base_interiors/rheinland_batch/rh_bremen_station_bar/textures/f1d1fd92388c.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/028f28a4bd51.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/09196030ead7.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/1248579a94f0.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/256073de7d98.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/2b8f5c0e71ec.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/39461f2d23b6.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/48c9f09e0c2d.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/553f1d5dfbb6.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/5542907e0071.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/605b71edb50d.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/649a2fb3a7f6.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/7e9f2c3aca82.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/814c2b3491cf.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/9014e22eed5f.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/924b641ca6ff.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/976464d210c2.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/99fb8b398a04.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/9cc1314d312e.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/a3e5c2c2d169.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/bd585a9eb07e.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/bec859d75563.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/d24e01e9f929.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/e7ba43df644e.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/e8131dacd5b2.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/effffd7b4757.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/f545a4deba1a.png",
+    "out/base_interiors/rheinland_batch/rh_depot_deck/textures/fd5714e28186.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/06edb0b70321.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/0a67688cc6ed.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/0e3ac6c3c965.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/20438058505e.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/2085c209a931.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/32b1e1a9d6f1.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/355fad6d1d9d.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/3576a1ddaec8.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/3860fe2f2932.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/3ec089ac9469.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/440fffa5882c.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/46a9e746666a.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/48cf241faaf3.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/4ffab7e87d03.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/51630916a1b3.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/57a16b537044.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/70c07d7e3511.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/73ef3a37a575.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/7a3ecdfbf072.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/7a8aaddd7872.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/7df85096d4a6.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/82758aee2f9b.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/8862cd012da9.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/94d75442a7f7.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/9f5dfca4f07d.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/b057df31b1e2.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/c061abf66050.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/c45d05cef0ba.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/cc7f57a303d0.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/d3de2f0bd78c.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/d4396d821582.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/d5d91e834b1e.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/d927e1dca972.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/da651494f96c.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/e95dc24ee7ad.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_bar/textures/f52f6c9bb4d9.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/151104058a28.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/171fb103ec9c.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/17b1b1910420.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/18c20144b029.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/1c4840912d99.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/41a35084a4fd.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/50726754fc27.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/52817edc15a7.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/5e1015017d67.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/5fe4e9f68e5f.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/75cef2a6abff.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/807da1a09815.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/8580385fa6b1.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/8955d5dc4af9.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/8d2bf3a07e72.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/8f76544ce2e5.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/8f93656fd4a2.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/8fc7ca1550bb.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/913626f5ee06.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/a84d76dde6f9.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/ad4bfe1aaa9d.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/c410f80e9d71.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/c5fd1db2d626.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/c9a0f83368a0.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/caa8534165d2.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/cd4a9963e5de.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/d5b05cc0eee0.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/deee8579d8ed.png",
+    "out/base_interiors/rheinland_batch/rh_stuttgart_equip/textures/f46e0ffebb39.png"
+  ],
+  "preexisting_unresolved_dependencies": [
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\00683396b53c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\082a57f53eae.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\114b466e08e4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\2f6d6fb4c07c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\31f59520d66b.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\35927abadaa3.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\3c03c7b0989f.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\3ff869224d87.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\4202fc587188.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\4d6e6a8f050c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\55deb2bc3b15.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\5f057ce54e7d.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\61a7754e3de6.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\6bb3884432cf.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\6c4d3b293534.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\6f9ff00321c7.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\71bedf485a70.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\759566c223f4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\7613529b1e14.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\781bc7598a2a.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\7d0189189db3.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\870b7200bd4d.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\8a00b802e625.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9366e12ec8bd.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\940045f4828e.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9a4ea0ebef65.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9bd73a4e137f.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9c16a8a3312a.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\a07f67bc2817.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\a617ddd91c84.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\a9686ebdf622.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\ac1251d209bf.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\ad2caa92cc6d.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\add6cd24cfea.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\bcf5f1b659e2.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\c0766e36365e.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\c126e6e307d8.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\cd0910e40110.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\cf01789f671c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\d216010173e4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\d8a329e1d3ba.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\d9253e18fb86.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\de906ceda5b5.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\e32beae971d2.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\e4d861953c5c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\e8a89586f574.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\f57851c5f730.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/integration_v8/native_roundtrip.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\f7c0970f30d4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\00683396b53c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\082a57f53eae.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\114b466e08e4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\2f6d6fb4c07c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\31f59520d66b.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\35927abadaa3.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\3c03c7b0989f.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\3ff869224d87.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\4202fc587188.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\4d6e6a8f050c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\55deb2bc3b15.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\5f057ce54e7d.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\61a7754e3de6.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\6bb3884432cf.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\6c4d3b293534.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\6f9ff00321c7.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\71bedf485a70.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\759566c223f4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\7613529b1e14.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\781bc7598a2a.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\7d0189189db3.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\870b7200bd4d.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\8a00b802e625.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9366e12ec8bd.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\940045f4828e.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9a4ea0ebef65.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9bd73a4e137f.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\9c16a8a3312a.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\a07f67bc2817.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\a617ddd91c84.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\a9686ebdf622.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\ac1251d209bf.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\ad2caa92cc6d.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\add6cd24cfea.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\bcf5f1b659e2.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\c0766e36365e.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\c126e6e307d8.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\cd0910e40110.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\cf01789f671c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\d216010173e4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\d8a329e1d3ba.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\d9253e18fb86.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\de906ceda5b5.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\e32beae971d2.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\e4d861953c5c.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\e8a89586f574.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\f57851c5f730.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/base_interiors/rh_biz_01_base/bar/prototype_v8/bismarck_material_relief.blend",
+      "path": "D:\\work\\Freelancer-Decomp\\out\\base_interiors\\rh_biz_01_base\\bar\\prototype_v1\\textures\\f7c0970f30d4.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\eyetealbluetrent копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\male_hand копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\pi_pirate5_head04 копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\pl_trent_1 копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\pl_trent_2 копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\pl_trent_3 копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    },
+    {
+      "scene": "out/nomad_character/alien/alien.blend",
+      "path": "C:\\Program Files (x86)\\TXM\\pl_trent_4 копия.png",
+      "status": "Already unavailable before archive cleanup; geometry retained."
+    }
+  ],
+  "art_hashes": 465,
+  "art_paths": 465,
+  "art_bytes": 1055513320,
+  "minimum_hassler_bytes": 22987199,
+  "working_out_untouched": true
+}

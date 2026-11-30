@@ -313,7 +313,11 @@
     <ClInclude Include="Client\hud_radar.h" />
     <ClInclude Include="Client\hud_targeting.h" />
     <ClInclude Include="Client\hud_health.h" />
+    <ClInclude Include="Client\hud_skills.h" />
     <ClInclude Include="Client\player_flight_actions.h" />
+    <ClInclude Include="Client\player_magnet.h" />
+    <ClInclude Include="Client\player_magnet_controls.h" />
+    <ClInclude Include="Client\magnet_rotation_drag.h" />
     <ClInclude Include="Client\player_route.h" />
     <ClInclude Include="Client\navigation_settings.h" />
     <ClInclude Include="Client\route_geometry.h" />
@@ -575,7 +579,11 @@
     <ClCompile Include="Client\navigation_settings.cpp" />
     <ClCompile Include="Client\hud_targeting.cpp" />
     <ClCompile Include="Client\hud_health.cpp" />
+    <ClCompile Include="Client\hud_skills.cpp" />
     <ClCompile Include="Client\player_flight_actions.cpp" />
+    <ClCompile Include="Client\player_magnet.cpp" />
+    <ClCompile Include="Client\player_magnet_controls.cpp" />
+    <ClCompile Include="Client\player_cargo_loading.cpp" />
     <ClCompile Include="Client\player_train.cpp" />
     <ClCompile Include="Client\player_route.cpp" />
     <ClCompile Include="Client\route_planner.cpp" />

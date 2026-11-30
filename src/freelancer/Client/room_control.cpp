@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "room_control.h"
+#include "room_draw_layers.h"
 #include "misc_util.h"
 #include "base_interior_profiles.h"
 #ifdef FREELANCER_RP9
@@ -67,7 +68,6 @@
 #include <float.h>
 #include <math.h>
 #include <new>
-#include <set>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -79,7 +79,8 @@ namespace
 {
 #ifdef FREELANCER_RP9
     bool G_RoomSilhouettePass=false;
-    std::set<unsigned long> G_RoomSilhouetteInstances;
+    // Reuse storage between frames; clear identities at both frame boundaries.
+    std::vector<unsigned long> G_RoomSilhouetteInstances;
 #endif
     // .rdata 0x005cbf24 -- the source path RoomControl.cpp hands FDUMP and FUN_00422610.
     char const kRoomControlCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\RoomControl.cpp";
@@ -2609,7 +2610,7 @@ void RoomControlDrawShadow(FRoomRuntime* Room, unsigned long A, unsigned long B,
                            unsigned char bFlag)
 {
 #ifdef FREELANCER_RP9
-    if(G_RoomSilhouettePass || G_RoomSilhouetteInstances.count(A))return;
+    if(G_RoomSilhouettePass || std::find(G_RoomSilhouetteInstances.begin(),G_RoomSilhouetteInstances.end(),A)!=G_RoomSilhouetteInstances.end())return;
 #endif
     // FUN_0044b370. 0x0044b389..0x0044b3be: the SHADOWS option (0x2b), "shadow_glare" and the
     // room's shadow light (RoomData +0xe4).
@@ -2718,7 +2719,7 @@ void RoomControlDraw(FRoomRuntime* Runtime)
     // 0x0044b600..0x0044b66a: collect layer bytes, ordered as signed chars.
     // FUN_0044c520 uses CMP / SETL (0044c546..0044c54b), so negative background
     // layers precede layer 0 in all three draw passes.
-    std::set<signed char> Layers;
+    RoomDrawLayers Layers;
     std::list<FRoomObject*>::iterator It = G_RoomObjects.begin();
     for (; It != G_RoomObjects.end(); ++It)
     {
@@ -2733,12 +2734,15 @@ void RoomControlDraw(FRoomRuntime* Runtime)
 #ifdef FREELANCER_RP9
     SeparateCharacters = RenderEx::IsAvailable();
 #endif
-    std::vector<FRoomObject*> DeferredCharacters;
+    // Room rendering already has frame-global batch/shadow state and is not
+    // recursive. Retain capacity, never retain object pointers between frames.
+    static std::vector<FRoomObject*> DeferredCharacters;
+    DeferredCharacters.clear();
     // 0x0044b66c..0x0044b6e6: slot 7, each object tagged into the batcher records.
-    std::set<signed char>::iterator LayerIt = Layers.begin();
+    auto LayerIt = Layers.begin();
     for (; LayerIt != Layers.end(); ++LayerIt)
     {
-        ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), [Runtime, SeparateCharacters, &DeferredCharacters](FRoomObject* Object) {
+        ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), [Runtime, SeparateCharacters](FRoomObject* Object) {
             FObjectProp* const Prop = dynamic_cast<FObjectProp*>(Object);
             bool const PropShadow = Prop != nullptr && Prop->bCastShadow != 0 && Prop->bDetached == 0 &&
                                     Prop->bRoomMain == 0;
@@ -2821,7 +2825,7 @@ void RoomControlDraw(FRoomRuntime* Runtime)
             DALib::MaterialBatcher->SetBinOrder(1,1);
         }
         G_RoomSilhouettePass=false;
-        if(RenderEx::EndRoomShadow())G_RoomSilhouetteInstances.insert(reinterpret_cast<unsigned long>(Instance));
+        if(RenderEx::EndRoomShadow())G_RoomSilhouetteInstances.push_back(reinterpret_cast<unsigned long>(Instance));
     }
 #endif
 
@@ -2890,8 +2894,9 @@ void RoomControlDraw(FRoomRuntime* Runtime)
         DALib::Alchemy->EndDraw();
     }
 
-    // 0x0044b8dd..0x0044b8f3: dither restored; the set is freed on return.
+    // 0x0044b8dd..0x0044b8f3: dither restored.
     Pipe->SetRenderState(D3DRS_DITHERENABLE, SavedDither);
+    DeferredCharacters.clear();
 #ifdef FREELANCER_RP9
     G_RoomSilhouetteInstances.clear();
 #endif

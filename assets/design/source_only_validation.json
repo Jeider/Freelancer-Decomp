@@ -1,0 +1,37 @@
+{
+  "status": "verified",
+  "snapshot": {
+    "manifest": "snapshots/20261127T200909_116908Z_retained.json",
+    "sha256": "ece48b09112d112f93027e78f839b931c3b4d578ca2a21e63bdd303acf882276"
+  },
+  "retained_files": 14031,
+  "retained_payload_bytes": 7207160938,
+  "physical_archive_bytes": 7359010377,
+  "removed_archive_files": 361,
+  "removed_archive_bytes": 1662001751,
+  "original_out_deleted_or_moved": false,
+  "excluded_working_originals_unchanged": 356,
+  "protected_blends_verified": 184,
+  "protected_art_notes_unchanged": 3608,
+  "ship_scenes": 6,
+  "hardpoints": 362,
+  "external_freighter_textures": 9,
+  "archive_verification": {
+    "snapshots": 11,
+    "file_versions": 14045,
+    "status": "verified"
+  },
+  "tests_passed": 18,
+  "recovery_report": "assets/design/source_only_recovery.json",
+  "documentation_checkpoint": {
+    "manifest": "snapshots/20261127T201715_438753Z.json",
+    "sha256": "8dcebc1dc424cdaf231e07e187d5ec979bc61210e23e3ebaad30b4ef20cbf8f2"
+  },
+  "checkpoint_changed_paths_verified": [
+    "assets/design/README.md",
+    "docs/ru/design_sources.md",
+    "out/graphics_settings/sun_halo/README.txt",
+    "out/graphics_settings/sun_halo/boundary_capture/README.txt",
+    "out/graphics_settings/sun_halo/planet_occlusion/README.txt"
+  ]
+}

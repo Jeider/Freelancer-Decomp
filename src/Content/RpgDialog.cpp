@@ -284,9 +284,17 @@ bool StartScript(char const* Path, unsigned SessionId, bool Courier=false, unsig
         return false;
     FContentPlayerState* State = FindContentPlayerState(SessionId);
     if (State == nullptr || State->GetGroupLiveMission() != 0)
+    {
+        if (Courier) FDUMP(0x100001, "TrainCourier: start rejected player=%u reason=player-or-active-mission mission=%u",
+                          SessionId, State ? State->GetGroupLiveMission() : 0);
         return false;
+    }
     if (Courier && (!State->GetBaseRecord() ||
-        !TrainCourierCanStart(State->GetBaseRecord()->BaseId))) return false;
+        !TrainCourierCanStart(State->GetBaseRecord()->BaseId))) {
+        FDUMP(0x100001, "TrainCourier: start rejected player=%u reason=config-or-berth base=%u wagons=%u",
+              SessionId, State->GetBaseRecord() ? State->GetBaseRecord()->BaseId : 0, FirstWagons);
+        return false;
+    }
     strncpy(G_PendingScript, Path, 259);
     G_PendingScript[259] = 0;
     FStoryMissionCreateParms Parms;
@@ -297,13 +305,20 @@ bool StartScript(char const* Path, unsigned SessionId, bool Courier=false, unsig
         "content.dll", Courier ? "TrainCourier" : "ScriptMission", &Parms, pub::Controller::ABOVE_NORMAL);
     G_PendingCourierWagons = 0;
     if (Controller == 0)
+    {
+        if (Courier) FDUMP(0x100001, "TrainCourier: start rejected player=%u reason=controller-create wagons=%u",
+                          SessionId, FirstWagons);
         return false;
+    }
     ID_String NoVnpc;
     NoVnpc.clear();
     unsigned int const BaseId = State->GetBaseRecord() != nullptr ? State->GetBaseRecord()->BaseId : 0;
     State->JoinMissionAsGroup(Controller, BaseId, &NoVnpc, false, 0);
     pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::MissionStart, nullptr);
-    return State->GetGroupLiveMission() == Controller;
+    bool const Started = State->GetGroupLiveMission() == Controller;
+    if (Courier) FDUMP(0x100001, "TrainCourier: start player=%u base=%u wagons=%u controller=%u active=%u result=%s",
+                      SessionId, BaseId, FirstWagons, Controller, State->GetGroupLiveMission(), Started ? "issued" : "mission-start-failed");
+    return Started;
 }
 }
 
@@ -516,18 +531,31 @@ extern "C" unsigned __cdecl RpgDialogChoose(unsigned DialogId, unsigned NodeId, 
         unsigned Next = Pick.Goto;
         if (Pick.Action == 3 || Pick.Action == 6) {
             auto* State = FindContentPlayerState(SessionId);
+            char const* Reason = "eligible";
+            int Rep = -1; float Attitude = 0;
+            unsigned const BaseId = State && State->GetBaseRecord() ? State->GetBaseRecord()->BaseId : 0;
+            unsigned const ExpectedBase = Tree->CourierBase, Faction = Tree->ReputationFaction;
+            float const Minimum = Tree->MinimumReputation;
+            bool const Strict = Tree->StrictReputation;
+            int const Action = Pick.Action;
             if (!State || !State->GetBaseRecord() ||
-                (Tree->CourierBase && Tree->CourierBase != State->GetBaseRecord()->BaseId)) Next = Pick.Failed;
-            else if (State->GetGroupLiveMission()) Next = Pick.Busy;
+                (Tree->CourierBase && Tree->CourierBase != State->GetBaseRecord()->BaseId)) { Next = Pick.Failed; Reason = "wrong-base-or-player"; }
+            else if (State->GetGroupLiveMission()) { Next = Pick.Busy; Reason = "active-mission"; }
             else {
-                int Rep = -1; float Attitude = 0;
                 bool const Check = Tree->ReputationFaction != 0;
                 if (Check && (pub::Player::GetRep(SessionId, Rep) ||
-                    pub::Reputation::GetReputation(Rep, Tree->ReputationFaction, Attitude))) Next = Pick.Failed;
+                    pub::Reputation::GetReputation(Rep, Tree->ReputationFaction, Attitude))) { Next = Pick.Failed; Reason = "reputation-query-failed"; }
                 else if (Check && (Tree->StrictReputation ? !(Attitude > Tree->MinimumReputation) :
-                                   !(Attitude >= Tree->MinimumReputation))) Next = Pick.BadReputation;
-                else if (Pick.Action == 3 && !StartScript("Missions\\TrainCourier\\courier.ini", SessionId, true, Pick.FirstWagons)) Next = Pick.Failed;
+                                   !(Attitude >= Tree->MinimumReputation))) { Next = Pick.BadReputation; Reason = "reputation-below-threshold"; }
+                else if (Pick.Action == 3) {
+                    bool const Started = StartScript("Missions\\TrainCourier\\courier.ini", SessionId, true, Pick.FirstWagons);
+                    Reason = Started ? "issued" : "start-failed";
+                    if (!Started) Next = Pick.Failed;
+                }
             }
+            FDUMP(0x100001, "TrainCourier: bar player=%u dialog=%u node=%u action=%d base=%u expected_base=%u faction=%u rep_handle=%d reputation=%g minimum=%g strict=%u reason=%s next=%u",
+                  SessionId, DialogId, NodeId, Action, BaseId, ExpectedBase, Faction, Rep, Attitude, Minimum,
+                  unsigned(Strict), Reason, Next);
         }
         // Controller callbacks may end a session; do not retain an iterator across them.
         auto Current = G_Spoken.find(SessionId);

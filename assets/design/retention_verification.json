@@ -1,0 +1,11 @@
+{
+  "snapshots": 9,
+  "file_versions": 14387,
+  "blobs_read": 14387,
+  "status": "verified",
+  "snapshot": {
+    "manifest": "snapshots/20261127T183859_609809Z.json",
+    "sha256": "450f5b64230229b762a43c4646b7f540e6ce1d55b6df26f018d4610db8b9fd58"
+  },
+  "after_retention_cleanup": true
+}

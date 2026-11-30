@@ -26,6 +26,12 @@ struct IRPLocalShadows : IDAComponent
     // Bit 10 enables material-preserving asteroid spawn coverage; bits 16..23
     // encode its opacity (0..255). Unmarked objects keep their authored material.
     // Bit 11 marks solid solar hulls for the same fog coverage as asteroids.
+    // Bit 12 marks a procedural rock material transition; bits 24..31 encode
+    // relief strength (0..255). It changes shading, never object opacity/depth.
+    // Bit 13 enables detailed near-map reception on a large dynamic hull, with
+    // the static receiver's radial fade but the NPC filter/tier budgets.
+    // Bit 14 makes the asteroid spawn opacity use alpha blending in open space;
+    // the native material stays intact and temporary blend/depth state is restored.
     virtual GENRESULT DACOM_API SetLocalShadowReceiver(unsigned long Enabled) = 0;
     virtual GENRESULT DACOM_API AddLocalShadowPlanet(const float* Center3, float Radius) = 0;
     // Far-cascade static cache: 0 opens a rebuild pass (caller must End),

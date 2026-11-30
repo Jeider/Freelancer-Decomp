@@ -7,7 +7,8 @@
 // Never a network packet. Size/version must match before accessing its C++ fields.
 namespace PlayerShipTransfer {
 enum class Operation : unsigned { Poll, Prepare, Commit, Finish, Cancel, QueueReturn, ClearLocomotive };
-enum class Purpose : unsigned { Normal, Evacuate, Emergency, Reboard };
+enum class Purpose : unsigned { Normal, Evacuate, Emergency, Reboard, CargoBoard, CargoLeave };
+inline bool CargoTransfer(Purpose purpose) { return purpose==Purpose::CargoBoard || purpose==Purpose::CargoLeave; }
 struct Packet {
     unsigned size = sizeof(Packet), version = 1;
     Operation operation = Operation::Poll;

@@ -1,0 +1,44 @@
+{
+  "ship": "bh_pirate",
+  "concept_id": "BHP13",
+  "title_ru": "Прямые консоли",
+  "status": "accepted_as_selected_concept",
+  "selected_by": "user",
+  "user_evidence": "BHP13  нормальный, сохрани его как выбранный. а пока тесты этой модели прекращаем. будем интегрировать пока",
+  "date": "2026-11-25",
+  "tool": "built-in image_gen",
+  "transparent_background": false,
+  "prompt": "Use case: precise-object-edit. Develop ONE new wing/fin/engine arrangement for the approved BHP12 PIRATE BOUNTY HUNTER fighter family from Freelancer. The user likes BHP12's body but dislikes its wings. Preserve its body while making the specified appendage arrangement clearly different.\nREFERENCE 1 is the BHP12 design to edit. Keep its upright compact rounded nose, modest continuous shoulders, flat brown flank recess, lower hull undercut, width, length, materials, level of detail and pirate mechanical character. No swollen egg body, no added giant caves, no new nose. Keep the FIGHTER top row essentially identical to the original BHP12 Piranha; it is the family anchor with ONE engine and no broad side wings. Changes below apply to ELITE and VHEAVY.\nREFERENCE 2 is the authoritative native cockpit glass/frame. Preserve its tall shield-shaped central pane and one rounded oval side pane each side, two original slanted frame strips, original curvature and scale. The small top equipment pad is optional. No new window partitions, horizontal visor, jet canopy, larger glass mask or stretched glazing. Improve accuracy to this reference without changing the surrounding BHP12 hull. Same physical cockpit for all three classes.\n\nEDIT SCOPE: completely replace BHP12's ELITE/VHEAVY wings and dorsal/ventral fins with the specific arrangement below. Do not just tweak the old forward-pointing chevron by a few degrees. The silhouette difference must be clearly visible at thumbnail size. Keep the approved central hull; reshape only local attachment seats and stern collars as needed. ELITE and VHEAVY each have exactly TWO engines, FIGHTER ONE. The VHEAVY develops the same wing idea with a broader outer panel or a second articulated section, not simply a scaled-up image. Do not add extra engines. Maintain bilateral symmetry except deliberate fore/aft offsets of a centerline vertical pair.\nUse integrated stout wing bearings seated on the hull, one or two solid folding panels, visible hinge boundaries. Thin blades with real thickness; not huge slabs, trusses or skeletal frames. Fins are engineered solid control planes, not spikes, feathers, horns or animal anatomy. Keep the unobstructed small two-leaf dorsal cargo hatch and future folding clearance. No animation arrows or claimed validated motion. All views in extended FLIGHT. Preserve moderate panel detail, pale metal/ochre/dark brown palette, restrained wear, no junk wreck, pipe forest, dense rivets, skulls, teeth, flags or demons. The feel is mechanical pirate Piranha, not a literal fish.\n\nENGINE VIEW CONSISTENCY: exhausts face AFT along the hull. Front 3/4 sees CLOSED front housings, never exhaust mouths pointing at the viewer. Rear 3/4 sees the exhaust exits. SIDE shows both engines when vertically stacked, only overlapping silhouettes when placed side-by-side at the same height. The engine count/axes/height and wing-root locations MUST agree within each row. Read the specified engine arrangement literally rather than defaulting every variation to the BHP12 vertical pair.\n\nSHEET: retain the readable landscape 3:2 format, neutral pale backdrop and clean industrial concept rendering. Three rows FIGHTER / ELITE / VHEAVY, three columns FRONT 3/4 / REAR 3/4 / SIDE. NINE whole ships, equal useful front/rear size, generous margins around every wing tip, no cropped craft, no isolated stern. SIDE is an actual side profile. The full family remains visible. Replace the title with the new identifier specified below. No paragraphs or arrows on the image.\n\nMANDATORY NEW ARRANGEMENT FOR ELITE / VHEAVY:\nStraight unswept lateral wings, constant-chord inner rectangle and clipped trapezoid outer panel; trailing edge almost straight, no forward chevron. Low-midbody hinges, slight 8-degree downward angle. Single tall narrow trapezoid dorsal fin with straight cut tip, one short rectangular ventral fin. Two heavy engines vertically stacked centrally at the stern.\nThe new silhouette must visibly implement this arrangement in all three views. Title exactly: BH PIRATE FAMILY / BHP13",
+  "prompt_sha256": "75ca7e7feff6b69b7337bef2f46b85250b6492ed2dfc2111c976eba68b44f24b",
+  "prompt_snapshot": "docs/ru/ship_design/prompt_archive/snapshots/bh_family/pirate/concepts/round_04/prompts__ea96cdf45e60178b.json",
+  "references": [
+    {
+      "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP12_family.png",
+      "archived_path": "out/ship_design/prompt_archive/assets/5ed013cc02b23795ca7ded00d239bf2ef14fffbe2dc64ad359396246df1ba1f8.png",
+      "sha256": "5ed013cc02b23795ca7ded00d239bf2ef14fffbe2dc64ad359396246df1ba1f8"
+    },
+    {
+      "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+      "archived_path": "out/ship_design/prompt_archive/assets/845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998.jpg",
+      "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+    }
+  ],
+  "selected_output": {
+    "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP13_family.png",
+    "archived_path": "out/ship_design/prompt_archive/assets/9cbe902fad62ba4149d8f1fbacc9744cfb3f17809bd1c9aa11d8dfae232cdfed.png",
+    "sha256": "9cbe902fad62ba4149d8f1fbacc9744cfb3f17809bd1c9aa11d8dfae232cdfed"
+  },
+  "replay": "Use the prompt verbatim, resolve archived_path against the repository root, pass references in this exact order. Generation is not deterministic.",
+  "lineage": "All saved historical prompts, correction files and referenced intermediate art are retained in manifest.json.",
+  "selection_scope": {
+    "scope": "Selected complete BH pirate fighter/elite/vheavy concept family BHP13, including its wings, fins and engine layout; BHP12 remains body lineage.",
+    "primary_model": "bh_pirate_family",
+    "primary_row": "all_three_rows",
+    "model_status": "selected_concept_for_integration_handoff; no new 3D model created in concept task",
+    "mixing_policy": "Use BHP13 as selected design, not unselected BHP14–BHP32 appendages.",
+    "cockpit_policy": "Preserve native BH glazing and frame; approximate generated windows are not approved replacement geometry.",
+    "implementation_started": false,
+    "variant": "pirate",
+    "latest_user_evidence": "BHP13  нормальный, сохрани его как выбранный. а пока тесты этой модели прекращаем. будем интегрировать пока"
+  }
+}

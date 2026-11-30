@@ -1,5 +1,381 @@
 # Исходные корабли и работа с артами
 
+**29 ноября: BF28 UV/07 — дополнительные вырезы и нативная UV.** Основа forebody/06; 18 новых ниш, в том числе на боках верхнего горба. Ревью ещё не принято. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_07/index.html).
+
+**29 ноября: BF28 forebody/06 — непрерывная крыша от верха кокпита и два последовательных выступа носа.** Узкие скулы /05 сохранены. Ревью формы, UV предварительная. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_06/index.html).
+
+**29 ноября: BF28 forebody/05 — уже боковины у кабины, два уровня носа и выше остекление.** Форма ожидает ревью, новая UV предварительная. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_05/index.html).
+
+**29 ноября: BF28 forebody/04 — боковой спуск.** Ширина /03 сохранена, наружный бортик удалён; наклонная обшивка спускается к борту по видимой стороне арта. Форма ожидает ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_04/index.html).
+
+**29 ноября: BF28 forebody/03 — широкая форма арта перед подгонкой окна.**
+/02 отклонён. Только стекло и рёбра «Дромадера» используются как исходная деталь;
+носовая обшивка, широкие боковые площадки и низкая палуба построены заново.
+Остальная UV/06 сохранена. Форма ожидает ревью; новая UV предварительная.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_03/index.html).
+
+**29 ноября: BF28 forebody/02 — желоб рядом с кабиной.**
+Forebody/01 отклонён: работа ошибочно ушла в ступени перед окном. В /02 построено
+вогнутое продольное сечение по обоим бокам кабины; прежние ступени удалены.
+Нативное окно и остальная UV/06 сохранены. Форма ожидает ревью, новая UV предварительная.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_02/index.html).
+
+**29 ноября: BF28 forebody/01 — нос и кабина по арту.**
+Боковина UV/06 оставлена для продолжения; её частые тайлы отложены. Морда переработана:
+низкий отдельный нос, скосы щек, узкая площадка за нативным окном. Остальная модель точная.
+Офлайн-ревью формы; UV новых участков предварительная.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_01/index.html).
+
+**29 ноября: BF28 UV/06 — размер, крупные ниши и UV.**
+Форма UV/05 принята для дальнейшей работы. Участок перед крыльями укорочен на 20%
+(−1,93 единицы общей длины); нос, окно и ступенчатый профиль крыши сохранены.
+Добавлены 12 замкнутых ниш, развёртка крыши идёт по поверхности, полосы сопел
+выровнены и добавлены малым двигателям. Новый офлайн-вариант ожидает ревью.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_06/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_06\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_06/README.md).
+
+**29 ноября: BF28 UV/05 — вернуть крышу, срезать только скулы.**
+Сглаживание крыши в UV/04 отклонено. 11 частей крышки, внутренних скосов и площадок
+восстановлены точно из UV/03; срез касается наружного выступа ниже площадки.
+Три двигателя целиком сохранены из UV/04. Офлайн-версия ожидает ревью.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_05/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_05\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_05/README.md).
+
+**29 ноября: BF28 UV/04 — наружный скос двигателей и плечи крышки.**
+Сопла сильнее сужены снаружи при сохранении отверстий и каналов UV/03.
+Убрана горизонтальная ступень плеч крышки. Остальные 29 объектов сохранены точно.
+Новый офлайн-прототип ожидает визуального ревью.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_04/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_04/README.md).
+
+**29 ноября: BF28 UV/03 — верхушка ещё уже, стенки сопел толще.**
+Верхняя плоскость сужена ещё на 25%. Стенки трёх задних сопел увеличены втрое
+за счёт отверстий; наружные кожухи, нос, кабина, дно, крылья и опоры сохранены.
+Кромки получили ровную развёртку прежнего panel 256. Новая офлайн-сцена готова
+для ревью, с сравнением UV/02 и UV/03 при одинаковой камере.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_03/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_03/README.md).
+
+**Предыдущий этап, 28 ноября: BF28 UV/02 — корпус уже, боковые двигатели меньше.**
+Средний пояс сужен на 22%; крыша и днище сильнее сведены к оси по новой разметке.
+Нос и кабина UV/01 сохранены. Боковые двигатели уменьшены на 22%, крылья и
+опоры подведены ближе. Рисунок UV и многоуровневые ниши сохранены. Новый Blender
+и сравнение при прежних камерах готовы для ревью; игровой экспорт не выполнялся.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_02/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_02/README.md).
+
+**Предыдущий этап, 28 ноября: BF28 UV/01 — первый проход родных материалов.**
+Освобождены устья малых двигателей, их сужение стало положе; главное сопло
+сужено на 13%. Изучены UV обычного и пиратского bw_freighter. Использованы
+родные panel 128/256 и engine, без нового MAT. Подробный опыт сохранён:
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_01/README.md).
+
+
+**28 ноября: BF28/07 — дно под кабиной, объёмные крылья, двигатели без внутренних решёток.**
+/06 оценён как «гораздо лучше»; его верхнее плечо и пониженный горб сохранены.
+Доработаны нижние скосы носа, толстые корни крыльев и переходы двигателей.
+Крышка отложена, дополнительных декоративных вырезов нет. 2 006 треугольников;
+пять общих ракурсов и пять дополнительных. /07 ожидает ревью этих правок.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_07\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_07/README.md).
+
+**28 ноября: EF22 — ориентир обычного грузовика второй ветви, EF30 — пиратского.**
+Выбор среди EF13–EF32 зафиксирован с точными рецептами и хешами. EF11 остаётся
+исторической основой; у EF30 выбрана форма, пиратские материалы ещё не созданы.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\concepts\round_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\SELECTED_REFERENCES.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/SELECTED_REFERENCES.md).
+
+**Предыдущий этап, 28 ноября: EF11–EF12 — вернуть выразительную грузовую конструкцию Freelancer.**
+EF06–EF10 отвергнуты за простые капсульные формы. В новых пробах — высокий
+центральный либо глубокий нижний трюм, явные силовые узлы и ломаные плечи.
+Форма стекла Civilian сохраняется, художественного выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/index.html).
+
+**История, 28 ноября: EF06–EF10 — позднее отвергнуты как капсулы/лепёшки.**
+После отказа от слишком истребительных EF01–EF05 форма строится вокруг трюма.
+Главный родной признак — форма стекла; нос, обрамление кабины и весь корпус
+переосмысляются. Большие орлиные крылья больше не задают компоновку.
+CF12 остаётся фаворитом первой тройки.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_02/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/README.md).
+
+EF01–EF05 с широким ломаным крылом сохранены как отвергнутое направление:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\bird_freighter\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/index.html).
+
+**28 ноября: CF12 / SADDLE — фаворит пользователя для гражданского грузовика.**
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\PREFERRED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/PREFERRED_CONCEPT.md).
+
+**28 ноября: CF11–CF15 — свободная компоновка грузовика Star-серии.**
+Короткий лоб, седловина, кабина между бортами, разворот грузовых плеч и высокая
+передняя палуба. Родное стекло вписывается в новый корпус; готовая морда первой
+тройки больше не задаёт всю форму. Hawk используется только как пример другого
+включения общей кабины. Семейство остаётся ge_fighter1–3.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_03/README.md).
+
+**28 ноября: грузовик строго ge_fighter1–3 — CF06–CF10.**
+Starflier / Startracker / Starblazer: их родная кабина, наклонный нос, высокая
+корма и тонкие стабилизаторы. ge_fighter4–6 пользователь отделил в другую линейку.
+CF01–CF05 сохранены как полезная серия CSV для будущей отдельной работы.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_02/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_02/README.md).
+
+**История, 28 ноября: CF01–CF05 — пять грузовых концептов CSV.**
+Полные листы FRONT/REAR 3/4, SIDE, TOP; общая родная кабина CSV, пять компоновок
+грузового корпуса. Средняя детализация, цельные панели и ниши, обычная рабочая
+окраска. Пять точных вызовов image_gen и референсы сохранены. Выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\freighter\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/freighter/concepts/round_01/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_freighter_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_freighter_round_01.json).
+
+**28 ноября: исправлена исходная поза боковых балок BW ELITE2 на базе; CMP установлен.**
+Нулевая поза Cons/Rev теперь сложенная; компенсация ключей и лимитов сохраняет
+принятое полётное движение. 57 HP, 15°/60° пушек, UV, три LOD и повреждения сохранены.
+CMP затем установлен по прямому запросу «ставь в DATA», хеш сверён. Остальные игровые
+файлы и Pythonlancer не менялись. Полный Blender с исправленными controls сохранён в архиве.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\bw_pir_vheavy_fighter\base_pose\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/bw_pir_vheavy_fighter/base_pose/README.md).
+
+**28 ноября: крыльевые пушки всей пиратской линейки BW — 15° внутрь / 60° наружу.**
+Fighter: HpWeapon03/04; elite и elite2: HpWeapon03/04/05/06. Три CMP установлены
+по прямому подтверждению пользователя, их копии в assets Pythonlancer обновлены.
+Все положения и ориентации HP прежние; корпусные пушки, геометрия, UV, LOD,
+анимации, SUR, MAT и INI не менялись. Новые пределы сохранены в авторских данных.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\wing_weapon_arcs\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/wing_weapon_arcs/README.md).
+
+**28 ноября: разобраны Civilian и CSV перед проектированием грузовика.**
+Шесть CV-истребителей изучены в полёте, сзади, по кабинам и механизмам; CSV — отдельно
+как гражданская спецтехника с навесным манипулятором. У шести совпадает форма стекла,
+но различается корпус вокруг него; у CSV своя кабина. pir/nmd CV пока не созданы,
+что подтверждено пользователем. Апгрейд CSV рассматривается как возможная основа,
+не окончательный выбор. Новых концептов и моделей нет.
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/README.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/index.html).
+
+**27 ноября, уточнённое хранение:** все концепты и весь опыт в MD сохраняются.
+Из прототипов — Blender-сцена и исходные данные последнего рабочего игрового экспорта;
+текущая незавершённая работа хранится отдельно. Архив `assets/design` содержит реальные
+копии с SHA256. Blender сохраняет зарегистрированные источники до/после запуска.
+Готовые CMP/DFM и резервные игровые модели в архив не входят: результат хранится
+пользователем в FL_MOD. Исходный `out` остаётся целиком; чистятся только архивные копии.
+[D:\work\Freelancer-Decomp\docs\ru\design_sources.md](D:/work/Freelancer-Decomp/docs/ru/design_sources.md).
+Карта редактируемых моделей, порядок ручных правок и опорный реестр:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\source_preservation.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/source_preservation.md).
+
+Опыт принятых и отклонённых решений:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\model_work_experience.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/model_work_experience.md).
+
+**28 ноября: BW ELITE2 B04/06 выпущен как bw_pir_vheavy_fighter в исходники Pythonlancer.**
+Игровой nickname `bw_elite2_pir`; LOD 12632 / 4298 / 526, шесть групп разрушения.
+Принятые форма, UV, 57 HP и анимационные каналы сохранены. Четыре повреждения взяты
+от elite, два нижних созданы по новым крыльям. Общий MAT прежний. Изменения Pythonlancer
+и шесть файлов моделей размещены и сверены. По последующему прямому запросу
+«в DATA то положи» шесть файлов также установлены в DATA. Пользователь уже собрал
+актуальный INI; он и общий MAT при копировании не менялись.
+Финальная Blender-сцена включает LOD и повреждения и зарегистрирована для архива.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\bw_pir_vheavy_fighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/bw_pir_vheavy_fighter/README.md).
+
+**27 ноября: принятая форма BW ELITE2 B04/05 — сужение нижнего яруса по задней схеме.**
+Размах нижних крыльев уменьшен на 12%, концы диагоналей перенесены внутрь на 0.65 с каждой стороны.
+Верхние крепления прежние; рёбра, ступени, шесть вырезов и полный стык с балкой сохранены.
+Все UV и 34 остальных объекта прежние. Из 57 HP шесть нижних перемещены с крыльями, 51 остался на месте.
+Одновременное движение проверено в 121 положении. Офлайн LOD0; визуальное принятие ожидается.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\prototypes\b04_05\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/prototypes/b04_05/README.md).
+
+**27 ноября: BW ELITE2 B04/04 — расширение нижнего крыла с сохранением рёбер; затем запрошено сужение.**
+По уточнению пользователя увеличена площадь консоли на 31%, к балке подходит торцевая грань длиной 1.17.
+Шесть глубоких полей с каждой стороны, косые рёбра и ступени; переделаны корневые крепления.
+Все движения одновременные, проверены 121 поза и протяжённый стык. 34 прежних объекта/UV и 57 HP сохранены.
+Офлайн LOD0 12 632 треугольника. Посадки разрушений разрешено подогнать к принятой новой форме позднее.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\prototypes\b04_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/prototypes/b04_04/README.md).
+
+**27 ноября: BW ELITE2 B04/03 — нижнее крыло не принято: стык только кончиком.**
+Весь торец верхнего крыла опирается на широкую голову боковой секции; ниже — колено,
+диагональная лопасть и короткая пятка. Новый стреловидный план нижнего крыла доходит до неё;
+с обеих сторон сделаны разные механические углубления. Крыло остаётся независимым от балки.
+Одновременный старт всех шести деталей, 121 проверенная поза; 36 прежних объектов/UV и 57 HP сохранены.
+Офлайн LOD0 12 168 треугольников; увеличение консоли с широким стыком выполнено в B04/04 выше.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\prototypes\b04_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/prototypes/b04_03/README.md).
+
+**27 ноября: BW ELITE2 B04/02 — развитые боковые секции и синхронное складывание.**
+По геометрии обычного bw_vheavy_fighter построены верхний блок, ступенчатое колено
+с выступами и сужающаяся лопасть; механические углубления с обеих сторон.
+Обе пары крыльев и боковины складываются одновременно за 2 с. Крепление боковин
+только к верхним крыльям; низ свободен. Исходные UV и 57 HP сохранены, проверена
+121 поза. Пользователь оценил как улучшение; следующие схемы реализованы в B04/03 выше.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\prototypes\b04_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/prototypes/b04_02/README.md).
+
+**27 ноября: BW ELITE2 B04/01 — история, простые стойки и последовательная анимация отклонены.**
+На принятом elite добавлены только два ломаных обвода по обычному bw_vheavy_fighter.
+Каждый закреплён на верхнем крыле, снизу свободен. Сначала нижние крылья вверх 90°,
+затем обводы внутрь; верхние крылья втягиваются. Прежние UV и 57 HP сохранены.
+Офлайн LOD0, проверены 61 поза и повторно открытый Blender; принятие ожидается.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\vheavy_fighter\prototypes\b04_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/vheavy_fighter/prototypes/b04_01/README.md).
+
+**27 ноября: fighter B04 принят; финальная сборка с общими разрушениями elite.**
+Верх принятого elite без нижнего яруса: 7584 / 2518 / 356 треугольников, нативные
+анимации, пересчитанная SUR и щит. Два верхних крыла и сопло используют существующие
+damage Simple elite; соответствие деталей и принимающих HP проверено. Новых MAT нет.
+Конфигурация затрагивает только PirateDagger; установка в DATA остаётся за пользователем.
+[D:\work\Freelancer-Decomp\out\ship_design\bw_family\fighter\bw_pir_fighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/fighter/bw_pir_fighter/README.md).
+
+**27 ноября, актуально: Титан ELITE2 BT33–BT35 — усилены крылья и плавники.**
+Пользователь подтвердил направление развития крыльев, но счёл BT30–BT32 слишком
+сдержанными. Новые три листа развивают крупные наплывы на внешних консолях и
+плавники выше/ниже крыла; корпус, короткая кабина и два двигателя сохраняются.
+BT01 остаётся предпочитаемой основой, прямой референс — BT32. Выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_05/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_05.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_05.json).
+
+Ниже — предыдущие этапы.
+
+**27 ноября, последнее уточнение: Титан = elite2; предпочтительная основа — BT01.**
+Пользователь вернулся к BT01 и попросил выразительнее переработать именно Титана.
+Готовы три пробы только ELITE2 — **BT30–BT32**, целиком спереди, сзади и сверху.
+BT27–BT29 сохранены как первый проход до исправления длинной кабины.
+BT01 отмечен как основа экспериментов; финального выбора нет. Классический крест,
+умеренная толщина и родной кокпит обязательны. Fighter и elite сейчас не меняются.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_04.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_04.json).
+
+Далее — история прежних поисков.
+
+**27 ноября, последнее направление: BT07–BT26 — двадцать вариантов классического креста.**
+Пользователь предпочёл классическую компоновку и попросил умеренную толщину.
+Созданы 20 отдельных листов; каждый показывает fighter / elite / elite2 целиком
+спереди, сзади и сверху. Одна пара боковых крыльев, центральные верхний и нижний
+кили; отличаются контуры, изломы, положение корней, плечи и посадки двигателей.
+Разнесённые кили BT05 и два уровня крыла BT06 теперь только исторические пробы.
+Родное остекление и рама обязательны; рисунок не подтверждает точность их меша.
+Нового выбора нет; TF38 остаётся предварительно выбранным грузовиком.
+Сохранены 20 точных вызовов image_gen, 20 снимков истории и 23 архивных изображения.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_03/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_03.json).
+
+Ниже — история предыдущих направлений; она не отменяет последнее уточнение.
+
+
+**27 ноября: кровавые Титаны BT05 / BT06.** BT03/BT04 оценены как недостаточно
+выразительные. Новые пробы уменьшают толщину корпуса и меняют компоновку elite2:
+два разнесённых киля у BT05, два уровня крыла у BT06. Родная кабина обязательна;
+риг и зазоры новых схем ещё не проверены. Выбора нет; TF38 остаётся предварительно
+выбранным грузовиком. Два точных вызова image_gen и пять архивных изображений сохранены.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_02/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_02.json).
+
+Ниже — предыдущие этапы и решения.
+
+**Позднейшее решение, 26 ноября: TF38 предварительно выбран.**
+Это текущий кровавый грузовик; TF27 сохранён как исторический выбор исходной
+версии. Для кровавых fighter / elite / elite2 созданы **BT03 и BT04** — два
+семейных направления, ещё не выбранных. BT01/BT02 заменены после исправления
+кабины и пропущенного верхнего киля elite2. Все четыре фактических вызова image_gen
+и их референсы сохранены. Четыре малых плавника TF38 не переносятся на истребители.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\SELECTED_BLOOD_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_BLOOD_CONCEPT.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_01.json).
+
+Ниже — предшествующие стадии до этого выбора.
+
+**Актуальное уточнение, 26 ноября: кровавый грузовик Титанов с чистого листа.**
+Пользователь отказался от обязательных четырёх больших крыльев. Новые TF36–TF40
+исследуют бескрылые корпуса и короткую пару крыльев; для анимации предложены
+четыре малых выдвижных плавника. Кабина TF02/TF27 сохраняется; весь прежний корпус
+больше не обязателен. Elite — референс грузового объёма, Титаны — формы и материалов.
+Выбора среди новых пяти нет. Архив выбранного TF27 не изменён.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_08\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\BLOOD_BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/BLOOD_BRIEF.md).
+
+Далее — предыдущие этапы; условия четырёх больших крыльев в них исторические
+и не применяются к новому кровавому поиску.
+
+**26 ноября: TF31–TF35 — пять новых форм кровавого грузовика Титанов.**
+Пользователь попросил заметнее отделить форму от обычного грузовика, по аналогии
+с переработанным пиратским Дромадером. Кабина, плоский профиль, четыре крыла и
+два двигателя сохранены как условия. Нового выбора нет.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_07/index.html).
+
+**26 ноября: TF29 / TF30 — кровавые грузовики Титанов на основе TF27.**
+Четыре складных крыла, плоский профиль, умеренно изменённые плечи и борта.
+Два крыла гражданской версии пока только предварительная идея пользователя.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_06/index.html).
+
+**26 ноября: Kusari и Титаны — анализ кровавых текстур и исходных форм.**
+Сопоставлены четыре MAT, обычные/кровавые версии шести кораблей, раскрытие Kusari
+и исходные арты. `pir` здесь означает кровавый характер; `ku_blood_dragon` по
+уточнению пользователя не используется. Новые концепты не создавались.
+[D:\work\Freelancer-Decomp\out\ship_design\ku_family\README.md](D:/work/Freelancer-Decomp/out/ship_design/ku_family/README.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\ku_family\index.html](D:/work/Freelancer-Decomp/out/ship_design/ku_family/index.html).
+
+**27 ноября: BW elite — UV/16 принята, финальная сборка B04.**
+[D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/bw_pir_elite/README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/bw_pir_elite/README.md).
+LOD 10728 / 3510 / 370; шесть рваных повреждений с тремя LOD, SUR с настоящими
+оборудованием и щитом, собственный HUD-wire. Все 57 HP и принятые near-геометрия/UV
+сохранены. Крылья привязаны к отделяемым родителям; возвращена родная анимация
+двух створок трюма. Интеграция применена в исходники Pythonlancer и проверена
+повторной генерацией: меняется только bw_elite_pir, 152 остальных корабля и баланс
+неизменны. По последующему прямому «ставь корабль в DATA» установлены 16 файлов,
+активированы LOD и шесть повреждений в shiparch.ini. 738 остальных записей INI
+сохранены побайтно, общий MAT не изменён. Установочные копии удалены; игра не запускалась.
+[Отчёт установки](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/bw_pir_elite/installation.json).
+[Опыт финализации и проверки](D:/work/Freelancer-Decomp/docs/ru/ship_design/bw_elite_b04_final.md).
+
+**История 26 ноября: BW elite — UV/16, масштаб baydoor и тёмная внутрянка.**
+[D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_16/README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_16/README.md).
+После «почти!» исправлен масштаб верхних створок: единая panel128 на обеих
+половинах, равный масштаб по осям. Внутри трюма и на обратных сторонах створок
+стоит родная pir_bw_panel_256D. Геометрия, остальные UV, анимация и все 57 HP
+сохранены. Оба CMP и повторно открытые Blend проверены. Офлайн-просмотр.
+
+**История 26 ноября: BW elite — UV/15, UV арок и пользовательские хардпоинты.**
+[D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_15/README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_15/README.md).
+Сохранены все 57 HP из вручную изменённого UV/14 review_open.cmp; закреплён
+исходник с хешем. Верхняя кромка арок развёрнута в panel256 по длине профиля,
+переходы у кабины получили цельные карты без перекоса. Форма UV/14 сохранена,
+33 объекта совпадают полностью. Проверены статичный и анимированный CMP,
+оба Blend и 456 положений HP. Офлайн-просмотр; принятие ожидается.
+
+**История 26 ноября: BW elite — UV/14, локальные исправления после просмотра UV/13.**
+[D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_14/README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_14/README.md).
+Выровнен нос, удлинён вырез нижнего блока; исправлены полосы двигателей,
+боковые решётки, стенки кормовых вырезов и UV днища. Нижний блок целиком
+использует panel256, baydoor продолжает рисунок panel128 крыши.
+Крылья, кабина, площадки и движение сохранены из UV/13. После просмотра пользователь
+правил HP и запросил локальную UV-правку арок/переходов — текущая UV/15 выше.
+
+**История 26 ноября: BW elite — 17 точечных правок на исходной UV/11, UV/13.**
+[D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_13/README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_13/README.md).
+Пользователь дал новые указания: прежний контур нижних крыльев с новыми внутренними
+вырезами, клиновидный нижний блок, вписанные двигатели, переход носа и скосы арок.
+На остальных отмеченных поверхностях — только UV: panel128 снаружи, механические
+фрагменты panel256 внутри. Решётки спереди арок существуют только в текстуре.
+Основа — точные исходные файлы UV/11; UV/12 и обе попытки отката остаются
+отклонёнными и не используются. Офлайн-проверки пройдены, художественное принятие
+нового результата ожидается.
+
+**26 ноября: BW elite UV/11 — стыки арок, компактные нижние крылья и UV носа.**
+[D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_11/README.md](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_11/README.md).
+Устранены совпадающие грани у арок, сужены их внешние верхние края, усилен нижний
+переход к кабине. Нижний нос вытянут; крылья сохраняют только наружную ступенчатую
+идею верхних в компактном силуэте. Сотовые законцовки, продольная UV носа по
+оригинальному BW elite. Анимация UV/10 сохранена; офлайн-просмотр ожидается.
+
+**26 ноября: PI freighter — выбран TF27, улучшения по ходу дальнейшей работы.** Пропорции и кабина TF17, четыре широких складных крыла, два двигателя, без отдельных плавников. Арт и точный рецепт закреплены в постоянном архиве.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_CONCEPT.md).
+
+**История 26 ноября: PI family — развитие TF02, десять грузовиков TF13–TF22.**
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/index.html) — кокпит TF02 сохраняется в обеих группах; пять вариантов с прежним носом, пять с новым корпусным объёмом вокруг него. Разные положения/размеры крыла и необязательные плавники сверху/снизу боковин. TF03–TF07 отклонены как направление; TF08–TF12 отклонены за замену кабины. Нового выбора пока нет.
+Уточнена идея грузовика: основа — собственные раскрытые истребители; грузовые пропорции BW freighter,
+кокпит KU fighter, материалы KU capships, выборочное изучение KU freighter без веерных крыльев.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/BRIEF.md).
+Изучены действующие `co_fighter/co_elite/co_elite2` с моделями PI, прежний Титан,
+кабины, фактические материалы, складывание и трюм. Моделирование не начато.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\README.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/README.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/index.html).
+
+**25 ноября: [BW elite UV/03 — геометрия передних каналов и цветовые материалы](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_03/README.md).** UV/02 не принят. Отдельные вентиляционные рейки удалены, новые передние переходы и локальная палитра ожидают просмотра.
+
+**25 ноября: [BW elite UV/02 — переработка по настоящему оригиналу](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_uv_02/README.md).** UV/01 отклонён. Статичная форма B04/07, непрерывные направленные UV, исходная кабина, без возобновления анимации.
+
+**25 ноября: [B04/06 — нижнее крыло B01 и профиль стойки оригинального bw_elite](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_06/README.md).**
+
 **20 ноября: [опыт итераций моделей — BW B04 и отзыв о вайрфрейме RH fighter](model_review_lessons.md).**
 Текущая комбинация частей B04/05, правила локального возврата деталей и открытые замечания.
 
@@ -18,7 +394,7 @@
 Выбранная средняя строка ELITE и принятый задний лист; офлайн Blender/CMP,
 родная кабина и механика. [Просмотр формы](D:/work/Freelancer-Decomp/out/ship_design/bw_family/elite/prototypes/b04_01/index.html).
 
-**19 ноября: два концепта пиратского семейства BH — BHP01 / BHP02.** [Галерея fighter / elite / vheavy](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/index.html) · [источники и механика](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/README.md).
+**25 ноября: BH pirate — выбран BHP13; эксперименты остановлены.** Лист семейства и точный рецепт сохранены для интеграции: [D:\work\Freelancer-Decomp\out\ship_design\bh_family\pirate\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/SELECTED_CONCEPT.md).
 
 Исследование от **16 ноября 2026**. База для дальнейшего моделирования кораблей,
 включая RH concept B. Постоянные артефакты лежат в `out/ship_design/`.

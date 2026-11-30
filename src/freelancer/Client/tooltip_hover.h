@@ -17,6 +17,10 @@
 
 struct FToolTipHoverInfo;
 
+// Port-only bLive mode. WorldPos is the projected top centre of the control;
+// place the whole caption above it with a small gap. Keeps the retail record ABI.
+constexpr unsigned char kToolTipAnchorAbove = 2;
+
 // FUN_00444ee0 (the record's destructor, ~FToolTipHoverInfo): members in reverse -- the
 // Font::String at +0x10 (FUN_00444e50), then the caption buffer at +0x08 (FUN_00444e20: free,
 // +0x08 / +0x0c zeroed). Defined in cargo_bar_control.cpp.

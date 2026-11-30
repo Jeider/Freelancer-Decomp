@@ -631,7 +631,7 @@ float3 ShipReliefNormal(SurfacePixel In, float3 N)
 sampler2D RockDetail : register(s13); // RG slope, B height, A cavity (linear)
 float4 RockStyle : register(c102);  // detail strength, fade start, fade end, tiling
 float4 RockStyle2 : register(c103); // macro strength, scrap (1) / rock (0), radius in metres, finish gain
-float4 RockStyle3 : register(c104); // deepest parallax shift in metres (0 = none)
+float4 RockStyle3 : register(c104); // deepest parallax shift; procedural relief blend (ordinary rocks = 1)
 float4 RockLod : register(c105); // quality limits in metres: full, no macro relief, large lumps only, simplest (RockStyle.y: out)
 #endif
 #if defined(SURFACE_ROCK) || defined(SURFACE_LOW_DETAIL)
@@ -692,7 +692,7 @@ float2 RockParallax(SurfacePixel In,float3 N,float3 V)
     float InvDet=1.0/max(abs(Det),1.e-30);
     float MetresPerUv=max(min(length(Tu),length(Tv))*InvDet,1.e-4);
     float3 T=Tu-N*dot(Tu,N);
-    float Near=1.0-smoothstep(RockStyle.y*0.35,RockStyle.y*1.1,Dist);
+    float Near=(1.0-smoothstep(RockStyle.y*0.35,RockStyle.y*1.1,Dist))*RockStyle3.y;
     [branch] if(ReliefQuality()<2.5 || Near<=0.02 || abs(Det)<1.e-30 || dot(T,T)<1.e-4*dot(Tu,Tu) || RockStyle.x==0.0 || RockStyle3.x<=0.0) return In.Uv;
     T=normalize(T);
     float3 B=normalize(cross(N,T))*Sign;
@@ -733,7 +733,7 @@ float3 RockReliefNormal(SurfacePixel In,float3 N,float4 Texel,float2 Ux,float2 U
 {
     Cavity=1;
     float Distance=length(In.ViewPosition);
-    float Fade=1.0-smoothstep(RockStyle.y,RockStyle.z,Distance);
+    float Fade=(1.0-smoothstep(RockStyle.y,RockStyle.z,Distance))*RockStyle3.y;
     float3 Dx=ddx(In.ViewPosition),Dy=ddy(In.ViewPosition);
     // Gradients are taken outside the branch; samples inside it use explicit ones.
     // A negative strength (and macro strength) turns the relief inside out: pits instead of ridges.

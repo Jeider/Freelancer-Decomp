@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "family": "pi_family_freighter",
+  "round": "round_04",
+  "date": "2026-11-26",
+  "mode": "built-in image_gen",
+  "selected_concept": null,
+  "status": "4 current concept sheets awaiting user review; 0 rejected historical sheets retained",
+  "original_user_request": "возьми TF15 и сделай другие его варианты. все-таки он лучший. задний плавник хорошо вышел, хоть и у тебя с трудом получается сделать его симметричным. ну ладно. поиграйся с формой бокового крыла. плавники оставляй. а вот бокове попробый сделать исходным из TF02, длинным. или сделать его из TF17, только ещё несколько пар. но тогда плавник будет лишним, так как эти крылья можно поднимать вверх. как в корабле из звездных войн изгой 1. слушай - а давай как раз отработаем этот вариант. стоящее сверху опускающее вниз крыло. но их 4 штуки. а плавники убираем. так что улучши мне TF17. сделай 4 варианта",
+  "generations": [
+    {
+      "id": "TF23",
+      "title": "Две одинаковые пары трапеций",
+      "form": "equal tapered wings",
+      "gallery_order": 0,
+      "status": "generated",
+      "disposition": "awaiting_user_review",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate a new production-quality concept sheet developing the supplied TF17 TITAN FREIGHTER from Freelancer. This is the SAME cargo ship with a redesigned four-wing mechanism.\nREFERENCE ROLES: Image 1 TF17 is the primary whole-ship baseline: preserve the low elongated faceted cargo hull, two thick side shoulders, cockpit, nose, brown/copper armor, pale triangular panel insets, ochre vent bands, dark inset side grilles, TWO large octagonal stern engine mouths and recessed central rear cargo wall. Image 2 TF02 is the strict cockpit/nose identity check and a secondary wing-edge vocabulary reference. The small projecting narrow nose, sloping blue-grey glazing, narrow central strip and immediate window frame must remain TF02/TF17 EXACTLY, same window shape and proportions. No new cabin donor, wider windshield or swollen nose.\nLATEST USER DESIGN: Remove all separate upper/lower side fins and shoulder finlets. Install EXACTLY FOUR large articulated wing panels: TWO on the LEFT side, TWO on the RIGHT side. Each side has one FORWARD wing and one AFT wing at distinct stations along the upper outside shoulder. Mirror the left/right geometry perfectly. Front and rear pairs may differ only as explicitly specified. No fifth fin, no third wing per side, no leftover TF17 single wing plus four new ones. The existing low longitudinal roof armor ridge may stay low and flush-looking, not grow into a vertical fin.\nKINEMATIC IDEA: Each of the four rigid wings hinges at the TOP OUTER side edge around a FORE-AFT axis. In the FOLDED/DOCKED state all FOUR tips point UP above the hull, near vertical, two upright blades in a row along each side. In the DEPLOYED/FLIGHT state those same four blades rotate OUTWARD AND DOWN to anhedral wings roughly 35–50 degrees BELOW horizontal. They must NOT slide aft, swivel in plan, telescope, appear as helicopter blades or form two wings up plus two down. Left and right members of each pair use the same angle. Upper mounting points stay in the same place in both poses. Give the front and rear hinge seats separation, broad enclosed structural support and believable independent rotation clearance, without trusses or exposed pipes. Cargo hull, cockpit and engines stay fixed.\nMAIN PRIORITY: Beautiful coherent TF17 freight vessel with four moving solid wing volumes, not a generic Imperial shuttle. Wing shapes use the original Titan family: thick at root, bevelled shoulders, tapered outer panel and clipped blunt end with a few backed panel recesses. No paper-thin sails, spikes, open skeletal braces or huge fins. Broad cargo hull remains the primary mass. No added engine pods, third engine, guns everywhere, landing legs or scenery. Exactly TWO original engine exhausts, unobstructed.\nPRESENTATION: A landscape concept sheet on clean pale warm-grey background. TOP HALF: equally large FRONT 3/4 and REAR 3/4 of the ENTIRE ship in deployed flight, with all wing tips and nose inside the frame. Choose raised three-quarter cameras that show the FOUR deployed wings and their separate front/rear roots. BOTTOM HALF: clean SIDE elevation (nose LEFT) and TOP plan (nose LEFT), both in the SAME deployed flight state; also a clearly separated smaller rear-three-quarter inset labeled FOLDED / WINGS UP showing the SAME ship with all FOUR wings raised. Do not mix poses in the main views. Make the top plan unambiguous: two distinct mirrored appendages per side, four total, with a real gap between forward and aft panels. Show the same four-wing assembly in the folded inset, not unrelated fins. Keep sensible scale, clear margins and accurate symmetry, avoid overlaps hiding entire wings. Labels FRONT 3/4, REAR 3/4, SIDE, TOP, FOLDED / WINGS UP. Title specified below. No motion arrows, red markup, unrelated diagrams or duplicated extra ships outside these five views.\nRendering: carefully designed tangible hard-surface concept illustration, consistent Freelancer panel scale, medium structural detail, restrained weathering and studio shading. Spend effort on silhouette, side transitions and hinge seats rather than rivets. Preserve TF17 cabin/body proportions and the original warm metal palette.\n\nVARIANT TF23 — FOUR EQUAL TAPERED PANELS.\nUse four IDENTICAL solid wing outlines, left/right mirrored: long outboard reach, fairly narrow fore/aft chord, straight thick leading shoulder, mildly aft-swept trailing edge and clipped squared tips. They should feel like TF17's high-mounted wing made slightly longer and duplicated as a second pair. Place roots around 36% and 73% of hull length from the nose, leaving clear fore/aft gaps. Chord about 17% hull length, radial panel length about 60% cargo-body width. Both pairs rotate down to the SAME roughly 40-degree anhedral in flight. Upright pose gives four equally tall blades. Keep hinge bases simple and compact. Strong rhythmic two-pair arrangement; no separate fins.\n\nExact title: \"TF23 — TITAN FREIGHTER\". Small subtitle: \"TF17 / FOUR FOLDING WINGS\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-59b75ba3-e7ff-4bba-84fe-58bbe6f04344.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_04/TF23.png",
+        "sha256": "9a10820267a544fc08d50f81f50fdff833072afe956d41ad4d5b47e36f64c8b5",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/outputs/TF23.png",
+          "sha256": "9a10820267a544fc08d50f81f50fdff833072afe956d41ad4d5b47e36f64c8b5"
+        }
+      },
+      "review": {
+        "four_primary_flight_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "raised_wings_inset_present": true,
+        "four_wings_visually_readable": true,
+        "standalone_vertical_fins_removed": true,
+        "two_stern_engines_visible": true,
+        "cockpit_visually": "TF02/TF17 narrow glazing and frame retained in illustration",
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "exact_bilateral_symmetry_verified": false,
+        "animation_clearance_verified": false,
+        "selected": false,
+        "form": "Четыре одинаковые трапеции",
+        "observed": "Одинаковые по заданию передняя и задняя пары; умеренное опускание.",
+        "disposition": "awaiting_user_review",
+        "limitation": "Projection and pose inconsistencies remain; establish one mirrored geometry/rig if chosen",
+        "scope": "Manual visual review of four generated concept illustrations; not a mesh, symmetry measurement or animation validation"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "role": "Primary TF17 whole-ship baseline, high wing roots, original cockpit; separate fins to be removed",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/01_TF17.png",
+            "sha256": "21cb5a624df85b54522f1b216751d2099696cf5f54aaf7e903b93748ab08b5cf"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Strict original cockpit/nose identity and solid broad wing vocabulary; not new hull design",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/02_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF24",
+      "title": "Широкая передняя пара и короткая задняя",
+      "form": "broader front pair and shorter rear pair",
+      "gallery_order": 1,
+      "status": "generated",
+      "disposition": "awaiting_user_review",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate a new production-quality concept sheet developing the supplied TF17 TITAN FREIGHTER from Freelancer. This is the SAME cargo ship with a redesigned four-wing mechanism.\nREFERENCE ROLES: Image 1 TF17 is the primary whole-ship baseline: preserve the low elongated faceted cargo hull, two thick side shoulders, cockpit, nose, brown/copper armor, pale triangular panel insets, ochre vent bands, dark inset side grilles, TWO large octagonal stern engine mouths and recessed central rear cargo wall. Image 2 TF02 is the strict cockpit/nose identity check and a secondary wing-edge vocabulary reference. The small projecting narrow nose, sloping blue-grey glazing, narrow central strip and immediate window frame must remain TF02/TF17 EXACTLY, same window shape and proportions. No new cabin donor, wider windshield or swollen nose.\nLATEST USER DESIGN: Remove all separate upper/lower side fins and shoulder finlets. Install EXACTLY FOUR large articulated wing panels: TWO on the LEFT side, TWO on the RIGHT side. Each side has one FORWARD wing and one AFT wing at distinct stations along the upper outside shoulder. Mirror the left/right geometry perfectly. Front and rear pairs may differ only as explicitly specified. No fifth fin, no third wing per side, no leftover TF17 single wing plus four new ones. The existing low longitudinal roof armor ridge may stay low and flush-looking, not grow into a vertical fin.\nKINEMATIC IDEA: Each of the four rigid wings hinges at the TOP OUTER side edge around a FORE-AFT axis. In the FOLDED/DOCKED state all FOUR tips point UP above the hull, near vertical, two upright blades in a row along each side. In the DEPLOYED/FLIGHT state those same four blades rotate OUTWARD AND DOWN to anhedral wings roughly 35–50 degrees BELOW horizontal. They must NOT slide aft, swivel in plan, telescope, appear as helicopter blades or form two wings up plus two down. Left and right members of each pair use the same angle. Upper mounting points stay in the same place in both poses. Give the front and rear hinge seats separation, broad enclosed structural support and believable independent rotation clearance, without trusses or exposed pipes. Cargo hull, cockpit and engines stay fixed.\nMAIN PRIORITY: Beautiful coherent TF17 freight vessel with four moving solid wing volumes, not a generic Imperial shuttle. Wing shapes use the original Titan family: thick at root, bevelled shoulders, tapered outer panel and clipped blunt end with a few backed panel recesses. No paper-thin sails, spikes, open skeletal braces or huge fins. Broad cargo hull remains the primary mass. No added engine pods, third engine, guns everywhere, landing legs or scenery. Exactly TWO original engine exhausts, unobstructed.\nPRESENTATION: A landscape concept sheet on clean pale warm-grey background. TOP HALF: equally large FRONT 3/4 and REAR 3/4 of the ENTIRE ship in deployed flight, with all wing tips and nose inside the frame. Choose raised three-quarter cameras that show the FOUR deployed wings and their separate front/rear roots. BOTTOM HALF: clean SIDE elevation (nose LEFT) and TOP plan (nose LEFT), both in the SAME deployed flight state; also a clearly separated smaller rear-three-quarter inset labeled FOLDED / WINGS UP showing the SAME ship with all FOUR wings raised. Do not mix poses in the main views. Make the top plan unambiguous: two distinct mirrored appendages per side, four total, with a real gap between forward and aft panels. Show the same four-wing assembly in the folded inset, not unrelated fins. Keep sensible scale, clear margins and accurate symmetry, avoid overlaps hiding entire wings. Labels FRONT 3/4, REAR 3/4, SIDE, TOP, FOLDED / WINGS UP. Title specified below. No motion arrows, red markup, unrelated diagrams or duplicated extra ships outside these five views.\nRendering: carefully designed tangible hard-surface concept illustration, consistent Freelancer panel scale, medium structural detail, restrained weathering and studio shading. Spend effort on silhouette, side transitions and hinge seats rather than rivets. Preserve TF17 cabin/body proportions and the original warm metal palette.\n\nVARIANT TF24 — BROAD FORWARD WINGS, COMPACT AFT WINGS.\nTwo mirror-matched front wings are broad substantial trapezoids inspired by TF02's original broad wing, about 22% hull length in chord and 65% cargo-body width in radial reach. Front roots around 34% hull length. The rear pair around 76% are visibly shorter and narrower: chord about 14% hull length, reach about 45% cargo-body width. Both pairs use the same heavy bevelled construction and blunt cropped tips, not separate fin types. Both pairs lower to roughly 45 degrees below horizontal. In the raised inset the two FRONT blades are taller than the two REAR blades, while left/right symmetry remains exact. Keep a generous clear longitudinal gap. Do not enlarge the hull or obstruct the two exhausts.\n\nExact title: \"TF24 — TITAN FREIGHTER\". Small subtitle: \"TF17 / FOUR FOLDING WINGS\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-6ccd39fa-cb44-4065-b055-3a8abf21ea34.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_04/TF24.png",
+        "sha256": "0e50c7cf46c784a0f9cc7c361495118a5f69a2feaac6dc6005fc9fda62c9466d",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/outputs/TF24.png",
+          "sha256": "0e50c7cf46c784a0f9cc7c361495118a5f69a2feaac6dc6005fc9fda62c9466d"
+        }
+      },
+      "review": {
+        "four_primary_flight_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "raised_wings_inset_present": true,
+        "four_wings_visually_readable": true,
+        "standalone_vertical_fins_removed": true,
+        "two_stern_engines_visible": true,
+        "cockpit_visually": "TF02/TF17 narrow glazing and frame retained in illustration",
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "exact_bilateral_symmetry_verified": false,
+        "animation_clearance_verified": false,
+        "selected": false,
+        "form": "Широкая передняя и короткая задняя пара",
+        "observed": "Передние лопасти крупнее; в поднятом положении пары имеют разную высоту.",
+        "disposition": "awaiting_user_review",
+        "limitation": "Projection and pose inconsistencies remain; establish one mirrored geometry/rig if chosen",
+        "scope": "Manual visual review of four generated concept illustrations; not a mesh, symmetry measurement or animation validation"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "role": "Primary TF17 whole-ship baseline, high wing roots, original cockpit; separate fins to be removed",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/01_TF17.png",
+            "sha256": "21cb5a624df85b54522f1b216751d2099696cf5f54aaf7e903b93748ab08b5cf"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Strict original cockpit/nose identity and solid broad wing vocabulary; not new hull design",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/02_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF25",
+      "title": "Две пары с противоположной стреловидностью",
+      "form": "opposed mild sweep",
+      "gallery_order": 2,
+      "status": "generated",
+      "disposition": "awaiting_user_review",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate a new production-quality concept sheet developing the supplied TF17 TITAN FREIGHTER from Freelancer. This is the SAME cargo ship with a redesigned four-wing mechanism.\nREFERENCE ROLES: Image 1 TF17 is the primary whole-ship baseline: preserve the low elongated faceted cargo hull, two thick side shoulders, cockpit, nose, brown/copper armor, pale triangular panel insets, ochre vent bands, dark inset side grilles, TWO large octagonal stern engine mouths and recessed central rear cargo wall. Image 2 TF02 is the strict cockpit/nose identity check and a secondary wing-edge vocabulary reference. The small projecting narrow nose, sloping blue-grey glazing, narrow central strip and immediate window frame must remain TF02/TF17 EXACTLY, same window shape and proportions. No new cabin donor, wider windshield or swollen nose.\nLATEST USER DESIGN: Remove all separate upper/lower side fins and shoulder finlets. Install EXACTLY FOUR large articulated wing panels: TWO on the LEFT side, TWO on the RIGHT side. Each side has one FORWARD wing and one AFT wing at distinct stations along the upper outside shoulder. Mirror the left/right geometry perfectly. Front and rear pairs may differ only as explicitly specified. No fifth fin, no third wing per side, no leftover TF17 single wing plus four new ones. The existing low longitudinal roof armor ridge may stay low and flush-looking, not grow into a vertical fin.\nKINEMATIC IDEA: Each of the four rigid wings hinges at the TOP OUTER side edge around a FORE-AFT axis. In the FOLDED/DOCKED state all FOUR tips point UP above the hull, near vertical, two upright blades in a row along each side. In the DEPLOYED/FLIGHT state those same four blades rotate OUTWARD AND DOWN to anhedral wings roughly 35–50 degrees BELOW horizontal. They must NOT slide aft, swivel in plan, telescope, appear as helicopter blades or form two wings up plus two down. Left and right members of each pair use the same angle. Upper mounting points stay in the same place in both poses. Give the front and rear hinge seats separation, broad enclosed structural support and believable independent rotation clearance, without trusses or exposed pipes. Cargo hull, cockpit and engines stay fixed.\nMAIN PRIORITY: Beautiful coherent TF17 freight vessel with four moving solid wing volumes, not a generic Imperial shuttle. Wing shapes use the original Titan family: thick at root, bevelled shoulders, tapered outer panel and clipped blunt end with a few backed panel recesses. No paper-thin sails, spikes, open skeletal braces or huge fins. Broad cargo hull remains the primary mass. No added engine pods, third engine, guns everywhere, landing legs or scenery. Exactly TWO original engine exhausts, unobstructed.\nPRESENTATION: A landscape concept sheet on clean pale warm-grey background. TOP HALF: equally large FRONT 3/4 and REAR 3/4 of the ENTIRE ship in deployed flight, with all wing tips and nose inside the frame. Choose raised three-quarter cameras that show the FOUR deployed wings and their separate front/rear roots. BOTTOM HALF: clean SIDE elevation (nose LEFT) and TOP plan (nose LEFT), both in the SAME deployed flight state; also a clearly separated smaller rear-three-quarter inset labeled FOLDED / WINGS UP showing the SAME ship with all FOUR wings raised. Do not mix poses in the main views. Make the top plan unambiguous: two distinct mirrored appendages per side, four total, with a real gap between forward and aft panels. Show the same four-wing assembly in the folded inset, not unrelated fins. Keep sensible scale, clear margins and accurate symmetry, avoid overlaps hiding entire wings. Labels FRONT 3/4, REAR 3/4, SIDE, TOP, FOLDED / WINGS UP. Title specified below. No motion arrows, red markup, unrelated diagrams or duplicated extra ships outside these five views.\nRendering: carefully designed tangible hard-surface concept illustration, consistent Freelancer panel scale, medium structural detail, restrained weathering and studio shading. Spend effort on silhouette, side transitions and hinge seats rather than rivets. Preserve TF17 cabin/body proportions and the original warm metal palette.\n\nVARIANT TF25 — OPPOSING SWEEP WITH A CLEAR CENTRAL GAP.\nUse four equally long panels with moderate fore/aft chord about 16% hull length and radial reach about 60% cargo-body width. Roots around 35% and 73% length. The FORWARD pair sweeps mildly FORWARD (tips are slightly nearer the cockpit than roots), the REAR pair sweeps mildly AFT (tips slightly nearer the stern than roots). This opens a wide clear space between pairs in TOP view, instead of four parallel paddles. Each wing is one thick faceted tapered panel with a strong clipped tip, not a horn or curved blade. Both pairs lower to the same roughly 38-degree anhedral. In the folded pose preserve this forward/aft sweep and the exact panel outlines while rotating only about the fore-aft hinges. No separate upper/lower fins.\n\nExact title: \"TF25 — TITAN FREIGHTER\". Small subtitle: \"TF17 / FOUR FOLDING WINGS\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e09b4a58-c2af-463b-b3b3-1c1e1c85dc45.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_04/TF25.png",
+        "sha256": "e425795ca9640b2a7c0ad341dd705a1b4150c5f602cc629ca0d9606c223b4673",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/outputs/TF25.png",
+          "sha256": "e425795ca9640b2a7c0ad341dd705a1b4150c5f602cc629ca0d9606c223b4673"
+        }
+      },
+      "review": {
+        "four_primary_flight_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "raised_wings_inset_present": true,
+        "four_wings_visually_readable": true,
+        "standalone_vertical_fins_removed": true,
+        "two_stern_engines_visible": true,
+        "cockpit_visually": "TF02/TF17 narrow glazing and frame retained in illustration",
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "exact_bilateral_symmetry_verified": false,
+        "animation_clearance_verified": false,
+        "selected": false,
+        "form": "Противоположная стреловидность",
+        "observed": "Передняя пара смотрит чуть вперёд, задняя — назад; разрыв между парами.",
+        "disposition": "awaiting_user_review",
+        "limitation": "Projection and pose inconsistencies remain; establish one mirrored geometry/rig if chosen",
+        "scope": "Manual visual review of four generated concept illustrations; not a mesh, symmetry measurement or animation validation"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "role": "Primary TF17 whole-ship baseline, high wing roots, original cockpit; separate fins to be removed",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/01_TF17.png",
+            "sha256": "21cb5a624df85b54522f1b216751d2099696cf5f54aaf7e903b93748ab08b5cf"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Strict original cockpit/nose identity and solid broad wing vocabulary; not new hull design",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/02_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF26",
+      "title": "Узкие длинные секции с глубоким опусканием",
+      "form": "slender clipped blades, deeper downward angle",
+      "gallery_order": 3,
+      "status": "generated",
+      "disposition": "awaiting_user_review",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate a new production-quality concept sheet developing the supplied TF17 TITAN FREIGHTER from Freelancer. This is the SAME cargo ship with a redesigned four-wing mechanism.\nREFERENCE ROLES: Image 1 TF17 is the primary whole-ship baseline: preserve the low elongated faceted cargo hull, two thick side shoulders, cockpit, nose, brown/copper armor, pale triangular panel insets, ochre vent bands, dark inset side grilles, TWO large octagonal stern engine mouths and recessed central rear cargo wall. Image 2 TF02 is the strict cockpit/nose identity check and a secondary wing-edge vocabulary reference. The small projecting narrow nose, sloping blue-grey glazing, narrow central strip and immediate window frame must remain TF02/TF17 EXACTLY, same window shape and proportions. No new cabin donor, wider windshield or swollen nose.\nLATEST USER DESIGN: Remove all separate upper/lower side fins and shoulder finlets. Install EXACTLY FOUR large articulated wing panels: TWO on the LEFT side, TWO on the RIGHT side. Each side has one FORWARD wing and one AFT wing at distinct stations along the upper outside shoulder. Mirror the left/right geometry perfectly. Front and rear pairs may differ only as explicitly specified. No fifth fin, no third wing per side, no leftover TF17 single wing plus four new ones. The existing low longitudinal roof armor ridge may stay low and flush-looking, not grow into a vertical fin.\nKINEMATIC IDEA: Each of the four rigid wings hinges at the TOP OUTER side edge around a FORE-AFT axis. In the FOLDED/DOCKED state all FOUR tips point UP above the hull, near vertical, two upright blades in a row along each side. In the DEPLOYED/FLIGHT state those same four blades rotate OUTWARD AND DOWN to anhedral wings roughly 35–50 degrees BELOW horizontal. They must NOT slide aft, swivel in plan, telescope, appear as helicopter blades or form two wings up plus two down. Left and right members of each pair use the same angle. Upper mounting points stay in the same place in both poses. Give the front and rear hinge seats separation, broad enclosed structural support and believable independent rotation clearance, without trusses or exposed pipes. Cargo hull, cockpit and engines stay fixed.\nMAIN PRIORITY: Beautiful coherent TF17 freight vessel with four moving solid wing volumes, not a generic Imperial shuttle. Wing shapes use the original Titan family: thick at root, bevelled shoulders, tapered outer panel and clipped blunt end with a few backed panel recesses. No paper-thin sails, spikes, open skeletal braces or huge fins. Broad cargo hull remains the primary mass. No added engine pods, third engine, guns everywhere, landing legs or scenery. Exactly TWO original engine exhausts, unobstructed.\nPRESENTATION: A landscape concept sheet on clean pale warm-grey background. TOP HALF: equally large FRONT 3/4 and REAR 3/4 of the ENTIRE ship in deployed flight, with all wing tips and nose inside the frame. Choose raised three-quarter cameras that show the FOUR deployed wings and their separate front/rear roots. BOTTOM HALF: clean SIDE elevation (nose LEFT) and TOP plan (nose LEFT), both in the SAME deployed flight state; also a clearly separated smaller rear-three-quarter inset labeled FOLDED / WINGS UP showing the SAME ship with all FOUR wings raised. Do not mix poses in the main views. Make the top plan unambiguous: two distinct mirrored appendages per side, four total, with a real gap between forward and aft panels. Show the same four-wing assembly in the folded inset, not unrelated fins. Keep sensible scale, clear margins and accurate symmetry, avoid overlaps hiding entire wings. Labels FRONT 3/4, REAR 3/4, SIDE, TOP, FOLDED / WINGS UP. Title specified below. No motion arrows, red markup, unrelated diagrams or duplicated extra ships outside these five views.\nRendering: carefully designed tangible hard-surface concept illustration, consistent Freelancer panel scale, medium structural detail, restrained weathering and studio shading. Spend effort on silhouette, side transitions and hinge seats rather than rivets. Preserve TF17 cabin/body proportions and the original warm metal palette.\n\nVARIANT TF26 — SLENDER LONG BLADES, STEEPER DOWNWARD DEPLOYMENT.\nUse two identical pairs of narrow long tapered solid blades, chord about 12% hull length and radial reach about 70% cargo-body width. Thick stepped root, one long planar outer field and a blunt diagonal clipped end; no tip fin or hook. Root stations around 38% and 72% hull length. Lower all FOUR wings to a steeper roughly 55-degree angle BELOW horizontal in flight, so the forward/rear 3/4 silhouette has substantial wings descending along the sides while the cargo roof stays calm. The folded inset shows all four tall blades upright above the same fixed hull. Clearly distinguish these from landing struts: broad continuous plated surfaces with meaningful chord and solid beveled thickness. Use low protected box-shaped hinge seats on the upper side shoulders. No separate vertical fins.\n\nExact title: \"TF26 — TITAN FREIGHTER\". Small subtitle: \"TF17 / FOUR FOLDING WINGS\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-f2f3abd5-0437-408e-b719-44b2669a2511.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_04/TF26.png",
+        "sha256": "d3138413d33373f7c322bc69355366f0d4a2f92240af24f2aac114dba987ef0a",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/outputs/TF26.png",
+          "sha256": "d3138413d33373f7c322bc69355366f0d4a2f92240af24f2aac114dba987ef0a"
+        }
+      },
+      "review": {
+        "four_primary_flight_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "raised_wings_inset_present": true,
+        "four_wings_visually_readable": true,
+        "standalone_vertical_fins_removed": true,
+        "two_stern_engines_visible": true,
+        "cockpit_visually": "TF02/TF17 narrow glazing and frame retained in illustration",
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "exact_bilateral_symmetry_verified": false,
+        "animation_clearance_verified": false,
+        "selected": false,
+        "form": "Узкие длинные секции",
+        "observed": "Более глубокое опускание; высокий вертикальный силуэт при складывании.",
+        "disposition": "awaiting_user_review",
+        "limitation": "Projection and pose inconsistencies remain; establish one mirrored geometry/rig if chosen",
+        "scope": "Manual visual review of four generated concept illustrations; not a mesh, symmetry measurement or animation validation"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+          "role": "Primary TF17 whole-ship baseline, high wing roots, original cockpit; separate fins to be removed",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/01_TF17.png",
+            "sha256": "21cb5a624df85b54522f1b216751d2099696cf5f54aaf7e903b93748ab08b5cf"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Strict original cockpit/nose identity and solid broad wing vocabulary; not new hull design",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_04/references/02_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        }
+      ]
+    }
+  ],
+  "interpretation": "Latest explicit choice within the request is to develop TF17 into a four-wing freighter without separate fins. Four means two per side at forward/aft stations. All four stand up in folded/docked state and rotate down/out for flight. TF15 is recorded as the user's favorite previous concept, not as a final production selection.",
+  "user_corrections": [],
+  "preferred_prior_concept": "TF15",
+  "current_base_concept": "TF17",
+  "web_research": [
+    {
+      "url": "https://www.starwars.com/databank/zeta-class-imperial-shuttle",
+      "role": "Identify Rogue One cargo shuttle, supporting context only; not image-generation input"
+    },
+    {
+      "url": "https://www.starwars.com/news/we-set-the-bar-so-high-doug-chiang-on-designing-rogue-one",
+      "role": "Doug Chiang explicitly describes four wings down in flight and up when landed; mechanism analogy only, not whole-ship style input"
+    }
+  ],
+  "corrections": [
+    "Develop TF17 for this round; TF15 is the preferred prior alternative.",
+    "The end of the user's request supersedes its earlier suggestion to retain the fins: remove separate fins in this new four-wing branch.",
+    "Exactly four wings, mirrored fore/aft pairs on upper side shoulders; no extra fins.",
+    "Original TF02/TF17 cockpit and nose remain unchanged.",
+    "Show complete front/rear/side/top flight views and a small raised-wing pose; this is concept art, not verified rig geometry."
+  ],
+  "notes": [
+    "Exact tool prompts and parameters retained.",
+    "Reference order preserved with independent archived image copies.",
+    "Historical results do not imply selection.",
+    "No CLI/API fallback, new model, rig or game installation."
+  ]
+}

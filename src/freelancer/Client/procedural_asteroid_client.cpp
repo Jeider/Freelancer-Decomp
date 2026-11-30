@@ -11,160 +11,215 @@
 #include "globals.h"
 #include "x86math.h"
 #include <windows.h>
-#include <set>
 #include <unordered_set>
+#include <unordered_map>
+#include <algorithm>
 
 namespace {
 namespace P=ProceduralAsteroids;
-P::Replica State;
-unsigned System=0,Serial=0,Revision=0;
-double Clock=0;
-DWORD Sent=0;
-bool Rendering=false;
-std::map<unsigned,P::Key> Objects;
-std::map<unsigned,FClientGameobj*> Bodies;
+struct ClientField {
+    P::Replica State;
+    unsigned Revision=0;
+    double Clock=0;
+    DWORD Sent=0;
+    bool Rendering=false;
+    std::unordered_map<P::Key,P::Rock> Live;
+    std::unordered_set<P::Key> FreeSpin;
+    std::vector<P::Key> Changes,NativeVisuals,DrawnVisuals;
+};
+struct RockRef {unsigned zone;P::Key key;bool poseCurrent=false;};
+std::map<unsigned,ClientField> Fields;
+unsigned System=0,Serial=0;
+std::unordered_map<unsigned,RockRef> Objects;
+std::unordered_map<unsigned,FClientGameobj*> Bodies;
 struct SpatialState {Vector position;float radius=0;bool valid=false;};
-std::map<unsigned,SpatialState> Spatial;
-std::map<P::Key,P::Rock> Live;
-std::unordered_set<P::Key> Changes,FreeSpin;
-std::set<P::Key> Visible;
-std::set<unsigned> Retired;
-std::set<P::Key> NativeVisuals,DrawnVisuals;
+std::unordered_map<unsigned,SpatialState> Spatial;
+std::unordered_set<unsigned> Retired;
 bool VisualsCommitted=false;
-unsigned Zone(){static unsigned id=CreateID("Zone_om15_ast1_asteroids");return id;}
-bool RegularSpin(P::Entry const& e){return std::fabs(e.spin[0])<1e-5f&&std::fabs(e.spin[2])<1e-5f&&std::fabs(e.spin[1]-P::SpinRate)<1e-5f;}
-void Track(P::Key key){
-    auto const& e=State.entries.at(key);
-    if(e.object)Objects[e.object]=key;
-    if(!(e.flags&(P::Dead|P::Active))&&!RegularSpin(e))FreeSpin.insert(key);else FreeSpin.erase(key);
-    if(!(e.flags&P::Active))Live.erase(key);Changes.insert(key);
+ClientField* Find(unsigned zone) {
+    auto it=Fields.find(zone);return it==Fields.end()?nullptr:&it->second;
 }
-void Index(){
-    auto old=std::move(Objects);Objects.clear();FreeSpin.clear();Live.clear();Changes.clear();
-    for(auto const& item:State.entries)Track(item.first);
-    for(auto const& item:Objects)if(!Bodies.count(item.first)){
-        auto* body=ClientObjDb_FindObject(item.first,0);if(body)Bodies.emplace(item.first,body);
+bool RegularSpin(P::Entry const& e){return std::fabs(e.spin[0])<1e-5f&&std::fabs(e.spin[2])<1e-5f&&std::fabs(e.spin[1]-P::SpinRate)<1e-5f;}
+void Track(unsigned zone,ClientField& f,P::Key key) {
+    auto const& e=f.State.entries.at(key);
+    if(e.object){Objects[e.object]={zone,key};Retired.erase(e.object);}
+    if(!(e.flags&(P::Dead|P::Active|P::Blocked))&&!RegularSpin(e))f.FreeSpin.insert(key);else f.FreeSpin.erase(key);
+    if(!(e.flags&P::Active))f.Live.erase(key);
+    f.Changes.push_back(key);
+}
+void Index(unsigned zone,ClientField& f) {
+    std::vector<unsigned> old;
+    for(auto it=Objects.begin();it!=Objects.end();) {
+        if(it->second.zone==zone){old.push_back(it->first);it=Objects.erase(it);}else ++it;
     }
-    for(auto const& item:old)if(!Objects.count(item.first)&&Bodies.count(item.first))Retired.insert(item.first);
-    ++Revision;
+    f.FreeSpin.clear();f.Live.clear();f.Changes.clear();
+    for(auto const& item:f.State.entries){
+        Track(zone,f,item.first);
+        unsigned id=item.second.object;
+        if(id&&!Bodies.count(id)){auto* body=ClientObjDb_FindObject(id,0);if(body)Bodies.emplace(id,body);}
+    }
+    for(unsigned id:old)if(!Objects.count(id)&&Bodies.count(id))Retired.insert(id);
+    ++f.Revision;
 }
 }
 void ProceduralAsteroidClientEnter(unsigned system) {
-    System=system;State=P::Replica{};Sent=0;Rendering=false;Objects.clear();Bodies.clear();Visible.clear();Retired.clear();++Revision;
-    Spatial.clear();Changes.clear();FreeSpin.clear();Live.clear();Clock=0;
-    NativeVisuals.clear();DrawnVisuals.clear();VisualsCommitted=false;
+    System=system;Fields.clear();Objects.clear();Bodies.clear();Retired.clear();Spatial.clear();VisualsCommitted=false;
 }
 void ProceduralAsteroidClientTick(unsigned system) {
     if(system!=System)ProceduralAsteroidClientEnter(system);
-    if(System!=CreateID("om15"))return;
-    double dt=GetClientFrameTimeRaw();if(std::isfinite(dt)&&dt>0)Clock+=dt;
+    double dt=GetClientFrameTimeRaw();
     DWORD now=GetTickCount();
-    if((!State.ready||State.refresh||State.receiving)&&G_ChatServer&&(!Sent||now-Sent>=2500)){
-        P::Packet p;p.header.kind=P::Request;p.header.system=System;p.header.zone=Zone();
-        if(!++Serial)++Serial;State.token=Serial;p.header.token=Serial;Sent=now;
-        static_cast<IChatServer*>(G_ChatServer)->SubmitChat(CHAT_ID(GetPlayerConnectionId()&0xffffu),P::Bytes(p),&p,CHAT_ID(P::Channel),-1);
+    for(auto& item:Fields){auto& f=item.second;
+        if(std::isfinite(dt)&&dt>0)f.Clock+=dt;
+        if((!f.State.ready||f.State.refresh||f.State.receiving)&&G_ChatServer&&(!f.Sent||now-f.Sent>=2500)){
+            P::Packet p;p.header.kind=P::Request;p.header.system=System;p.header.zone=item.first;
+            if(!++Serial)++Serial;
+            f.State.token=Serial;p.header.token=Serial;f.Sent=now;
+            static_cast<IChatServer*>(G_ChatServer)->SubmitChat(CHAT_ID(GetPlayerConnectionId()&0xffffu),P::Bytes(p),&p,CHAT_ID(P::Channel),-1);
+        }
+        if(dt>0)for(auto key:f.FreeSpin)f.Changes.push_back(key);
     }
-    // Follow the replicated body, including collision movement. Static rocks do
-    // not dirty the instance buffers; active moving rocks update their own pose.
+    // Object IDs are global, but procedural keys and clocks belong to their field.
     static auto* Math=Acquire3DMathEngine();
-    for(auto const& item:Objects){
+    for(auto& item:Objects){
+        auto* field=Find(item.second.zone);if(!field)continue;
+        auto& f=*field;auto key=item.second.key;
+        item.second.poseCurrent=false;
+        // Native geometry already owns this frame's visible pose. Resolve reads
+        // the current body directly when its proxy is needed again.
+        if(std::binary_search(f.NativeVisuals.begin(),f.NativeVisuals.end(),key))continue;
         auto found=Bodies.find(item.first);auto* obj=found==Bodies.end()?nullptr:found->second;
-        if(!obj||obj->Slot154()||!Math){if(dt>0)Changes.insert(item.second);continue;}
-        auto previous=Live.find(item.second);
-        auto rock=previous==Live.end()?P::Generate(item.second,State.recipe.seed,State.recipe.models):previous->second;
+        if(!obj||obj->Slot154()||!Math){if(dt>0)f.Changes.push_back(key);continue;}
+        auto previous=f.Live.find(key);
+        auto rock=previous==f.Live.end()?P::Generate(key,f.State.recipe.seed,f.State.recipe.models):previous->second;
         auto const& pos=obj->get_position();std::memcpy(rock.position,&pos.x,sizeof(rock.position));
         Quaternion q;Math->MatrixToQuaternion(reinterpret_cast<FQuaternion&>(q),reinterpret_cast<FMatrix const&>(obj->get_orientation()));
         rock.rotation[0]=q.x;rock.rotation[1]=q.y;rock.rotation[2]=q.z;rock.rotation[3]=q.w;
-        if(previous==Live.end()||std::memcmp(previous->second.position,rock.position,12)||std::memcmp(previous->second.rotation,rock.rotation,16))
-            {Live[item.second]=rock;Changes.insert(item.second);}
+        item.second.poseCurrent=true;
+        if(previous==f.Live.end()||std::memcmp(previous->second.position,rock.position,12)||std::memcmp(previous->second.rotation,rock.rotation,16))
+            {f.Live[key]=rock;f.Changes.push_back(key);}
     }
-    if(dt>0)for(auto key:FreeSpin)Changes.insert(key);
+    // A subscribed field can remain outside the camera for many frames.
+    // Bound its pending queue even while no renderer consumes the changes.
+    for(auto& item:Fields){auto& f=item.second;
+        if(f.Changes.size()>(std::max)(size_t(1024),f.State.entries.size()*2)){
+            std::sort(f.Changes.begin(),f.Changes.end());
+            f.Changes.erase(std::unique(f.Changes.begin(),f.Changes.end()),f.Changes.end());
+        }
+    }
 }
 bool ProceduralAsteroidClientReceive(unsigned sender,unsigned size,void const* bytes) {
     if(sender!=P::Channel)return false;
     P::Packet p;
-    if(!P::Decode(bytes,size,p)||p.header.system!=System||p.header.zone!=Zone())return true;
+    if(!P::Decode(bytes,size,p)||p.header.system!=System)return true;
+    auto* field=Find(p.header.zone);if(!field)return true;
+    auto& f=*field;
     std::vector<unsigned> old;
     if(p.header.kind==P::Delta)for(unsigned i=0;i<p.header.count;++i){
-        auto found=State.entries.find(p.entries[i].key);old.push_back(found==State.entries.end()?0:found->second.object);
+        auto found=f.State.entries.find(p.entries[i].key);old.push_back(found==f.State.entries.end()?0:found->second.object);
     }
-    if(State.Accept(p)){
-        // Keep the field clock tied to simulation (including pause). Ordinary
-        // network latency below a frame does not repeatedly jerk the distant spin.
-        if(p.header.kind==P::End||std::fabs(Clock-p.header.clock)>.1)Clock=p.header.clock;
-        if(p.header.kind==P::End)Index();
+    if(f.State.Accept(p)){
+        if(p.header.kind==P::End||std::fabs(f.Clock-p.header.clock)>.1)f.Clock=p.header.clock;
+        if(p.header.kind==P::End)Index(p.header.zone,f);
         else for(unsigned i=0;i<p.header.count;++i){
             auto const& e=p.entries[i];
             if(old[i]&&old[i]!=e.object){Objects.erase(old[i]);if(Bodies.count(old[i]))Retired.insert(old[i]);}
-            Track(e.key);
+            Track(p.header.zone,f,e.key);
         }
     }
     return true;
 }
 bool ProceduralAsteroidClientRecipe(unsigned zone,unsigned& seed,unsigned& models,unsigned& revision) {
-    if(!State.ready||zone!=Zone())return false;
-    seed=State.recipe.seed;models=State.recipe.models;revision=Revision;return true;
+    if(!P::EnabledField(System,zone,CreateID))return false;
+    auto& f=Fields[zone]; // Subscribe only when this near field is in camera range.
+    if(!f.State.ready)return false;
+    seed=f.State.recipe.seed;models=f.State.recipe.models;revision=f.Revision;return true;
 }
 bool ProceduralAsteroidClientResolve(unsigned zone,P::Rock& rock) {
-    if(!State.ready||zone!=Zone())return false;
-    auto found=State.entries.find(rock.key);
-    if(found!=State.entries.end()){
-        auto const& e=found->second;if(e.flags&P::Dead)return false;
+    auto* f=Find(zone);if(!f||!f->State.ready)return false;
+    auto found=f->State.entries.find(rock.key);
+    if(found!=f->State.entries.end()){
+        auto const& e=found->second;if(e.flags&(P::Dead|P::Blocked))return false;
         std::memcpy(rock.position,e.position,sizeof(e.position));std::memcpy(rock.rotation,e.rotation,sizeof(e.rotation));
         if(e.flags&P::Active){
-            auto live=Live.find(rock.key);
-            if(live!=Live.end())rock=live->second;
-            else P::Spin(rock.rotation,e.spin,float(Clock)-e.stamp);
+            auto live=f->Live.find(rock.key);
+            auto reference=Objects.find(e.object);
+            if(live!=f->Live.end()&&reference!=Objects.end()&&reference->second.poseCurrent)rock=live->second;
+            else {
+              auto body=Bodies.find(e.object);static auto* Math=Acquire3DMathEngine();
+              if(body!=Bodies.end()&&!body->second->Slot154()&&Math){
+                auto const& pos=body->second->get_position();std::memcpy(rock.position,&pos.x,12);
+                Quaternion q;Math->MatrixToQuaternion(reinterpret_cast<FQuaternion&>(q),reinterpret_cast<FMatrix const&>(body->second->get_orientation()));
+                rock.rotation[0]=q.x;rock.rotation[1]=q.y;rock.rotation[2]=q.z;rock.rotation[3]=q.w;
+                f->Live[rock.key]=rock;
+                if(reference!=Objects.end())reference->second.poseCurrent=true;
+              }else if(live!=f->Live.end())rock=live->second;
+              else P::Spin(rock.rotation,e.spin,float(f->Clock)-e.stamp);
+            }
             rock.colour&=~255u;return true;
         }
         if(!RegularSpin(e)){
-            P::Spin(rock.rotation,e.spin,float(Clock)-e.stamp);rock.colour&=~255u;return true;
+            P::Spin(rock.rotation,e.spin,float(f->Clock)-e.stamp);rock.colour&=~255u;return true;
         }
-        P::Spin(rock.rotation,-e.stamp); // anchor for GPU spin at shared clock
+        P::Spin(rock.rotation,-e.stamp);
     }
-    rock.colour|=255u;
-    return true;
+    rock.colour|=255u;return true;
 }
 void ProceduralAsteroidClientExtras(unsigned zone,std::vector<P::Rock>& rocks) {
-    if(!State.ready||zone!=Zone())return;
-    for(auto const& item:State.entries)if(!(item.second.flags&P::Dead)){
-        auto rock=P::Generate(item.first,State.recipe.seed,State.recipe.models);
+    rocks.clear();
+    auto* f=Find(zone);if(!f||!f->State.ready)return;
+    for(auto const& item:f->State.entries)if(!(item.second.flags&(P::Dead|P::Blocked))){
+        auto rock=P::Generate(item.first,f->State.recipe.seed,f->State.recipe.models);
         if(ProceduralAsteroidClientResolve(zone,rock))rocks.push_back(rock);
     }
 }
 void ProceduralAsteroidClientRenderer(unsigned zone,bool available) {
-    if(zone==Zone()){Rendering=available;if(!available)Visible.clear();}
+    if(auto* f=Find(zone))f->Rendering=available;
 }
-void ProceduralAsteroidClientVisible(P::Key key){Visible.insert(key);}
-void ProceduralAsteroidClientHide(P::Key key){Visible.erase(key);}
-float ProceduralAsteroidClientClock(){return float(Clock);}
-void ProceduralAsteroidClientChanges(std::vector<P::Key>& keys){keys.assign(Changes.begin(),Changes.end());Changes.clear();}
+float ProceduralAsteroidClientClock(unsigned zone){auto* f=Find(zone);return f?float(f->Clock):0;}
+void ProceduralAsteroidClientChanges(unsigned zone,std::vector<P::Key>& keys){
+    keys.clear();if(auto* f=Find(zone)){
+        auto& pending=f->Changes;
+        std::sort(pending.begin(),pending.end());
+        pending.erase(std::unique(pending.begin(),pending.end()),pending.end());
+        keys.assign(pending.begin(),pending.end());pending.clear();
+    }
+}
 bool ProceduralAsteroidClientOwns(FClientGameobj* object) {
-    // Only a stale body awaiting the engine's destroy packet is suppressed.
-    // Active bodies must enter the ordinary solar renderer (rock relief/shadows).
     return object&&Retired.count(object->get_id())!=0;
 }
 bool ProceduralAsteroidClientPhysical(FClientGameobj* object) {
-    return State.ready&&object&&Objects.count(object->get_id())!=0;
+    return object&&Objects.count(object->get_id())!=0;
 }
 void ProceduralAsteroidClientBeginVisuals() {
-    DrawnVisuals.clear();VisualsCommitted=false;
+    for(auto& item:Fields)item.second.DrawnVisuals.clear();
+    VisualsCommitted=false;
 }
 void ProceduralAsteroidClientDrawn(FClientGameobj* object) {
-    if(!State.ready||!object)return;
+    if(!object)return;
     auto found=Objects.find(object->get_id());
-    if(found!=Objects.end())DrawnVisuals.insert(found->second);
+    if(found!=Objects.end())if(auto* f=Find(found->second.zone))f->DrawnVisuals.push_back(found->second.key);
 }
 void ProceduralAsteroidClientCommitVisuals() {
     if(VisualsCommitted)return;
-    // A body culled by the native queue keeps its proxy. Suppress a proxy only
-    // after its matching body actually reached the native draw this frame.
-    for(auto key:NativeVisuals)if(!DrawnVisuals.count(key))Changes.insert(key);
-    for(auto key:DrawnVisuals)if(!NativeVisuals.count(key))Changes.insert(key);
-    NativeVisuals.swap(DrawnVisuals);VisualsCommitted=true;
+    for(auto& item:Fields){auto& f=item.second;
+        // A culled native body keeps its proxy. Never borrow another field's key.
+        std::sort(f.DrawnVisuals.begin(),f.DrawnVisuals.end());
+        f.DrawnVisuals.erase(std::unique(f.DrawnVisuals.begin(),f.DrawnVisuals.end()),f.DrawnVisuals.end());
+        size_t old=0,now=0;
+        while(old<f.NativeVisuals.size()||now<f.DrawnVisuals.size()){
+            if(now==f.DrawnVisuals.size()||(old<f.NativeVisuals.size()&&f.NativeVisuals[old]<f.DrawnVisuals[now]))
+                f.Changes.push_back(f.NativeVisuals[old++]);
+            else if(old==f.NativeVisuals.size()||f.DrawnVisuals[now]<f.NativeVisuals[old])
+                f.Changes.push_back(f.DrawnVisuals[now++]);
+            else {++old;++now;}
+        }
+        f.NativeVisuals.swap(f.DrawnVisuals);
+    }
+    VisualsCommitted=true;
 }
-bool ProceduralAsteroidClientNativeVisual(P::Key key) {
-    return NativeVisuals.count(key)!=0;
+bool ProceduralAsteroidClientNativeVisual(unsigned zone,P::Key key) {
+    auto* f=Find(zone);return f&&std::binary_search(f->NativeVisuals.begin(),f->NativeVisuals.end(),key);
 }
 void ProceduralAsteroidClientObserve(FClientGameobj* object) {
     if(object&&object->get_id())Bodies[object->get_id()]=object;
@@ -175,13 +230,13 @@ bool ProceduralAsteroidClientSpatialUpdate(FClientGameobj* object,Vector const& 
     last.position=position;last.radius=radius;last.valid=true;return true;
 }
 void ProceduralAsteroidClientForget(FClientGameobj* object) {
-    // Authoritative death/suspension comes through the protocol. Losing an
-    // observer's body alone must never delete the persistent visual rock.
     for(auto it=Bodies.begin();it!=Bodies.end();) {
         if(it->second!=object){++it;continue;}
         Retired.erase(it->first);Spatial.erase(it->first);
-        auto key=Objects.find(it->first);if(key!=Objects.end()){
-            Live.erase(key->second);Changes.insert(key->second);NativeVisuals.erase(key->second);DrawnVisuals.erase(key->second);
+        auto key=Objects.find(it->first);if(key!=Objects.end())if(auto* f=Find(key->second.zone)){
+            f->Live.erase(key->second.key);f->Changes.push_back(key->second.key);
+            f->NativeVisuals.erase(std::remove(f->NativeVisuals.begin(),f->NativeVisuals.end(),key->second.key),f->NativeVisuals.end());
+            f->DrawnVisuals.erase(std::remove(f->DrawnVisuals.begin(),f->DrawnVisuals.end(),key->second.key),f->DrawnVisuals.end());
         }
         it=Bodies.erase(it);
     }

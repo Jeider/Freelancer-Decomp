@@ -92,7 +92,8 @@ def verify_imports(names=('RP9.dll', 'freelancer.exe')):
             if not match or not dependency:
                 continue
             candidate = BUILD / 'bin' / dependency
-            path = candidate if dependency.lower() == 'rp9.dll' and candidate.exists() else GAME / dependency
+            # Explicitly requested build modules are checked as a coherent set.
+            path = candidate if dependency.lower() in {n.lower() for n in names} and candidate.exists() else GAME / dependency
             if path.exists():
                 assert match[1] in exports(path), (name, dependency, match[1])
                 count += 1

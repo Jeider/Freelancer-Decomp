@@ -2430,32 +2430,49 @@ GENRESULT FMaterial::SubmitKernel(void* Context, unsigned long PrimType, unsigne
     return Result;
 }
 
+namespace {
+// Both faces of a cutout must use the same alpha test. In particular, restoring
+// the first face's state must not turn its flipped-normal back face solid.
+struct MaterialAlphaTestScope
+{
+    IRenderPipeline* Pipeline;
+    int Ref, Func, Enabled;
+    MaterialAlphaTestScope(IRenderPipeline* P, bool Apply) : Pipeline(Apply ? P : nullptr)
+    {
+        if (!Pipeline) return;
+        Pipeline->GetRenderState(D3DRS_ALPHAREF, &Ref);
+        Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &Func);
+        Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &Enabled);
+        Pipeline->SetRenderState(D3DRS_ALPHAREF, 0x80);
+        Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+        Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, 1);
+    }
+    ~MaterialAlphaTestScope()
+    {
+        if (!Pipeline) return;
+        Pipeline->SetRenderState(D3DRS_ALPHAREF, Ref);
+        Pipeline->SetRenderState(D3DRS_ALPHAFUNC, Func);
+        Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, Enabled);
+    }
+};
+
+bool AuthoredAlphaMask(const FMaterial& Material)
+{
+    // The material names explicitly distinguish cut-out structural textures
+    // from glass/translucency. A DXT5 container does not change that intent.
+    return Material.BindKind == BindDcDt && Material.InstanceName &&
+        std::strncmp(Material.InstanceName, "alpha_mask_", 11) == 0;
+}
+}
+
 GENRESULT FMaterial::SubmitAlphaTest(void* Context, unsigned long PrimType, unsigned long Start,
                                      unsigned long Count, unsigned long IbStart, unsigned long IndexSpan,
                                      unsigned long Flags)
 {
     // LAB_06ebda80: alpha scope surrounds the complete FUN_06eb3b90 draw route.
     const bool bSetAlphaTest = bAlphatest != 0 && (Flags & 0x400) == 0;
-    int Saved18;
-    int Saved19;
-    int Saved0F;
-    if (bSetAlphaTest)
-    {
-        Pipeline->GetRenderState(D3DRS_ALPHAREF, &Saved18);
-        Pipeline->SetRenderState(D3DRS_ALPHAREF, 0x80);
-        Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &Saved19);
-        Pipeline->SetRenderState(D3DRS_ALPHAFUNC, 5);
-        Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &Saved0F);
-        Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, 1);
-    }
-    const GENRESULT Result = SubmitKernel(Context, PrimType, Start, Count, IbStart, IndexSpan, Flags);
-    if (bSetAlphaTest)
-    {
-        Pipeline->SetRenderState(D3DRS_ALPHAREF, Saved18);
-        Pipeline->SetRenderState(D3DRS_ALPHAFUNC, Saved19);
-        Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, Saved0F);
-    }
-    return Result;
+    MaterialAlphaTestScope Alpha(Pipeline, bSetAlphaTest);
+    return SubmitKernel(Context, PrimType, Start, Count, IbStart, IndexSpan, Flags);
 }
 
 GENRESULT DACOM_API FMaterial::Submit(void* Context, unsigned long PrimType, unsigned long Start, unsigned long Count, unsigned long Zero, unsigned long Field, unsigned long Flags)
@@ -2651,6 +2668,7 @@ GENRESULT DACOM_API FMaterial::Submit(void* Context, unsigned long PrimType, uns
             SubmitAlphaTest(Context, PrimType, Start, Count, Zero, Field, Flags);
         if (Result < 0 || ((FMaterialSubmitContext*)Context)->SourceVertices == nullptr)
             return Result;
+        MaterialAlphaTestScope Alpha(Pipeline, bAlphatest != 0 && (Flags & 0x400) == 0);
         return SubmitDcDtTwoSecondPass(Context, PrimType, Start, Count, Zero, Field);
     }
     if (BindKind == BindDetailMap && SubmitPlanetSurface(Context, PrimType, Start, Count, Zero, Field, Flags))
@@ -2983,6 +3001,7 @@ GENRESULT __thiscall FMaterial::Setup()
     bAlphatest = PixelFormatAlphaBits(FormatIndex) == 1 ? 1 : 0;
     const bool bHasAlpha = (FormatIndex >= 10 && FormatIndex <= 14) ||
                            PixelFormatHasAlpha(FormatIndex) != 0;
+    if (bHasAlpha && AuthoredAlphaMask(*this)) bAlphatest = 1;
     bAlphablend = bHasAlpha && bAlphatest == 0 ? 1 : 0;
     return GR_OK;
 }
@@ -3430,6 +3449,7 @@ void FMaterial::ApplyOcFlag()
     const bool bDxtRange =
         (FormatIndex >= kDxtFormatIndexMin && FormatIndex <= kDxtFormatIndexMax);
     const bool bHasAlpha = bDxtRange || (PixelFormatHasAlpha(FormatIndex) != 0);
+    if (bHasAlpha && AuthoredAlphaMask(*this)) bAlphatest = 1;
     if (bHasAlpha && bAlphatest == 0)
         bAlphablend = 1;
     else

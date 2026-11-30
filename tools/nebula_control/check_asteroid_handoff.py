@@ -60,7 +60,7 @@ IChatClient* g_pChatClientInterface=&chat;
     (probe/'check.cpp').write_text(stub+body+old+checks)
     compiler,env=compiler_env()
     args=[str(compiler/'cl.exe'),'/nologo','/std:c++17','/O2','/EHsc','/MT','/W4','/WX','/wd4996',
-        '/I'+str(ROOT/'src/include'),'check.cpp','/Fecheck.exe']
+        '/I'+str(ROOT/'src/include'),'/I'+str(ROOT/'tools/nebula_control'),'check.cpp','/Fecheck.exe']
     for name,cmd in [('build_cpu',args),('result_cpu',[str(probe/'check.exe')])]:
         with (OUT/(name+'.log')).open('wb') as log:
             result=subprocess.run(cmd,cwd=probe,env=env,stdout=log,stderr=subprocess.STDOUT)

@@ -87,7 +87,7 @@
     "primary_model": "bw_pir_elite",
     "primary_row": "ELITE",
     "model_status": {
-      "elite": "offline_shape_prototype_b04_02_awaiting_review",
+      "elite": "offline_uv_04_awaiting_review",
       "fighter": "family_direction_reference_only",
       "vheavy_fighter": "not_approved_as_drawn_rework_later"
     },

@@ -48,6 +48,7 @@ namespace
         { "Scanner", 0x14 },
         { "Light", 0x15 },
         { "Tractor", 0x16 },
+        { "TractorBeam", 0x16 }, // Port alias; both headers accept magnet_* settings.
         { "CargoPod", 9 },
         { "AttachedFX", 0x17 },
         { "InternalFX", 0x18 },

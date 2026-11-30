@@ -111,6 +111,7 @@ struct FRPExCaps
     unsigned long bMeshInstances;
     // Appended capability: RPExPassHudSurface preserves ordinary UI draw state and alpha.
     unsigned long bHudSurface;
+    unsigned long bIndexedDecorations; // appended indexed buffer/draw methods
 };
 
 // The size of the first published FRPExCaps (up to Reserved[3]); GetExCaps rejects less.
@@ -230,6 +231,9 @@ struct IRenderPipelineEx : IDAComponent
     // backing consistent for device recreation. Appended: existing slots stable.
     virtual GENRESULT DACOM_API UpdateExVertexBuffer(FRPExBuffer* Buffer,unsigned long Offset,
         unsigned long Bytes,const void* Data) = 0;
+    // Immutable uint32 indices; released by DestroyExVertexBuffer, survives Reset/recreation.
+    virtual GENRESULT DACOM_API CreateExIndexBuffer(unsigned long Count,const unsigned long* Indices,
+        FRPExBuffer** Out) = 0;
 };
 
 enum ERPExSoftKind : unsigned long
@@ -263,4 +267,10 @@ struct IRPDrawEx : IDAComponent
     // unit quaternion xyzw, D3DCOLOR jitter (36 bytes). Check caps.bMeshInstances first.
     virtual GENRESULT DACOM_API DrawExMeshInstances(FRPExBuffer* Geometry, FRPExBuffer* Instances,
         unsigned long VertexCount, unsigned long FirstInstance, unsigned long InstanceCount) = 0;
+    virtual GENRESULT DACOM_API DrawExIndexedMeshInstances(FRPExBuffer* Geometry, FRPExBuffer* Indices,
+        FRPExBuffer* Instances, unsigned long VertexCount, unsigned long IndexCount,
+        unsigned long FirstInstance, unsigned long InstanceCount) = 0;
+    virtual GENRESULT DACOM_API DrawExIndexedVertexBuffer(FRPExBuffer* Geometry, FRPExBuffer* Indices,
+        unsigned long Fvf, unsigned long Stride, unsigned long VertexCount,
+        unsigned long FirstIndex, unsigned long IndexCount) = 0;
 };

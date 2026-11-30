@@ -343,10 +343,11 @@ float4 ShadeCorridor(Interp In, float2 Pixel, int LayerCount)
 
 // Constant arguments compile to separate programs; Standard eliminates the
 // volume loop entirely. Only the selected entry is created during game loading.
-float4 PSStandard(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,0); }
-float4 PSLow(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,4); }
-float4 PSMedium(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,8); }
-float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,16); }
+// Reduce emitted light by 30% at every quality without changing depth/coverage.
+float4 PSStandard(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,0)*float4(.7,.7,.7,1); }
+float4 PSLow(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,4)*float4(.7,.7,.7,1); }
+float4 PSMedium(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,8)*float4(.7,.7,.7,1); }
+float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0 { return ShadeCorridor(In,Pixel,16)*float4(.7,.7,.7,1); }
 
 // Compatibility entry point: refraction is disabled in the client too.
 float4 PSWarp(Interp In, float2 Pixel:VPOS):COLOR0

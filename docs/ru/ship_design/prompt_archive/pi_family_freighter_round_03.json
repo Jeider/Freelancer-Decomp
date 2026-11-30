@@ -1,0 +1,1252 @@
+{
+  "schema_version": 1,
+  "family": "pi_family_freighter",
+  "round": "round_03",
+  "date": "2026-11-26",
+  "mode": "built-in image_gen",
+  "selected_concept": null,
+  "status": "10 current concept sheets awaiting user review; 5 rejected historical sheets retained",
+  "original_user_request": "вышло плохо. ну. по крайней мере я увидел что плохо и нам это не надо. давай вернемся к TF02 и улучшим его. вот посмотри - [Image #1] может такой профиль . и попробуем сделать разные размещения крыла и ширину крыла в TF02. сделай 5 вариантов. и еще 5 вариантов с текущей кабиной",
+  "generations": [
+    {
+      "id": "TF08",
+      "title": "Новый профиль / KU freighter — Передние узкие крылья",
+      "group": "A",
+      "paired_concept": "TF13",
+      "wing_plan": "W1",
+      "wing_description": "Корень сразу за кабиной, короткая хорда, небольшой размах.",
+      "donor": "ku_freighter",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW CONTINUOUS FOREBODY PROFILE.\nReference 1 is TF02: all unmentioned hull/stern/material features stay anchored to it.\nReference 2 is the user's red side-outline, the authority for the CHANGED nose envelope. Treat the red stroke as a new solid hull silhouette, not decoration. Read it as a short blunt front face, a long faceted forehead rising smoothly back into the existing roof, and a deeper chamfered lower chin returning into the shoulder underside. Fill that volume with an integrated front hull: do NOT leave the old thin protruding pointed beak hanging beneath it. This change stays confined to the forward third; retain the original long low aft cargo body. In side view the dorsal ramp and the lower chin must be clearly visible.\nReference 3 supplies ONLY the native KU_FREIGHTER cockpit glazing and immediate frame: broad angled upper pane, small lower central polygon pane, paired side panes separated by diagonal frames. Fit this compact original glazing into the front bevel of the new wedge. Preserve its recognizable window proportions/frame; do not enlarge the whole canopy into an enormous bridge or copy the donor ship's wings/hull. The armored forehead is structural volume behind/above the compact glazed face. No bubble cab perched on top. The silhouette should follow the marked idea but become a coherent faceted spacecraft nose, not a rectangular truck cab.\n\nWING PLAN W1 — FORWARD COMPACT NARROW PANELS.\nPut the left/right hinge stations immediately behind the cockpit shoulders, roughly 30% of hull length measured from the nose. Roots are low on the shoulder flanks. Use fairly narrow front-to-back chord (about 16% of hull length), short trapezoidal outer panels and a modest aft rake. Full deployed span is about 1.45 times the main cargo-body width. Thin only toward the blunt cropped tip; subtle upward terminal lip from TF02, not a tall fin. This is the most compact FORWARD arrangement. The long rear cargo flanks remain uninterrupted behind the wings.\n\nExact sheet title: \"TF08 — TITAN FREIGHTER\". Small subtitle: \"A / NEW NOSE PROFILE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e086c709-4938-445f-8059-1d3180d6ab66.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF08.png",
+        "sha256": "290c757b8d7903e8e3b7a3e2bd952242a17ed26e2dc038ac94c3c5230daa67f9",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF08.png",
+          "sha256": "290c757b8d7903e8e3b7a3e2bd952242a17ed26e2dc038ac94c3c5230daa67f9"
+        }
+      },
+      "disposition": "rejected_wrong_cockpit",
+      "user_review": "Rejected by user: wrong cockpit donor. Historical generation only.",
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "disposition": "rejected_wrong_cockpit",
+        "cockpit_visually": "ku_freighter substitution; rejected by user",
+        "usable_as_current_concept": false,
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "Native KU freighter glazing/frame for new profile group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/03_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF09",
+      "title": "Новый профиль / KU freighter — Средние широкие лопасти",
+      "group": "A",
+      "paired_concept": "TF14",
+      "wing_plan": "W2",
+      "wing_description": "Низкий корень посередине корпуса, широкая хорда, короткий вылет.",
+      "donor": "ku_freighter",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW CONTINUOUS FOREBODY PROFILE.\nReference 1 is TF02: all unmentioned hull/stern/material features stay anchored to it.\nReference 2 is the user's red side-outline, the authority for the CHANGED nose envelope. Treat the red stroke as a new solid hull silhouette, not decoration. Read it as a short blunt front face, a long faceted forehead rising smoothly back into the existing roof, and a deeper chamfered lower chin returning into the shoulder underside. Fill that volume with an integrated front hull: do NOT leave the old thin protruding pointed beak hanging beneath it. This change stays confined to the forward third; retain the original long low aft cargo body. In side view the dorsal ramp and the lower chin must be clearly visible.\nReference 3 supplies ONLY the native KU_FREIGHTER cockpit glazing and immediate frame: broad angled upper pane, small lower central polygon pane, paired side panes separated by diagonal frames. Fit this compact original glazing into the front bevel of the new wedge. Preserve its recognizable window proportions/frame; do not enlarge the whole canopy into an enormous bridge or copy the donor ship's wings/hull. The armored forehead is structural volume behind/above the compact glazed face. No bubble cab perched on top. The silhouette should follow the marked idea but become a coherent faceted spacecraft nose, not a rectangular truck cab.\n\nWING PLAN W2 — MIDSHIP BROAD-CHORD SHORT-SPAN PADDLES.\nMove both hinges clearly to the hull MIDPOINT, roughly 50% of hull length. Low side seats beneath the main side recesses. Make each outer panel much wider front-to-back than W1: about 28% of hull length, but with SHORT lateral projection, total deployed span only 1.35 cargo-body widths. A nearly straight leading edge, a broad bevelled truncated end and a diagonally receding trailing edge make a thick shallow trapezoid. The paddles must stay visually separate from cargo wall via their root hinge; no continuous skirt. Restrained droop in flight. No tip fins. Emphasize the long cargo volume ahead of the hinge.\n\nExact sheet title: \"TF09 — TITAN FREIGHTER\". Small subtitle: \"A / NEW NOSE PROFILE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1139db04-6994-48c3-a12e-8e750e697759.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF09.png",
+        "sha256": "7ef0819bcd62defd3a74817c256dea3c533e14385890bf525572963303c8a363",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF09.png",
+          "sha256": "7ef0819bcd62defd3a74817c256dea3c533e14385890bf525572963303c8a363"
+        }
+      },
+      "disposition": "rejected_wrong_cockpit",
+      "user_review": "Rejected by user: wrong cockpit donor. Historical generation only.",
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "disposition": "rejected_wrong_cockpit",
+        "cockpit_visually": "ku_freighter substitution; rejected by user",
+        "usable_as_current_concept": false,
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "Native KU freighter glazing/frame for new profile group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/03_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF10",
+      "title": "Новый профиль / KU freighter — Кормовые крылья обратной стреловидности",
+      "group": "A",
+      "paired_concept": "TF15",
+      "wing_plan": "W3",
+      "wing_description": "Корни перед двигателями; короткие консоли направлены слегка вперёд.",
+      "donor": "ku_freighter",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW CONTINUOUS FOREBODY PROFILE.\nReference 1 is TF02: all unmentioned hull/stern/material features stay anchored to it.\nReference 2 is the user's red side-outline, the authority for the CHANGED nose envelope. Treat the red stroke as a new solid hull silhouette, not decoration. Read it as a short blunt front face, a long faceted forehead rising smoothly back into the existing roof, and a deeper chamfered lower chin returning into the shoulder underside. Fill that volume with an integrated front hull: do NOT leave the old thin protruding pointed beak hanging beneath it. This change stays confined to the forward third; retain the original long low aft cargo body. In side view the dorsal ramp and the lower chin must be clearly visible.\nReference 3 supplies ONLY the native KU_FREIGHTER cockpit glazing and immediate frame: broad angled upper pane, small lower central polygon pane, paired side panes separated by diagonal frames. Fit this compact original glazing into the front bevel of the new wedge. Preserve its recognizable window proportions/frame; do not enlarge the whole canopy into an enormous bridge or copy the donor ship's wings/hull. The armored forehead is structural volume behind/above the compact glazed face. No bubble cab perched on top. The silhouette should follow the marked idea but become a coherent faceted spacecraft nose, not a rectangular truck cab.\n\nWING PLAN W3 — AFT ROOTS, MODEST FORWARD SWEEP.\nRelocate the pair of compact wing hinges well aft, at 68% of hull length, directly BEFORE the two engine collars, never on the exhaust rims. Each wing is a thick cropped trapezoid with moderate chord about 18% of ship length, tips swept slightly FORWARD so the wing tip center lies about 7% hull length ahead of its root center. Total deployed span about 1.5 cargo-body widths. Outer panels drop slightly from the root, then end in very small upturned solid lips. Leave forward and midship shoulder flanks clean. Keep both exhausts unobstructed and visibly behind the hinges. This must be clearly aft-mounted in TOP and SIDE views.\n\nExact sheet title: \"TF10 — TITAN FREIGHTER\". Small subtitle: \"A / NEW NOSE PROFILE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1271ed98-8f4f-4872-96ac-1aa23df79e65.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF10.png",
+        "sha256": "be053bc25c2cd4ad158606e9e24787971e3ed5831cc5357df3ecdbe5a45408b0",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF10.png",
+          "sha256": "be053bc25c2cd4ad158606e9e24787971e3ed5831cc5357df3ecdbe5a45408b0"
+        }
+      },
+      "disposition": "rejected_wrong_cockpit",
+      "user_review": "Rejected by user: wrong cockpit donor. Historical generation only.",
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "disposition": "rejected_wrong_cockpit",
+        "cockpit_visually": "ku_freighter substitution; rejected by user",
+        "usable_as_current_concept": false,
+        "additional_note": "Intended forward sweep was not achieved; actual result swept aft. Also rejected for wrong cockpit.",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "Native KU freighter glazing/frame for new profile group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/03_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF11",
+      "title": "Новый профиль / KU freighter — Высокие крылья с увеличенным размахом",
+      "group": "A",
+      "paired_concept": "TF16",
+      "wing_plan": "W4",
+      "wing_description": "Верхняя грань плеч, более длинные трапеции с наклоном вниз.",
+      "donor": "ku_freighter",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW CONTINUOUS FOREBODY PROFILE.\nReference 1 is TF02: all unmentioned hull/stern/material features stay anchored to it.\nReference 2 is the user's red side-outline, the authority for the CHANGED nose envelope. Treat the red stroke as a new solid hull silhouette, not decoration. Read it as a short blunt front face, a long faceted forehead rising smoothly back into the existing roof, and a deeper chamfered lower chin returning into the shoulder underside. Fill that volume with an integrated front hull: do NOT leave the old thin protruding pointed beak hanging beneath it. This change stays confined to the forward third; retain the original long low aft cargo body. In side view the dorsal ramp and the lower chin must be clearly visible.\nReference 3 supplies ONLY the native KU_FREIGHTER cockpit glazing and immediate frame: broad angled upper pane, small lower central polygon pane, paired side panes separated by diagonal frames. Fit this compact original glazing into the front bevel of the new wedge. Preserve its recognizable window proportions/frame; do not enlarge the whole canopy into an enormous bridge or copy the donor ship's wings/hull. The armored forehead is structural volume behind/above the compact glazed face. No bubble cab perched on top. The silhouette should follow the marked idea but become a coherent faceted spacecraft nose, not a rectangular truck cab.\n\nWING PLAN W4 — HIGH SHOULDER, WIDER DEPLOYED SPAN.\nMove the hinges to the UPPER outer bevel of each shoulder at roughly 42% of hull length. Do not attach them to the central dorsal ridge. Broader-span cropped trapezoids project diagonally OUTWARD AND DOWN from these elevated seats. Total span about 1.75 cargo-body widths, still less than total ship length; fore/aft chord about 21% of hull length. Use a straight thick root, a kinked swept-back trailing edge and blunt clipped tip with only a low terminal lip. They should look like robust unfolded Titan shoulder panels, not thin airplane wings. Side elevation must show the high origin and downward slope with free hull wall underneath.\n\nExact sheet title: \"TF11 — TITAN FREIGHTER\". Small subtitle: \"A / NEW NOSE PROFILE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-b0a84a6e-2117-4efd-8e63-1a6e42fc132f.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF11.png",
+        "sha256": "de5bd2620bf8fa07514882a768be063cb57c950db34429fafe40140f1936d159",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF11.png",
+          "sha256": "de5bd2620bf8fa07514882a768be063cb57c950db34429fafe40140f1936d159"
+        }
+      },
+      "disposition": "rejected_wrong_cockpit",
+      "user_review": "Rejected by user: wrong cockpit donor. Historical generation only.",
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "disposition": "rejected_wrong_cockpit",
+        "cockpit_visually": "ku_freighter substitution; rejected by user",
+        "usable_as_current_concept": false,
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "Native KU freighter glazing/frame for new profile group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/03_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF12",
+      "title": "Новый профиль / KU freighter — Низкие продольные крылья",
+      "group": "A",
+      "paired_concept": "TF17",
+      "wing_plan": "W5",
+      "wing_description": "Длинные по борту короткие консоли, малый размах, ровные торцы.",
+      "donor": "ku_freighter",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW CONTINUOUS FOREBODY PROFILE.\nReference 1 is TF02: all unmentioned hull/stern/material features stay anchored to it.\nReference 2 is the user's red side-outline, the authority for the CHANGED nose envelope. Treat the red stroke as a new solid hull silhouette, not decoration. Read it as a short blunt front face, a long faceted forehead rising smoothly back into the existing roof, and a deeper chamfered lower chin returning into the shoulder underside. Fill that volume with an integrated front hull: do NOT leave the old thin protruding pointed beak hanging beneath it. This change stays confined to the forward third; retain the original long low aft cargo body. In side view the dorsal ramp and the lower chin must be clearly visible.\nReference 3 supplies ONLY the native KU_FREIGHTER cockpit glazing and immediate frame: broad angled upper pane, small lower central polygon pane, paired side panes separated by diagonal frames. Fit this compact original glazing into the front bevel of the new wedge. Preserve its recognizable window proportions/frame; do not enlarge the whole canopy into an enormous bridge or copy the donor ship's wings/hull. The armored forehead is structural volume behind/above the compact glazed face. No bubble cab perched on top. The silhouette should follow the marked idea but become a coherent faceted spacecraft nose, not a rectangular truck cab.\n\nWING PLAN W5 — LOW LONG-CHORD CLOSE-SET WINGS.\nPlace both hinges low on the hull sides, at roughly 57% of hull length, behind the widest forebody shoulder. Make each wing a long fore/aft rectangular-obelisk-like trapezoidal panel, chord about 34% of hull length but little lateral reach: total deployed span about 1.28 cargo-body widths. Leading corner chamfered, outer edge almost parallel to the ship axis, trailing corner cut diagonally inward. Flat blunt tips WITHOUT fins or terminal curls. Keep a visible hinge/stand-off gap against the hull so these remain articulated wings rather than an armored skirt or continuous hull shelf. In top view they read as two close-set elongated blades along the middle-rear body; front view shows substantial depth and modest droop. Keep them clear of the stern exhaust faces.\n\nExact sheet title: \"TF12 — TITAN FREIGHTER\". Small subtitle: \"A / NEW NOSE PROFILE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e5215e8c-4788-49d7-abfd-4b04c9a115c4.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF12.png",
+        "sha256": "3c52aa68e4b73aa1833c2882c702d95a14131eb4756b6828f23692d6fb30466b",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF12.png",
+          "sha256": "3c52aa68e4b73aa1833c2882c702d95a14131eb4756b6828f23692d6fb30466b"
+        }
+      },
+      "disposition": "rejected_wrong_cockpit",
+      "user_review": "Rejected by user: wrong cockpit donor. Historical generation only.",
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "disposition": "rejected_wrong_cockpit",
+        "cockpit_visually": "ku_freighter substitution; rejected by user",
+        "usable_as_current_concept": false,
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "Native KU freighter glazing/frame for new profile group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/03_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF13",
+      "title": "Кабина и нос TF02 — Передние узкие крылья",
+      "group": "B",
+      "paired_concept": "TF18",
+      "wing_plan": "W1",
+      "wing_description": "Корень сразу за кабиной, короткая хорда, небольшой размах.",
+      "donor": "TF02 current cabin / ku_fighter origin",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP B — KEEP TF02'S CURRENT COCKPIT AND NOSE.\nReference 1 is the strict baseline. Keep its current small narrow forward projecting cockpit/nose assembly, its sloping blue-grey glazing, central frame, low faceted pointed beak, native-sized side frame and the transition into the two shoulders. Do NOT apply the bulky red-outline nose, do NOT use the KU freighter round-front glazing and do NOT raise/lengthen the cabin. Compare this group directly with group A using the same wing arrangement.\nReference 2 is supporting cockpit evidence only: the MIDDLE ROW labeled ku_fighter and the TOP ROW Titan show the origin of the existing TF02 cabin. Preserve the current TF02 cockpit design; ignore the donor sheet's bottom KU_FREIGHTER row completely. Do not copy any donor wings or the rest of any donor hull. All of the TF02 cargo body and twin-engine stern remain recognizable.\n\nWING PLAN W1 — FORWARD COMPACT NARROW PANELS.\nPut the left/right hinge stations immediately behind the cockpit shoulders, roughly 30% of hull length measured from the nose. Roots are low on the shoulder flanks. Use fairly narrow front-to-back chord (about 16% of hull length), short trapezoidal outer panels and a modest aft rake. Full deployed span is about 1.45 times the main cargo-body width. Thin only toward the blunt cropped tip; subtle upward terminal lip from TF02, not a tall fin. This is the most compact FORWARD arrangement. The long rear cargo flanks remain uninterrupted behind the wings.\n\nExact sheet title: \"TF13 — TITAN FREIGHTER\". Small subtitle: \"B / TF02 COCKPIT\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-b36e3461-8008-416e-8689-5ae1e14b2be4.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF13.png",
+        "sha256": "2d3766be2b7b7a78b2132cb2c5b34dbceb8f2ac128e9de046a26458a39a9d413",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF13.png",
+          "sha256": "2d3766be2b7b7a78b2132cb2c5b34dbceb8f2ac128e9de046a26458a39a9d413"
+        }
+      },
+      "gallery_order": 5,
+      "disposition": "awaiting_user_review",
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Исходные нос и кокпит TF02",
+        "side_architecture_observed": "Короткое узкое переднее крыло; без дополнительных плавников",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg",
+          "role": "Middle KU fighter row / top Titan support current TF02 cabin group B; bottom row ignored",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/04_cockpit_donors.jpg",
+            "sha256": "0cd2cfeeedb7a42f23184de2631596748f328bdd8175693c92e21c4c1262e73a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF14",
+      "title": "Исходный нос и кокпит TF02 — Широкое среднее крыло, верхние кормовые плавники",
+      "group": "B",
+      "paired_concept": null,
+      "wing_plan": "W2",
+      "wing_description": "Низкий корень посередине корпуса, широкая хорда, короткий вылет.",
+      "donor": "TF02 current cabin / ku_fighter origin",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY B — CURRENT TF02 NOSE UNCHANGED.\nKeep TF02's current narrow projecting cockpit AND its existing low faceted pointed beak, original height/size, shoulder transition, glazing and frame. Change neither the cabin nor the nose envelope. Do not apply the user's larger forebody outline in this group. Only develop the side attachments specified below.\n\nSIDE ARCHITECTURE TF14:\nMIDSHIP BROAD SHORT-SPAN WING. Put low wing seats at 50% hull length. Wide fore/aft chord about 25% hull length, short lateral reach, full span about 1.35 cargo-body widths. Thick cropped paddles with shallow droop, no upturned tips. Add ONE short tapered UPPER fin to each SIDE-HULL shoulder above the engine's forward collar, around 75% hull length, height about 30% cargo-hull depth. No lower fins. Keep broad cargo side panels dominant.\n\nExact title: \"TF14 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / ORIGINAL FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "gallery_order": 6,
+      "disposition": "awaiting_user_review",
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP B — KEEP TF02'S CURRENT COCKPIT AND NOSE.\nReference 1 is the strict baseline. Keep its current small narrow forward projecting cockpit/nose assembly, its sloping blue-grey glazing, central frame, low faceted pointed beak, native-sized side frame and the transition into the two shoulders. Do NOT apply the bulky red-outline nose, do NOT use the KU freighter round-front glazing and do NOT raise/lengthen the cabin. Compare this group directly with group A using the same wing arrangement.\nReference 2 is supporting cockpit evidence only: the MIDDLE ROW labeled ku_fighter and the TOP ROW Titan show the origin of the existing TF02 cabin. Preserve the current TF02 cockpit design; ignore the donor sheet's bottom KU_FREIGHTER row completely. Do not copy any donor wings or the rest of any donor hull. All of the TF02 cargo body and twin-engine stern remain recognizable.\n\nWING PLAN W2 — MIDSHIP BROAD-CHORD SHORT-SPAN PADDLES.\nMove both hinges clearly to the hull MIDPOINT, roughly 50% of hull length. Low side seats beneath the main side recesses. Make each outer panel much wider front-to-back than W1: about 28% of hull length, but with SHORT lateral projection, total deployed span only 1.35 cargo-body widths. A nearly straight leading edge, a broad bevelled truncated end and a diagonally receding trailing edge make a thick shallow trapezoid. The paddles must stay visually separate from cargo wall via their root hinge; no continuous skirt. Restrained droop in flight. No tip fins. Emphasize the long cargo volume ahead of the hinge.\n\nExact sheet title: \"TF14 — TITAN FREIGHTER\". Small subtitle: \"B / TF02 COCKPIT\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Широкое среднее крыло, верхние кормовые плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-c83ecd66-aab0-4c54-bf7d-2ab5383e2c8c.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF14.png",
+        "sha256": "28a6cdb3d7fe3540e32a104743d126b72df434585b4fd8fec7813a510fb0d6fa",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF14.png",
+          "sha256": "28a6cdb3d7fe3540e32a104743d126b72df434585b4fd8fec7813a510fb0d6fa"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Исходные нос и кокпит TF02",
+        "side_architecture_observed": "Широкое среднее крыло; верхние кормовые плавники",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF15",
+      "title": "Исходный нос и кокпит TF02 — Малое среднее крыло, верхние и нижние плавники",
+      "group": "B",
+      "paired_concept": null,
+      "wing_plan": "W3",
+      "wing_description": "Корни перед двигателями; короткие консоли направлены слегка вперёд.",
+      "donor": "TF02 current cabin / ku_fighter origin",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY B — CURRENT TF02 NOSE UNCHANGED.\nKeep TF02's current narrow projecting cockpit AND its existing low faceted pointed beak, original height/size, shoulder transition, glazing and frame. Change neither the cabin nor the nose envelope. Do not apply the user's larger forebody outline in this group. Only develop the side attachments specified below.\n\nSIDE ARCHITECTURE TF15:\nSMALL WING IN THE MIDDLE. Put small wing blades at mid-height on the side at 52% hull length. Very compact chord 12% hull length, total span 1.3 body widths. The body remains visually much larger than these small articulated blades. Add FOUR side-body fins: one upper and one lower on each side, rooted just aft of the wing at 65% length. Upper fins are stout blunt tapered obelisks 30% hull depth high; lower fins 22% hull depth. These attach to hull bevels, not wing tips. Use calm angular body transitions between all roots.\n\nExact title: \"TF15 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / ORIGINAL FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "gallery_order": 7,
+      "disposition": "awaiting_user_review",
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP B — KEEP TF02'S CURRENT COCKPIT AND NOSE.\nReference 1 is the strict baseline. Keep its current small narrow forward projecting cockpit/nose assembly, its sloping blue-grey glazing, central frame, low faceted pointed beak, native-sized side frame and the transition into the two shoulders. Do NOT apply the bulky red-outline nose, do NOT use the KU freighter round-front glazing and do NOT raise/lengthen the cabin. Compare this group directly with group A using the same wing arrangement.\nReference 2 is supporting cockpit evidence only: the MIDDLE ROW labeled ku_fighter and the TOP ROW Titan show the origin of the existing TF02 cabin. Preserve the current TF02 cockpit design; ignore the donor sheet's bottom KU_FREIGHTER row completely. Do not copy any donor wings or the rest of any donor hull. All of the TF02 cargo body and twin-engine stern remain recognizable.\n\nWING PLAN W3 — AFT ROOTS, MODEST FORWARD SWEEP.\nRelocate the pair of compact wing hinges well aft, at 68% of hull length, directly BEFORE the two engine collars, never on the exhaust rims. Each wing is a thick cropped trapezoid with moderate chord about 18% of ship length, tips swept slightly FORWARD so the wing tip center lies about 7% hull length ahead of its root center. Total deployed span about 1.5 cargo-body widths. Outer panels drop slightly from the root, then end in very small upturned solid lips. Leave forward and midship shoulder flanks clean. Keep both exhausts unobstructed and visibly behind the hinges. This must be clearly aft-mounted in TOP and SIDE views.\n\nExact sheet title: \"TF15 — TITAN FREIGHTER\". Small subtitle: \"B / TF02 COCKPIT\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Малое среднее крыло, верхние и нижние плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-238b3393-929a-4ce1-9691-64d34ff58164.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF15.png",
+        "sha256": "9d2e556faf2d17b5da2348b32e3c6ae3656725d3a165db31bedcef671178e3c8",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF15.png",
+          "sha256": "9d2e556faf2d17b5da2348b32e3c6ae3656725d3a165db31bedcef671178e3c8"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Исходные нос и кокпит TF02",
+        "side_architecture_observed": "Малое среднее крыло; верхние и нижние плавники",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF16",
+      "title": "Исходный нос и кокпит TF02 — Заднее узкое крыло, нижние боковые плавники",
+      "group": "B",
+      "paired_concept": null,
+      "wing_plan": "W4",
+      "wing_description": "Верхняя грань плеч, более длинные трапеции с наклоном вниз.",
+      "donor": "TF02 current cabin / ku_fighter origin",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY B — CURRENT TF02 NOSE UNCHANGED.\nKeep TF02's current narrow projecting cockpit AND its existing low faceted pointed beak, original height/size, shoulder transition, glazing and frame. Change neither the cabin nor the nose envelope. Do not apply the user's larger forebody outline in this group. Only develop the side attachments specified below.\n\nSIDE ARCHITECTURE TF16:\nAFT COMPACT WING. Shift wing hinge stations back to 70% hull length just ahead of engine collars. Narrow chord 15% ship length, modest total span 1.45 body widths. Cropped slightly swept-back thick panels, no tip fins. Add ONE lower vertical side-hull fin per side at 45% hull length, slightly forward of the wing roots. Blunt tapered blades about 30% cargo-hull height. No extra upper fins: preserve the original low central roof ridge. This makes a clean upper silhouette and characteristic native-Titan weight below the flanks.\n\nExact title: \"TF16 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / ORIGINAL FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "gallery_order": 8,
+      "disposition": "awaiting_user_review",
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP B — KEEP TF02'S CURRENT COCKPIT AND NOSE.\nReference 1 is the strict baseline. Keep its current small narrow forward projecting cockpit/nose assembly, its sloping blue-grey glazing, central frame, low faceted pointed beak, native-sized side frame and the transition into the two shoulders. Do NOT apply the bulky red-outline nose, do NOT use the KU freighter round-front glazing and do NOT raise/lengthen the cabin. Compare this group directly with group A using the same wing arrangement.\nReference 2 is supporting cockpit evidence only: the MIDDLE ROW labeled ku_fighter and the TOP ROW Titan show the origin of the existing TF02 cabin. Preserve the current TF02 cockpit design; ignore the donor sheet's bottom KU_FREIGHTER row completely. Do not copy any donor wings or the rest of any donor hull. All of the TF02 cargo body and twin-engine stern remain recognizable.\n\nWING PLAN W4 — HIGH SHOULDER, WIDER DEPLOYED SPAN.\nMove the hinges to the UPPER outer bevel of each shoulder at roughly 42% of hull length. Do not attach them to the central dorsal ridge. Broader-span cropped trapezoids project diagonally OUTWARD AND DOWN from these elevated seats. Total span about 1.75 cargo-body widths, still less than total ship length; fore/aft chord about 21% of hull length. Use a straight thick root, a kinked swept-back trailing edge and blunt clipped tip with only a low terminal lip. They should look like robust unfolded Titan shoulder panels, not thin airplane wings. Side elevation must show the high origin and downward slope with free hull wall underneath.\n\nExact sheet title: \"TF16 — TITAN FREIGHTER\". Small subtitle: \"B / TF02 COCKPIT\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Заднее узкое крыло, нижние боковые плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-f6ffcd57-99a6-4426-a498-b398b3d885b6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF16.png",
+        "sha256": "0d022bfed8affd50d14f02584f4f56bec5f5915b5005e37becf16c9810b74aaf",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF16.png",
+          "sha256": "0d022bfed8affd50d14f02584f4f56bec5f5915b5005e37becf16c9810b74aaf"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Исходные нос и кокпит TF02",
+        "side_architecture_observed": "Узкое кормовое крыло; нижние плавники ближе к середине",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF17",
+      "title": "Исходный нос и кокпит TF02 — Высокое крыло, низкие верхние плавники",
+      "group": "B",
+      "paired_concept": null,
+      "wing_plan": "W5",
+      "wing_description": "Длинные по борту короткие консоли, малый размах, ровные торцы.",
+      "donor": "TF02 current cabin / ku_fighter origin",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY B — CURRENT TF02 NOSE UNCHANGED.\nKeep TF02's current narrow projecting cockpit AND its existing low faceted pointed beak, original height/size, shoulder transition, glazing and frame. Change neither the cabin nor the nose envelope. Do not apply the user's larger forebody outline in this group. Only develop the side attachments specified below.\n\nSIDE ARCHITECTURE TF17:\nHIGH SIDE MOUNT. Wing roots on the upper outer shoulder bevel around 42% hull length. Medium-broad outer panels descend gently outward; full span 1.6 hull widths, chord 20% length. Blunt clipped tips with no extra vertical tip blades. Add one LOW LONG upper fin per side behind the wing, at 70% length: elongated tapered prisms, about 15% hull height, clearly on the shoulder outer roof edge rather than central ridge. No lower fins. Integrate seats into existing broad shoulders, not a separate extra cargo block.\n\nExact title: \"TF17 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / ORIGINAL FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "gallery_order": 9,
+      "disposition": "awaiting_user_review",
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP B — KEEP TF02'S CURRENT COCKPIT AND NOSE.\nReference 1 is the strict baseline. Keep its current small narrow forward projecting cockpit/nose assembly, its sloping blue-grey glazing, central frame, low faceted pointed beak, native-sized side frame and the transition into the two shoulders. Do NOT apply the bulky red-outline nose, do NOT use the KU freighter round-front glazing and do NOT raise/lengthen the cabin. Compare this group directly with group A using the same wing arrangement.\nReference 2 is supporting cockpit evidence only: the MIDDLE ROW labeled ku_fighter and the TOP ROW Titan show the origin of the existing TF02 cabin. Preserve the current TF02 cockpit design; ignore the donor sheet's bottom KU_FREIGHTER row completely. Do not copy any donor wings or the rest of any donor hull. All of the TF02 cargo body and twin-engine stern remain recognizable.\n\nWING PLAN W5 — LOW LONG-CHORD CLOSE-SET WINGS.\nPlace both hinges low on the hull sides, at roughly 57% of hull length, behind the widest forebody shoulder. Make each wing a long fore/aft rectangular-obelisk-like trapezoidal panel, chord about 34% of hull length but little lateral reach: total deployed span about 1.28 cargo-body widths. Leading corner chamfered, outer edge almost parallel to the ship axis, trailing corner cut diagonally inward. Flat blunt tips WITHOUT fins or terminal curls. Keep a visible hinge/stand-off gap against the hull so these remain articulated wings rather than an armored skirt or continuous hull shelf. In top view they read as two close-set elongated blades along the middle-rear body; front view shows substantial depth and modest droop. Keep them clear of the stern exhaust faces.\n\nExact sheet title: \"TF17 — TITAN FREIGHTER\". Small subtitle: \"B / TF02 COCKPIT\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_donors.jpg"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Высокое крыло, низкие верхние плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1d433aba-cfa1-47f4-bdd2-a42babae6f8b.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF17.png",
+        "sha256": "21cb5a624df85b54522f1b216751d2099696cf5f54aaf7e903b93748ab08b5cf",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF17.png",
+          "sha256": "21cb5a624df85b54522f1b216751d2099696cf5f54aaf7e903b93748ab08b5cf"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Исходные нос и кокпит TF02",
+        "side_architecture_observed": "Высокий корень крыла; низкие продольные верхние плавники",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF18",
+      "title": "Новый профиль, кокпит TF02 — Компактное переднее крыло, верхние плавники",
+      "group": "A",
+      "paired_concept": null,
+      "wing_plan": "W1",
+      "wing_description": "Корень сразу за кабиной, короткая хорда, небольшой размах.",
+      "donor": "TF02 existing cockpit, unchanged glazing and frame",
+      "replaces": "TF08",
+      "disposition": "awaiting_user_review",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY A — RED PROFILE AROUND THE EXISTING TF02 COCKPIT.\nReference 2 is the user's red contour. It asks for a fuller hull nose, NOT another cabin. Keep the original small TF02 blue-grey glazing and frame intact. Build a continuous sloping armored forehead/shoulder connection up toward the existing roof, and a deeper bevelled chin below the SAME glass. Replace the thin dangling beak with a fuller short blunt wedge UNDER the existing cockpit. Fit the untouched cockpit into the upper-front inclined face with its original outline and size; a small coherent relocation of the complete unit is permitted, but no change of its windows or frame. Keep its forward view unobstructed. The nose envelope approaches the sketch: rising upper ramp, blunt short front facet, deep diagonally cut underside returning into the shoulder. Confine this to the forward third; the main TF02 cargo hull stays low and long. It should still be instantly TF02, not a new ship.\n\nSIDE ARCHITECTURE TF18:\nFORWARD SMALL WING. Root the compact wing pair low on the shoulders immediately behind the cockpit, around 32% hull length. Chord 15% hull length, full span 1.4 body widths, thick trapezoids with short cropped tips. Add one short UPPER fin per side at 65% hull length on the outer top bevel of each cargo shoulder. Broad root, tapered blunt end, about 25% hull height; no lower fins. Keep wings much smaller than the cargo side masses and leave the central roof ridge unchanged.\n\nExact title: \"TF18 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW FOREBODY ENVELOPE, EXACT EXISTING TF02 COCKPIT.\nReference 1 is the whole TF02 design and the STRICT COCKPIT IDENTITY reference. Reference 2 is the user's red markup around the forebody, NOT a request for a different cockpit.\nABSOLUTE LOCK: retain the small TF02 cockpit's same sloping blue-grey glazing, central narrow frame, side glazing outline, proportions and immediate frame. Do not invent a new window pattern. Keep its glass physically the same size. It must look immediately like the TF02 cockpit in front 3/4 and TOP. NO round central front pane, no multipart greenhouse, no wide truck windshield, no new cockpit donor.\nOnly the solid surrounding forebody armor changes to approach the marked envelope: a rising faceted forehead/shoulder connection back to the roof, a short blunt forward transition, and a deeper chamfered chin under the EXISTING glazing. Build the new volume around and behind the small cabin, keeping its forward view clear. A slight whole-unit seating adjustment is allowed only to fit the existing intact cabin in the new sloping upper-front surface; never redesign, enlarge or distort the glazing/frame. The old very thin pointed beak becomes a fuller integrated wedge UNDER the unchanged canopy. The front remains narrow compared with the two cargo shoulders, and the change stays confined to the forward third. Preserve the long low aft cargo body and engines.\nThis is a TF02 forebody structural variant with the TF02 cockpit, not a Kusari freighter cabin swap. Do not render the red line itself.\n\nWING PLAN W1 — FORWARD COMPACT NARROW PANELS.\nPut the left/right hinge stations immediately behind the cockpit shoulders, roughly 30% of hull length measured from the nose. Roots are low on the shoulder flanks. Use fairly narrow front-to-back chord (about 16% of hull length), short trapezoidal outer panels and a modest aft rake. Full deployed span is about 1.45 times the main cargo-body width. Thin only toward the blunt cropped tip; subtle upward terminal lip from TF02, not a tall fin. This is the most compact FORWARD arrangement. The long rear cargo flanks remain uninterrupted behind the wings.\n\nExact sheet title: \"TF18 — TITAN FREIGHTER\". Small subtitle: \"A / TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Компактное переднее крыло, верхние плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-20298782-036f-41eb-9695-6fa9d8aceeb2.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF18.png",
+        "sha256": "bae9465282464933e4ecd9eafbdafcbb2b4bfd31f0bca35e7512c993f7e1ea84",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF18.png",
+          "sha256": "bae9465282464933e4ecd9eafbdafcbb2b4bfd31f0bca35e7512c993f7e1ea84"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Новый объём вокруг кокпита TF02",
+        "side_architecture_observed": "Короткое переднее крыло; два верхних плавника",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF19",
+      "title": "Новый профиль, кокпит TF02 — Широкое центральное крыло без дополнительных плавников",
+      "group": "A",
+      "paired_concept": null,
+      "wing_plan": "W2",
+      "wing_description": "Низкий корень посередине корпуса, широкая хорда, короткий вылет.",
+      "donor": "TF02 existing cockpit, unchanged glazing and frame",
+      "replaces": "TF09",
+      "disposition": "awaiting_user_review",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY A — RED PROFILE AROUND THE EXISTING TF02 COCKPIT.\nReference 2 is the user's red contour. It asks for a fuller hull nose, NOT another cabin. Keep the original small TF02 blue-grey glazing and frame intact. Build a continuous sloping armored forehead/shoulder connection up toward the existing roof, and a deeper bevelled chin below the SAME glass. Replace the thin dangling beak with a fuller short blunt wedge UNDER the existing cockpit. Fit the untouched cockpit into the upper-front inclined face with its original outline and size; a small coherent relocation of the complete unit is permitted, but no change of its windows or frame. Keep its forward view unobstructed. The nose envelope approaches the sketch: rising upper ramp, blunt short front facet, deep diagonally cut underside returning into the shoulder. Confine this to the forward third; the main TF02 cargo hull stays low and long. It should still be instantly TF02, not a new ship.\n\nSIDE ARCHITECTURE TF19:\nBROAD WING AT THE HULL CENTER. Put the hinge stations low on the side at 50% hull length. Broad front-to-back chord about 26% hull length, modest lateral span 1.4 body widths. Solid shallow trapezoids, nearly straight leading edges and heavily chamfered outer corners, gently drooping. No extra upper or lower side fins at all; retain only TF02's original low central roof ridge. The long coherent cargo hull and fuller original-cockpit forebody dominate this clean comparison.\n\nExact title: \"TF19 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW FOREBODY ENVELOPE, EXACT EXISTING TF02 COCKPIT.\nReference 1 is the whole TF02 design and the STRICT COCKPIT IDENTITY reference. Reference 2 is the user's red markup around the forebody, NOT a request for a different cockpit.\nABSOLUTE LOCK: retain the small TF02 cockpit's same sloping blue-grey glazing, central narrow frame, side glazing outline, proportions and immediate frame. Do not invent a new window pattern. Keep its glass physically the same size. It must look immediately like the TF02 cockpit in front 3/4 and TOP. NO round central front pane, no multipart greenhouse, no wide truck windshield, no new cockpit donor.\nOnly the solid surrounding forebody armor changes to approach the marked envelope: a rising faceted forehead/shoulder connection back to the roof, a short blunt forward transition, and a deeper chamfered chin under the EXISTING glazing. Build the new volume around and behind the small cabin, keeping its forward view clear. A slight whole-unit seating adjustment is allowed only to fit the existing intact cabin in the new sloping upper-front surface; never redesign, enlarge or distort the glazing/frame. The old very thin pointed beak becomes a fuller integrated wedge UNDER the unchanged canopy. The front remains narrow compared with the two cargo shoulders, and the change stays confined to the forward third. Preserve the long low aft cargo body and engines.\nThis is a TF02 forebody structural variant with the TF02 cockpit, not a Kusari freighter cabin swap. Do not render the red line itself.\n\nWING PLAN W2 — MIDSHIP BROAD-CHORD SHORT-SPAN PADDLES.\nMove both hinges clearly to the hull MIDPOINT, roughly 50% of hull length. Low side seats beneath the main side recesses. Make each outer panel much wider front-to-back than W1: about 28% of hull length, but with SHORT lateral projection, total deployed span only 1.35 cargo-body widths. A nearly straight leading edge, a broad bevelled truncated end and a diagonally receding trailing edge make a thick shallow trapezoid. The paddles must stay visually separate from cargo wall via their root hinge; no continuous skirt. Restrained droop in flight. No tip fins. Emphasize the long cargo volume ahead of the hinge.\n\nExact sheet title: \"TF19 — TITAN FREIGHTER\". Small subtitle: \"A / TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Широкое центральное крыло без дополнительных плавников",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-88668654-e20d-4dcc-ad74-5f8748cb203e.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF19.png",
+        "sha256": "26e43aa230770d94f51bcb000c30c4df959940beb3f04de5cdcf500062d6289c",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF19.png",
+          "sha256": "26e43aa230770d94f51bcb000c30c4df959940beb3f04de5cdcf500062d6289c"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Новый объём вокруг кокпита TF02",
+        "side_architecture_observed": "Широкое среднее крыло; без дополнительных плавников",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF20",
+      "title": "Новый профиль, кокпит TF02 — Малое крыло в середине, парные плавники сверху и снизу",
+      "group": "A",
+      "paired_concept": null,
+      "wing_plan": "W3",
+      "wing_description": "Корни перед двигателями; короткие консоли направлены слегка вперёд.",
+      "donor": "TF02 existing cockpit, unchanged glazing and frame",
+      "replaces": "TF10",
+      "disposition": "awaiting_user_review",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY A — RED PROFILE AROUND THE EXISTING TF02 COCKPIT.\nReference 2 is the user's red contour. It asks for a fuller hull nose, NOT another cabin. Keep the original small TF02 blue-grey glazing and frame intact. Build a continuous sloping armored forehead/shoulder connection up toward the existing roof, and a deeper bevelled chin below the SAME glass. Replace the thin dangling beak with a fuller short blunt wedge UNDER the existing cockpit. Fit the untouched cockpit into the upper-front inclined face with its original outline and size; a small coherent relocation of the complete unit is permitted, but no change of its windows or frame. Keep its forward view unobstructed. The nose envelope approaches the sketch: rising upper ramp, blunt short front facet, deep diagonally cut underside returning into the shoulder. Confine this to the forward third; the main TF02 cargo hull stays low and long. It should still be instantly TF02, not a new ship.\n\nSIDE ARCHITECTURE TF20:\nTINY MIDSHIP WING AND FOUR HULL FINS. Put very small thick wing blades at 52% hull length, midway up the sidewall. Short chord 12% ship length, full span only 1.25 cargo-body widths. Add one upper and one lower fin to EACH SIDE HULL around 66% length, behind the wing. Upper fins are 28% cargo-hull height, lower fins 22%, broad-rooted and clipped at ends, following the native Titan tapered-prism vocabulary. They are not mounted on wing tips. Keep all four compact, giving the side architecture an upper/lower rhythm without replacing the solid cargo body.\n\nExact title: \"TF20 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW FOREBODY ENVELOPE, EXACT EXISTING TF02 COCKPIT.\nReference 1 is the whole TF02 design and the STRICT COCKPIT IDENTITY reference. Reference 2 is the user's red markup around the forebody, NOT a request for a different cockpit.\nABSOLUTE LOCK: retain the small TF02 cockpit's same sloping blue-grey glazing, central narrow frame, side glazing outline, proportions and immediate frame. Do not invent a new window pattern. Keep its glass physically the same size. It must look immediately like the TF02 cockpit in front 3/4 and TOP. NO round central front pane, no multipart greenhouse, no wide truck windshield, no new cockpit donor.\nOnly the solid surrounding forebody armor changes to approach the marked envelope: a rising faceted forehead/shoulder connection back to the roof, a short blunt forward transition, and a deeper chamfered chin under the EXISTING glazing. Build the new volume around and behind the small cabin, keeping its forward view clear. A slight whole-unit seating adjustment is allowed only to fit the existing intact cabin in the new sloping upper-front surface; never redesign, enlarge or distort the glazing/frame. The old very thin pointed beak becomes a fuller integrated wedge UNDER the unchanged canopy. The front remains narrow compared with the two cargo shoulders, and the change stays confined to the forward third. Preserve the long low aft cargo body and engines.\nThis is a TF02 forebody structural variant with the TF02 cockpit, not a Kusari freighter cabin swap. Do not render the red line itself.\n\nWING PLAN W3 — AFT ROOTS, MODEST FORWARD SWEEP.\nRelocate the pair of compact wing hinges well aft, at 68% of hull length, directly BEFORE the two engine collars, never on the exhaust rims. Each wing is a thick cropped trapezoid with moderate chord about 18% of ship length, tips swept slightly FORWARD so the wing tip center lies about 7% hull length ahead of its root center. Total deployed span about 1.5 cargo-body widths. Outer panels drop slightly from the root, then end in very small upturned solid lips. Leave forward and midship shoulder flanks clean. Keep both exhausts unobstructed and visibly behind the hinges. This must be clearly aft-mounted in TOP and SIDE views.\n\nExact sheet title: \"TF20 — TITAN FREIGHTER\". Small subtitle: \"A / TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Малое крыло в середине, парные плавники сверху и снизу",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-42807e31-3dc1-4f22-a1ad-8cc91cf57601.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF20.png",
+        "sha256": "b26d340cc8938f159f032136d806d7f233d0564deacd9eea5b4c1c77772e409b",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF20.png",
+          "sha256": "b26d340cc8938f159f032136d806d7f233d0564deacd9eea5b4c1c77772e409b"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Новый объём вокруг кокпита TF02",
+        "side_architecture_observed": "Малое среднее крыло; плавники сверху и снизу",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF21",
+      "title": "Новый профиль, кокпит TF02 — Кормовое крыло, разнесённые верхние и нижние плавники",
+      "group": "A",
+      "paired_concept": null,
+      "wing_plan": "W4",
+      "wing_description": "Верхняя грань плеч, более длинные трапеции с наклоном вниз.",
+      "donor": "TF02 existing cockpit, unchanged glazing and frame",
+      "replaces": "TF11",
+      "disposition": "awaiting_user_review",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY A — RED PROFILE AROUND THE EXISTING TF02 COCKPIT.\nReference 2 is the user's red contour. It asks for a fuller hull nose, NOT another cabin. Keep the original small TF02 blue-grey glazing and frame intact. Build a continuous sloping armored forehead/shoulder connection up toward the existing roof, and a deeper bevelled chin below the SAME glass. Replace the thin dangling beak with a fuller short blunt wedge UNDER the existing cockpit. Fit the untouched cockpit into the upper-front inclined face with its original outline and size; a small coherent relocation of the complete unit is permitted, but no change of its windows or frame. Keep its forward view unobstructed. The nose envelope approaches the sketch: rising upper ramp, blunt short front facet, deep diagonally cut underside returning into the shoulder. Confine this to the forward third; the main TF02 cargo hull stays low and long. It should still be instantly TF02, not a new ship.\n\nSIDE ARCHITECTURE TF21:\nAFT WING AND STAGGERED SIDE-HULL FINS. Compact moderate-chord wing pair with roots at 70% hull length just ahead of engines, total span 1.45 cargo-body widths. Blunt slightly aft-swept outer panels, chord about 18% hull length. Add upper side-hull fins at 45% length and lower side-hull fins at 62% length, mirrored left/right: FOUR compact tapered blades staggered front-to-back rather than a vertical cross at one station. Upper height 25% hull depth, lower 20%. Keep the midbody side panel visible between the roots, no dense clusters. All fins emerge from actual upper/lower flank bevels.\n\nExact title: \"TF21 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW FOREBODY ENVELOPE, EXACT EXISTING TF02 COCKPIT.\nReference 1 is the whole TF02 design and the STRICT COCKPIT IDENTITY reference. Reference 2 is the user's red markup around the forebody, NOT a request for a different cockpit.\nABSOLUTE LOCK: retain the small TF02 cockpit's same sloping blue-grey glazing, central narrow frame, side glazing outline, proportions and immediate frame. Do not invent a new window pattern. Keep its glass physically the same size. It must look immediately like the TF02 cockpit in front 3/4 and TOP. NO round central front pane, no multipart greenhouse, no wide truck windshield, no new cockpit donor.\nOnly the solid surrounding forebody armor changes to approach the marked envelope: a rising faceted forehead/shoulder connection back to the roof, a short blunt forward transition, and a deeper chamfered chin under the EXISTING glazing. Build the new volume around and behind the small cabin, keeping its forward view clear. A slight whole-unit seating adjustment is allowed only to fit the existing intact cabin in the new sloping upper-front surface; never redesign, enlarge or distort the glazing/frame. The old very thin pointed beak becomes a fuller integrated wedge UNDER the unchanged canopy. The front remains narrow compared with the two cargo shoulders, and the change stays confined to the forward third. Preserve the long low aft cargo body and engines.\nThis is a TF02 forebody structural variant with the TF02 cockpit, not a Kusari freighter cabin swap. Do not render the red line itself.\n\nWING PLAN W4 — HIGH SHOULDER, WIDER DEPLOYED SPAN.\nMove the hinges to the UPPER outer bevel of each shoulder at roughly 42% of hull length. Do not attach them to the central dorsal ridge. Broader-span cropped trapezoids project diagonally OUTWARD AND DOWN from these elevated seats. Total span about 1.75 cargo-body widths, still less than total ship length; fore/aft chord about 21% of hull length. Use a straight thick root, a kinked swept-back trailing edge and blunt clipped tip with only a low terminal lip. They should look like robust unfolded Titan shoulder panels, not thin airplane wings. Side elevation must show the high origin and downward slope with free hull wall underneath.\n\nExact sheet title: \"TF21 — TITAN FREIGHTER\". Small subtitle: \"A / TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Кормовое крыло, разнесённые верхние и нижние плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1b6210b5-181b-4068-b05b-a2d989e78f91.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF21.png",
+        "sha256": "52b0012c568018adcb6edb3cbc19f98d03252f46db8b41e7c4b0edb8b133a043",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF21.png",
+          "sha256": "52b0012c568018adcb6edb3cbc19f98d03252f46db8b41e7c4b0edb8b133a043"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Новый объём вокруг кокпита TF02",
+        "side_architecture_observed": "Кормовое крыло; верхние/нижние плавники разнесены вдоль борта",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF22",
+      "title": "Новый профиль, кокпит TF02 — Продольное низкое крыло, нижние передние плавники",
+      "group": "A",
+      "paired_concept": null,
+      "wing_plan": "W5",
+      "wing_description": "Длинные по борту короткие консоли, малый размах, ровные торцы.",
+      "donor": "TF02 existing cockpit, unchanged glazing and frame",
+      "replaces": "TF12",
+      "disposition": "awaiting_user_review",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER from Freelancer. Reference 1 is the primary and strict design baseline, especially the COCKPIT. Preserve its exact small narrow sloping blue-grey cockpit glazing, central strip, side window outline, immediate frame, proportions and physical size. This cockpit must look like TF02, not a new donor cabin. Never create a round central front pane, big greenhouse or truck windshield.\nPreserve TF02's long low broad faceted cargo body, two parallel chunky shoulder volumes, long low tapered central roof ridge, TWO squat polygonal stern engine mouths with grille interiors and the recessed central stern wall. Same warm copper/brown metal, pale diagonal panel insets, ochre vent bands, dark structural recesses and medium detail. Maintain a functioning freight vessel, longer than its deployed span.\nThe subject of this search is the WHOLE SIDE ARCHITECTURE: relation of solid cargo side, wing root and optional upper/lower fins. Wings are subordinate, never the principal mass. One articulated solid wing per side, mounted on the actual lateral hull with a thick hinge seat and visible movable-panel seam. Vary position and size as below. All views show unfolded normal flight.\nThe LAST reference is the native Legionnaire/Centurion/Titan family in extended flight. Use ONLY the vocabulary of their thick tapered upper/lower fins: broad integrated base, faceted blade, blunt angled end. Retain TF02's cargo proportions and cockpit, not the wide fighter layout. Any added fins specified below attach to the upper/lower outer BEVELS OF THE SIDE HULL, not the wing tips or central roof. Their vertical blade planes run longitudinally. Keep clear bilateral symmetry, structural attachment and restrained height; no detached blades or decorative spikes.\nDo not change unmentioned parts. No additional engines, giant bridge, open trusses/pipes, exposed framework, tiny greeble carpet, demonic spikes, Japanese paper fans, aircraft fuselage or weapon clutter. Mild wear only.\nMake a polished landscape FOUR-VIEW SHEET on a pale warm-grey background like TF02. Large FRONT 3/4 upper left and equally large REAR 3/4 upper right, both show the ENTIRE ship including cockpit, fins, wings and both engines with margins. SIDE elevation lower left, nose LEFT. TOP plan lower right, nose LEFT. Reconcile cockpit identity, nose shape, wing station and fin count/location across all four views. The side view must make upper/lower side fins and wing root readable, rather than hide them behind the wing. Clean labels FRONT 3/4, REAR 3/4, SIDE, TOP. No other ships, annotations, arrows, red outlines or scenery. Carefully shaded tangible hard-surface geometry; coherent primary volumes before small panel detail.\n\nFOREBODY A — RED PROFILE AROUND THE EXISTING TF02 COCKPIT.\nReference 2 is the user's red contour. It asks for a fuller hull nose, NOT another cabin. Keep the original small TF02 blue-grey glazing and frame intact. Build a continuous sloping armored forehead/shoulder connection up toward the existing roof, and a deeper bevelled chin below the SAME glass. Replace the thin dangling beak with a fuller short blunt wedge UNDER the existing cockpit. Fit the untouched cockpit into the upper-front inclined face with its original outline and size; a small coherent relocation of the complete unit is permitted, but no change of its windows or frame. Keep its forward view unobstructed. The nose envelope approaches the sketch: rising upper ramp, blunt short front facet, deep diagonally cut underside returning into the shoulder. Confine this to the forward third; the main TF02 cargo hull stays low and long. It should still be instantly TF02, not a new ship.\n\nSIDE ARCHITECTURE TF22:\nLOW LONG-CHORD WING. Low side roots around 55% hull length. Wing chord 30% ship length but very little lateral projection, total span 1.25 body widths; long blunt shallow trapezoids along the sides, visible hinge gap prevents reading as a continuous skirt. No wingtip fins. Add one SHORT lower side-hull fin per side at 35% length, below the forebody-to-cargo shoulder transition, just forward of the wing seat. Tapered stout blades only 20% hull height. No additional top fins; original low roof ridge preserved. The smooth big cargo volume must be the focal mass.\n\nExact title: \"TF22 — TITAN FREIGHTER\". Small subtitle: \"TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "prior_prepared_request": {
+        "prompt": "Use case: precise-object-edit / stylized spacecraft concept.\nDevelop the supplied TF02 TITAN FREIGHTER, a Freelancer spacecraft concept. This is a controlled evolution of THAT ship, not a new unrelated vehicle. Preserve its elongated broad low faceted cargo hull, two heavy parallel side shoulder masses, two squat octagonal stern engine mouths with dark grille interiors, the recessed central stern cargo wall, its long low tapered dorsal ridge, brown/copper KU-capship metal with pale triangular inset panels, ochre vents and dark functional side recesses. Keep the same cargo-vessel scale and medium structural detail. The small cockpit and the enclosed cargo body must remain legible.\nChange only the nose/cockpit treatment specified for this group and the paired wing plan specified below. Do not inflate the rear hull, add engine pods, add a third engine, convert it into a fighter, add tall fins or invent unrelated body architecture. Exactly TWO main engines. Bilateral symmetry.\nWINGS: The user now explicitly wants wings restored and varied; the prior wingless experiment has been rejected. One compact substantial articulated wing per side, with a thick fixed shoulder seat and a visible hinge seam separating the movable outer panel. Show BOTH deployed in normal flight. These are thick tapered angular Titan-like panels, never paper fans or skeletal struts. Keep ship length greater than full wingspan. Their position, span and fore/aft chord must clearly follow the variant, not default back to TF02 in every image. Keep the cargo belly access clear; don't pretend to certify movement clearance.\nSHEET: a clean landscape 4-view design sheet, warm pale grey background and restrained dark typography like the TF02 sheet. Upper row: large FRONT 3/4 at left, equally large REAR 3/4 at right, BOTH showing the ENTIRE spacecraft nose to stern with generous edge margins. Lower row: SIDE elevation with nose LEFT and TOP orthographic plan. Same nose, glazing, wing-root station, wing shape and two engines in all four views. The top view must show the requested paired wing plan accurately; the side view must clearly show the nose profile. No isolated rear-only design, no cropped nose/wing tips, no annotations/arrows/red lines, no scenery or extra ships. Label FRONT 3/4, REAR 3/4, SIDE, TOP.\nRENDER: polished carefully constructed hard-surface concept art, substantial solid bevelled volumes, integrated joints, backed recesses and measured native-scale panels. Mild service wear only. No loose pipes, open trusses, spikes, literal monuments, monumental bridges, aircraft fuselage, paper Japanese fans, chrome luxury finish, skulls or weapons covering the hull.\n\nGROUP A — NEW FOREBODY ENVELOPE, EXACT EXISTING TF02 COCKPIT.\nReference 1 is the whole TF02 design and the STRICT COCKPIT IDENTITY reference. Reference 2 is the user's red markup around the forebody, NOT a request for a different cockpit.\nABSOLUTE LOCK: retain the small TF02 cockpit's same sloping blue-grey glazing, central narrow frame, side glazing outline, proportions and immediate frame. Do not invent a new window pattern. Keep its glass physically the same size. It must look immediately like the TF02 cockpit in front 3/4 and TOP. NO round central front pane, no multipart greenhouse, no wide truck windshield, no new cockpit donor.\nOnly the solid surrounding forebody armor changes to approach the marked envelope: a rising faceted forehead/shoulder connection back to the roof, a short blunt forward transition, and a deeper chamfered chin under the EXISTING glazing. Build the new volume around and behind the small cabin, keeping its forward view clear. A slight whole-unit seating adjustment is allowed only to fit the existing intact cabin in the new sloping upper-front surface; never redesign, enlarge or distort the glazing/frame. The old very thin pointed beak becomes a fuller integrated wedge UNDER the unchanged canopy. The front remains narrow compared with the two cargo shoulders, and the change stays confined to the forward third. Preserve the long low aft cargo body and engines.\nThis is a TF02 forebody structural variant with the TF02 cockpit, not a Kusari freighter cabin swap. Do not render the red line itself.\n\nWING PLAN W5 — LOW LONG-CHORD CLOSE-SET WINGS.\nPlace both hinges low on the hull sides, at roughly 57% of hull length, behind the widest forebody shoulder. Make each wing a long fore/aft rectangular-obelisk-like trapezoidal panel, chord about 34% of hull length but little lateral reach: total deployed span about 1.28 cargo-body widths. Leading corner chamfered, outer edge almost parallel to the ship axis, trailing corner cut diagonally inward. Flat blunt tips WITHOUT fins or terminal curls. Keep a visible hinge/stand-off gap against the hull so these remain articulated wings rather than an armored skirt or continuous hull shelf. In top view they read as two close-set elongated blades along the middle-rear body; front view shows substantial depth and modest droop. Keep them clear of the stern exhaust faces.\n\nExact sheet title: \"TF22 — TITAN FREIGHTER\". Small subtitle: \"A / TF02 COCKPIT / NEW FOREBODY\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png"
+        ],
+        "transparent_background": false
+      },
+      "side_architecture": "Продольное низкое крыло, нижние передние плавники",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-91561302-6dd5-40d6-b35d-bb7073e3631d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/TF22.png",
+        "sha256": "5a1a111e60e97c44848e2555f88efe60238553d36777747f029330dc08f91338",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/outputs/TF22.png",
+          "sha256": "5a1a111e60e97c44848e2555f88efe60238553d36777747f029330dc08f91338"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "two_stern_engines_visible": true,
+        "exact_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "cockpit_visually": "TF02 recognizable sloped glazing/frame",
+        "nose": "Новый объём вокруг кокпита TF02",
+        "side_architecture_observed": "Низкое продольное крыло; нижние плавники у передних плеч",
+        "disposition": "awaiting_user_review",
+        "limitations": "Illustrated dimensions and fine placements differ between projections; not a mechanical drawing",
+        "scope": "Manual visual inspection of generated illustrations; not native mesh verification, animation clearance validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "Primary TF02 design baseline, current cabin for group B",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/tf02_user_nose_profile.png",
+          "original_path": "C:/Users/Freel/AppData/Local/Temp/codex-clipboard-XpHgRY.png",
+          "role": "User-drawn new nose envelope; used in group A only",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/02_tf02_user_nose_profile.png",
+            "sha256": "2087b5cd286f3b4a4337b433107e834b239e14bf11a43352d929adeda4df0ff3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Own extended PI fighter family: thick tapered upper/lower fins only; not donor cockpit or fighter proportions",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_03/references/05_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    }
+  ],
+  "interpretation": "Corrected: five wing plans with red-outline surrounding forebody and unchanged TF02 cockpit (TF18–TF22), plus five with unchanged TF02 nose/cockpit (TF13–TF17). The assistant's earlier KU freighter substitution is rejected.",
+  "user_corrections": [
+    {
+      "user_request": "не не. ты что-то не туда ушел.  ях отел чтобы ты оставил кокпит от TF02",
+      "meaning": "TF02 cockpit must remain in BOTH groups. Group A changes only forebody armor surrounding original glazing/frame. Replacing the cabin with ku_freighter was an assistant interpretation error.",
+      "rejected_ids": [
+        "TF08",
+        "TF09",
+        "TF10",
+        "TF11",
+        "TF12"
+      ]
+    },
+    {
+      "user_request": "по крылу попробуй разные варианты размещения его на боковине. может еще на боковинах \"плавники\" сделать лишние. сверху и снизу. в стиле оригинала. и уже без акцента на крылья. пробуй разные варианты. крыло может быть и широким и маленьким. и быть в середине",
+      "meaning": "Explore whole side architecture, varied side-mounted wing size/station plus optional upper and lower side-hull fins in original Titan style. Wings are subordinate to cargo hull. Both groups retain TF02 cockpit."
+    }
+  ],
+  "corrections": [
+    "TF03–TF07 rejected as the direction for the freighter; keep them as history, not selected designs.",
+    "Latest request restores wings: earlier round_02 prohibition is superseded for this TF02 exploration.",
+    "Return to the full TF02 family design as baseline, not merely an arbitrary flat cargo box.",
+    "Red outline informs the new forebody envelope, it is not colored hull trim or a separate superstructure.",
+    "Five variants with new profile plus five with current TF02 cabin; no final concept selected.",
+    "Latest correction overrides first-group donor interpretation: retain TF02 cockpit in all ten deliverables. TF08–TF12 wrong donor rejected; preserve exact history; replace by TF18–TF22.",
+    "Latest steering adds optional upper/lower SIDE-HULL fins and reduces focus on wings. Prepared requests revised before generation; TF13 remains a compact-wing control without extra fins. Paired wing patterns are no longer a strict controlled comparison."
+  ],
+  "notes": [
+    "Exact tool prompts and parameters retained.",
+    "Reference order preserved with independent archived image copies.",
+    "Historical results do not imply selection.",
+    "No CLI/API fallback, new model, rig or game installation."
+  ]
+}

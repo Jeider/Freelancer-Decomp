@@ -18,6 +18,8 @@
 #include <array>
 #include <set>
 #include <cstdint>
+#include "RP9MaterialKey.h"
+#include "RP9PlanetMaterials.h"
 
 // GPU time per frame from D3D9 timestamp queries ([Render] render_stats = 1): the whole frame,
 // the shadow-map passes, the Ex passes (nebula, sun rays) and the frame antialiasing. Results
@@ -48,6 +50,14 @@ struct FRp9SurfaceInstanceGroup
     std::vector<std::array<float,32>> Matrices;
     unsigned long Prim=0,Min=0,Vertices=0,Start=0,Count=0,Fvf=0;
     INT Base=0;
+};
+
+struct FRp9AtmosphereDraw
+{
+    const std::string* MaterialName=nullptr; // owned by AtmosphereMaterials until world/reload reset
+    float Opacity=1;
+    float Pixel[48] = {}, InverseProjection[16] = {}, Projection[16] = {};
+    D3DVIEWPORT9 Viewport = {};
 };
 
 // A shader program: the source location for reloads, the last bytecode that compiled, and the
@@ -96,7 +106,10 @@ struct FRPExBuffer
 {
     unsigned long Bytes;
     std::vector<unsigned char> Data;
-    IDirect3DVertexBuffer9* Vb;
+    IDirect3DVertexBuffer9* Vb = nullptr;
+    IDirect3DIndexBuffer9* Ib = nullptr;
+    bool IsIndex = false;
+    unsigned long MaxIndex = 0;
 };
 
 #include "RP9MeshInstances.h"
@@ -110,12 +123,26 @@ struct FRp9ExState
         std::string Map;
         float Normal = 0, Roughness = .75f, Specular = .3f, Skin = 0;
         IDirect3DTexture9* Texture = nullptr;
+        RoomProfile* SharedSource = nullptr; // Non-owning profile, valid for this visit.
         unsigned long LastFrame = 0;
         bool Tried = false;
     };
     bool bRoomFrame = false, bRoomRead = false, bRoomEnabled = true, bRoomFailed = false;
+    bool bRoomSkinFailed = false;
     unsigned long RoomFrame = 0;
     std::map<std::string, RoomProfile> RoomProfiles;
+    std::map<std::string, RoomProfile*> RoomByTexture;
+    std::map<std::string, RoomProfile*> RoomLoadedMaps;
+    struct RoomSelection {
+        enum Kind { General, Native, City, Alien, Hair } Route = General;
+        RoomProfile* Exact = nullptr;
+        RoomProfile* ByTexture[2] = {};
+        float Finish = 0;
+        bool Brick = false, Masonry = false, Breton = false;
+    };
+    std::map<std::string, RoomSelection, FRp9MaterialKeyLess> RoomSelections;
+    std::string RoomSelectionBase;
+    size_t RoomSelectionProfiles = 0;
     RoomProfile* RoomCurrent = nullptr;
     std::string RoomBase;
     std::string RoomBaseInput;
@@ -130,8 +157,8 @@ struct FRp9ExState
     std::set<std::string> RoomFinishLogged;
     struct ShipNormalMap { IDirect3DTexture9* Texture=nullptr; };
     std::map<std::string, ShipNormalMap> ShipNormalMaps;
-    std::map<std::string, ShipNormalMap*> ShipNormalProfiles;
-    std::map<std::string, ShipNormalMap*> SolarNormalProfiles;
+    std::map<std::string, ShipNormalMap*, FRp9MaterialKeyLess> ShipNormalProfiles;
+    std::map<std::string, ShipNormalMap*, FRp9MaterialKeyLess> SolarNormalProfiles;
     bool bSolarNormalScope=false;
     std::set<std::string> ShipNormalExcludedModels;
     std::set<std::string> ShipNormalHumanSolars;
@@ -246,6 +273,9 @@ struct FRp9ExState
     bool bAtmosphereEnabled = true, bAtmosphereFailed = false;
     FRPPlanetAtmosphere AtmosphereDesc = {};
     std::string AtmosphereName;
+    std::map<std::string,FRp9AtmosphereMaterial,std::less<>> AtmosphereMaterials;
+    const std::string* AtmosphereMaterialName=nullptr;
+    float AtmosphereColour[3]={},AtmosphereDensity=1;
     float AtmosphereThickness = 0.06f, AtmosphereBrightness = 0.9f, AtmosphereHaze = 0.12f, AtmosphereRim = 2.5f;
     float AtmosphereFalloff = 3.0f, AtmosphereWrap = 0.3f, AtmosphereForward = 1.5f, AtmosphereWarmth = 0.5f,
           AtmosphereVeil = 0.5f;
@@ -253,6 +283,15 @@ struct FRp9ExState
     IDirect3DVertexShader9* AtmosphereVs = nullptr;
     IDirect3DPixelShader9* AtmospherePs = nullptr;
     std::set<std::string> AtmosphereLogged;
+    bool bAtmosphereCollecting=false, bAtmosphereQueued=false, bAtmosphereCompositeFailed=false;
+    float AtmosphereNear=1, AtmosphereFar=250000;
+    IDirect3DVertexShader9* AtmosphereCompositeVs=nullptr;
+    IDirect3DPixelShader9* AtmosphereCompositePs=nullptr;
+    std::vector<FRp9AtmosphereDraw> AtmosphereDraws;
+    std::vector<FRp9AtmosphereDraw> AtmosphereCompositeDraws;
+    bool bAtmosphereProjectionValid=false;
+    float AtmosphereProjection[16]={},AtmosphereInverseProjection[16]={};
+    std::vector<std::array<float,4>> AtmosphereOccluders;
 
     // Planet surface (SetPlanetSurface): requested by Shading around a planet material draw, port.ini
     // [Render] settings (read once), the classification of the requested material and planet_surface.hlsl.
@@ -261,6 +300,7 @@ struct FRp9ExState
     bool bPlanetAdaptiveDetail = true;
     float PlanetLodPixelScale = 1.0f, PlanetMeshRadius = 0.0f;
     std::string PlanetName, PlanetExclude;
+    std::map<FRp9PlanetMaterialKey,FRp9PlanetMaterial,FRp9PlanetMaterialLess> PlanetMaterials;
     unsigned long PlanetMode = 0, PlanetWater = 0;
     float PlanetTile0 = 1.0f, PlanetTile1 = 1.0f, PlanetReliefNow = 0.0f, PlanetGlintNow = 0.0f;
     float PlanetLayers[4] = {}, PlanetElevation[2] = {}; // per layer: water, relief; elevation
@@ -280,6 +320,10 @@ struct FRp9ExState
     IDirect3DPixelShader9* PlanetPs = nullptr;
     std::set<std::string> PlanetLogged;
     FRp9ExStageSave PlanetSavedStage[3];
+    float PlanetSunHalos[28] = {};
+    float PlanetOpacity=1;
+    void* PlanetSunHaloTextures[3] = {};
+    FRp9ExStageSave PlanetSunHaloSaved[3];
     // A planet eclipsing the planet being drawn (SetPlanetEclipse, from the client).
     bool bPlanetEclipse = false;
     FRPPlanetEclipse PlanetEclipse = {};
@@ -381,10 +425,14 @@ struct FRp9ExState
     bool bShadowReceiver = false;
     bool bShadowReceiverIsShip = false;
     bool bShadowReceiverIsPlayer = false;
+    bool bShadowReceiverCloseHull = false;
     bool bNativeNebulaObject = false;
     bool bNebulaFogShape = false;
     bool bNebulaFogSolar = false;
     float SurfaceSpawnCoverage = -1.0f; // negative = no spawn scope
+    bool bSurfaceSpawnAlpha = false, bSurfaceSpawnAlphaActive = false;
+    float ProceduralRockBlend = 1.0f; // smooth proxy -> native relief; ordinary objects keep 1
+    bool bProceduralRockScope = false;
     bool bShadowAdaptiveQuality = true;
     float ShadowStaticQualityDistance = 500.0f;
     float ShadowShipQualityDistance = 150.0f;

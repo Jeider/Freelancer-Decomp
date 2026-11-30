@@ -1,0 +1,389 @@
+{
+  "date": "2026-11-26",
+  "topic": "pi_family/blood",
+  "round": "round_01",
+  "mode": "built-in image_gen",
+  "expected_count": 2,
+  "selected_concept": null,
+  "user_request": "мне понравился tf 38. сохрани его как выбранный. пока что\nспроектируй концепты линейки кровавых титанов. по аналогии с bw_family и bh_family. fighter, elite и elite2",
+  "interpretation": "Two exploratory whole-family directions, each containing fighter, elite and elite2 in extended flight with full front/rear 3/4 and top views. The user requested a family without a count; two initial alternatives were announced. TF38 is provisionally selected for the blood freighter; neither new fighter family is selected.",
+  "constraints": [
+    "Native fighter cockpit glazing and direct frame remain invariant.",
+    "Primary form references are actual native PI/Titan models in extended flight.",
+    "BW B04 and BH BHP13 were studied for family progression and presentation only, not used as image-generator shape/cockpit donors.",
+    "Blood rather than Junker identity; ku_blood_dragon excluded.",
+    "TF38 contributes sibling form/material language only; no forced freighter body or four sliding fins on fighters.",
+    "No modeling, rig verification, game installation or game launch."
+  ],
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+      "role": "Primary actual native Titan family in extended flight, geometry and class proportions; normal color is not the target palette."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+      "role": "Strict preserved native cockpit glazing and direct frame. All three classes share this actual-sized unit. Not the freighter concept's interpreted glazing."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+      "role": "Red/blood pir columns ONLY: actual Kusari blood palette, pale diagonal fields, dark recesses and warm grille accents."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF38.png",
+      "role": "Selected blood freighter establishes related chamfers, recessed shoulder bands and armor language only; do not copy its long cargo body, cockpit approximation, wing proportions or retractable fins onto fighters."
+    },
+    {
+      "order": 5,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+      "role": "Edit target BT01; retain hulls/wings, correct native cabin and missing ELITE2 dorsal keel."
+    },
+    {
+      "order": 6,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT02.png",
+      "role": "Edit target BT02; retain hulls/wings, correct native cabin and missing ELITE2 dorsal keel."
+    }
+  ],
+  "generations": [
+    {
+      "id": "BT01",
+      "title": "Ступенчатые плечи и строгие кили",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: a polished complete Freelancer spacecraft FAMILY concept sheet, THREE related but distinct redesigned blood-Titan fighters on one sheet.\nPrimary request: design new BLOOD versions of the Titan / Legionnaire / Centurion family, covering FIGHTER, ELITE and ELITE2 together. This is a deliberate shape redesign, not a texture repaint. Build the family around its own native forms and its unchanged real cockpit, with a moderate but distinctive new architecture of shoulders, wing roots, recesses, engine housings and solid fins.\n\nReference roles in exact order:\n1 PRIMARY: actual original family in unfolded FLIGHT pose. Small short central cockpit, broad TRANSVERSE shoulder-and-wing mass, downward-sloping outer wing and slightly raised tip, two separate rear engines. The span is about 2.2 to 2.5 times overall fore-aft length; this is a broad, short spacecraft, not a long jet. FIGHTER is low; ELITE has a tall central dorsal and ventral obelisk fin; ELITE2 has thicker shoulders, heavier engines and additional tip endplates. The three share nearly the same span; heavier class comes from volume and vertical construction, not uniform scaling.\n2 STRICT CABIN: preserve this small native KU-fighter-derived cockpit glass, sloping panes, central frame bridge, side posts and short blunt chin EXACTLY as shown. Same physical cockpit size in all classes. Do not turn it into a bubble, fighter-jet canopy, long spear nose, monster head, truck windscreen or new window design. The surrounding hull can change; cabin glazing and direct frame cannot. Cabin projects just forward of shoulders on a narrow central connection.\n3 COLOR: BLOOD / pir columns only, crimson and oxblood body panels, local pale grey warm-metal geometric fields, dark burgundy recesses, restrained warm grille details. Intact functional machine with modest weathering; no dripping blood, demons, skulls, ragged wreck or junk cages.\n4 TF38 is the provisionally selected BLOOD FREIGHTER, only a sibling reference for large chamfers, stepped shoulder armor, dark backed recesses and native panel language. The new fighters must remain BROAD and SHORT. Do not shrink TF38 into three cargo-shaped fighters; do not copy its four sliding fins or its cockpit interpretation.\n\nCommon constraints: each ship has exactly TWO rear-facing engines side by side, not vertically stacked. Major form is coherent thick tapered plates and solid obelisk-like masses, a few purposeful deep recesses and legible structural joints. The redesign should remain recognizable as its particular original Titan class. Preserve medium surface detail with calm panels between it. No exposed pipe bundles, frame trusses, skeletal loops, Japanese fans, feathers, organic creatures, serrated spikes or generic modern jets.\nMechanism awareness: retain fixed inner wing roots and moving outer panels; show compact credible root hinge separation. FIGHTER and ELITE outer wings can fold upward/inward; ELITE2 has two successive moving outer sections per side. Keep stern exhausts and equipment clear of wing joints. Leave the small central underside baydoor and its downward-opening space clear of the ventral fin. These images show extended flight, not a folded parked ship. Do NOT apply the freighter's sliding-fin-only mechanism to all fighters.\n\nLayout: a single large landscape high-resolution plate, clean pale warm grey studio background, clear sculpted hard-surface lighting. THREE HORIZONTAL ROWS, labelled FIGHTER / ELITE / ELITE2. THREE COLUMNS, labelled FRONT 3/4 / REAR 3/4 / TOP. Nine full-ship views, no clipped wings, tails or keels. Front and rear are equally useful and large, whole ship always visible. TOP is true orthographic-style plan, no fake side view. Maintain same geometry in the three views of a row. Match cabin scale across all rows, comparable ship span. Avoid visually enlarging ELITE2 just to fill a frame. Keep labels concise and the ship designs large. Caption 'FLIGHT / WINGS EXTENDED'. No extra freighter pictured. Draw one entire three-class direction defined below.\n\nDIRECTION:\nBT01 / STEPPED SHOULDERS.\nA disciplined, block-built blood-Titan family. Its main NEW idea is paired forward-set polygonal shoulder armor above a deep continuous backed recess, with the two engines nested under the trailing inner shoulders. The leading shoulder bevel takes a distinct two-step profile, then becomes a solid short outer wing; cut a broad single rectangular step from the trailing edge near each wing root. Keep the natural transverse proportions and slight downward wing attitude.\nFIGHTER: thin compact shoulders, one low central ridge, cropped trapezoid outer panels, small upturned tips and compact twin nozzles. A slight shoulder undercut adds personality without making it a heavy ship.\nELITE: same family modules but substantially deeper shoulder roots, visible horizontal black recessed bands, one straight tapered central upper obelisk and a shorter corresponding lower keel. The dorsal fin has a broad faceted lower base and a flat clipped summit, subtly leaning forward. Keep a complete compact core, not a skeletal pillar.\nELITE2: thickness and layered shoulder slopes increase, dual-section wings have short vertical upper/lower tip endplates; chunky engine cradles and broad central keels. Stern remains two engines with a small center structure between. Outer span stays comparable to FIGHTER, no giant canopy or oversized fighter expansion. Make the shoulder cross-section and integrated recesses visually more developed than the original, not just add panels.\nExact title 'BLOOD TITANS / BT01'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF38.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-68c10019-4d8e-4ecf-8822-07ed5b3614d2.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+        "sha256": "e86ac830baf372f80698734e16208205030be0c116e173ab49d07bfc3fec846b",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/outputs/BT01.png",
+          "sha256": "e86ac830baf372f80698734e16208205030be0c116e173ab49d07bfc3fec846b"
+        }
+      },
+      "disposition": "superseded_by_BT03",
+      "correction_reason": "Native cockpit drift and missing ELITE2 upper keel detected in direct visual review. Two narrow corrections; retain initial generation history.",
+      "review": {
+        "selected": false,
+        "three_classes_present": [
+          "fighter",
+          "elite",
+          "elite2"
+        ],
+        "whole_ship_front_and_rear_three_quarter": true,
+        "top_views": true,
+        "extended_flight_pose": true,
+        "two_engines_per_ship": true,
+        "model_authored": false,
+        "installed": false,
+        "cockpit_mesh_identity_validated": false,
+        "animation_clearance_validated": false,
+        "disposition": "superseded_by_BT03",
+        "observations": "Broad stepped shoulders and clear class progression achieved, but the small native cabin was replaced by a longer TF38-like nose and ELITE2 lost its upper keel. Corrected in BT03.",
+        "scope": "Direct inspection of four built-in generations. BT03 and BT04 are the two current exploratory family sheets, BT01/BT02 are preserved superseded drafts. Not model, native cockpit identity, or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Primary actual native Titan family in extended flight, geometry and class proportions; normal color is not the target palette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/01_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict preserved native cockpit glazing and direct frame. All three classes share this actual-sized unit. Not the freighter concept's interpreted glazing.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Red/blood pir columns ONLY: actual Kusari blood palette, pale diagonal fields, dark recesses and warm grille accents.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/03_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF38.png",
+          "role": "Selected blood freighter establishes related chamfers, recessed shoulder bands and armor language only; do not copy its long cargo body, cockpit approximation, wing proportions or retractable fins onto fighters.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/04_pi_freighter_TF38.png",
+            "sha256": "13d5bac90f4ac39bb48a7bc3e422e2c97285d28bd5eacfdb1d48b7db8e40eaee"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT02",
+      "title": "Ломаное крыло и смещённые двигатели",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: a polished complete Freelancer spacecraft FAMILY concept sheet, THREE related but distinct redesigned blood-Titan fighters on one sheet.\nPrimary request: design new BLOOD versions of the Titan / Legionnaire / Centurion family, covering FIGHTER, ELITE and ELITE2 together. This is a deliberate shape redesign, not a texture repaint. Build the family around its own native forms and its unchanged real cockpit, with a moderate but distinctive new architecture of shoulders, wing roots, recesses, engine housings and solid fins.\n\nReference roles in exact order:\n1 PRIMARY: actual original family in unfolded FLIGHT pose. Small short central cockpit, broad TRANSVERSE shoulder-and-wing mass, downward-sloping outer wing and slightly raised tip, two separate rear engines. The span is about 2.2 to 2.5 times overall fore-aft length; this is a broad, short spacecraft, not a long jet. FIGHTER is low; ELITE has a tall central dorsal and ventral obelisk fin; ELITE2 has thicker shoulders, heavier engines and additional tip endplates. The three share nearly the same span; heavier class comes from volume and vertical construction, not uniform scaling.\n2 STRICT CABIN: preserve this small native KU-fighter-derived cockpit glass, sloping panes, central frame bridge, side posts and short blunt chin EXACTLY as shown. Same physical cockpit size in all classes. Do not turn it into a bubble, fighter-jet canopy, long spear nose, monster head, truck windscreen or new window design. The surrounding hull can change; cabin glazing and direct frame cannot. Cabin projects just forward of shoulders on a narrow central connection.\n3 COLOR: BLOOD / pir columns only, crimson and oxblood body panels, local pale grey warm-metal geometric fields, dark burgundy recesses, restrained warm grille details. Intact functional machine with modest weathering; no dripping blood, demons, skulls, ragged wreck or junk cages.\n4 TF38 is the provisionally selected BLOOD FREIGHTER, only a sibling reference for large chamfers, stepped shoulder armor, dark backed recesses and native panel language. The new fighters must remain BROAD and SHORT. Do not shrink TF38 into three cargo-shaped fighters; do not copy its four sliding fins or its cockpit interpretation.\n\nCommon constraints: each ship has exactly TWO rear-facing engines side by side, not vertically stacked. Major form is coherent thick tapered plates and solid obelisk-like masses, a few purposeful deep recesses and legible structural joints. The redesign should remain recognizable as its particular original Titan class. Preserve medium surface detail with calm panels between it. No exposed pipe bundles, frame trusses, skeletal loops, Japanese fans, feathers, organic creatures, serrated spikes or generic modern jets.\nMechanism awareness: retain fixed inner wing roots and moving outer panels; show compact credible root hinge separation. FIGHTER and ELITE outer wings can fold upward/inward; ELITE2 has two successive moving outer sections per side. Keep stern exhausts and equipment clear of wing joints. Leave the small central underside baydoor and its downward-opening space clear of the ventral fin. These images show extended flight, not a folded parked ship. Do NOT apply the freighter's sliding-fin-only mechanism to all fighters.\n\nLayout: a single large landscape high-resolution plate, clean pale warm grey studio background, clear sculpted hard-surface lighting. THREE HORIZONTAL ROWS, labelled FIGHTER / ELITE / ELITE2. THREE COLUMNS, labelled FRONT 3/4 / REAR 3/4 / TOP. Nine full-ship views, no clipped wings, tails or keels. Front and rear are equally useful and large, whole ship always visible. TOP is true orthographic-style plan, no fake side view. Maintain same geometry in the three views of a row. Match cabin scale across all rows, comparable ship span. Avoid visually enlarging ELITE2 just to fill a frame. Keep labels concise and the ship designs large. Caption 'FLIGHT / WINGS EXTENDED'. No extra freighter pictured. Draw one entire three-class direction defined below.\n\nDIRECTION:\nBT02 / CRANKED MANTLE.\nA different coherent family built around a CRANKED WING PLAN and a rear-set engine saddle. Short broad inner shoulders sweep slightly forward at their clipped leading corners, but the outer wing panel turns aft, producing a clear kink and a deep single backed root notch. Solid continuous skin connects the parts; no open ring or thin supporting cage. Twin engine housings sit a little farther aft and outward in the shoulder mass than on the native originals, as compact chamfered pods. Their slightly separated saddles produce an expressive whole stern. Small native central cabin stays forward and fully visible, not swallowed by cheeks. Keep the overall short, broad native proportions.\nFIGHTER: shallow angular shoulders, compact cropped outer panels with a shallow upturned tip, one short swept central ridge; agile and low, not a flying cargo box.\nELITE: deeper scooped shoulder sections and a sloping armor mantle around each engine saddle. One central dorsal fin with a straight obelisk-like front edge and stepped swept rear edge, and a shorter ventral keel behind the baydoor; no pointed horn. Distinct swept wing silhouette with thick roots and thinner outboard panels.\nELITE2: broader-chord inner shoulders and two-section outer panels, substantial solid tip endplates with an angular notch in the REAR outline. Heavier twin engine shells and greater keel base depth rather than much greater span or fin height. The existing small cabin remains exactly the same size. Its visual mass is carried near the wing roots and the rear saddles; the outboard panels remain fighter-like. Large shape changes and clear stepped contours, not decorative clutter.\nExact title 'BLOOD TITANS / BT02'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF38.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-6ecaf66b-77ef-4dd2-9669-4c53b06d6f10.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT02.png",
+        "sha256": "81b84e2214610d11af1f33cf24eb78a9013ba8516c5e58693df78c6843057c42",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/outputs/BT02.png",
+          "sha256": "81b84e2214610d11af1f33cf24eb78a9013ba8516c5e58693df78c6843057c42"
+        }
+      },
+      "disposition": "superseded_by_BT04",
+      "correction_reason": "Native cockpit drift and missing ELITE2 upper keel detected in direct visual review. Two narrow corrections; retain initial generation history.",
+      "review": {
+        "selected": false,
+        "three_classes_present": [
+          "fighter",
+          "elite",
+          "elite2"
+        ],
+        "whole_ship_front_and_rear_three_quarter": true,
+        "top_views": true,
+        "extended_flight_pose": true,
+        "two_engines_per_ship": true,
+        "model_authored": false,
+        "installed": false,
+        "cockpit_mesh_identity_validated": false,
+        "animation_clearance_validated": false,
+        "disposition": "superseded_by_BT04",
+        "observations": "Cranked wings and rear-set engine saddles distinguish the family, but the cabin drifted toward the freighter interpretation and ELITE2 omitted the upper keel. Corrected in BT04.",
+        "scope": "Direct inspection of four built-in generations. BT03 and BT04 are the two current exploratory family sheets, BT01/BT02 are preserved superseded drafts. Not model, native cockpit identity, or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Primary actual native Titan family in extended flight, geometry and class proportions; normal color is not the target palette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/01_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict preserved native cockpit glazing and direct frame. All three classes share this actual-sized unit. Not the freighter concept's interpreted glazing.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Red/blood pir columns ONLY: actual Kusari blood palette, pale diagonal fields, dark recesses and warm grille accents.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/03_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF38.png",
+          "role": "Selected blood freighter establishes related chamfers, recessed shoulder bands and armor language only; do not copy its long cargo body, cockpit approximation, wing proportions or retractable fins onto fighters.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/04_pi_freighter_TF38.png",
+            "sha256": "13d5bac90f4ac39bb48a7bc3e422e2c97285d28bd5eacfdb1d48b7db8e40eaee"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT03",
+      "title": "Ступенчатые плечи — исправленная кабина и киль",
+      "gallery_order": 0,
+      "status": "generated",
+      "corrects": "BT01",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate a corrected final version of the existing BLOOD TITANS family sheet. This is a narrow correction, not another hull redesign.\nINPUTS IN ORDER:\n1. Native ACTUAL TITAN COCKPIT, authoritative closeups front 3/4, side and front. This is the cockpit to faithfully transplant.\n2. Edit target: BT01 family concept sheet. Keep its shoulder, wing, engine, materials, body, presentation, full FRONT 3/4 / REAR 3/4 / TOP arrangement and all three classes.\n3. Native Titan family in flight: verifies the small SHORT cabin and that ELITE2 has BOTH a tall central DORSAL keel and a VENTRAL keel.\n\nMake ONLY these corrections consistently across all 9 views:\nA. CABIN: the target wrongly interpreted the original as a long narrow pointed fighter-jet canopy and spear-like nose. REPLACE that drawn cockpit unit with the exact native unit from image1. It has a SHORT, broad, upright bulky faceted chin, broad sloping dark blue-grey glass, distinctive original frame strip over its crown, side glass and thick short side posts. Study the actual closeups, especially the short side profile and broad front. No elongated pointed foredeck in front of the glass, no tiny tapered jet windshield, no extra crossing frame bars. This is a small blunt cockpit pod, clearly detached visually from the massive shoulders; it is NOT a new long cabin, dragon head or TF38 nose. Shorten the existing overly long projecting nose to fit this unchanged compact cabin. Same cabin in FIGHTER, ELITE and ELITE2 at the SAME physical scale, not enlarged on heavy classes. Change only the cockpit/adjacent short nose transition as necessary; keep all existing shoulder positions and wings.\nB. ELITE2 DORSAL KEEL: the target accidentally omitted the characteristic tall central upper obelisk. Restore ONE substantial tall solid central dorsal fin in the BOTTOM ROW ELITE2, matching the design language of the middle-row ELITE fin but with a slightly wider tapered base appropriate to ELITE2. Its height should be similar to ELITE, not a huge monument. A solid bevelled truncated obelisk, never a needle or horn. Show it in front3/4, rear3/4 and its narrow top projection consistently. Retain ELITE2's existing ventral keel and tip endplates. FIGHTER stays low and has no tall central fin. ELITE retains its current upper and lower fins.\n\nEverything else stays the same as image2, especially the differences between the three classes and the complete whole-ship rear view. Do not copy the original plain wings from image3; do not erase the redesign's stepped recesses or engine saddles.\nReplace the sheet title with 'BLOOD TITANS / BT03'. Keep 'FLIGHT / WINGS EXTENDED', rows FIGHTER / ELITE / ELITE2 and columns FRONT 3/4 / REAR 3/4 / TOP. Same clean warm-grey studio style, large readable complete ships, high detail.\nThe highest priority is faithful native cabin geometry and restoration of the missing ELITE2 upper keel.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-ee0f41fb-e550-4947-a1a0-bbb8a5137cf4.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT03.png",
+        "sha256": "567d60192f5199108ea2b2880c29e57e162a5c1496f538e9b4d23271c7787974",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/outputs/BT03.png",
+          "sha256": "567d60192f5199108ea2b2880c29e57e162a5c1496f538e9b4d23271c7787974"
+        }
+      },
+      "review": {
+        "selected": false,
+        "three_classes_present": [
+          "fighter",
+          "elite",
+          "elite2"
+        ],
+        "whole_ship_front_and_rear_three_quarter": true,
+        "top_views": true,
+        "extended_flight_pose": true,
+        "two_engines_per_ship": true,
+        "model_authored": false,
+        "installed": false,
+        "cockpit_mesh_identity_validated": false,
+        "animation_clearance_validated": false,
+        "disposition": "current_exploratory",
+        "observations": "Short blunt cockpit shape now follows the native closeup much more closely. Both upper/lower ELITE2 keels present; low FIGHTER, taller ELITE, heavy shouldered ELITE2 with tip endplates. Stepped shoulder pockets, twin closely nested stern engines.",
+        "limitations": "Cabin panes/frame are still an AI approximation. Reuse the exact native mesh; do not reconstruct it from pixels. No verified fold sweep, baydoor clearance or matched orthographic dimensions.",
+        "scope": "Direct inspection of four built-in generations. BT03 and BT04 are the two current exploratory family sheets, BT01/BT02 are preserved superseded drafts. Not model, native cockpit identity, or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict preserved native cockpit glazing and direct frame. All three classes share this actual-sized unit. Not the freighter concept's interpreted glazing.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT01.png",
+          "role": "Edit target BT01; retain hulls/wings, correct native cabin and missing ELITE2 dorsal keel.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/05_BT01.png",
+            "sha256": "e86ac830baf372f80698734e16208205030be0c116e173ab49d07bfc3fec846b"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Primary actual native Titan family in extended flight, geometry and class proportions; normal color is not the target palette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/01_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BT04",
+      "title": "Ломаное крыло — исправленная кабина и киль",
+      "gallery_order": 1,
+      "status": "generated",
+      "corrects": "BT02",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate a corrected final version of the existing BLOOD TITANS family sheet. This is a narrow correction, not another hull redesign.\nINPUTS IN ORDER:\n1. Native ACTUAL TITAN COCKPIT, authoritative closeups front 3/4, side and front. This is the cockpit to faithfully transplant.\n2. Edit target: BT02 family concept sheet. Keep its shoulder, wing, engine, materials, body, presentation, full FRONT 3/4 / REAR 3/4 / TOP arrangement and all three classes.\n3. Native Titan family in flight: verifies the small SHORT cabin and that ELITE2 has BOTH a tall central DORSAL keel and a VENTRAL keel.\n\nMake ONLY these corrections consistently across all 9 views:\nA. CABIN: the target wrongly interpreted the original as a long narrow pointed fighter-jet canopy and spear-like nose. REPLACE that drawn cockpit unit with the exact native unit from image1. It has a SHORT, broad, upright bulky faceted chin, broad sloping dark blue-grey glass, distinctive original frame strip over its crown, side glass and thick short side posts. Study the actual closeups, especially the short side profile and broad front. No elongated pointed foredeck in front of the glass, no tiny tapered jet windshield, no extra crossing frame bars. This is a small blunt cockpit pod, clearly detached visually from the massive shoulders; it is NOT a new long cabin, dragon head or TF38 nose. Shorten the existing overly long projecting nose to fit this unchanged compact cabin. Same cabin in FIGHTER, ELITE and ELITE2 at the SAME physical scale, not enlarged on heavy classes. Change only the cockpit/adjacent short nose transition as necessary; keep all existing shoulder positions and wings.\nB. ELITE2 DORSAL KEEL: the target accidentally omitted the characteristic tall central upper obelisk. Restore ONE substantial tall solid central dorsal fin in the BOTTOM ROW ELITE2, matching the design language of the middle-row ELITE fin but with a slightly wider tapered base appropriate to ELITE2. Its height should be similar to ELITE, not a huge monument. A solid bevelled truncated obelisk, never a needle or horn. Show it in front3/4, rear3/4 and its narrow top projection consistently. Retain ELITE2's existing ventral keel and tip endplates. FIGHTER stays low and has no tall central fin. ELITE retains its current upper and lower fins.\n\nEverything else stays the same as image2, especially the differences between the three classes and the complete whole-ship rear view. Do not copy the original plain wings from image3; do not erase the redesign's stepped recesses or engine saddles.\nReplace the sheet title with 'BLOOD TITANS / BT04'. Keep 'FLIGHT / WINGS EXTENDED', rows FIGHTER / ELITE / ELITE2 and columns FRONT 3/4 / REAR 3/4 / TOP. Same clean warm-grey studio style, large readable complete ships, high detail.\nThe highest priority is faithful native cabin geometry and restoration of the missing ELITE2 upper keel.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-8adb6b51-6bc5-4530-b448-5bb579390845.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT04.png",
+        "sha256": "bc8360514e3a63818191b87b5f380ecbe8b2c2856b81c89230f945e3a0c6567e",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/outputs/BT04.png",
+          "sha256": "bc8360514e3a63818191b87b5f380ecbe8b2c2856b81c89230f945e3a0c6567e"
+        }
+      },
+      "review": {
+        "selected": false,
+        "three_classes_present": [
+          "fighter",
+          "elite",
+          "elite2"
+        ],
+        "whole_ship_front_and_rear_three_quarter": true,
+        "top_views": true,
+        "extended_flight_pose": true,
+        "two_engines_per_ship": true,
+        "model_authored": false,
+        "installed": false,
+        "cockpit_mesh_identity_validated": false,
+        "animation_clearance_validated": false,
+        "disposition": "current_exploratory",
+        "observations": "Shorter cabin and restored ELITE2 dorsal keel. Thinner cranked wings, more exposed rear-set engine housings, recessed sloping shoulder mantle. Remains a separate direction from BT03.",
+        "limitations": "The native frame remains simplified and the rear-view cabin still retains some old draft interpretation. Preserve exact source glazing/frame in modeling. Engine-side movement and keel/baydoor clearance are conceptual, not validated.",
+        "scope": "Direct inspection of four built-in generations. BT03 and BT04 are the two current exploratory family sheets, BT01/BT02 are preserved superseded drafts. Not model, native cockpit identity, or rig validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/fighter/cockpit_reference.jpg",
+          "role": "Strict preserved native cockpit glazing and direct frame. All three classes share this actual-sized unit. Not the freighter concept's interpreted glazing.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/02_cockpit_reference.jpg",
+            "sha256": "b7368aedcd2e60504bf66dc4600e4faa8a9c65e2d4c267dad2d4b7e76bbcff4c"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/BT02.png",
+          "role": "Edit target BT02; retain hulls/wings, correct native cabin and missing ELITE2 dorsal keel.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/06_BT02.png",
+            "sha256": "81b84e2214610d11af1f33cf24eb78a9013ba8516c5e58693df78c6843057c42"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/family_comparison.jpg",
+          "role": "Primary actual native Titan family in extended flight, geometry and class proportions; normal color is not the target palette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/blood/round_01/references/01_family_comparison.jpg",
+            "sha256": "e8cef0cd1d7d942786352b2931e450bb458630bf905464b568b32c224abd560a"
+          }
+        }
+      ]
+    }
+  ],
+  "corrections": [
+    "Native cockpit drift and missing ELITE2 upper keel detected in direct visual review. Two narrow corrections; retain initial generation history."
+  ],
+  "schema_version": 1,
+  "status": "Awaiting user review; no fighter concept selected"
+}

@@ -8,6 +8,7 @@
 // common_archetype.cpp (retail Archetype.cpp, one TU) in CMN-SPLIT phase B.
 
 #include "common_archetype.h"
+#include "cargo_loading.h"
 #include "solar_animation.h"
 #ifdef FREELANCER_EQUIPMENT_SLOTS
 #include "equipment_slots.h"
@@ -745,6 +746,9 @@ namespace Archetype
     bool EqObj::read(INI_Reader& Reader)
     {
         if (Root::read(Reader))
+            return true;
+
+        if (CargoLoading::ReadSettings(Nickname.Id, Reader))
             return true;
 
         if (Reader.is_value("docking_camera"))

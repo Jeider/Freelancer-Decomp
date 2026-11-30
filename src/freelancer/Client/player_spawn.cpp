@@ -483,14 +483,16 @@ bool UpdatePlayerShipTransfer()
     for (int attempt = 0; attempt < (p.returning ? 6 : 1); ++attempt) {
         if (p.returning) {
             auto* raw = static_cast<CShip*>(prepared->Object);
-            float spacing = raw->get_radius() + previous->Object->get_radius() + 20.f;
+            Vector minimum, maximum;
+            float roof = previous->Object->get_surface_extents(minimum, maximum) ? maximum.y : previous->Object->get_radius();
+            float spacing = roof + raw->get_radius() + 20.f;
             if(p.purpose==Purpose::Emergency)spacing=(std::max)(spacing,1500.f);
-            int axis = attempt / 2;
-            if (attempt & 1) spacing = -spacing;
+            // Retry farther above the carrier if another solid blocks the exit.
+            spacing += attempt * (raw->get_radius() * 2.f + 20.f);
             Vector position = p.position;
-            position.x += p.orientation.E[0][axis] * spacing;
-            position.y += p.orientation.E[1][axis] * spacing;
-            position.z += p.orientation.E[2][axis] * spacing;
+            position.x += p.orientation.E[0][1] * spacing;
+            position.y += p.orientation.E[1][1] * spacing;
+            position.z += p.orientation.E[2][1] * spacing;
             raw->beam_object(position, p.orientation, false);
         }
         p.operation = Operation::Commit;

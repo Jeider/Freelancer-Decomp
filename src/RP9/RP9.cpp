@@ -16,6 +16,8 @@
 #include "RP9D3DLoader.h"
 #include "RP9Ex.h"
 #include "RP9DeviceCallCache.h"
+#include "RP9RoomCpuProfile.h"
+FRoomCpuProfile G_RoomCpuProfile;
 #include "RP9LightCompatibility.h"
 #include "RP9FogCapture.h"
 #include "Mgsdb.h"
@@ -1372,6 +1374,8 @@ GENRESULT FDirectX9::QueryLocal(const char* Iid, void** Out)
 #endif
     else if (IidEqual(Iid, Iids::RPPlanetAtmosphere))
         Face = (IRPPlanetAtmosphere*)(this);
+    else if (IidEqual(Iid, Iids::RPPlanetAtmosphereScene))
+        Face = (IRPPlanetAtmosphereScene*)(this);
     else if (IidEqual(Iid, Iids::RPPlanetSurface))
         Face = (IRPPlanetSurface*)(this);
     if (Face == nullptr)
@@ -2280,6 +2284,7 @@ void FRp9TransformCache::Commit(IDirect3DDevice9* Device, D3DTRANSFORMSTATETYPE 
 // RP8: FDirectX8::FlushDrawState
 void FDirectX9::FlushDrawState(IDirect3DDevice9* Device)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::State);
     if (Ex_ && Ex_->bHudSurfacePass)
     {
         // RGB is accumulated premultiplied against transparent black. Preserve additive
@@ -3914,6 +3919,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitive(unsigned long Prim, unsigned
                                                     unsigned int NumVertices,
                                                     unsigned int StartIndex, unsigned int Count)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::Draw);
     // RP8 reads the IRPDraw-adjusted [this+0x128] (Device_) and [this+0x17c] (DeviceReady_).
     IDirect3DDevice9* Device = Device_;
     // FUN_06d111e1: MOV CL,byte [this+0x17c] (IRPDraw-adjusted DeviceReady_); AND 1; the device
@@ -3937,6 +3943,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitive(unsigned long Prim, unsigned
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
     const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
     const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
     const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
     const bool bSurface = !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet)
@@ -3947,8 +3954,10 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitive(unsigned long Prim, unsigned
     // D3D9 takes the base vertex index here; it is the one the D3D8 device holds
     // (DeviceBaseVertex_, see FlushDrawState).
     ExNoteDraw(PrimCount);
+    FRoomCpuScope DeviceProfile(ERoomCpuSection::DeviceDraw);
     Hr = Device->DrawIndexedPrimitive((D3DPRIMITIVETYPE)(Prim), DeviceBaseVertex_, MinIndex,
                                       NumVertices, StartIndex, PrimCount);
+    DeviceProfile.Stop();
     if(SUCCEEDED(Hr) && !bPlanet && !bAtmosphere && !bSoft && !bSurface && ExNomadEnergyBegin()) {
         ExNoteDraw(PrimCount);
         Device->DrawIndexedPrimitive((D3DPRIMITIVETYPE)Prim,DeviceBaseVertex_,MinIndex,NumVertices,StartIndex,PrimCount);
@@ -5448,6 +5457,7 @@ GENRESULT DACOM_API FDirectX9::VerifyState()
 GENRESULT DACOM_API FDirectX9::DrawPrimitive(unsigned long Prim, unsigned int Fvf, const void* Verts,
                                             unsigned int Count, void* /*Unused*/)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::Draw);
     ExFlushSurfaceInstances();
     // FUN_06d1067f RET 0x18. Device +0x120 DrawPrimitiveUP.
     const GENRESULT Ready = NeedBuffers(
@@ -5466,12 +5476,15 @@ GENRESULT DACOM_API FDirectX9::DrawPrimitive(unsigned long Prim, unsigned int Fv
     const bool bRing = ExRingBegin(); // port-only planet rings (RP9Ex.cpp)
     const bool bPlanet = !bRing && ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
     const bool bAtmosphere = !bRing && !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
     const bool bSoft = !bRing && !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
     const bool bSurface = !bRing && !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet && !bRing)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
     ExNoteDraw(PrimCount);
+    FRoomCpuScope DeviceProfile(ERoomCpuSection::DeviceDraw);
     Result = Device_->DrawPrimitiveUP((D3DPRIMITIVETYPE)(Prim), PrimCount, Verts, Stride);
+    DeviceProfile.Stop();
     if(SUCCEEDED(Result) && !bRing && !bPlanet && !bAtmosphere && !bSoft && !bSurface && ExNomadEnergyBegin()) {
         ExNoteDraw(PrimCount);
         Device_->DrawPrimitiveUP((D3DPRIMITIVETYPE)Prim,PrimCount,Verts,Stride);
@@ -5498,6 +5511,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveUp(unsigned long Prim, unsign
                                                      const void* Indices, unsigned int IndexCount,
                                                      unsigned long Unused)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::Draw);
     ExFlushSurfaceInstances();
     // FUN_06d1097d RET 0x20 -- eight dwords, this plus seven arguments; the seventh is never
     // read here but the callee pops it and Freelancer.exe 0x004217b6 / 0x00421973 push it.
@@ -5518,14 +5532,17 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveUp(unsigned long Prim, unsign
     const unsigned int Stride = VertexStrideFromFvf(Fvf);
     const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
     const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
     const bool bBeam = !bPlanet && !bAtmosphere && ExCodeBeamBegin();
     const bool bSoft = !bBeam && !bPlanet && !bAtmosphere && ExSoftBegin();
     const bool bSurface = !bBeam && !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bBeam && !bSurface && !bSoft && !bAtmosphere && !bPlanet)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
     ExNoteDraw(PrimCount);
+    FRoomCpuScope DeviceProfile(ERoomCpuSection::DeviceDraw);
     Result = Device_->DrawIndexedPrimitiveUP((D3DPRIMITIVETYPE)(Prim), 0, VertCount,
                                              PrimCount, Indices, D3DFMT_INDEX16, Verts, Stride);
+    DeviceProfile.Stop();
     if(SUCCEEDED(Result) && !bBeam && !bPlanet && !bAtmosphere && !bSoft && !bSurface && ExNomadEnergyBegin()) {
         ExNoteDraw(PrimCount);
         Device_->DrawIndexedPrimitiveUP((D3DPRIMITIVETYPE)Prim,0,VertCount,PrimCount,Indices,D3DFMT_INDEX16,Verts,Stride);
@@ -5550,6 +5567,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveUp(unsigned long Prim, unsign
 GENRESULT DACOM_API FDirectX9::DrawPrimitiveVb(unsigned long Prim, void* Vb, unsigned int StartVertex,
                                               unsigned int Count, void* /*Unused*/)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::Draw);
     ExFlushSurfaceInstances();
     // FUN_06d10c89 RET 0x18. Device +0x118 DrawPrimitive(prim, start, primCount).
     const GENRESULT Ready = NeedBuffers(
@@ -5566,12 +5584,15 @@ GENRESULT DACOM_API FDirectX9::DrawPrimitiveVb(unsigned long Prim, void* Vb, uns
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
     const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
     const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
     const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
     const bool bSurface = !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
     ExNoteDraw(PrimCount);
+    FRoomCpuScope DeviceProfile(ERoomCpuSection::DeviceDraw);
     Result = Device_->DrawPrimitive((D3DPRIMITIVETYPE)(Prim), StartVertex, PrimCount);
+    DeviceProfile.Stop();
     if(SUCCEEDED(Result) && !bPlanet && !bAtmosphere && !bSoft && !bSurface && ExNomadEnergyBegin()) {
         ExNoteDraw(PrimCount);
         Device_->DrawPrimitive((D3DPRIMITIVETYPE)Prim,StartVertex,PrimCount);
@@ -5595,6 +5616,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveVb(unsigned long Prim, void* 
                                                      const void* Indices, unsigned int IndexCount,
                                                      unsigned long Unused)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::Draw);
     ExFlushSurfaceInstances();
     (void)Unused;
     const GENRESULT Ready = NeedBuffers(
@@ -5614,6 +5636,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveVb(unsigned long Prim, void* 
     void* LockedBits = nullptr;
     unsigned int LockOffset = 0;
     // RP8 byte [+0x128] bit1 = SwapFlags_ USE_SYSLOCK.
+    FRoomCpuScope UploadProfile(ERoomCpuSection::IndexUpload);
     const HRESULT LockHr = Scratch->LockRange(0, IndexCount, &LockedBits, &LockOffset,
                                        (unsigned char)((SwapFlags_ >> 1) & 1));
     if (LockHr >= 0)
@@ -5622,6 +5645,7 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveVb(unsigned long Prim, void* 
         Scratch->LockedBits = nullptr;
         Scratch->Gpu->Unlock();
     }
+    UploadProfile.Stop();
     Result = LockHr;
     if (Result < 0)
     {
@@ -5636,14 +5660,17 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveVb(unsigned long Prim, void* 
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
     const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
     const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
     const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
     const bool bSurface = !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
     // D3D9: the base vertex index set by the flush above travels with the draw call.
     ExNoteDraw(PrimCount);
+    FRoomCpuScope DeviceProfile(ERoomCpuSection::DeviceDraw);
     Result = Device_->DrawIndexedPrimitive((D3DPRIMITIVETYPE)(Prim), DeviceBaseVertex_, 0,
                                            NumVerts, LockOffset, PrimCount);
+    DeviceProfile.Stop();
     if(SUCCEEDED(Result) && !bPlanet && !bAtmosphere && !bSoft && !bSurface && ExNomadEnergyBegin()) {
         ExNoteDraw(PrimCount);
         Device_->DrawIndexedPrimitive((D3DPRIMITIVETYPE)Prim,DeviceBaseVertex_,0,NumVerts,LockOffset,PrimCount);

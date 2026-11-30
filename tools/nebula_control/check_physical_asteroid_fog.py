@@ -37,12 +37,13 @@ struct FClientGameobj {int ManagerKind=2;CSolar solar;CObject* Object=&solar;
  unsigned* Slot17c(unsigned* lod,void*,void*){*lod=4;return lod;}
 };
 struct FClientSolarGameobj:FClientGameobj {void* Field_0xe4=nullptr;};
+bool ProceduralAsteroidClientOwns(FClientGameobj const*){return false;}
 float lastFogEnd=0;unsigned lightingCalls=0;
 void FogApplyColorAndRange(float const*,float,float end){lastFogEnd=end;}
 void StarSysApplyObjectLighting(float const* pos,float,void*,unsigned,unsigned,unsigned char){++lightingCalls;lastFogEnd=pos[0]==0?2500.f:20000.f;}
 double EffectPerfOneMinus(){return 1;}
 enum {kGameOptNebula,kGameOptLighting};bool GetGameOption(int){return true;}
-bool trial=true,volume=false;unsigned NebulaFogShapeScope(){return trial?512:0;}
+bool trial=true,volume=false;unsigned NebulaFogShapeScope(FNebulaEffect const* = nullptr){return trial?512:0;}
 namespace NebulaVolume {bool ReplacesObjectFog(FNebulaEffect*){return volume;}}
 FNebulaEffect nebula;FNebulaEffect* G_FieldController=&nebula;int G_FieldEnclosure=1;
 float G_SpaceDrawRange=10000,G_DrawCtxZFar=10000,G_FieldRadiusSq=1e10;

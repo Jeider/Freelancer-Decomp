@@ -89,17 +89,14 @@ float3 Lit(float3 Normal, float3 Ray, out float Light)
     return Tint * SunColour.rgb * (Light + Forward) * SunDirection.w;
 }
 
-ShellOutput PSMain(ShellPixel In)
+ShellOutput ShadeAtmosphere(float3 Ray)
 {
     float3 Camera = -Planet.xyz;               // camera relative to the planet centre
-    float3 Ray = normalize(In.ViewPosition);
     float CameraHeight = length(Camera);
     float Surface = Planet.w, Outer = Shell.x;
     // One side of the shell per pixel, whatever the mesh winding and cull state: the half
     // facing the camera from outside the drawn shell, the far half from inside it (near the
     // surface that is the only half in view; its depth comes from DepthOf, not the polygon).
-    float Facing = dot(In.ViewPosition - Planet.xyz, In.ViewPosition);
-    clip(CameraHeight < Shell.z ? Facing : -Facing);
     ShellOutput Out;
     // The ray's closest approach to the centre (behind the camera: the camera itself).
     float Along = max(-dot(Camera, Ray), 0.0);
@@ -133,4 +130,69 @@ ShellOutput PSMain(ShellPixel In)
     // behind the camera (looking away from the planet) a point just ahead of it.
     Out.Depth = DepthOf(Ray * max(Along, 1.0));
     return Out;
+}
+
+#include "solar_halo_visibility.hlsli"
+ShellOutput PSMain(ShellPixel In)
+{
+    float Facing=dot(In.ViewPosition-Planet.xyz,In.ViewPosition);
+    clip(length(Planet.xyz)<Shell.z ? Facing : -Facing);
+    ShellOutput Result=ShadeAtmosphere(normalize(In.ViewPosition));
+    Result.Colour*=PlanetReveal.x * PlanetHaloVisibility(In.ViewPosition, Planet);
+    return Result;
+}
+
+row_major float4x4 InverseProjection : register(c0); // composite VS only
+struct CompositePixel { float4 Position:POSITION0;float3 Ray:TEXCOORD0; };
+CompositePixel VSComposite(float3 Position:POSITION0,float2 Uv:TEXCOORD0)
+{
+    CompositePixel Out;Out.Position=float4(Position,1);
+    float4 P=mul(float4(Uv.x*2-1,1-Uv.y*2,1,1),InverseProjection);
+    Out.Ray=P.xyz/P.w;return Out;
+}
+sampler2D SceneDepth : register(s0);
+float4 Scene : register(c12); // inverse target size, near/far of opaque depth
+float4 DepthRange : register(c13); // viewport min, span, opaque sphere count
+float4 OpaqueSpheres[32] : register(c20);
+
+float SphereHit(float3 Ray,float4 Sphere)
+{
+    float Along=dot(Sphere.xyz,Ray);
+    float Discriminant=Sphere.w*Sphere.w-dot(Sphere.xyz,Sphere.xyz)+Along*Along;
+    if(Along<=0 || Discriminant<0) return 1.e12;
+    return max(0,Along-sqrt(Discriminant));
+}
+float Primitive(float Q) { return Q-Q*Q*Q/3; }
+float4 PSComposite(CompositePixel In,float2 Pixel:VPOS):COLOR0
+{
+    float3 Ray=normalize(In.Ray);
+    float Along=dot(Planet.xyz,Ray);
+    float Miss2=max(0,dot(Planet.xyz,Planet.xyz)-Along*Along);
+    float Chord2=Shell.x*Shell.x-Miss2;
+    clip(Chord2);float Half=sqrt(max(Chord2,.0001));
+    float Start=max(0,Along-Half),FullEnd=Along+Half;
+    clip(FullEnd-Start);
+    FullEnd=min(FullEnd,SphereHit(Ray,Planet));
+    float Depth=tex2D(SceneDepth,(Pixel+.5)*Scene.xy).r;
+    float Z=saturate((Depth-DepthRange.x)/max(DepthRange.y,1.e-8));
+    float Distance=Z>=.99999994?1.e12:
+        Scene.z*Scene.w/max(Scene.w-Z*(Scene.w-Scene.z),.00001)/max(Ray.z,.00001);
+    [loop] for(int I=0;I<32;++I) {
+        if(I>=DepthRange.z) break;
+        // The atmosphere's own body is already the exact analytic endpoint.
+        if(length(OpaqueSpheres[I].xyz-Planet.xyz)<max(1,Planet.w*.001)) continue;
+        Distance=min(Distance,SphereHit(Ray,OpaqueSpheres[I]));
+    }
+    float End=min(FullEnd,Distance);
+    clip(End-Start-.001);
+    // Analytic integral of a smooth radial density, without a ray march.
+    // Normalized chord coordinates avoid cubic world-distance cancellation.
+    float A=clamp((Start-Along)/Half,-1,1),B=clamp((End-Along)/Half,-1,1);
+    float F=clamp((FullEnd-Along)/Half,-1,1);
+    float Fraction=saturate((Primitive(B)-Primitive(A))/max(Primitive(F)-Primitive(A),1.e-6));
+    float4 Colour=ShadeAtmosphere(Ray).Colour;
+    float Alpha=1-pow(max(1-Colour.a,.0001),Fraction);
+    Colour.rgb*=Colour.a>.0001?Alpha/Colour.a:Fraction;
+    Colour.a=Alpha;
+    return Colour*PlanetReveal.x*PlanetHaloVisibility(Ray*FullEnd, Planet);
 }

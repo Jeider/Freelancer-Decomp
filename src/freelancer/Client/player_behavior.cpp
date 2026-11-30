@@ -12,6 +12,7 @@
 #include "player_train.h"
 #include "player_route.h"
 #include "cockpit_free_look.h"
+#include "player_magnet_controls.h"
 
 #include "player_spawn.h"
 
@@ -408,6 +409,7 @@ void ToggleMouseFlightLock()
 
 void OnMouseFlightRawMessage(unsigned Msg)
 {
+    if (PlayerMagnetControls::BlocksMouseFlight()) return;
     if (CockpitFreeLook::BlocksMouseFlight()) return;
     // 0x004c80f0: `if (param_1 == 0x201) DAT_00673555 = 1;` -- WM_LBUTTONDOWN only.
     if (Msg == 0x201u)
@@ -437,6 +439,7 @@ void UpdateMouseFlightDirection()
         unsigned char const Opaque168 = reinterpret_cast<unsigned char const*>(ShipBehavior)[0x168];
         bSuppressMouseFlight = (Opaque168 == 0);
     }
+    if (PlayerMagnetControls::BlocksMouseFlight()) bSuppressMouseFlight=true;
 
     // 0x004c7d33/0x004c7d47: the cinematic letterbox, or riding a tradelane, forces the reset path
     // below regardless of the byte above.

@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "family": "pi_family_freighter",
+  "round": "round_02",
+  "date": "2026-11-26",
+  "mode": "built-in image_gen",
+  "selected_concept": null,
+  "status": "5 generated concept sheets awaiting user review",
+  "original_user_request": "вышло плохо. нужно другую форму. и попробуй поиграться с кокпитами. может стоит как раз взять кокпит ku_freighter. никто не запрещает. можно даже попробовать ku_elite. сделай мне 5 прототипов с разными идеями. но вот крылья в таком виде не реализуй, пожалйста. они крузовик не идут. вот плавники идут. а крылья нет. но я врать не буду, что TF02 имеет интересную компоновку. вот от неё можешь начинать эксперименты. два двигателя. плоская коробка. но саим крылья избыточны. может еще стоит добавить плавников. или не стоит. подумай",
+  "generations": [
+    {
+      "id": "TF03",
+      "title": "Цельный низкий корпус — без плавников",
+      "donor": "ku_freighter",
+      "fin_plan": "none",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create ONE polished four-view spaceship design sheet for a NEW variant of the TITAN-family freighter in Freelancer (2003), following the variant architecture specified below.\n\nThe user rejected the previous wings and wants a DIFFERENT SHAPE. Essential retained idea: a low, flat enclosed cargo body with TWO engines. NO lateral wings whatsoever. No thin fan wings, no swept fighter wings, no stubby horizontal winglets, no wing hinges on the flanks. The ship must read as a capable compact freighter, with most of its mass in the boxlike cargo hull.\n\nREFERENCE IMAGES:\n1. TF02 is only a STARTING POINT for its low rectangular cargo mass, two polygonal engine mouths, faceted structural language and warm native materials. It is NOT an approved whole design. REMOVE the entire transverse wing assemblies and their mounts in every view. Change the underlying hull architecture as described for this new variant. Its old pointed fighter cockpit and long roof ridge are NOT mandatory.\n2. The single named native cockpit donor shown in three close views. Reuse its recognizable glazing arrangement, original frame pattern, proportions and immediate surrounding cabin shell. Integrate this cabin into the new hull, rather than inventing windows. All other geometry visible around the donor is excluded as a shape reference; ignore any wing tips or fins in that close-up.\n3. Native ku_capships texture palette: copper-brown panels, grey/tan insets, sparse ochre ventilation bands, deep backed mechanical recesses, dark engine grilles. Use it to unite this ship with the existing Titan/Legionnaire/Centurion family.\n\nAESTHETIC: Titan family inheritance comes from obelisk-like tapered SOLID volumes, broad bevels, slanted shoulders, blunt truncated ends, restrained triangular panel fields and two armored engines. Obelisk-like does not require tall towers. Medium-scale detail and well-designed transitions, recessed service fields, thick rims and readable panel joints; no dense tiny greebles. Low working cargo hull, not a capital ship, no skyscraper bridge. Maintain a coherent integrated ship with symmetry about the longitudinal axis. No trusses, exposed pipes, spikes, skulls, guns everywhere, landing legs or detached floating parts.\n\nFIN RULE: only if requested in the variant below, a fin is a short tapered VERTICAL blade with its chord running front-to-back, rooted firmly on the hull. It adds little or nothing to plan-view width. A fin must NOT become a transverse wing. If the variant says finless, use no fins anywhere.\n\nFOUR-VIEW SHEET: landscape, pale warm-grey background, clean restrained typography. Top row has an equally large FRONT 3/4 and REAR 3/4; both show the ENTIRE ship. Bottom row has SIDE elevation and TOP orthographic plan. All four are the SAME spacecraft, same cockpit, hull steps, exactly two engines, and same fin count and location. Carefully reconcile the projections, including opposite orientations in the rear view. The top view must show a compact wingless hull outline with no wing-shaped appendages. Normal operational flight, not a folded fighter. Labels \"FRONT 3/4\", \"REAR 3/4\", \"SIDE\", \"TOP\"; exact variant title below. No other ships, people, space scenery or arbitrary text.\n\nFUNCTION: enclosed usable cargo hold; believable small belly/rear cargo access seam, not a gigantic roof door. Rear view clearly presents both engine mouths, their hull attachments and the cargo body's aft wall. Native donor cockpit remains legible in front three-quarter. Render with careful studio shading and tangible hard-surface geometry, accurate Freelancer-scale material panels, moderate wear, no broad destruction or rust camouflage.\n\nARCHITECTURE TF03 — LOW SOLID CARGO SLAB:\nUse the KU_FREIGHTER cockpit from reference 2: the compact rounded polygonal forward cabin with its broad upper pane, small central lower polygonal pane and two side panes separated by diagonal framing. Mount it low at the blunt center of the front edge, largely integrated into a chamfered prow, with no long pointed fighter nose.\nMake an entirely FINLESS freighter. A single broad low octagonal cargo slab with a shallow flat roof, large beveled corners, heavy sloping front cheeks, and one dark inset horizontal service band along each side. The hull gently narrows toward a compact stern. Two squat polygonal engine nozzles are flush-set into its aft corner volumes, joined by a solid central rear wall. No separate outboard engine pods. The dorsal silhouette is very calm; no old TF02 ridge. Add depth using thick lower-edge steps and just a few recessed angular service fields. Stable workhorse, strong blank masses with meaningful detailing. This is a new one-piece body, not TF02 with its wings merely erased.\nExact title: \"TF03 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e07887ef-0e0a-4590-8e0f-61c946d9cf26.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_02/TF03.png",
+        "sha256": "9dc209e230cf396f992fb97fb6f25b1868c3e0ce17894b23fe2e53a203a9c1c3",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/outputs/TF03.png",
+          "sha256": "9dc209e230cf396f992fb97fb6f25b1868c3e0ce17894b23fe2e53a203a9c1c3"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "lateral_wings_absent": true,
+        "two_stern_engines_visible": true,
+        "native_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "observed_cockpit_family": "ku_freighter",
+        "observed_fin_count": 0,
+        "form": "single low faceted cargo body",
+        "scope": "Manual visual review of generated concept sheets, not geometry validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "TF02 useful cargo mass and twin engines only; wings and old cockpit rejected",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "native KU freighter cockpit donor, unchanged glazing/frame",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/02_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials and Titan family surface language",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF04",
+      "title": "Ступенчатый клин — один кормовой плавник",
+      "donor": "ku_elite",
+      "fin_plan": "one short aft dorsal fin",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create ONE polished four-view spaceship design sheet for a NEW variant of the TITAN-family freighter in Freelancer (2003), following the variant architecture specified below.\n\nThe user rejected the previous wings and wants a DIFFERENT SHAPE. Essential retained idea: a low, flat enclosed cargo body with TWO engines. NO lateral wings whatsoever. No thin fan wings, no swept fighter wings, no stubby horizontal winglets, no wing hinges on the flanks. The ship must read as a capable compact freighter, with most of its mass in the boxlike cargo hull.\n\nREFERENCE IMAGES:\n1. TF02 is only a STARTING POINT for its low rectangular cargo mass, two polygonal engine mouths, faceted structural language and warm native materials. It is NOT an approved whole design. REMOVE the entire transverse wing assemblies and their mounts in every view. Change the underlying hull architecture as described for this new variant. Its old pointed fighter cockpit and long roof ridge are NOT mandatory.\n2. The single named native cockpit donor shown in three close views. Reuse its recognizable glazing arrangement, original frame pattern, proportions and immediate surrounding cabin shell. Integrate this cabin into the new hull, rather than inventing windows. All other geometry visible around the donor is excluded as a shape reference; ignore any wing tips or fins in that close-up.\n3. Native ku_capships texture palette: copper-brown panels, grey/tan insets, sparse ochre ventilation bands, deep backed mechanical recesses, dark engine grilles. Use it to unite this ship with the existing Titan/Legionnaire/Centurion family.\n\nAESTHETIC: Titan family inheritance comes from obelisk-like tapered SOLID volumes, broad bevels, slanted shoulders, blunt truncated ends, restrained triangular panel fields and two armored engines. Obelisk-like does not require tall towers. Medium-scale detail and well-designed transitions, recessed service fields, thick rims and readable panel joints; no dense tiny greebles. Low working cargo hull, not a capital ship, no skyscraper bridge. Maintain a coherent integrated ship with symmetry about the longitudinal axis. No trusses, exposed pipes, spikes, skulls, guns everywhere, landing legs or detached floating parts.\n\nFIN RULE: only if requested in the variant below, a fin is a short tapered VERTICAL blade with its chord running front-to-back, rooted firmly on the hull. It adds little or nothing to plan-view width. A fin must NOT become a transverse wing. If the variant says finless, use no fins anywhere.\n\nFOUR-VIEW SHEET: landscape, pale warm-grey background, clean restrained typography. Top row has an equally large FRONT 3/4 and REAR 3/4; both show the ENTIRE ship. Bottom row has SIDE elevation and TOP orthographic plan. All four are the SAME spacecraft, same cockpit, hull steps, exactly two engines, and same fin count and location. Carefully reconcile the projections, including opposite orientations in the rear view. The top view must show a compact wingless hull outline with no wing-shaped appendages. Normal operational flight, not a folded fighter. Labels \"FRONT 3/4\", \"REAR 3/4\", \"SIDE\", \"TOP\"; exact variant title below. No other ships, people, space scenery or arbitrary text.\n\nFUNCTION: enclosed usable cargo hold; believable small belly/rear cargo access seam, not a gigantic roof door. Rear view clearly presents both engine mouths, their hull attachments and the cargo body's aft wall. Native donor cockpit remains legible in front three-quarter. Render with careful studio shading and tangible hard-surface geometry, accurate Freelancer-scale material panels, moderate wear, no broad destruction or rust camouflage.\n\nARCHITECTURE TF04 — TERRACED LONGITUDINAL WEDGE:\nUse the KU_ELITE cockpit from reference 2, preserving its long sloped front glazing, original narrow side panes and framing, curved lower window band and compact faceted chin. Seat it on a short broad stepped foredeck. Do not extend it into a long needle nose.\nAn elongated low cargo hull that builds up in TWO clear shallow terraces behind the cockpit. Wider rear cargo shoulders and a tapered front make a strong asymmetric-in-profile wedge while the ship stays left/right symmetric. Recess the lower side walls beneath a broad beveled upper deck; the cargo body remains enclosed. TWO engines sit in short solid stern shoulders, with their mouths visible and slightly separated from the central cargo wall by shallow backed channels.\nExactly ONE short thick trapezoidal dorsal fin near the stern centerline; much shorter than a tall Titan fighter keel, with a blunt tapered tip and compact structural base. No other fins. The top view is an elongated stepped hexagonal/rectangular silhouette, completely wingless.\nExact title: \"TF04 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_elite.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-3acb9bd2-5a7e-4115-adc5-a6c0e88824b5.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_02/TF04.png",
+        "sha256": "08a531a2a21722e2f8904d3f656e835eb14e66995fa6df54cc84ed9d2b8f0f9e",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/outputs/TF04.png",
+          "sha256": "08a531a2a21722e2f8904d3f656e835eb14e66995fa6df54cc84ed9d2b8f0f9e"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "lateral_wings_absent": true,
+        "two_stern_engines_visible": true,
+        "native_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "observed_cockpit_family": "ku_elite",
+        "observed_fin_count": 1,
+        "form": "terraced long wedge, short dorsal stern fin",
+        "scope": "Manual visual review of generated concept sheets, not geometry validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "TF02 useful cargo mass and twin engines only; wings and old cockpit rejected",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_elite.jpg",
+          "role": "native KU elite cockpit donor, unchanged glazing/frame",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/03_ku_elite.jpg",
+            "sha256": "cd8ced473af9b5be64cf74a520abda755a0f153b1bf3cc6d7bf5f7783da67300"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials and Titan family surface language",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF05",
+      "title": "Узкая корма между двигателями — два плавника",
+      "donor": "ku_freighter",
+      "fin_plan": "two short vertical stern fins on engine casings",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create ONE polished four-view spaceship design sheet for a NEW variant of the TITAN-family freighter in Freelancer (2003), following the variant architecture specified below.\n\nThe user rejected the previous wings and wants a DIFFERENT SHAPE. Essential retained idea: a low, flat enclosed cargo body with TWO engines. NO lateral wings whatsoever. No thin fan wings, no swept fighter wings, no stubby horizontal winglets, no wing hinges on the flanks. The ship must read as a capable compact freighter, with most of its mass in the boxlike cargo hull.\n\nREFERENCE IMAGES:\n1. TF02 is only a STARTING POINT for its low rectangular cargo mass, two polygonal engine mouths, faceted structural language and warm native materials. It is NOT an approved whole design. REMOVE the entire transverse wing assemblies and their mounts in every view. Change the underlying hull architecture as described for this new variant. Its old pointed fighter cockpit and long roof ridge are NOT mandatory.\n2. The single named native cockpit donor shown in three close views. Reuse its recognizable glazing arrangement, original frame pattern, proportions and immediate surrounding cabin shell. Integrate this cabin into the new hull, rather than inventing windows. All other geometry visible around the donor is excluded as a shape reference; ignore any wing tips or fins in that close-up.\n3. Native ku_capships texture palette: copper-brown panels, grey/tan insets, sparse ochre ventilation bands, deep backed mechanical recesses, dark engine grilles. Use it to unite this ship with the existing Titan/Legionnaire/Centurion family.\n\nAESTHETIC: Titan family inheritance comes from obelisk-like tapered SOLID volumes, broad bevels, slanted shoulders, blunt truncated ends, restrained triangular panel fields and two armored engines. Obelisk-like does not require tall towers. Medium-scale detail and well-designed transitions, recessed service fields, thick rims and readable panel joints; no dense tiny greebles. Low working cargo hull, not a capital ship, no skyscraper bridge. Maintain a coherent integrated ship with symmetry about the longitudinal axis. No trusses, exposed pipes, spikes, skulls, guns everywhere, landing legs or detached floating parts.\n\nFIN RULE: only if requested in the variant below, a fin is a short tapered VERTICAL blade with its chord running front-to-back, rooted firmly on the hull. It adds little or nothing to plan-view width. A fin must NOT become a transverse wing. If the variant says finless, use no fins anywhere.\n\nFOUR-VIEW SHEET: landscape, pale warm-grey background, clean restrained typography. Top row has an equally large FRONT 3/4 and REAR 3/4; both show the ENTIRE ship. Bottom row has SIDE elevation and TOP orthographic plan. All four are the SAME spacecraft, same cockpit, hull steps, exactly two engines, and same fin count and location. Carefully reconcile the projections, including opposite orientations in the rear view. The top view must show a compact wingless hull outline with no wing-shaped appendages. Normal operational flight, not a folded fighter. Labels \"FRONT 3/4\", \"REAR 3/4\", \"SIDE\", \"TOP\"; exact variant title below. No other ships, people, space scenery or arbitrary text.\n\nFUNCTION: enclosed usable cargo hold; believable small belly/rear cargo access seam, not a gigantic roof door. Rear view clearly presents both engine mouths, their hull attachments and the cargo body's aft wall. Native donor cockpit remains legible in front three-quarter. Render with careful studio shading and tangible hard-surface geometry, accurate Freelancer-scale material panels, moderate wear, no broad destruction or rust camouflage.\n\nARCHITECTURE TF05 — BROAD BOW AND TWIN AFT BUTTRESSES:\nReuse the exact KU_FREIGHTER cockpit glazing and frame from reference 2. Integrate this compact cabin centrally into a broad blunt sloping nose, with cargo cheeks reaching partway alongside the cabin without covering its windows.\nMake a low cargo box whose widest uninterrupted volume is in the FRONT/MIDDLE. Toward the rear the central hold narrows and steps down, while two heavy longitudinal outer hull buttresses continue a little farther aft to terminate in TWO engines. A shallow U-shaped stern recess sits BETWEEN those engine ends; no open tunnel through the main hold, no detached pods or frames. Large diagonal chamfers on the front shoulders, enclosed mechanical niches along the narrowed rear flanks, low calm roof.\nExactly TWO short vertical fins, one rooted on top of each rear engine casing, slightly swept rearward with thick bases and truncated ends. Fins run fore-aft and remain within the plan-view hull width; absolutely no horizontal wings or winglets. Distinct mass balance from a rear-heavy wedge: a broad loading body forward and compact paired stern structures.\nExact title: \"TF05 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-71f09dd1-24ec-4a19-8506-0ff03c263a6b.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_02/TF05.png",
+        "sha256": "4ce0c766f6ac0eeec14e8ea9fd8b341d2c6188bd84f88b88776c0b8923c8e67c",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/outputs/TF05.png",
+          "sha256": "4ce0c766f6ac0eeec14e8ea9fd8b341d2c6188bd84f88b88776c0b8923c8e67c"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "lateral_wings_absent": true,
+        "two_stern_engines_visible": true,
+        "native_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "observed_cockpit_family": "ku_freighter",
+        "observed_fin_count": 2,
+        "form": "broad bow and separated aft engine structures, paired dorsal fins",
+        "scope": "Manual visual review of generated concept sheets, not geometry validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "TF02 useful cargo mass and twin engines only; wings and old cockpit rejected",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "native KU freighter cockpit donor, unchanged glazing/frame",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/02_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials and Titan family surface language",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF06",
+      "title": "Двухуровневый корпус — нижний плавник",
+      "donor": "ku_elite",
+      "fin_plan": "one short central ventral stern keel",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create ONE polished four-view spaceship design sheet for a NEW variant of the TITAN-family freighter in Freelancer (2003), following the variant architecture specified below.\n\nThe user rejected the previous wings and wants a DIFFERENT SHAPE. Essential retained idea: a low, flat enclosed cargo body with TWO engines. NO lateral wings whatsoever. No thin fan wings, no swept fighter wings, no stubby horizontal winglets, no wing hinges on the flanks. The ship must read as a capable compact freighter, with most of its mass in the boxlike cargo hull.\n\nREFERENCE IMAGES:\n1. TF02 is only a STARTING POINT for its low rectangular cargo mass, two polygonal engine mouths, faceted structural language and warm native materials. It is NOT an approved whole design. REMOVE the entire transverse wing assemblies and their mounts in every view. Change the underlying hull architecture as described for this new variant. Its old pointed fighter cockpit and long roof ridge are NOT mandatory.\n2. The single named native cockpit donor shown in three close views. Reuse its recognizable glazing arrangement, original frame pattern, proportions and immediate surrounding cabin shell. Integrate this cabin into the new hull, rather than inventing windows. All other geometry visible around the donor is excluded as a shape reference; ignore any wing tips or fins in that close-up.\n3. Native ku_capships texture palette: copper-brown panels, grey/tan insets, sparse ochre ventilation bands, deep backed mechanical recesses, dark engine grilles. Use it to unite this ship with the existing Titan/Legionnaire/Centurion family.\n\nAESTHETIC: Titan family inheritance comes from obelisk-like tapered SOLID volumes, broad bevels, slanted shoulders, blunt truncated ends, restrained triangular panel fields and two armored engines. Obelisk-like does not require tall towers. Medium-scale detail and well-designed transitions, recessed service fields, thick rims and readable panel joints; no dense tiny greebles. Low working cargo hull, not a capital ship, no skyscraper bridge. Maintain a coherent integrated ship with symmetry about the longitudinal axis. No trusses, exposed pipes, spikes, skulls, guns everywhere, landing legs or detached floating parts.\n\nFIN RULE: only if requested in the variant below, a fin is a short tapered VERTICAL blade with its chord running front-to-back, rooted firmly on the hull. It adds little or nothing to plan-view width. A fin must NOT become a transverse wing. If the variant says finless, use no fins anywhere.\n\nFOUR-VIEW SHEET: landscape, pale warm-grey background, clean restrained typography. Top row has an equally large FRONT 3/4 and REAR 3/4; both show the ENTIRE ship. Bottom row has SIDE elevation and TOP orthographic plan. All four are the SAME spacecraft, same cockpit, hull steps, exactly two engines, and same fin count and location. Carefully reconcile the projections, including opposite orientations in the rear view. The top view must show a compact wingless hull outline with no wing-shaped appendages. Normal operational flight, not a folded fighter. Labels \"FRONT 3/4\", \"REAR 3/4\", \"SIDE\", \"TOP\"; exact variant title below. No other ships, people, space scenery or arbitrary text.\n\nFUNCTION: enclosed usable cargo hold; believable small belly/rear cargo access seam, not a gigantic roof door. Rear view clearly presents both engine mouths, their hull attachments and the cargo body's aft wall. Native donor cockpit remains legible in front three-quarter. Render with careful studio shading and tangible hard-surface geometry, accurate Freelancer-scale material panels, moderate wear, no broad destruction or rust camouflage.\n\nARCHITECTURE TF06 — UPPER DECK OVER LOWER CARGO BELLY:\nReuse the KU_ELITE cockpit from reference 2, preserving its sloped window shape and native frame. Integrate it at the forward end of a low upper longitudinal deck, a little higher than the cargo body's front edge; keep its actual size modest, not a capital-ship bridge.\nGive the ship a distinctly TWO-LEVEL section: a broad shallow beveled upper deck/cowl and a narrower deep enclosed cargo box beneath it. Use slanted solid transitions and a continuous recessed side band so the levels form one functional shell, not floating layers. From above it remains a compact chamfered rectangle, with a flat calm roof and no dorsal ridge. TWO engines are deeply seated into the sloping stern wall within the width of the upper deck; polygonal mouths, thick buttressed rims, no lateral struts.\nExactly ONE SHORT VENTRAL fin under the aft central wall, behind the cargo-door area; a thick tapered triangular/trapezoidal keel extending downward with a blunt tip, not landing gear. The dorsal silhouette stays finless. No lateral appendages. This variant tests a different vertical cargo arrangement, not additional decoration on TF02.\nExact title: \"TF06 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_elite.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-a6e0d495-28e9-4bba-b0a2-1554b9ab90b8.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_02/TF06.png",
+        "sha256": "ccd47d189e8dd945346d05e11f522957a0503d91f54e0591981d1dbfe13e17d9",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/outputs/TF06.png",
+          "sha256": "ccd47d189e8dd945346d05e11f522957a0503d91f54e0591981d1dbfe13e17d9"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "lateral_wings_absent": true,
+        "two_stern_engines_visible": true,
+        "native_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "observed_cockpit_family": "ku_elite",
+        "observed_fin_count": 1,
+        "form": "upper cowl over lower cargo body, short ventral stern keel",
+        "scope": "Manual visual review of generated concept sheets, not geometry validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "TF02 useful cargo mass and twin engines only; wings and old cockpit rejected",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_elite.jpg",
+          "role": "native KU elite cockpit donor, unchanged glazing/frame",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/03_ku_elite.jpg",
+            "sha256": "cd8ced473af9b5be64cf74a520abda755a0f153b1bf3cc6d7bf5f7783da67300"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials and Titan family surface language",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF07",
+      "title": "Два продольных грузовых объёма — без плавников",
+      "donor": "ku_freighter",
+      "fin_plan": "none",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept. Create ONE polished four-view spaceship design sheet for a NEW variant of the TITAN-family freighter in Freelancer (2003), following the variant architecture specified below.\n\nThe user rejected the previous wings and wants a DIFFERENT SHAPE. Essential retained idea: a low, flat enclosed cargo body with TWO engines. NO lateral wings whatsoever. No thin fan wings, no swept fighter wings, no stubby horizontal winglets, no wing hinges on the flanks. The ship must read as a capable compact freighter, with most of its mass in the boxlike cargo hull.\n\nREFERENCE IMAGES:\n1. TF02 is only a STARTING POINT for its low rectangular cargo mass, two polygonal engine mouths, faceted structural language and warm native materials. It is NOT an approved whole design. REMOVE the entire transverse wing assemblies and their mounts in every view. Change the underlying hull architecture as described for this new variant. Its old pointed fighter cockpit and long roof ridge are NOT mandatory.\n2. The single named native cockpit donor shown in three close views. Reuse its recognizable glazing arrangement, original frame pattern, proportions and immediate surrounding cabin shell. Integrate this cabin into the new hull, rather than inventing windows. All other geometry visible around the donor is excluded as a shape reference; ignore any wing tips or fins in that close-up.\n3. Native ku_capships texture palette: copper-brown panels, grey/tan insets, sparse ochre ventilation bands, deep backed mechanical recesses, dark engine grilles. Use it to unite this ship with the existing Titan/Legionnaire/Centurion family.\n\nAESTHETIC: Titan family inheritance comes from obelisk-like tapered SOLID volumes, broad bevels, slanted shoulders, blunt truncated ends, restrained triangular panel fields and two armored engines. Obelisk-like does not require tall towers. Medium-scale detail and well-designed transitions, recessed service fields, thick rims and readable panel joints; no dense tiny greebles. Low working cargo hull, not a capital ship, no skyscraper bridge. Maintain a coherent integrated ship with symmetry about the longitudinal axis. No trusses, exposed pipes, spikes, skulls, guns everywhere, landing legs or detached floating parts.\n\nFIN RULE: only if requested in the variant below, a fin is a short tapered VERTICAL blade with its chord running front-to-back, rooted firmly on the hull. It adds little or nothing to plan-view width. A fin must NOT become a transverse wing. If the variant says finless, use no fins anywhere.\n\nFOUR-VIEW SHEET: landscape, pale warm-grey background, clean restrained typography. Top row has an equally large FRONT 3/4 and REAR 3/4; both show the ENTIRE ship. Bottom row has SIDE elevation and TOP orthographic plan. All four are the SAME spacecraft, same cockpit, hull steps, exactly two engines, and same fin count and location. Carefully reconcile the projections, including opposite orientations in the rear view. The top view must show a compact wingless hull outline with no wing-shaped appendages. Normal operational flight, not a folded fighter. Labels \"FRONT 3/4\", \"REAR 3/4\", \"SIDE\", \"TOP\"; exact variant title below. No other ships, people, space scenery or arbitrary text.\n\nFUNCTION: enclosed usable cargo hold; believable small belly/rear cargo access seam, not a gigantic roof door. Rear view clearly presents both engine mouths, their hull attachments and the cargo body's aft wall. Native donor cockpit remains legible in front three-quarter. Render with careful studio shading and tangible hard-surface geometry, accurate Freelancer-scale material panels, moderate wear, no broad destruction or rust camouflage.\n\nARCHITECTURE TF07 — PAIRED LONGITUDINAL CARGO VOLUMES:\nReuse the KU_FREIGHTER cockpit from reference 2 with the exact broad upper pane, small lower central pane and diagonal frame around side panes. Seat it slightly above the front-center hull edge, integrated into a short broad transverse collar; no long nose and no tall bridge.\nMake a wide but LOW, FINLESS freighter composed of two unequal-in-height-but-left/right-symmetric longitudinal cargo volumes: two identical tall faceted side banks and a lower solid central connecting cargo deck, all enclosed by one continuous belly. The banks are long blunt tapering obelisk-like rectangular prisms with sloping shoulders, narrow upper flats and stepped ends. The center is a shallow broad solid recessed deck, NOT a deep canyon, open frame or through-slot. The silhouette is a single coherent cargo body.\nEach side cargo bank terminates directly in one of TWO large engine mouths, giving two separated vertical masses in the rear view connected by a lower central stern wall. Make the forward banks begin behind the cockpit collar; vary their fore/aft taper and surface breaks from TF02, with strong clean upper facets and only a few backed side recesses. Absolutely NO fins, old roof ridge, transverse wings or wing stubs. This tests a twin-bank cargo architecture whose volumes supply all the character.\nExact title: \"TF07 — TITAN FREIGHTER\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-4aa7933d-a655-4497-bd62-7d3105d461f7.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_02/TF07.png",
+        "sha256": "668cf2eb88d822865cdec640fc7972e24f4f617d97cccb5b2421a59b60059d0b",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/outputs/TF07.png",
+          "sha256": "668cf2eb88d822865cdec640fc7972e24f4f617d97cccb5b2421a59b60059d0b"
+        }
+      },
+      "review": {
+        "four_views_present": true,
+        "whole_ship_front_and_rear": true,
+        "lateral_wings_absent": true,
+        "two_stern_engines_visible": true,
+        "native_cockpit_mesh_identity_verified": false,
+        "exact_cross_view_geometry_verified": false,
+        "mechanism_clearance_verified": false,
+        "selected": false,
+        "observed_cockpit_family": "ku_freighter",
+        "observed_fin_count": 0,
+        "form": "paired longitudinal side cargo volumes joined by lower solid central deck",
+        "scope": "Manual visual review of generated concept sheets, not geometry validation or user approval"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/TF02.png",
+          "role": "TF02 useful cargo mass and twin engines only; wings and old cockpit rejected",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/01_TF02.png",
+            "sha256": "24538f1d2c5b3740fe3ac99f4aa30dd42a725a69c1b141491b40d1e8eb930b48"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/cockpit_choices/ku_freighter.jpg",
+          "role": "native KU freighter cockpit donor, unchanged glazing/frame",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/02_ku_freighter.jpg",
+            "sha256": "04bcacdd4e9908856dc372676688ea1a0ab0f65e0ec1ee8288ba6dd315a36f41"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/ku_capships_hull_textures.jpg",
+          "role": "KU capship materials and Titan family surface language",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_02/references/04_ku_capships_hull_textures.jpg",
+            "sha256": "3fa82a0d538a138d4b3f52c79e7227d8113c8e532972ea5524839fa029542f5a"
+          }
+        }
+      ]
+    }
+  ],
+  "corrections": [
+    "TF01/TF02 not accepted as whole designs; TF02 cargo massing only is a useful starting point",
+    "Remove all lateral wings; fins optional, short and vertical",
+    "Use a flat boxlike cargo body and exactly two engines",
+    "User explicitly permits KU freighter and KU elite cockpit donors; former KU fighter lock is superseded for this exploration",
+    "Five distinct architectures, not just fin variations"
+  ],
+  "notes": [
+    "Exact tool prompts and parameters retained.",
+    "Reference order preserved with independent archived image copies.",
+    "Historical results do not imply selection.",
+    "No CLI/API fallback, new model, rig or game installation."
+  ]
+}

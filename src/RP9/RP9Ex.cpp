@@ -21,6 +21,7 @@
 #include "RP9Ex.h"
 #include "RP9UserGraphics.h"
 #include "RP9DeviceCallCache.h"
+#include "RP9RoomCpuProfile.h"
 #include "RP9PlanetQuality.h"
 #include "RP9FogCapture.h"
 #include "readfile.h"
@@ -99,8 +100,21 @@ namespace
     bool ReadFsFile(IFileSystem* FileSystem, const char* Path, std::vector<char>* Out)
     {
         Out->clear();
-        if (FileSystem == nullptr || Path == nullptr)
+        if (Path == nullptr)
             return false;
+        // ExCompileShaderPair loads disk shaders without a game FileSystem.
+        // Their includes must use the same directory and participate in caching.
+        if (FileSystem == nullptr)
+        {
+            FILE* File=fopen(Path,"rb");
+            if(!File) return false;
+            char Buffer[4096];size_t Count;
+            while((Count=fread(Buffer,1,sizeof(Buffer),File))!=0)
+                Out->insert(Out->end(),Buffer,Buffer+Count);
+            const bool Ok=ferror(File)==0;
+            fclose(File);
+            return Ok;
+        }
         FFileSystemDesc Desc;
         memset(&Desc, 0, sizeof(Desc));
         Desc.Size = 0x34;
@@ -331,6 +345,15 @@ namespace
     // without a GPU object (a draw from it then fails).
     HRESULT CreateBufferGpu(IDirect3DDevice9* Device, FRPExBuffer* Buffer)
     {
+        if (Buffer->IsIndex) {
+            IDirect3DIndexBuffer9* ib=nullptr;
+            HRESULT hr=Device->CreateIndexBuffer(Buffer->Bytes,D3DUSAGE_WRITEONLY,D3DFMT_INDEX32,D3DPOOL_MANAGED,&ib,nullptr);
+            if(FAILED(hr))return hr;
+            void* bits=nullptr;hr=ib->Lock(0,Buffer->Bytes,&bits,0);
+            if(SUCCEEDED(hr)){memcpy(bits,Buffer->Data.data(),Buffer->Bytes);hr=ib->Unlock();}
+            if(FAILED(hr)){ib->Release();return hr;}
+            Buffer->Ib=ib;return S_OK;
+        }
         IDirect3DVertexBuffer9* Vb = nullptr;
         HRESULT Hr = Device->CreateVertexBuffer((UINT)(Buffer->Bytes), D3DUSAGE_WRITEONLY, 0,
                                                 D3DPOOL_MANAGED, &Vb, nullptr);
@@ -351,6 +374,7 @@ namespace
 
     void ReleaseBufferGpu(FRPExBuffer* Buffer)
     {
+        if(Buffer->Ib){Buffer->Ib->Release();Buffer->Ib=nullptr;}
         if (Buffer->Vb != nullptr)
         {
             Buffer->Vb->Release();
@@ -781,7 +805,7 @@ HRESULT FDirectX9::ExCreateDeviceResources(bool bIntzDepth, D3DFORMAT DepthForma
     }
     for (size_t Index = 0; Index < Ex->Buffers.size(); ++Index)
     {
-        if (Ex->Buffers[Index]->Vb == nullptr)
+        if (Ex->Buffers[Index]->Vb == nullptr && Ex->Buffers[Index]->Ib == nullptr)
             CreateBufferGpu(Device_, Ex->Buffers[Index]);
     }
     // Mandatory even when surface materials are disabled: effects use the same cache.
@@ -907,6 +931,11 @@ void FDirectX9::ExReleaseAllGpu()
     if (Ex->VolumeBeamPs) { Ex->VolumeBeamPs->Release(); Ex->VolumeBeamPs = nullptr; }
     if (Ex->AtmosphereVs != nullptr) { Ex->AtmosphereVs->Release(); Ex->AtmosphereVs = nullptr; }
     if (Ex->AtmospherePs != nullptr) { Ex->AtmospherePs->Release(); Ex->AtmospherePs = nullptr; }
+    if(Ex->AtmosphereCompositeVs) {Ex->AtmosphereCompositeVs->Release();Ex->AtmosphereCompositeVs=nullptr;}
+    if(Ex->AtmosphereCompositePs) {Ex->AtmosphereCompositePs->Release();Ex->AtmosphereCompositePs=nullptr;}
+    Ex->AtmosphereDraws.clear();Ex->AtmosphereOccluders.clear();
+    Ex->bAtmosphereCollecting=Ex->bAtmosphereQueued=false;
+    ExPlanetResetMaterials();
     if (Ex->PlanetVs != nullptr) { Ex->PlanetVs->Release(); Ex->PlanetVs = nullptr; }
     if (Ex->PlanetPs != nullptr) { Ex->PlanetPs->Release(); Ex->PlanetPs = nullptr; }
     if (Ex->RingVs != nullptr) { Ex->RingVs->Release(); Ex->RingVs = nullptr; }
@@ -991,6 +1020,7 @@ GENRESULT DACOM_API FDirectX9::GetExCaps(FRPExCaps* Out)
     Full.bMeshInstances = Caps.VertexShaderVersion >= D3DVS_VERSION(3, 0) && Caps.MaxStreams >= 2 &&
         (Caps.DevCaps2 & D3DDEVCAPS2_STREAMOFFSET) != 0;
     Full.bHudSurface = (Caps.PrimitiveMiscCaps & D3DPMISCCAPS_SEPARATEALPHABLEND) != 0;
+    Full.bIndexedDecorations = Full.bMeshInstances && Caps.MaxVertexIndex >= 80000;
     D3DADAPTER_IDENTIFIER9 Identifier;
     memset(&Identifier, 0, sizeof(Identifier));
     if (D3d_ != nullptr && SUCCEEDED(D3d_->GetAdapterIdentifier(Adapter, 0, &Identifier)))
@@ -1056,6 +1086,7 @@ GENRESULT DACOM_API FDirectX9::DestroyExProgram(FRPExProgram* Program)
 GENRESULT DACOM_API FDirectX9::ReloadExPrograms()
 {
     FRp9ExState* Ex = Ex_;
+    ExPlanetResetMaterials();
     bool bAllOk = true;
     for (size_t Index = 0; Index < Ex->Programs.size(); ++Index)
     {
@@ -1444,10 +1475,21 @@ GENRESULT DACOM_API FDirectX9::CreateExVertexBuffer(unsigned long Bytes, const v
     return GR_OK;
 }
 
+GENRESULT DACOM_API FDirectX9::CreateExIndexBuffer(unsigned long Count,const unsigned long* Indices,FRPExBuffer** Out)
+{
+    if(!Out)return GR_INVALID_PARMS;*Out=nullptr;
+    if(!Count || Count>0x3fffffffu || !Indices || Ex_->bInPass)return GR_INVALID_PARMS;
+    auto* b=new FRPExBuffer();b->IsIndex=true;b->Bytes=Count*4;
+    for(unsigned long i=0;i<Count;++i)b->MaxIndex=(std::max)(b->MaxIndex,Indices[i]);
+    auto* data=reinterpret_cast<unsigned char const*>(Indices);b->Data.assign(data,data+b->Bytes);
+    if(Device_){auto hr=CreateBufferGpu(Device_,b);if(FAILED(hr)){delete b;return GENRESULT(hr);}}
+    Ex_->Buffers.push_back(b);*Out=b;return GR_OK;
+}
+
 GENRESULT DACOM_API FDirectX9::UpdateExVertexBuffer(FRPExBuffer* Buffer,unsigned long Offset,
     unsigned long Bytes,const void* Data)
 {
-    if(!Buffer || !Data || !Bytes || Ex_->bInPass ||
+    if(!Buffer || Buffer->IsIndex || !Data || !Bytes || Ex_->bInPass ||
        std::find(Ex_->Buffers.begin(),Ex_->Buffers.end(),Buffer)==Ex_->Buffers.end())return GR_INVALID_PARMS;
     if(Offset>Buffer->Bytes || Bytes>Buffer->Bytes-Offset)return GR_INVALID_PARMS;
     if(Buffer->Vb){void* target=nullptr;auto hr=Buffer->Vb->Lock(Offset,Bytes,&target,0);
@@ -1537,6 +1579,39 @@ GENRESULT DACOM_API FDirectX9::DrawExMeshInstances(FRPExBuffer* Geometry, FRPExB
     if (SUCCEEDED(Hr)) ExNoteDraw(VertexCount / 3 * InstanceCount);
     else ExLogf(kExFdumpWarning, "WARNING", __LINE__, "Mesh instance draw failed (hr 0x%08x)", (unsigned)Hr);
     return (GENRESULT)Hr;
+}
+
+GENRESULT DACOM_API FDirectX9::DrawExIndexedMeshInstances(FRPExBuffer* Geometry,FRPExBuffer* Indices,
+    FRPExBuffer* Instances,unsigned long VertexCount,unsigned long IndexCount,unsigned long FirstInstance,unsigned long InstanceCount)
+{
+    auto ready=NeedExPass(this,"draw_ex_indexed_mesh_instances");if(ready!=GR_OK)return ready;
+    if(!Ex_->BoundProgram || !Geometry || !Geometry->Vb || !Indices || !Indices->Ib || !Instances || !Instances->Vb ||
+       !IndexCount || IndexCount%3 || (unsigned long long)IndexCount*4>Indices->Bytes || Indices->MaxIndex>=VertexCount ||
+       (unsigned long long)VertexCount*32>Geometry->Bytes ||
+       ((unsigned long long)FirstInstance+InstanceCount)*36>Instances->Bytes)return GR_INVALID_PARMS;
+    StreamCache_.SelectVertexStream(nullptr,D3DFVF_XYZ|D3DFVF_NORMAL|D3DFVF_TEX1);FlushDrawState(Device_);
+    auto hr=Ex_->MeshInstances.Draw(Device_,Geometry->Vb,Instances->Vb,VertexCount,FirstInstance,InstanceCount,Indices->Ib,IndexCount);
+    Rp9DeviceCalls().FvfValid=false;StreamCache_.Reset();
+    if(SUCCEEDED(hr))ExNoteDraw(IndexCount/3*InstanceCount);
+    return GENRESULT(hr);
+}
+
+GENRESULT DACOM_API FDirectX9::DrawExIndexedVertexBuffer(FRPExBuffer* Geometry,FRPExBuffer* Indices,
+    unsigned long Fvf,unsigned long Stride,unsigned long VertexCount,unsigned long FirstIndex,unsigned long IndexCount)
+{
+    auto ready=NeedExPass(this,"draw_ex_indexed_vertex_buffer");if(ready!=GR_OK)return ready;
+    if(!Ex_->BoundProgram || !Geometry || !Geometry->Vb || !Indices || !Indices->Ib || !Stride || !IndexCount || IndexCount%3 ||
+       ((unsigned long long)FirstIndex+IndexCount)*4>Indices->Bytes || Indices->MaxIndex>=VertexCount ||
+       (unsigned long long)VertexCount*Stride>Geometry->Bytes)return GR_INVALID_PARMS;
+    StreamCache_.SelectVertexStream(nullptr,Fvf);FlushDrawState(Device_);
+    HRESULT hr=Device_->SetFVF(Fvf);
+    if(SUCCEEDED(hr))hr=Device_->SetStreamSource(0,Geometry->Vb,0,Stride);
+    if(SUCCEEDED(hr))hr=Device_->SetIndices(Indices->Ib);
+    if(SUCCEEDED(hr))hr=Device_->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,0,0,VertexCount,FirstIndex,IndexCount/3);
+    Device_->SetIndices(nullptr);Device_->SetStreamSource(0,nullptr,0,0);
+    Rp9DeviceCalls().FvfValid=false;StreamCache_.Reset();
+    if(SUCCEEDED(hr))ExNoteDraw(IndexCount/3);
+    return GENRESULT(hr);
 }
 
 // ---- soft particles ----
@@ -1656,6 +1731,7 @@ GENRESULT DACOM_API FDirectX9::SetSoftParticles(unsigned long Kind)
 GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
 {
     if (!Device_ || !Ex_ || Ex_->bInPass || Ex_->bShadowDrawing) return GR_GENERIC;
+    ExPlanetResetMaterials(); // called once while loading the new system
     RuntimeHitchScope Hitch("preload", "system graphics driver warmup");
     ExFlushSurfaceInstances();
     auto* E = Ex_;
@@ -1948,6 +2024,19 @@ void FDirectX9::ExSoftEnd()
 
 // ---- planet atmosphere --------------------------------------------------------------------
 
+void FDirectX9::ExPlanetResetMaterials()
+{
+    auto* E=Ex_;if(!E)return;
+    E->AtmosphereDraws.clear();E->AtmosphereCompositeDraws.clear();E->AtmosphereOccluders.clear();
+    E->AtmosphereMaterialName=nullptr;
+    E->AtmosphereMaterials.clear();E->PlanetMaterials.clear();
+    E->bAtmosphereProjectionValid=false;
+    E->bAtmosphereCollecting=E->bAtmosphereQueued=false;
+    E->bAtmosphereRequested=E->bPlanetRequested=false;
+    E->bAtmosphereConfigRead=E->bPlanetConfigRead=false;
+    E->bAtmosphereFailed=E->bAtmosphereCompositeFailed=E->bPlanetFailed=false;
+}
+
 static std::string LowerString(std::string Text)
 {
     for (size_t I = 0; I < Text.size(); ++I)
@@ -2017,8 +2106,9 @@ bool FDirectX9::ExCompileShaderPair(const char* File, IDirect3DVertexShader9** V
         fclose(Handle);
     }
     std::vector<unsigned char> VsCode, PsCode;
-    bool bOk = !Source.empty() && CompileStage(Source, Path, nullptr, VsEntry, "vs_3_0", &VsCode) &&
-               CompileStage(Source, Path, nullptr, PsEntry, "ps_3_0", &PsCode);
+    FRp9ExShaderInclude Include(nullptr, DirectoryOf(Path));
+    bool bOk = !Source.empty() && CompileStage(Source, Path, &Include, VsEntry, "vs_3_0", &VsCode) &&
+               CompileStage(Source, Path, &Include, PsEntry, "ps_3_0", &PsCode);
     if (bOk && *Vs == nullptr)
         bOk = SUCCEEDED(Device_->CreateVertexShader((const DWORD*)(&VsCode[0]), Vs));
     if (bOk && *Ps == nullptr)
@@ -2083,13 +2173,13 @@ bool FDirectX9::ExPickSun(const D3DXVECTOR3& Centre, D3DXVECTOR3* Direction, D3D
     return bHaveSun;
 }
 
-GENRESULT DACOM_API FDirectX9::SetPlanetAtmosphere(const FRPPlanetAtmosphere* Desc)
+void FDirectX9::ExAtmosphereRead()
 {
     FRp9ExState* Ex = Ex_;
     if (!Ex->bAtmosphereConfigRead)
     {
         Ex->bAtmosphereConfigRead = true;
-        Ex->bAtmosphereEnabled = ReadShadowSetting("planet_atmosphere", 1, 0, 1) > 0.5f;
+        Ex->bAtmosphereEnabled = ReadShadowSetting("planet_atmosphere", 1, 0, 1, false) > 0.5f;
         Ex->AtmosphereThickness = ReadShadowSetting("atmosphere_thickness", 0.06f, 0.005f, 0.3f);
         Ex->AtmosphereBrightness = ReadShadowSetting("atmosphere_brightness", 0.9f, 0.0f, 4.0f);
         Ex->AtmosphereHaze = ReadShadowSetting("atmosphere_haze", 0.12f, 0.0f, 1.0f);
@@ -2108,23 +2198,62 @@ GENRESULT DACOM_API FDirectX9::SetPlanetAtmosphere(const FRPPlanetAtmosphere* De
                (double)(Ex->AtmosphereFalloff), (double)(Ex->AtmosphereWrap), (double)(Ex->AtmosphereForward),
                (double)(Ex->AtmosphereWarmth), (double)(Ex->AtmosphereVeil), Ex->AtmosphereExclude.c_str());
     }
+}
+
+GENRESULT DACOM_API FDirectX9::SetPlanetAtmosphere(const FRPPlanetAtmosphere* Desc)
+{
+    auto* Ex=Ex_;
     if (Desc == nullptr)
     {
         Ex->bAtmosphereRequested = false;
         return GR_OK;
     }
+    ExAtmosphereRead();
+    const char* Name=Desc->Name ? Desc->Name : "";
+    auto Found=Ex->AtmosphereMaterials.find(Name);
+    if(Found==Ex->AtmosphereMaterials.end()){
+        FRp9AtmosphereMaterial Material;
+        Material.Excluded=NameExcluded(LowerString(Name),Ex->AtmosphereExclude);
+        Found=Ex->AtmosphereMaterials.emplace(Name,Material).first;
+    }
+    auto& Material=Found->second;
+    if(!Material.Prepared || Material.Alpha!=Desc->Alpha || memcmp(Material.Tint,Desc->Tint,12)){
+        Material.Prepared=true;Material.Alpha=Desc->Alpha;memcpy(Material.Tint,Desc->Tint,12);
+        float M=(std::max)(Desc->Tint[0],(std::max)(Desc->Tint[1],Desc->Tint[2]));
+        if(M<=.01f){Material.Colour[0]=.6f;Material.Colour[1]=.8f;Material.Colour[2]=1.f;}
+        else for(int I=0;I<3;++I)Material.Colour[I]=Desc->Tint[I]/M;
+        Material.Density=(std::min)(1.5f,(std::max)(.5f,Desc->Alpha/.6f));
+    }
+    Ex->AtmosphereMaterialName=&Found->first;
+    memcpy(Ex->AtmosphereColour,Material.Colour,12);Ex->AtmosphereDensity=Material.Density;
     Ex->AtmosphereDesc = *Desc;
     Ex->AtmosphereName = Desc->Name != nullptr ? Desc->Name : "";
     Ex->AtmosphereDesc.Name = Ex->AtmosphereName.c_str();
-    const bool bExcluded = NameExcluded(LowerString(Ex->AtmosphereName), Ex->AtmosphereExclude);
-    Ex->bAtmosphereRequested = Ex->bAtmosphereEnabled && !Ex->bAtmosphereFailed && !bExcluded &&
+    Ex->bAtmosphereRequested = Rp9UserGraphics("planet_atmosphere",Ex->bAtmosphereEnabled?1.f:0.f)>.5f &&
+                               !Ex->bAtmosphereFailed && !Material.Excluded &&
                                Desc->MeshRadius > 0.0f && Desc->Scale > 0.0f;
     return GR_OK;
+}
+
+static bool SameAtmosphereShell(const FRp9AtmosphereDraw& A,const FRp9AtmosphereDraw& B)
+{
+    if(A.MaterialName!=B.MaterialName ||
+       memcmp(&A.Viewport,&B.Viewport,sizeof(A.Viewport))) return false;
+    // Shading measures the radius from the first vertex of each native SPH
+    // patch. Equal spheres therefore differ by float rounding. Light/projection
+    // constants describe how to shade the shell, not another shell's identity.
+    const float Radius=(std::max)(A.Pixel[3],B.Pixel[3]);
+    if(std::fabs(A.Pixel[3]-B.Pixel[3])>(std::max)(1.e-5f,Radius*1.e-4f)) return false;
+    const float PositionTolerance=(std::max)(.01f,Radius*1.e-5f);
+    for(unsigned I=0;I<3;++I)
+        if(std::fabs(A.Pixel[I]-B.Pixel[I])>PositionTolerance) return false;
+    return true;
 }
 
 bool FDirectX9::ExAtmosphereBegin()
 {
     FRp9ExState* Ex = Ex_;
+    if(Ex) Ex->bAtmosphereQueued=false;
     if (Ex == nullptr || Device_ == nullptr || !Ex->bAtmosphereRequested || Ex->bShadowDrawing || Ex->bInPass ||
         Ex->bSoftActive || Ex->bSurfaceActive)
         return false;
@@ -2134,16 +2263,6 @@ bool FDirectX9::ExAtmosphereBegin()
     if ((Fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZ)
         return false;
 
-    if ((Ex->AtmosphereVs == nullptr || Ex->AtmospherePs == nullptr) &&
-        !ExCompileShaderPair("planet_atmosphere.hlsl", &Ex->AtmosphereVs, &Ex->AtmospherePs))
-    {
-        ExLogf(kExFdumpError, "ERROR", __LINE__, "planet atmosphere: shader unavailable, off");
-        Ex->bAtmosphereFailed = true;
-        return false;
-    }
-    // Queued instanced surface draws must go out before these shaders are bound.
-    ExFlushSurfaceInstances();
-
     const FRPPlanetAtmosphere& A = Ex->AtmosphereDesc;
     float WV[16];
     MulMatrix4(Transforms_.World.Values, Transforms_.View.Values, WV);
@@ -2151,6 +2270,37 @@ bool FDirectX9::ExAtmosphereBegin()
     const float STotal = std::sqrt(WV[0] * WV[0] + WV[1] * WV[1] + WV[2] * WV[2]);
     const float Inner = A.MeshRadius * STotal / A.Scale;
     const float Outer = Inner * (1.0f + Ex->AtmosphereThickness);
+
+    FRp9AtmosphereDraw Draw;
+    bool Queue=Ex->bAtmosphereCollecting;
+    if(Queue)
+    {
+        Draw.MaterialName=Ex->AtmosphereMaterialName;Draw.Viewport=ViewportCache_;
+        Draw.Pixel[0]=C.x;Draw.Pixel[1]=C.y;Draw.Pixel[2]=C.z;Draw.Pixel[3]=Inner;
+        // Native SPH patches describe the same shell with rounded radii. Reject
+        // them before light collection, eclipse constants and matrix inversion.
+        for(auto const& Old:Ex->AtmosphereDraws)
+            if(SameAtmosphereShell(Old,Draw)){Ex->bAtmosphereQueued=true;return true;}
+        const float* Projection=Transforms_.Projection.Values;
+        if(!Ex->bAtmosphereProjectionValid || memcmp(Ex->AtmosphereProjection,Projection,64)){
+            D3DXMATRIX P,Inverse;memcpy(&P,Projection,64);
+            Ex->bAtmosphereProjectionValid=D3DXMatrixInverse(&Inverse,nullptr,&P)!=nullptr;
+            if(Ex->bAtmosphereProjectionValid){
+                memcpy(Ex->AtmosphereProjection,Projection,64);memcpy(Ex->AtmosphereInverseProjection,&Inverse,64);
+            }
+        }
+        Queue=Ex->bAtmosphereProjectionValid;
+        if(Queue && (!Ex->AtmosphereCompositeVs || !Ex->AtmosphereCompositePs) &&
+           !ExCompileShaderPair("planet_atmosphere.hlsl",&Ex->AtmosphereCompositeVs,&Ex->AtmosphereCompositePs,"VSComposite","PSComposite")){
+            Ex->bAtmosphereCompositeFailed=true;Ex->bAtmosphereCollecting=false;Queue=false;
+        }
+    }
+    if(!Queue && (!Ex->AtmosphereVs || !Ex->AtmospherePs) &&
+       !ExCompileShaderPair("planet_atmosphere.hlsl",&Ex->AtmosphereVs,&Ex->AtmospherePs)){
+        ExLogf(kExFdumpError,"ERROR",__LINE__,"planet atmosphere: shader unavailable, off");
+        Ex->bAtmosphereFailed=true;return false;
+    }
+    ExFlushSurfaceInstances();
 
     D3DXVECTOR3 SunDir(0, 0, 0);
     D3DLIGHT9 Sun;
@@ -2167,17 +2317,8 @@ bool FDirectX9::ExAtmosphereBegin()
         }
     }
 
-    // The atmosphere colour: the material tint with its brightest channel at 1.
-    float T[3] = {A.Tint[0], A.Tint[1], A.Tint[2]};
-    float M = (std::max)(T[0], (std::max)(T[1], T[2]));
-    if (M <= 0.01f)
-    {
-        T[0] = 0.6f;
-        T[1] = 0.8f;
-        T[2] = 1.0f;
-        M = 1.0f;
-    }
-    const float Density = (std::min)(1.5f, (std::max)(0.5f, A.Alpha / 0.6f));
+    const float* T=Ex->AtmosphereColour;
+    const float Density=Ex->AtmosphereDensity;
 
     const float Span = Outer - Inner;
     float VsConstants[36];
@@ -2192,7 +2333,7 @@ bool FDirectX9::ExAtmosphereBegin()
         C.x, C.y, C.z, Inner,
         Outer, 1.0f / Span, VsConstants[35], 0.0f,
         SunDir.x, SunDir.y, SunDir.z, Ex->AtmosphereBrightness * Density,
-        T[0] / M, T[1] / M, T[2] / M, 0.0f,
+        T[0], T[1], T[2], 0.0f,
         Ex->AtmosphereHaze, Ex->AtmosphereRim, Ex->AtmosphereFalloff, Ex->AtmosphereWrap,
         SunColour[0], SunColour[1], SunColour[2], 1.0f,
         Ex->AtmosphereForward, Ex->AtmosphereWarmth, Ex->AtmosphereVeil, 0.0f,
@@ -2200,11 +2341,22 @@ bool FDirectX9::ExAtmosphereBegin()
         P[2], P[6], P[10], P[14],
         P[3], P[7], P[11], P[15],
     };
+    ExPlanetEclipseConstants(&PsConstants[36]);
+    if(Queue)
+    {
+        Draw.Opacity=Ex->PlanetOpacity;
+        memcpy(Draw.Pixel,PsConstants,sizeof(PsConstants));
+        memcpy(Draw.Projection,P,64);
+        memcpy(Draw.InverseProjection,Ex->AtmosphereInverseProjection,64);
+        Ex->AtmosphereDraws.push_back(Draw);
+        Ex->bAtmosphereQueued=true;
+        return true; // RP9's five draw entries suppress this shell only.
+    }
     Rp9SetVertexShader(Device_, Ex->AtmosphereVs);
     Rp9SetPixelShader(Device_, Ex->AtmospherePs);
     Rp9SetVertexConstants(Device_, 0, VsConstants, 9);
-    ExPlanetEclipseConstants(&PsConstants[36]);
     Rp9SetPixelConstants(Device_, 0, PsConstants, 12);
+    ExPlanetSunHalosBegin();
     Rp9SetRenderState(Device_, D3DRS_ALPHABLENDENABLE, TRUE);
     Rp9SetRenderState(Device_, D3DRS_SRCBLEND, D3DBLEND_ONE);
     Rp9SetRenderState(Device_, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
@@ -2227,6 +2379,7 @@ void FDirectX9::ExAtmosphereEnd()
     if (Ex == nullptr || !Ex->bAtmosphereActive)
         return;
     Ex->bAtmosphereActive = false;
+    ExPlanetSunHalosEnd();
     Rp9SetVertexShader(Device_, nullptr);
     Rp9SetPixelShader(Device_, nullptr);
     // Back to what RP9's pending state says, so its cache stays truthful.
@@ -2237,6 +2390,8 @@ void FDirectX9::ExAtmosphereEnd()
     Rp9SetRenderState(Device_, D3DRS_CULLMODE, RenderStates_.GetPending(22));
     Rp9SetRenderState(Device_, D3DRS_FOGENABLE, RenderStates_.GetPending(28));
 }
+
+#include "RP9AtmosphereScene.inl"
 
 // ---- planet surface -----------------------------------------------------------------------
 
@@ -2268,13 +2423,13 @@ static FPlanetLayer ClassifyPlanetLayer(const std::string& Detail, bool bWaterAl
     return {0.0f, 1.0f, 0.4f}; // ground and anything else
 }
 
-GENRESULT DACOM_API FDirectX9::SetPlanetSurface(const FRPPlanetSurface* Desc)
+void FDirectX9::ExPlanetRead()
 {
     FRp9ExState* Ex = Ex_;
     if (!Ex->bPlanetConfigRead)
     {
         Ex->bPlanetConfigRead = true;
-        Ex->bPlanetEnabled = ReadShadowSetting("planet_surface", 1, 0, 1) > 0.5f;
+        Ex->bPlanetEnabled = ReadShadowSetting("planet_surface", 1, 0, 1, false) > 0.5f;
         Ex->bPlanetAdaptiveDetail = ReadShadowSetting("planet_adaptive_detail", 1, 0, 1) > 0.5f;
         Ex->PlanetLodPixelScale = ReadShadowSetting("planet_lod_pixel_scale", 1, 0.25f, 4.0f);
         Ex->PlanetRelief = ReadShadowSetting("planet_relief", 6.0f, 0.0f, 30.0f);
@@ -2294,8 +2449,10 @@ GENRESULT DACOM_API FDirectX9::SetPlanetSurface(const FRPPlanetSurface* Desc)
         Ex->PlanetLavaPulse = ReadShadowSetting("planet_lava_pulse", 1.0f, 0.0f, 1.0f);
         Ex->PlanetIceSheen = ReadShadowSetting("planet_ice_sheen", 0.6f, 0.0f, 4.0f);
         Ex->PlanetAirless = ReadShadowSetting("planet_airless", 1.0f, 0.0f, 1.0f);
-        QueryPerformanceFrequency(&Ex->PlanetClockFrequency);
-        QueryPerformanceCounter(&Ex->PlanetClockStart);
+        if(!Ex->PlanetClockFrequency.QuadPart){
+            QueryPerformanceFrequency(&Ex->PlanetClockFrequency);
+            QueryPerformanceCounter(&Ex->PlanetClockStart);
+        }
         Ex->PlanetExclude = ReadLowerRenderString("planet_surface_exclude", "sw_center,bh_,blackhole,neutron");
         ExLogf(kExFdumpNotice, "NOTICE", __LINE__,
                "planet surface: %s, relief %.2f detail %.2f shadows %.2f glint %.2f roughness %.2f fresnel %.3f "
@@ -2305,15 +2462,35 @@ GENRESULT DACOM_API FDirectX9::SetPlanetSurface(const FRPPlanetSurface* Desc)
                (double)(Ex->PlanetGlintRoughness), (double)(Ex->PlanetGlintFresnel), (double)(Ex->PlanetCloud),
                (double)(Ex->PlanetWrap), Ex->PlanetExclude.c_str());
     }
+}
+
+static void ApplyPlanetMaterial(FRp9ExState* E,const FRp9PlanetMaterial& M)
+{
+    E->PlanetWater=M.Water;E->bPlanetGas=M.Gas;E->bPlanetSwirl=M.Swirl;
+    memcpy(E->PlanetLayers,M.Layers,sizeof(M.Layers));memcpy(E->PlanetElevation,M.Elevation,sizeof(M.Elevation));
+    memcpy(E->PlanetGlow,M.Glow,sizeof(M.Glow));memcpy(E->PlanetSurface,M.Surface,sizeof(M.Surface));
+    memcpy(E->PlanetStorms,M.Storms,sizeof(M.Storms));E->PlanetReliefNow=M.Relief;E->PlanetGlintNow=M.Glint;
+}
+
+GENRESULT DACOM_API FDirectX9::SetPlanetSurface(const FRPPlanetSurface* Desc)
+{
+    auto* Ex=Ex_;
     Ex->bPlanetRequested = false;
     if (Desc == nullptr)
         return GR_OK;
-    if (!Ex->bPlanetEnabled || Ex->bPlanetFailed || Device_ == nullptr || Desc->Mode > 3)
+    ExPlanetRead();
+    if (Rp9UserGraphics("planet_surface",Ex->bPlanetEnabled?1.f:0.f)<.5f || Ex->bPlanetFailed || Device_ == nullptr || Desc->Mode > 3)
         return GR_GENERIC;
     Ex->PlanetName = Desc->Name != nullptr ? Desc->Name : "";
-    const std::string Lower = LowerString(Ex->PlanetName);
-    if (NameExcluded(Lower, Ex->PlanetExclude))
-        return GR_GENERIC;
+    FRp9PlanetMaterialView Key={Ex->PlanetName,Desc->Detail0?Desc->Detail0:"",Desc->Detail1?Desc->Detail1:"",Desc->Mode};
+    auto Found=Ex->PlanetMaterials.find(Key);
+    if(Found==Ex->PlanetMaterials.end()){
+        const std::string Lower=LowerString(Ex->PlanetName);
+        if(NameExcluded(Lower,Ex->PlanetExclude)){
+            FRp9PlanetMaterial M;M.Excluded=true;
+            Ex->PlanetMaterials.emplace(FRp9PlanetMaterialKey(Key),M);return GR_GENERIC;
+        }
+    }else if(Found->second.Excluded)return GR_GENERIC;
     // Compiled here, outside a draw, so that a successful Set means the draw will be ours.
     if ((Ex->PlanetVs == nullptr || Ex->PlanetPs == nullptr) &&
         !ExCompileShaderPair("planet_surface.hlsl", &Ex->PlanetVs, &Ex->PlanetPs))
@@ -2322,6 +2499,12 @@ GENRESULT DACOM_API FDirectX9::SetPlanetSurface(const FRPPlanetSurface* Desc)
         Ex->bPlanetFailed = true;
         return GR_GENERIC;
     }
+    Ex->PlanetMode=Desc->Mode;Ex->PlanetMeshRadius=Desc->MeshRadius;
+    Ex->PlanetTile0=Desc->TileRate0;Ex->PlanetTile1=Desc->TileRate1;
+    if(Found!=Ex->PlanetMaterials.end()){
+        ApplyPlanetMaterial(Ex,Found->second);Ex->bPlanetRequested=true;return GR_OK;
+    }
+    const std::string Lower=LowerString(Ex->PlanetName);
     // The family is the name after "planet_": gas* giants get no relief. Layer 0 is detail map 0;
     // layer 1 is detail map 1 under the white mask (Masked2 only: elsewhere detail map 1 is the
     // glow layer or absent). A DetailMapMaterial "ocean" detail is water only on wat* worlds
@@ -2405,10 +2588,73 @@ GENRESULT DACOM_API FDirectX9::SetPlanetSurface(const FRPPlanetSurface* Desc)
                (double)(Ex->PlanetLayers[3]), (double)(Layer0.Elevation), (double)(Layer1.Elevation),
                Desc->Detail0 != nullptr ? Desc->Detail0 : "", Desc->Detail1 != nullptr ? Desc->Detail1 : "",
                (double)(Desc->TileRate0), (double)(Desc->TileRate1));
+    FRp9PlanetMaterial M;
+    M.Water=Ex->PlanetWater;M.Gas=Ex->bPlanetGas;M.Swirl=Ex->bPlanetSwirl;
+    memcpy(M.Layers,Ex->PlanetLayers,sizeof(M.Layers));memcpy(M.Elevation,Ex->PlanetElevation,sizeof(M.Elevation));
+    memcpy(M.Glow,Ex->PlanetGlow,sizeof(M.Glow));memcpy(M.Surface,Ex->PlanetSurface,sizeof(M.Surface));
+    memcpy(M.Storms,Ex->PlanetStorms,sizeof(M.Storms));M.Relief=Ex->PlanetReliefNow;M.Glint=Ex->PlanetGlintNow;
+    Ex->PlanetMaterials.emplace(FRp9PlanetMaterialKey(Key),M);
     Ex->bPlanetRequested = true;
     return GR_OK;
 }
 
+GENRESULT DACOM_API FDirectX9::SetPlanetOpacity(float Opacity)
+{
+    if(!Ex_) return GR_GENERIC;
+    Ex_->PlanetOpacity=std::isfinite(Opacity) ? (std::max)(0.f,(std::min)(1.f,Opacity)) : 1.f;
+    return GR_OK;
+}
+
+GENRESULT DACOM_API FDirectX9::SetPlanetSunHalos(const FRPPlanetSunHalos* Desc)
+{
+    auto* E = Ex_;
+    if (!E) return GR_GENERIC;
+    memset(E->PlanetSunHalos, 0, sizeof(E->PlanetSunHalos));
+    memset(E->PlanetSunHaloTextures, 0, sizeof(E->PlanetSunHaloTextures));
+    if (!Desc) return GR_OK;
+    float Flip[12]; memcpy(Flip, Desc->View12, sizeof(Flip));
+    Flip[6]=-Flip[6]; Flip[7]=-Flip[7]; Flip[8]=-Flip[8];
+    Flip[9]=Flip[10]=Flip[11]=0;
+    FRp9TransformCache Rotation={}; Rotation.StoreAffine(Flip);
+    D3DXMATRIX View; memcpy(&View, Rotation.Values, sizeof(View));
+    for (unsigned I=0; I<(std::min)(Desc->Count,3u); ++I)
+    {
+        auto const& S=Desc->Suns[I];
+        if (!S.Texture || !(S.Radius>0) || S.Opacity==0) continue;
+        if (!PipelineTextureFromHandle(S.Texture)) continue;
+        D3DXVECTOR3 Delta(S.Position[0]-Desc->Eye[0],S.Position[1]-Desc->Eye[1],S.Position[2]-Desc->Eye[2]),P;
+        D3DXVec3TransformNormal(&P,&Delta,&View);
+        float* C=E->PlanetSunHalos+I*4;
+        C[0]=P.x; C[1]=P.y; C[2]=P.z; C[3]=S.Radius;
+        memcpy(E->PlanetSunHalos+12+I*4,S.Uv,16);
+        E->PlanetSunHalos[24+I]=S.Opacity;
+        E->PlanetSunHaloTextures[I]=S.Texture;
+    }
+    return GR_OK;
+}
+void FDirectX9::ExPlanetSunHalosBegin()
+{
+    auto* E=Ex_;
+    Rp9SetPixelConstants(Device_,60,E->PlanetSunHalos,7);
+    float Reveal[4]={E->PlanetOpacity,0,0,0};
+    Rp9SetPixelConstants(Device_,67,Reveal,1);
+    if(E->PlanetSunHalos[24]==0 && E->PlanetSunHalos[25]==0 && E->PlanetSunHalos[26]==0) return;
+    for(unsigned I=0;I<3;++I)
+    {
+        ExSaveStage(3+I,&E->PlanetSunHaloSaved[I]);
+        Rp9SetTexture(Device_,3+I,E->PlanetSunHaloTextures[I] ? PipelineTextureFromHandle(E->PlanetSunHaloTextures[I]) : nullptr);
+        Rp9SetSamplerState(Device_,3+I,D3DSAMP_MINFILTER,D3DTEXF_LINEAR);
+        Rp9SetSamplerState(Device_,3+I,D3DSAMP_MAGFILTER,D3DTEXF_LINEAR);
+        Rp9SetSamplerState(Device_,3+I,D3DSAMP_MIPFILTER,D3DTEXF_NONE);
+        Rp9SetSamplerState(Device_,3+I,D3DSAMP_ADDRESSU,D3DTADDRESS_CLAMP);
+        Rp9SetSamplerState(Device_,3+I,D3DSAMP_ADDRESSV,D3DTADDRESS_CLAMP);
+    }
+}
+void FDirectX9::ExPlanetSunHalosEnd()
+{
+    if(Ex_->PlanetSunHalos[24]==0 && Ex_->PlanetSunHalos[25]==0 && Ex_->PlanetSunHalos[26]==0) return;
+    for(unsigned I=0;I<3;++I) ExRestoreStage(3+I,&Ex_->PlanetSunHaloSaved[I]);
+}
 GENRESULT DACOM_API FDirectX9::SetPlanetEclipse(const FRPPlanetEclipse* Desc)
 {
     FRp9ExState* Ex = Ex_;
@@ -2597,7 +2843,15 @@ bool FDirectX9::ExPlanetSurfaceBegin()
     Rp9SetVertexConstants(Device_, 0, VsConstants, 8);
     ExPlanetEclipseConstants(&PsConstants[72]);
     Rp9SetPixelConstants(Device_, 0, PsConstants, 22);
-    Rp9SetRenderState(Device_, D3DRS_ALPHABLENDENABLE, FALSE);
+    ExPlanetSunHalosBegin();
+    const bool Halo=Ex->PlanetOpacity<1 || Ex->PlanetSunHalos[24]!=0 || Ex->PlanetSunHalos[25]!=0 || Ex->PlanetSunHalos[26]!=0;
+    Rp9SetRenderState(Device_, D3DRS_ALPHABLENDENABLE, Halo);
+    if(Halo) {
+        Rp9SetRenderState(Device_,D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);
+        Rp9SetRenderState(Device_,D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
+    }
+    // Alpha fade must not leave an invisible opaque silhouette in later passes.
+    if(Ex->PlanetOpacity<1) Rp9SetRenderState(Device_,D3DRS_ZWRITEENABLE,FALSE);
     Rp9SetRenderState(Device_, D3DRS_ALPHATESTENABLE, FALSE);
     Rp9SetRenderState(Device_, D3DRS_FOGENABLE, FALSE);
     Ex->bPlanetActive = true;
@@ -2610,6 +2864,10 @@ void FDirectX9::ExPlanetSurfaceEnd()
     if (Ex == nullptr || !Ex->bPlanetActive)
         return;
     Ex->bPlanetActive = false;
+    ExPlanetSunHalosEnd();
+    Rp9SetRenderState(Device_,D3DRS_SRCBLEND,RenderStates_.GetPending(D3DRS_SRCBLEND));
+    Rp9SetRenderState(Device_,D3DRS_DESTBLEND,RenderStates_.GetPending(D3DRS_DESTBLEND));
+    Rp9SetRenderState(Device_,D3DRS_ZWRITEENABLE,RenderStates_.GetPending(D3DRS_ZWRITEENABLE));
     Rp9SetVertexShader(Device_, nullptr);
     Rp9SetPixelShader(Device_, nullptr);
     Rp9SetRenderState(Device_, D3DRS_ALPHABLENDENABLE, RenderStates_.GetPending(27));
@@ -3404,10 +3662,11 @@ bool FDirectX9::ExSurfaceBeginImpl()
     }
 
     memcpy(Ps+52*4,Ex->ShadowMatrices[0],64); memcpy(Ps+56*4,Ex->ShadowMatrices[1],64);
-    // 2: player hull; 3: nearby static surfaces also receive the detailed ship
-    // silhouette. NPC hulls retain the shared far map and their cheaper budget.
-    const bool NearReceiver=ShadowReceiver && (Ex->bShadowReceiverIsPlayer || !Ex->bShadowReceiverIsShip);
-    Set(60,ShadowReceiver ? (Ex->bShadowReceiverIsPlayer ? 2.0f : (!Ex->bShadowReceiverIsShip ? 3.0f : 1.0f)) : 0.0f,1.0f/Ex->ShadowResolution[0],
+    // 3: static hulls and explicitly selected large NPC hulls use the near maps
+    // with a radial fade. They retain the world filter budget and ship tiers.
+    const bool DetailedHull=!Ex->bShadowReceiverIsShip || Ex->bShadowReceiverCloseHull;
+    const bool NearReceiver=ShadowReceiver && (Ex->bShadowReceiverIsPlayer || DetailedHull);
+    Set(60,ShadowReceiver ? (Ex->bShadowReceiverIsPlayer ? 2.0f : (DetailedHull ? 3.0f : 1.0f)) : 0.0f,1.0f/Ex->ShadowResolution[0],
         Ex->ShadowFarRadius*0.9f,Ex->ShadowFarRadius);
     memcpy(Ps+61*4,Ex->ShadowSunDirection,16);
     // y: the near map's moving casters (ships, asteroids) are in their own map (cascade 2).
@@ -3485,8 +3744,17 @@ bool FDirectX9::ExSurfaceBeginImpl()
             // a mountain; the map's mips average them away with distance.
             R>0 ? (std::max)(2.0f,(std::min)(400.0f,R*0.1f)) : 6.0f);
         // The share of the broad finish lobe kept: scrap 0.6; rock from 0.08 (dull) up with its gloss.
-        Set(103,Scrap ? PitSign*Ex->RockDebrisMacro : Ex->RockMacroStrength,Scrap ? 1.0f : 0.0f,R,Scrap ? 0.6f : 0.08f + 1.4f * Ex->RockAsteroidGloss);
-        Set(104,Ex->RockParallax,0,0,0);
+        Set(103,Scrap ? PitSign*Ex->RockDebrisMacro : Ex->RockMacroStrength,Scrap ? 1.0f : 0.0f,R,
+            (Scrap ? 0.6f : 0.08f + 1.4f * Ex->RockAsteroidGloss)*Ex->ProceduralRockBlend);
+        Set(104,Ex->RockParallax,Ex->ProceduralRockBlend,0,0);
+        // High-quality physical asteroids retain each relief tier until the next
+        // existing boundary. Keep the outer fade, handoff and other rocks unchanged.
+        if(Ex->bProceduralRockScope && !Scrap && ReliefQuality>=3)
+        {
+            Lod[1]=Lod[2];
+            Lod[2]=Lod[3];
+            Lod[3]=Lod[4];
+        }
         Set(105,Lod[0],Lod[1],Lod[2],Lod[3]);
     }
     if(NomadDetail) {
@@ -3607,7 +3875,8 @@ bool FDirectX9::ExSurfaceBeginImpl()
     Upload(12, 40);
     Upload(106, 1);
     Upload(107, 2);
-    if(CoverageProgram) {Set(109,SpawnFade?Ex->SurfaceSpawnCoverage:1.f,FogCoverage?.55f:0.f,0,0);Upload(109,1);}
+    if(CoverageProgram) {Set(109,SpawnFade?Ex->SurfaceSpawnCoverage:1.f,FogCoverage?.55f:0.f,
+        SpawnFade && Ex->bSurfaceSpawnAlpha?1.f:0.f,0);Upload(109,1);}
     if (!LowDetail)
     {
         Upload(52, 25);
@@ -3630,6 +3899,15 @@ bool FDirectX9::ExSurfaceBeginImpl()
         memset(Ex->SurfacePsMirrorValid, 0, sizeof(Ex->SurfacePsMirrorValid));
         return false;
     }
+    if(SpawnFade && Ex->bSurfaceSpawnAlpha){
+        Rp9SetRenderState(Device_,D3DRS_ALPHABLENDENABLE,TRUE);
+        Rp9SetRenderState(Device_,D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);
+        Rp9SetRenderState(Device_,D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
+        Rp9SetRenderState(Device_,D3DRS_BLENDOP,D3DBLENDOP_ADD);
+        Rp9SetRenderState(Device_,D3DRS_ZWRITEENABLE,FALSE);
+        Rp9SetRenderState(Device_,D3DRS_ALPHATESTENABLE,FALSE);
+        Ex->bSurfaceSpawnAlphaActive=true;
+    }
     if (!Ex->bSurfaceLogged)
     {
         Ex->bSurfaceLogged = true;
@@ -3642,6 +3920,12 @@ void FDirectX9::ExSurfaceEnd()
 {
     // Shaders and samplers 8..12 stay bound for the next surface draw; ExSurfaceRelease
     // unbinds the shaders before a fixed-function draw.
+    if(Ex_ && Ex_->bSurfaceSpawnAlphaActive){
+        Ex_->bSurfaceSpawnAlphaActive=false;
+        for(auto State:{D3DRS_ALPHABLENDENABLE,D3DRS_SRCBLEND,D3DRS_DESTBLEND,
+                        D3DRS_BLENDOP,D3DRS_ZWRITEENABLE,D3DRS_ALPHATESTENABLE})
+            Rp9SetRenderState(Device_,State,RenderStates_.GetPending(State));
+    }
     if (Ex_ != nullptr)
         Ex_->bSurfaceActive = false;
 }
@@ -4038,20 +4322,26 @@ GENRESULT DACOM_API FDirectX9::SetLocalShadowReceiver(unsigned long Enabled)
     Rp9FogCapture::Scope(Enabled);
     bool Scope=(Enabled&4u)!=0;
     float const Coverage=(Enabled&1024u) ? float((Enabled>>16)&255u)/255.0f : -1.0f;
+    float const RockBlend=(Enabled&4096u) ? float((Enabled>>24)&255u)/255.0f : 1.0f;
     if(!Scope || !Ex_->bInstanceScope || Ex_->bShadowReceiverIsShip!=((Enabled&2u)!=0) ||
         Ex_->bNativeNebulaObject!=((Enabled&256u)!=0) || Ex_->bNebulaFogShape!=((Enabled&512u)!=0) ||
-        Ex_->bNebulaFogSolar!=((Enabled&2048u)!=0) ||
-        Ex_->SurfaceSpawnCoverage!=Coverage)
+        Ex_->bNebulaFogSolar!=((Enabled&2048u)!=0) || Ex_->bShadowReceiverCloseHull!=((Enabled&8192u)!=0) ||
+        Ex_->SurfaceSpawnCoverage!=Coverage || Ex_->bSurfaceSpawnAlpha!=((Enabled&16384u)!=0) ||
+        Ex_->ProceduralRockBlend!=RockBlend || Ex_->bProceduralRockScope!=((Enabled&4096u)!=0))
         ExFlushSurfaceInstances();
     Ex_->bNativeNebulaObject=(Enabled&256u)!=0;
     Ex_->bNebulaFogShape=(Enabled&512u)!=0;
     Ex_->bNebulaFogSolar=(Enabled&2048u)!=0;
     Ex_->SurfaceSpawnCoverage=Coverage;
+    Ex_->bSurfaceSpawnAlpha=(Enabled&16384u)!=0;
+    Ex_->ProceduralRockBlend=RockBlend;
+    Ex_->bProceduralRockScope=(Enabled&4096u)!=0;
     Ex_->SurfaceDistanceTier=(Enabled&16u) ? 2u : ((Enabled&8u) ? 1u : 0u);
     Ex_->bInstanceScope=Scope;
     Ex_->bShadowReceiver = (Enabled&1u)!=0;
     Ex_->bShadowReceiverIsShip = (Enabled&2u)!=0;
     Ex_->bShadowReceiverIsPlayer = Ex_->bShadowReceiver && Ex_->bShadowReceiverIsShip && (Enabled&128u)!=0;
+    Ex_->bShadowReceiverCloseHull = (Enabled&8192u)!=0;
     Ex_->ShadowReceiverTier = (std::min)((unsigned)((Enabled>>5)&3u),2u);
     return GR_OK;
 }

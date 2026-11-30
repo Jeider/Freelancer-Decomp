@@ -50,7 +50,8 @@ for project in projects:
             '/p:OutDir='+str(binary)+'/', '/p:IntDir='+str(obj)+'/', '/m:4', '/nr:false', '/v:minimal', '/nologo']
     log = obj/'shader_startup_build.log'
     with log.open('wb') as stream:
-        result = subprocess.run(args, cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT)
+        result = subprocess.run(args, cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
         print(log.read_text(encoding='utf-8', errors='replace')[-10000:])
     result.check_returncode()

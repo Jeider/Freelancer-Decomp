@@ -142,6 +142,7 @@ struct MeshInterp
     float3 Normal : TEXCOORD1;
     float4 FadeJitterSolid : TEXCOORD2; // fade, brightness, solid, local depth coverage
     float3 ToEye : TEXCOORD3;
+    float NebulaCoverage : TEXCOORD4;
 };
 // Shared by mesh debris and the resolved asteroid impostors. The unlit hemisphere
 // receives ambient only; reversing the sun must not light the same surface equally.
@@ -164,23 +165,30 @@ float3 MeshRotate(float3 V, float4 Q)
 // Blue marks dormant procedural rocks. Active physical poses use blue=0.
 // A shared clock spins cached decorations without rewriting their instances.
 float4 MeshSpin : register(c10); // xy half-angle sin/cos; z decorations-only diagnostic
+float4 Transition : register(c14);
 MeshInterp VSMesh(MeshVertex In)
 {
     MeshInterp Out;
     float3 Centre = In.CentreRadius.xyz - CamRel.xyz;
     float Depth = -dot(Centre, ViewRow[2].xyz);
     float Dist = length(Centre);
-    bool NoHide=RockPass.w>.5 && MeshSpin.z>.5;
+    bool NoHide=false;
     float Fade = smoothstep(0.0, 1.0, saturate((Dist - Range.x) * Range.y)) *
                  smoothstep(0.0, 1.0, saturate(1.0 - (Dist - Range.z) * Range.w));
     if(RockPass.w>.5) Fade*=In.Colour.g;
+    float nearWeight=1-smoothstep(0,1,saturate((Dist-Transition.x)*Transition.y));
+    if(Transition.z>1.5) {
+        Fade=smoothstep(0,1,saturate(1-(Dist-Range.z)*Range.w));
+        if(Transition.z<2.5)Fade*=1-nearWeight;
+    }
     if(MeshFogCull.z>.5 && MeshFogCull.z<1.5 && Depth-In.CentreRadius.w>=MeshFogCull.y) Fade=0;
     float PxRadius = In.CentreRadius.w * Lod.y / max(Depth, 1.0);
     Fade *= smoothstep(0.0, Lod.z, PxRadius); // fade subpixel geometry; never inflate it into a quad
     // Diagnostic: keep all opaque samples within the existing 6 km reach.
     // The finite reach still matches the resident-cell cache; no near/fog/grid fade.
     if(NoHide) Fade=Dist<=Range.z+1.0/max(Range.w,1.e-6)?1.0:0.0;
-    float Solid = RockPass.w > .5 || Fade >= 0.999 ? 1.0 : 0.0;
+    bool Dither=In.Colour.a>.5 && (RockPass.w>.5 || Transition.z>1.5);
+    float Solid = Dither || Fade >= 0.999 ? 1.0 : 0.0;
     Out.Position = float4(0.0, 0.0, -2.0, 1.0);
     Out.Uv = In.Uv;
     float4 Rotation=In.Rotation;
@@ -191,7 +199,8 @@ MeshInterp VSMesh(MeshVertex In)
     }
     float3 Normal = MeshRotate(In.Normal, Rotation);
     Out.Normal = float3(dot(Normal, ViewRow[0].xyz), dot(Normal, ViewRow[1].xyz), dot(Normal, ViewRow[2].xyz));
-    Out.FadeJitterSolid = float4(Fade, In.Colour.r, Solid, NoHide?2.0:RockPass.w);
+    Out.FadeJitterSolid = float4(Fade, In.Colour.r, Solid, Transition.z>1.5?3.0:RockPass.w);
+    Out.NebulaCoverage=Dither?1:0;
     Out.ToEye = float3(0.0, 0.0, 1.0);
     [branch] if (Depth + In.CentreRadius.w >= 1.0 && Fade >= 1.0 / 255.0 && Solid != RockPass.x)
     {
@@ -274,9 +283,11 @@ float4 PSMesh(MeshInterp In, float2 Pixel : VPOS) : COLOR0
         Colour=lerp(FogColour,Colour,Keep);
     }
     float Alpha = lerp(1.0, Sample.a, TexTint[0].w) * In.FadeJitterSolid.x * FogCoverage;
-    if (In.FadeJitterSolid.w > .5)
+    if (In.NebulaCoverage > .5)
     {
-        clip(Alpha - MeshCoverageThreshold(Pixel));
+        float threshold=MeshCoverageThreshold(Pixel);
+        if(In.FadeJitterSolid.w>2.5)threshold=1-threshold;
+        clip(Alpha - threshold);
         return float4(saturate(Colour), 1.0);
     }
     if (In.FadeJitterSolid.z > 0.5) clip(Alpha - 0.5);

@@ -7,6 +7,8 @@
 #include "space_scene_obj_draw.h"
 #include "procedural_asteroid_client.h"
 #include "server_asteroid_fade.h"
+#include "procedural_asteroid_material.h"
+#include "nebula_visibility.h"
 #include "common_server_asteroid.h"
 #include "runtime_hitch_log.h"
 #include "cockpit_effect_brightness.h"
@@ -95,6 +97,7 @@
 #ifdef FREELANCER_RP9
 #include "render/IRPLocalShadows.h"
 #include "render/IRPPlanetSurface.h"
+#include "render/IRPPlanetAtmosphere.h"
 #include <unordered_set>
 #include "render/IRPWeaponGlints.h"
 #include "render/IAlchemyEffectColour.h"
@@ -142,6 +145,29 @@
 
 namespace
 {
+#ifdef FREELANCER_RP9
+    float G_PlanetDrawOpacity=1;
+    bool IsRevealPlanet(FClientGameobj* Go)
+    {
+        if(!Go || Go->ManagerKind!=2) return false;
+        unsigned Type=0;Go->get_type(Type);return (Type&3u)!=0;
+    }
+    float PlanetOpacity(FClientGameobj* Go,FSpaceCamera* Cam)
+    {
+        if(!IsRevealPlanet(Go) || !Cam) return 1;
+        auto* Field=static_cast<FNebulaEffect*>(GetSpaceFieldController());
+        if(!Field || GetSpaceFieldEnclosure()==0 || NebulaVolume::ReplacesObjectFog(Field)) return 1;
+        unsigned EncloseBits=0;unsigned ObjectField=Go->Slot18c(&EncloseBits);
+        float ObjectDepth=0;memcpy(&ObjectDepth,&EncloseBits,sizeof(ObjectDepth));
+        // Objects belonging to this nebula retain their ordinary local fog.
+        // This fade replaces the on/off boundary for planets outside it.
+        if(reinterpret_cast<void*>(uintptr_t(ObjectField))==Field && ObjectDepth>0) return 1;
+        // Use the SAME geometric depth as SelectFieldControllers' core gate.
+        // GetFloat294 uses FogDistance + FogNear and is still below one when
+        // that gate closes. It also holds the previous update's camera sample.
+        return NebulaVisibility::OpacityAtDepth(Field->ZoneExteriorFactor(Cam->GetPosition()));
+    }
+#endif
     // DAT_006752f0.. — five growable pointer vectors (sort walks until > 0x675343).
     constexpr unsigned kDrawBucketCount = 5;
     constexpr unsigned kObjDbTypeMask = 0xfdffu;
@@ -1051,9 +1077,9 @@ namespace
             // Port-only: while the Direct3D 9 volumetric nebula draws this nebula's inside
             // (nebula_volume.cpp) it fogs the object by its depth; the D3D fog stays off (the
             // FUN_00421ed0(0xb60) above). The ambient lerp above is kept.
-            // The Omega-15 material trial needs the authored fog parameters even
+            // Generated nebula material fog needs the authored parameters even
             // when the existing volume also composites over the object depth.
-            if (NebulaFogShapeScope() || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))
+            if (NebulaFogShapeScope(Nebula) || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))
 #endif
             {
                 float const FogEnd = Nebula->FogFactor(Pos3);
@@ -1156,7 +1182,7 @@ namespace
         StarSysApplyObjectLighting(&Pos.x, Radius, Camera, Self->DrawStateA, Self->DrawStateB,
                                    Flag);
 #ifdef FREELANCER_RP9
-        if ((IsServerAsteroidType(Type) || NebulaFogSolarHull(Self->ManagerKind,Type)) && NebulaFogShapeScope() &&
+        if ((IsServerAsteroidType(Type) || NebulaFogSolarHull(Self->ManagerKind,Type)) && NebulaFogShapeScope(G_FieldController) &&
             G_FieldController && G_FieldEnclosure != 0 &&
             GetGameOption(kGameOptNebula) && GetGameOption(kGameOptLighting))
         {
@@ -1385,7 +1411,7 @@ namespace
         }
 
 #ifdef FREELANCER_RP9
-        if (Bucket == 0 && G_FieldController && G_FieldEnclosure != 0 && NebulaFogShapeScope())
+        if (Bucket == 0 && G_FieldController && G_FieldEnclosure != 0 && NebulaFogShapeScope(G_FieldController))
         {
             unsigned Type = 0;
             Go->get_type(Type);
@@ -2068,59 +2094,7 @@ namespace
         return true;
     }
 
-    struct FShadowComponentMotion
-    {
-        float Transform[12] = {};
-        void* Archetype = nullptr;
-        DWORD ChangedAt = 0;
-        unsigned Seen = 0;
-    };
-    std::map<void*,FShadowComponentMotion> G_ShadowComponentMotion;
-    // Last frame's solar casters (membership hysteresis in BuildLocalShadows).
-    std::unordered_set<FClientGameobj*> G_ShadowSolarCasters;
-    unsigned G_ShadowMotionFrame=0,G_ShadowMotionSystem=0;
-
-    // Engine hierarchy nodes, rather than whole stations, are the cache unit.
-    // Fixed attached panels survive a rotating turret on the same station root.
-    void CollectShadowComponents(void* Instance,bool AllowStatic,DWORD Now,
-                                 std::vector<void*>& Fixed,std::vector<void*>& Live,unsigned Depth=0)
-    {
-        if(Depth>64 || !Instance || Instance==G_InvalidEngineHandle) return;
-        IEngine* Engine=DALib::Engine;
-        float* Transform=Engine->GetInstanceTransform(Instance);
-        void* Arch=Engine->GetInstanceArchetype(Instance);
-        if(Arch!=G_InvalidEngineHandle) Engine->ReleaseHandle(Arch);
-        bool Stable=false;
-        if(Transform && AllowStatic)
-        {
-            auto Found=G_ShadowComponentMotion.find(Instance);
-            if(Found==G_ShadowComponentMotion.end())
-            {
-                FShadowComponentMotion State;
-                memcpy(State.Transform,Transform,48); State.Archetype=Arch; State.ChangedAt=Now;
-                State.Seen=G_ShadowMotionFrame;
-                G_ShadowComponentMotion.emplace(Instance,State);
-            }
-            else
-            {
-                auto& State=Found->second;
-                if(State.Seen+1!=G_ShadowMotionFrame || State.Archetype!=Arch ||
-                   memcmp(State.Transform,Transform,48)!=0)
-                {
-                    memcpy(State.Transform,Transform,48); State.Archetype=Arch; State.ChangedAt=Now;
-                }
-                State.Seen=G_ShadowMotionFrame;
-                Stable=(DWORD)(Now-State.ChangedAt)>=500;
-            }
-        }
-        (Stable ? Fixed : Live).push_back(Instance);
-        void* Child=Engine->GetRelatedInstance(Instance,1,G_InvalidEngineHandle);
-        while(Child!=G_InvalidEngineHandle)
-        {
-            CollectShadowComponents(Child,AllowStatic,Now,Fixed,Live,Depth+1);
-            Child=Engine->GetRelatedInstance(Instance,1,Child);
-        }
-    }
+    #include "space_shadow_solars.inl"
 
     bool NearShadowComponentVisible(void* Instance,const float* Eye,const float* Ray,
                                     float Half,float Reach)
@@ -2199,14 +2173,17 @@ namespace
         if(!(Len>1)) {Shadows->Release();return nullptr;}
         float Ray[3]={(float)(Dx/Len),(float)(Dy/Len),(float)(Dz/Len)};
         if(Shadows->BeginLocalShadowFrame(Camera->GetViewTransform(),Eye,Ray)<0) {Shadows->Release();return nullptr;}
-        struct Caster {FClientGameobj* Go;float Distance;float Perpendicular;float Radius;bool Short;};
-        std::vector<Caster> Casters;
+        struct Caster {FClientGameobj* Go;float Distance;float Perpendicular;float Radius;bool Short;FShadowSolar* Solar;};
+        static std::vector<Caster> Casters;
+        Casters.clear();
+        bool UseCache=PortConfigInt("Render","shadow_static_cache",1)!=0 && DALib::Engine;
+        BeginShadowSolarSelection();
         static const int ShadowDebug=PortConfigInt("Render","shadow_debug",0);
         float const ShadowSceneRadius=(float)(std::fmax(1000.0,std::fmin(15000.0,
             PortConfigInt("Render","shadow_scene_radius",5000))));
         float const ShadowNearRadius=(float)(std::fmax(100.0,std::fmin(1500.0,
             PortConfigInt("Render","shadow_near_radius",150))));
-        // No retained pointers between frames. RenderInstance is a geometry submit:
+        // Casters is refilled every frame. RenderInstance is a geometry submit:
         // it does not call GameObject Slot188, sweep effects or update simulation.
         int const Kinds[]={1,2,9};
         for(int Kind:Kinds)
@@ -2258,20 +2235,18 @@ namespace
             if(!std::isfinite(Distance)) continue;
             // Solars that were casters last frame stay until 10 % beyond the radius, so the
             // far map's static cache key does not flip at the boundary.
-            const double Reach=ShadowSceneRadius*(Kind==2 && G_ShadowSolarCasters.count(Go) ? 1.1 : 1.0)+Radius;
+            auto SolarIt=G_ShadowSolars.find(Go);
+            FShadowSolar* Solar=SolarIt!=G_ShadowSolars.end() ? &SolarIt->second : nullptr;
+            const double Reach=ShadowSceneRadius*(Solar && Solar->Selected ? 1.1 : 1.0)+Radius;
             if((Kind!=9 && !LocalShadowEligible(Go)) || Distance>Reach || Go->get_index()==-1) continue;
             const bool Npc=Kind==1 && IsNpcShip(Go);
             if(Npc && NpcShipShadowTier((float)std::fmax(0.0,Distance-Radius))<0) continue;
-            float const* View=Camera->GetViewTransform();
-            float Delta[3]={Center.x-Eye[0],Center.y-Eye[1],Center.z-Eye[2]};
-            float ViewPoint[3]={
-                View[0]*Delta[0]+View[1]*Delta[1]+View[2]*Delta[2],
-                View[3]*Delta[0]+View[4]*Delta[1]+View[5]*Delta[2],
-                View[6]*Delta[0]+View[7]*Delta[1]+View[8]*Delta[2]};
-            if(Camera->ClassifySphere(ViewPoint,Radius)==1) continue;
+            // Select within the bounded shadow region, not the main view frustum.
+            // An off-screen hull can still cast onto a visible receiver. Turning
+            // the camera must not remove it from the static map or the live pass.
             double Along=X*Ray[0]+Y*Ray[1]+Z*Ray[2];
             float Perpendicular=(float)std::sqrt(std::fmax(0.0,Distance*Distance-Along*Along));
-            Casters.push_back({Go,(float)std::fmax(0.0,Distance-Radius),Perpendicular,Radius,Npc});
+            Casters.push_back({Go,(float)std::fmax(0.0,Distance-Radius),Perpendicular,Radius,Npc,Solar});
         }
         std::sort(Casters.begin(),Casters.end(),[](Caster const& A,Caster const& B){return A.Distance<B.Distance;});
         // Separate budgets keep nearby asteroid fields from displacing hulls, and moving
@@ -2279,47 +2254,10 @@ namespace
         unsigned Ships=0,Solars=0,Rocks=0;
         Casters.erase(std::remove_if(Casters.begin(),Casters.end(),[&](Caster const& C)
         {return C.Go->ManagerKind==9 ? ++Rocks>64 : C.Go->ManagerKind==2 ? ++Solars>256 : ++Ships>128;}),Casters.end());
-        G_ShadowSolarCasters.clear();
-        for(Caster const& C:Casters) if(C.Go->ManagerKind==2) G_ShadowSolarCasters.insert(C.Go);
-        DWORD Now=GetTickCount();
-        unsigned System=StarSysGetActiveSystemId();
-        if(G_ShadowMotionSystem!=System)
-        {G_ShadowComponentMotion.clear();G_ShadowSolarCasters.clear();G_ShadowMotionSystem=System;}
-        ++G_ShadowMotionFrame;
-        std::vector<void*> Fixed,Live;
-        bool UseCache=PortConfigInt("Render","shadow_static_cache",1)!=0 && DALib::Engine;
-        for(Caster const& C:Casters)
-        {
-            if(!UseCache || C.Go->ManagerKind!=2) continue;
-            bool Cacheable=C.Go->ManagerKind==2;
-            if(Cacheable)
-            {
-                auto* Solar=static_cast<CSolar*>(C.Go->Object);
-                // Continuous vertex/compound animations and active gate scripts
-                // are kept live even when their root transform is stationary.
-                Cacheable=Solar->ContinualAnims.empty() && Solar->GateAnimState==4;
-            }
-            CollectShadowComponents(reinterpret_cast<void*>(static_cast<intptr_t>(C.Go->get_index())),
-                                    Cacheable,Now,Fixed,Live);
-        }
-        for(auto It=G_ShadowComponentMotion.begin();It!=G_ShadowComponentMotion.end();)
-            if(It->second.Seen!=G_ShadowMotionFrame) It=G_ShadowComponentMotion.erase(It); else ++It;
-        // Distance sorting changes as the camera moves. Hash a stable component
-        // order, current transforms and system ID, not the caster-list order.
-        std::sort(Fixed.begin(),Fixed.end(),std::less<void*>());
-        std::uint64_t Key=14695981039346656037ull;
-        auto Hash=[&](const void* Data,size_t Size)
-        {
-            auto* Bytes=static_cast<const unsigned char*>(Data);
-            for(size_t I=0;I<Size;++I) {Key^=Bytes[I];Key*=1099511628211ull;}
-        };
-        Hash(&System,sizeof(System));
-        for(void* Instance:Fixed)
-        {
-            auto const& State=G_ShadowComponentMotion.find(Instance)->second;
-            Hash(&Instance,sizeof(Instance)); Hash(&State.Archetype,sizeof(State.Archetype));
-            Hash(State.Transform,48);
-        }
+        for(Caster const& C:Casters) if(C.Solar && UseCache) C.Solar->Seen=true;
+        FinishShadowSolarSelection();
+        auto const& Fixed=G_ShadowFixed;
+        auto const& Live=G_ShadowLive;
         bool SplitNear=UseCache && Fixed.size()+Live.size()>=32;
         float Reach=(float)(std::max)(1,(std::min)(200,PortConfigInt("Render","shadow_max_length",200)));
         auto DrawCaster=[&](Caster const& C)
@@ -2363,7 +2301,7 @@ namespace
         if(NearLive)
         {
             for(Caster const& C:Casters)
-                if(C.Go->ManagerKind!=2 && NearCaster(C)) DrawCaster(C);
+                if(!C.Solar && NearCaster(C)) DrawCaster(C);
             NearLive=Shadows->EndLocalShadowMap()>=0;
         }
         for(unsigned Cascade=0;Cascade<2;++Cascade)
@@ -2373,7 +2311,7 @@ namespace
             // station then cannot replace the station's depth (a lit hole in its shadow).
             if(Cascade==1 && !Fixed.empty())
             {
-                GENRESULT Result=Shadows->BeginStaticShadowCache((unsigned long)Key,(unsigned long)(Key>>32));
+                GENRESULT Result=Shadows->BeginStaticShadowCache(G_ShadowSceneRevision,StarSysGetActiveSystemId());
                 if(Result==0)
                 {
                     for(void* Instance:Fixed)
@@ -2399,8 +2337,8 @@ namespace
             }
             for(Caster const& C:Casters)
             {
-                if((Cached || (Cascade==0 && SplitNear)) && C.Go->ManagerKind==2) continue;
-                if(Cascade==0 && (!NearCaster(C) || (NearLive && C.Go->ManagerKind!=2))) continue;
+                if((Cached || (Cascade==0 && SplitNear)) && C.Solar) continue;
+                if(Cascade==0 && (!NearCaster(C) || (NearLive && !C.Solar))) continue;
                 DrawCaster(C);
             }
             if(Shadows->EndLocalShadowMap()<0) {Shadows->Release();return nullptr;}
@@ -2597,12 +2535,14 @@ namespace
         size_t const Count = Nodes.size();
 #ifdef FREELANCER_RP9
         IRPLocalShadows* SurfaceScope=G_LocalShadows;
-        unsigned const FogShapeScope=NebulaFogShapeScope();
+        unsigned const CameraFogScope=G_FieldEnclosure!=0 ? NebulaFogShapeScope(G_FieldController) : 0;
         IRPShipNormals* ShipNormals=nullptr;
         if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPShipNormals,reinterpret_cast<void**>(&ShipNormals));
         IRPRockNormals* RockNormals=nullptr;
         if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPRockNormals,reinterpret_cast<void**>(&RockNormals));
         bool OwnSurfaceScope=false;
+        IRPPlanetSurface* PlanetScope=nullptr;
+        if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPPlanetSurface,reinterpret_cast<void**>(&PlanetScope));
         if(!SurfaceScope && DALib::Pipeline)
         {
             if(DALib::Pipeline->QueryInterface(Iids::RPLocalShadows,reinterpret_cast<void**>(&SurfaceScope))>=0 && SurfaceScope)
@@ -2618,7 +2558,7 @@ namespace
             }
 #ifdef FREELANCER_RP9
             FClientGameobj* Go=nullptr;
-            if(SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals)
+            if(SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals || PlanetScope)
             {
                 FZItemGameObject* Item=dynamic_cast<FZItemGameObject*>(Nodes[I]);
                 Go=Item ? static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object)) : nullptr;
@@ -2714,6 +2654,11 @@ namespace
                     const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
                     const int Tier=NpcShipShadowTier(std::fmax(0.0f,std::sqrt(X*X+Y*Y+Z*Z)-Radius));
                     Receiver=Tier<0 ? 0u : 3u|(static_cast<unsigned>(Tier)<<5);
+                    unsigned Type=0;Go->get_type(Type);
+                    // GUNBOAT / CRUISER / CAPITAL: use the same detailed local
+                    // maps as a station wall. Small NPC ships keep their route.
+                    if(Receiver && (Type&0x2c0000u) && PortConfigInt("Render","shadow_close_hulls",1))
+                        Receiver|=8192u;
                 }
                 if(Go && Go->ManagerKind==2)
                 {
@@ -2733,15 +2678,30 @@ namespace
                 if(NativeNebulaObject(Go,AsCamera(Cam)) ||
                     (G_SimplifyNebulaObjects && dynamic_cast<FZItemAsteroidField*>(Nodes[I])))
                     Receiver=256u;
+                // Match the nebula that supplied this draw's fog parameters.
+                // A camera inside generated fog overrides clear-pocket solid
+                // hulls above; otherwise the object's own nebula decides.
+                unsigned FogShapeScope=Go ? NebulaFogShapeScope(
+                    reinterpret_cast<FNebulaEffect const*>(uintptr_t(Go->DrawStateA))) : CameraFogScope;
                 unsigned SolarFogScope=0;
-                if(Go && FogShapeScope) {
+                if(Go) {
                     unsigned Type=0;Go->get_type(Type);
-                    if(NebulaFogSolarHull(Go->ManagerKind,Type)) SolarFogScope=2048u;
+                    const bool SolarHull=NebulaFogSolarHull(Go->ManagerKind,Type);
+                    if(CameraFogScope && (IsServerAsteroidType(Type) || SolarHull)) FogShapeScope=CameraFogScope;
+                    if(SolarHull && FogShapeScope) SolarFogScope=2048u;
                 }
                 // Procedural bodies replace an already visible rock. A fresh
                 // spawn dissolve would leave a hole after removing its proxy.
-                unsigned SpawnScope=ProceduralAsteroidClientPhysical(Go)?0:ServerAsteroidFade::SurfaceScope(Go);
-                SurfaceScope->SetLocalShadowReceiver(Receiver | FogShapeScope | SolarFogScope | SpawnScope);
+                const bool Procedural=ProceduralAsteroidClientPhysical(Go);
+                unsigned SpawnScope=Procedural?0:ServerAsteroidFade::SurfaceScope(Go,
+                    Go && NebulaVolume::DynamicAsteroidOpaqueAt(&Go->get_position().x));
+                unsigned ReliefScope=0;
+                if(Procedural) {
+                    auto const& Center=Go->get_position();const float* Eye=Cam->GetPosition();
+                    float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
+                    ReliefScope=ProceduralAsteroidMaterial::Scope(std::sqrt(X*X+Y*Y+Z*Z),ServerAsteroidFade::Opacity(Go));
+                }
+                SurfaceScope->SetLocalShadowReceiver(Receiver | FogShapeScope | SolarFogScope | SpawnScope | ReliefScope);
             }
 #endif
 #ifdef FREELANCER_RP9
@@ -2775,10 +2735,16 @@ namespace
                     EclipseScope = nullptr;
                 }
             }
+            if(PlanetScope) {
+                G_PlanetDrawOpacity=PlanetOpacity(Go,Cam);
+                PlanetScope->SetPlanetOpacity(G_PlanetDrawOpacity);
+            }
 #endif
             Nodes[I]->Draw(Cam);
             DALib::MaterialBatcher->FlushAll(1u);
 #ifdef FREELANCER_RP9
+            G_PlanetDrawOpacity=1;
+            if(PlanetScope) PlanetScope->SetPlanetOpacity(1);
             if (EclipseScope != nullptr)
             {
                 EclipseScope->SetPlanetEclipse(nullptr);
@@ -2794,6 +2760,7 @@ namespace
         if(OwnSurfaceScope) SurfaceScope->Release();
         if(ShipNormals) ShipNormals->Release();
         if(RockNormals) RockNormals->Release();
+        if(PlanetScope) PlanetScope->Release();
 #endif
         if (bToggleDepthRs)
         {
@@ -3882,6 +3849,34 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     CollectVisibleOccluders();
     G_LocalShadows=BuildLocalShadows(Cam);
     G_WeaponGlints=BuildWeaponGlints(Cam);
+    IRPPlanetAtmosphereScene* AtmosphereScene=nullptr;
+    if(Pipe->QueryInterface(Iids::RPPlanetAtmosphereScene,reinterpret_cast<void**>(&AtmosphereScene))>=0 && AtmosphereScene)
+    {
+        if(AtmosphereScene->BeginPlanetAtmosphereScene(Camera->GetZNear(),Far)<0)
+        {AtmosphereScene->Release();AtmosphereScene=nullptr;}
+        else
+        {
+            // Distant planets can be drawn without hardware depth. Include their
+            // solid spheres too, so a nearer airless moon masks a far atmosphere.
+            const float* Eye=Camera->GetPosition();const float* View=Camera->GetViewTransform();
+            for(auto const& Bucket:G_Buckets) for(auto* Node:Bucket.Nodes)
+            {
+                auto* Item=dynamic_cast<FZItemGameObject*>(Node);if(!Item) continue;
+                auto* Go=static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object));
+                if(!Go || Go->ManagerKind!=2 || !Go->Object) continue;
+                if(PlanetOpacity(Go,Cam)<1) continue;
+                unsigned Type=0;Go->get_type(Type);if(!(Type&3u)) continue;
+                auto* Arch=static_cast<Archetype::Solar*>(Go->Object->get_archetype());
+                if(!Arch || !(Arch->SolarRadius>0)) continue;
+                const auto& Center=Go->get_position();
+                float D[3]={Center.x-Eye[0],Center.y-Eye[1],Center.z-Eye[2]};
+                float Sphere[4]={View[0]*D[0]+View[1]*D[1]+View[2]*D[2],
+                    View[3]*D[0]+View[4]*D[1]+View[5]*D[2],
+                    -(View[6]*D[0]+View[7]*D[1]+View[8]*D[2]),Arch->SolarRadius};
+                AtmosphereScene->AddPlanetAtmosphereOccluder(Sphere);
+            }
+        }
+    }
 #endif
 
     // 0x0051c6b9..0x0051c6e0: the background star sphere, unless the camera sits fully inside a
@@ -3902,6 +3897,9 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 
     {
         RuntimeHitchScope Hitch("render_phase", "special background objects");
+#ifdef FREELANCER_RP9
+        StarSpherePreparePlanetHalos(Cam,(LayerFlags & 0x100u)!=0);
+#endif
         DrainBucket2Special(Cam);   // FUN_0051f8d0
     }
     {
@@ -3909,6 +3907,8 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
         DrainMeshAndAsteroids(Cam); // FUN_0051f950
     }
 #ifdef FREELANCER_RP9
+    if(AtmosphereScene) {AtmosphereScene->CompositePlanetAtmospheres();AtmosphereScene->Release();}
+    StarSpherePreparePlanetHalos(Cam,false);
     if(G_LocalShadows) {G_LocalShadows->SetLocalShadowReceiver(0);G_LocalShadows->Release();G_LocalShadows=nullptr;}
     // Retain this camera frame's immutable spots for the subsequent cockpit pass.
     // Receiver participation is off until explicitly scoped to the cockpit mesh.
@@ -3926,7 +3926,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     }
     // Background fog glow uses the intact opaque depth. Foreground transparent
     // geometry/effects and the first-person cockpit are composited afterwards.
-    if ((LayerFlags & 0x100u) != 0) StarSphereDrawNebulaHalo(Cam);
+    if ((LayerFlags & 0x100u) != 0) StarSphereDrawNebulaHalo(Cam, Far);
     NebulaVolume::DrawHybridClouds(Camera);
     if (GbExclusionShellAfterVolume && G_FieldController != nullptr)
     {
@@ -4159,6 +4159,10 @@ float GetSpaceFieldRadiusSq()
 
 void SpaceDrawQueueRelease()
 {
+#ifdef FREELANCER_RP9
+    G_PlanetDrawOpacity=1;
+    ResetShadowSolarSelection();
+#endif
     // FUN_0051fbc0 (no arguments): Heap::Shrink on DAT_00675350 then DAT_00675340
     // (0x0051fbcb / 0x0051fbd2); then, per bucket vector (0x006752f8 step 0x10 while
     // < 0x00675348), free() every pointer in [begin, end) and erase the whole range
@@ -4180,6 +4184,12 @@ void SpaceDrawQueueRelease()
 }
 
 #ifdef FREELANCER_RP9
+void SpaceShadowSolarAdded(FClientGameobj* Object) {RegisterShadowSolar(Object);}
+void SpaceShadowSolarRemoved(FClientGameobj* Object) {ForgetShadowSolar(Object);}
+void SpaceShadowSolarChanged(FClientGameobj* Object, bool Moving) {ChangeShadowSolar(Object,Moving);}
+
+float SpacePlanetDrawOpacity() {return G_PlanetDrawOpacity;}
+
 void SpaceSetCockpitGlintBounds(const float* Center,float Radius)
 {
     G_CockpitGlintBoundsValid=Center && std::isfinite(Radius) && Radius>=0;

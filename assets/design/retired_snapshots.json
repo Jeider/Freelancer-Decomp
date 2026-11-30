@@ -1,0 +1,394 @@
+{
+  "snapshots/20261127T172500_369005Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0000.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "8c22aa8125e38e5279830b14a3f93c1a9d3848924f732864da919fbc3a41d646",
+    "retired_manifest_bytes": 10460642,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T172639_031683Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0001.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "f32287bcf8a949a4d53884de0437f40fc19b59eab18780d594f67f06f968d32b",
+    "retired_manifest_bytes": 9048873,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T172658_508021Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0002.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "682bb4c2528749fab3fdba850aae711995dc8cf0562582ea0fdd618a66ec3baf",
+    "retired_manifest_bytes": 9039733,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T181748_377017Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0003.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "335a5eb47e196d200047ba96c9c711007b550ff7198adbef2863f387d123a3f9",
+    "retired_manifest_bytes": 9600272,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T181911_122484Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0004.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "4ac3706752b9209ef9879aca2aeb31aa663b45742e67d0e847268eddee4a26a7",
+    "retired_manifest_bytes": 9711927,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T181932_479754Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0005.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "b11636682eec7a6939efdb90cc11d75cb5463233c35b70d91bb9d7133f1301d0",
+    "retired_manifest_bytes": 9200048,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T182104_747650Z.json": {
+    "replacement": "snapshots/20261127T183336_336082Z_history_0006.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "c36dcb69ed53a8fd691c783b30c62ac5ab7d4ec787d2a6e4a00346c8ea869396",
+    "retired_manifest_bytes": 9708089,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0000.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0000.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "3782cf6c099d248ca5fe2abc08cffea5a944908bacd7acea01838ed7ea7c8881",
+    "retired_manifest_bytes": 2623329,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0001.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0001.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "68b6b3ee675374029e0fb516023dbd79364e816b69333477a14a3c64cbacedab",
+    "retired_manifest_bytes": 2674747,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0002.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0002.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "e6c009b3958e82487c15c54798f7ce934e980de1d94c6c19a6deeaaa1d7a06a3",
+    "retired_manifest_bytes": 2675212,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0003.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0003.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "79f55e45e9352123b1e55a58d884443f5394233de015f7a2b4c12866edd598b0",
+    "retired_manifest_bytes": 2770068,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0004.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0004.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "e2576d88d4631a0b484cbde552a12d6fa95f1435daf7f5a8d5383700dcadb3f9",
+    "retired_manifest_bytes": 2770072,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0005.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0005.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "3b732b3cf2faddeb9eb779e994cba9354131bdabda33e3af713326ac4ddf7ec9",
+    "retired_manifest_bytes": 2770538,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_history_0006.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0006.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "838223d229a22e343d0c95e0b01f3253b874e0458820f652955cc6fbd87bcf99",
+    "retired_manifest_bytes": 2770534,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183336_336082Z_retained.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0007.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "a80e38a5887a83b4eccb736631a14b96fd483ad8043266d765ef8a9705bea30a",
+    "retired_manifest_bytes": 6851710,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T183859_609809Z.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0008.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "450f5b64230229b762a43c4646b7f540e6ce1d55b6df26f018d4610db8b9fd58",
+    "retired_manifest_bytes": 6869418,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T195650_676359Z.json": {
+    "replacement": "snapshots/20261127T200909_116908Z_history_0009.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "6583f0eb405b04b1b182908eb77b296833373447e5bf3be03096e14758d3482d",
+    "retired_manifest_bytes": 6873271,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0000.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0000.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "c3e2a7c8076c3fa5923d1eed0c01cb25c8c674d5f95680d3606be43855992ec9",
+    "retired_manifest_bytes": 2615504,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0001.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0001.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "9540a163176ffd3c9fab90b31f8cfda1c8455fe8446b6d952029afc282218ad6",
+    "retired_manifest_bytes": 2666922,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0002.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0002.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "70bc92fbdd224ba15dd2d5e6b1a96408186cf571d6296adc730f0945162ca451",
+    "retired_manifest_bytes": 2667387,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0003.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0003.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "71eb018f2e969f0f72be13be157cb293b26fb4c29e2b1c5f02b5abdd15f5090c",
+    "retired_manifest_bytes": 2762243,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0004.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0004.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "89b6cb2a910e1b151785cd491317cfd372edff190887f6b87676133b3bec1926",
+    "retired_manifest_bytes": 2762247,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0005.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0005.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "158e2165ab785e98f135ae786ee63d1e28426cdb19c2c44ce8a525f98d45fd54",
+    "retired_manifest_bytes": 2762713,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0006.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0006.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "c937545e3d8a4e54bf3271862a6181e83ef7d9f8cd416a2ccb745a02146aa9c5",
+    "retired_manifest_bytes": 2762709,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0007.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0007.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "0e2cbdd3f7b95088f541e110ac5dcd93212737d25ca6b4c637d1a1a390891a86",
+    "retired_manifest_bytes": 2762705,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0008.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0008.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "aef7b65c3c3db3df068309b466df62fa6466b26e57607ac8e4e74d0e4f5b7de2",
+    "retired_manifest_bytes": 2763610,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_history_0009.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0009.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "8b7340e5ac584671aa9783fc5f4ba5891bb30ee085fed9ce2b12040cef7de079",
+    "retired_manifest_bytes": 2766935,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T200909_116908Z_retained.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0010.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "ece48b09112d112f93027e78f839b931c3b4d578ca2a21e63bdd303acf882276",
+    "retired_manifest_bytes": 6679802,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T201715_438753Z.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0011.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "8dcebc1dc424cdaf231e07e187d5ec979bc61210e23e3ebaad30b4ef20cbf8f2",
+    "retired_manifest_bytes": 6696510,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T203301_143110Z.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0012.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "bb2dc00c92e68ad48804dd5508194128b5cf49222b97ff5f4a0cc266c208515a",
+    "retired_manifest_bytes": 6694625,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T203630_689706Z.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0013.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "a85fbf1c0b4736e88c63fa2151cf0d2ed497d28af2c1465f9b9f54d3cbcfb94d",
+    "retired_manifest_bytes": 6695033,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T205525_533906Z.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0014.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "3396c3db2b613a97eabaf4b941b63b6fff2b9cfe1f0e5c5bd8101d2958358642",
+    "retired_manifest_bytes": 6725690,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T205929_048025Z.json": {
+    "replacement": "snapshots/20261127T210522_603631Z_history_0015.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "5cffbdc6ee26cf464e77ca7fe2a591f63b9e0e1b8bfbf34113feebed20769f9d",
+    "retired_manifest_bytes": 6754344,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0000.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0000.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "7a0b298816bc48a2ae89acd4b2d64b64b5abe02a0162c6dffa8438e9a50b3ccf",
+    "retired_manifest_bytes": 1366786,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0001.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0001.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "398fb04277c65aac6d4d8dd2cc4b12519cd7a46f5d7d3410f1315687f10d0971",
+    "retired_manifest_bytes": 1366786,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0002.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0002.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "c9b8e4c0393550afd2d274e7ab1513ef6d06a6c02a10393637b20f7deffcc359",
+    "retired_manifest_bytes": 1366786,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0003.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0003.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "4ed0401037acd07dfa347b2cae67ec8a86842ed89f55f2217b8b2c247b6b9dae",
+    "retired_manifest_bytes": 1461642,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0004.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0004.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "96b31d7baf134650b5fe66c350bf750bec1b42e113e97abf3be42679084490d9",
+    "retired_manifest_bytes": 1461646,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0005.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0005.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "4f0ce6e4a21b7b3f57c65cc625371b5e60e5b47b53d921a8332bafafef3647e9",
+    "retired_manifest_bytes": 1461646,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0006.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0006.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "1433def0e15672e14c388fabe1da040c618f01a9cb5194d2bd26b549f3e7823f",
+    "retired_manifest_bytes": 1461642,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0007.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0007.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "1dc958e711af6d79ecd593dcd0ad24a09a7009024f1e5ecf420997f78b72cbc6",
+    "retired_manifest_bytes": 1461642,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0008.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0008.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "f43b0e1d70cd71a8a18e66915599e32fbafeb647e12d2e5b5b190ad582f9cb1e",
+    "retired_manifest_bytes": 1462097,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0009.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0009.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "9df49b1efa67b4614c0ee62b492296be5d5b0abb156a39caaf114c8407a4eece",
+    "retired_manifest_bytes": 1462557,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0010.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0010.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "d7a7b341eb4c2e04ef6aa85eee631075a59592fb0f00d50755dfc683fc0da42b",
+    "retired_manifest_bytes": 1462553,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0011.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0011.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "7c25ad906cd03b031d8e56c95db5a992c3dce8bbafb3eb89238790b48e6e1b23",
+    "retired_manifest_bytes": 1462998,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0012.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0012.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "74287ca5413002fe829727dcc5d8831d22a0b118622b002767ed9aa9fa10adb8",
+    "retired_manifest_bytes": 1462974,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0013.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0013.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "bcc34e8a1b087e70c90cacbecc7901693739debbb0e8a00ca27178fb8e2d3784",
+    "retired_manifest_bytes": 1462974,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0014.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0014.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "d9fc417d152740cf68539359d6c7c3066e7cd7a5802b18b26c4cdcd4277c8d8a",
+    "retired_manifest_bytes": 1464287,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_history_0015.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0015.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "f99056dee3bd7462a9631c0fe63706691945cc5a79dbb6f70b25855202b86111",
+    "retired_manifest_bytes": 1464752,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T210522_603631Z_retained.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0016.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "4ed619e8293a24e27350bff900654e47e823e7b8612ac1c5b6545b78f3899f82",
+    "retired_manifest_bytes": 3038429,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T211658_695210Z.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0017.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "9182b0239f397e0a8856ffb3ca24ab665d44fd0eea1bd6687bea8892458bbeec",
+    "retired_manifest_bytes": 3047270,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T211851_017858Z.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0018.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "95b82c92028031e7fc32c8c9d071f2abd85d8d685e0c91eed8fb93abcd975449",
+    "retired_manifest_bytes": 3047054,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T212229_902041Z.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0019.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "210591d22529745cc87de4bf7907446bc44d9a2e00e1e1a21821a4616b9c4e41",
+    "retired_manifest_bytes": 3047597,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T212544_416924Z.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0020.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "146e57f40efcbd7579884ea7f9ba46b6b9f35b333e4e9a244930958277c6f4a5",
+    "retired_manifest_bytes": 3048407,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T213305_280357Z.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0021.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "748c6c79d9a3401b2189ddfd397ea40c58e38b75401f7d088f15469114c91c05",
+    "retired_manifest_bytes": 3091413,
+    "redundant_manifest_removed": true
+  },
+  "snapshots/20261127T213624_300146Z.json": {
+    "replacement": "snapshots/20261127T214525_820260Z_history_0022.json",
+    "reason": "User retention: last released model only",
+    "retired_manifest_sha256": "699be1d1c1bd109b765d830b17398288175ed72e97fae140f555e133dd48dcac",
+    "retired_manifest_bytes": 3083535,
+    "redundant_manifest_removed": true
+  }
+}

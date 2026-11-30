@@ -630,11 +630,22 @@ bool Uncouple(CObject* o) {
     return true;
 }
 bool Bounds(CObject const* o,float& radius,Vector& center) {
-    if(!IsLocomotive(o))return false;
+    const bool locomotive=IsLocomotive(o);
+    if(!locomotive && !IsTrailer(o))return false;
     auto it=registry().find(o);if(it==registry().end())return false;
     center=o->WorldPosition;radius=0;
-    for(auto* p:it->second->objects)if(p->BodyPtr)
-        radius=(std::max)(radius,(float)((vec(p->WorldPosition)-vec(center)).length()+p->BodyPtr->get_upper_limit_radius()));
+    // The trailer is drawn as one hierarchy even when its first wagon is no
+    // longer the physics head. Include every wagon, but not its locomotive.
+    bool include=locomotive;
+    for(auto* p:it->second->objects) {
+        if(p==o)include=true;
+        if(!include || !p->BodyPtr)continue;
+        IVP_U_Point coreCenter;
+        p->BodyPtr->get_core_position_ws(&coreCenter);
+        // The core sphere also includes containers attached to this wagon.
+        float extent=float((vec(coreCenter)-vec(center)).length()+p->BodyPtr->get_upper_limit_radius());
+        radius=(std::max)(radius,extent);
+    }
     return true;
 }
 bool IsWagon(CObject const* o) {

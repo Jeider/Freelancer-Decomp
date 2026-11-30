@@ -14,6 +14,8 @@
 #include "wing_anim.h" // port-only wing animation system
 #endif
 #include "space_app.h"
+#include "player_magnet.h"
+#include "player_cargo_loading.h"
 
 #include "character_info.h"         // ResetCharacterScripts (FUN_00435630)
 #include "chat_init.h"              // ChatShowMsgWin (FUN_0046a4a0)
@@ -121,10 +123,7 @@ namespace
     // true when that answers 0 (NEG / SBB / INC).
     bool GetDockCameraCsys(IObjRW const* Port, int PortIndex, float* Csys12)
     {
-        char Name[0x40];
-        sprintf_s(Name, "%s%c", "HPDockCam", PortIndex + 0x41);
-        return Port->get_hardpoint(Name, reinterpret_cast<Vector*>(Csys12 + 9),
-                                   reinterpret_cast<Matrix*>(Csys12)) == 0;
+        return GetDockingCameraTransform(Port, PortIndex, *reinterpret_cast<Transform*>(Csys12));
     }
 
     // FUN_0054b230 (thiscall on the state, 0x0054b08d).
@@ -445,6 +444,7 @@ bool FSpaceAppEventFace::OnEvent(unsigned MsgId)
     switch (MsgId)
     {
     case 0x31:
+        if (PlayerRequiresExternalCamera()) return true;
         // 0x0054a5a6..0x0054a635: the first/third-person toggle, refused while the mouse pick
         // is blocked (FUN_0045a740).
         if (HudIsMousePickBlocked())
@@ -502,6 +502,7 @@ bool FSpaceAppEventFace::OnEvent(unsigned MsgId)
         return true;
 
     case 0x38:
+        if (PlayerRequiresExternalCamera()) return true;
         // 0x0054a6dc..0x0054a74a: the rear view follows the key (the command record's key-down
         // byte, FUN_00576240 +0x18). With the mouse pick blocked only a rear view already up
         // gets through (to be released).
@@ -1078,6 +1079,8 @@ int UpdateSpaceState(SpaceApp* State, float DeltaSeconds)
         PlayerRoute::Tick(DeltaSeconds, State->bDockingPending != 0);
         ClientObjDb_UpdateAll(DeltaSeconds);
         PlayerFlightActions::Tick(DeltaSeconds, State->bDockingPending != 0);
+        PlayerMagnet::Tick(DeltaSeconds, State->bDockingPending != 0);
+        PlayerCargoLoading::Tick(DeltaSeconds, State->bDockingPending != 0);
         ObjectsProfile.Stop();
 
         // 0x0054b041.
@@ -1249,6 +1252,8 @@ int UpdateSpaceState(SpaceApp* State, float DeltaSeconds)
 
 void DestroySpaceState(SpaceApp* State)
 {
+    PlayerMagnet::Cancel();
+    PlayerCargoLoading::Reset();
     FlightTelemetry::Stop("leave_space");
     PlayerActionCounters::LeaveSpace();
     PlayerRoute::Landed();
@@ -1365,6 +1370,8 @@ void DestroySpaceState(SpaceApp* State)
 
 void ShutdownSpaceState(SpaceApp* State)
 {
+    PlayerMagnet::Cancel();
+    PlayerCargoLoading::Reset();
     PlayerAutoTurrets::Reset();
     // FUN_0054ab20 (slot 9, +0x24), thiscall, no arguments.
     // 0x0054ab23: FUN_00554e80 -- FUN_00554ab0(0), leave the system without a player.

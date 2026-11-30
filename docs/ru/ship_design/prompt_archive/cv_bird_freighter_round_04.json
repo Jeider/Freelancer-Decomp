@@ -1,0 +1,1196 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "topic": "cv_family/bird_freighter",
+  "round": "round_04",
+  "expected_count": 20,
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "20 EF11-derived designs plus preserved EF17 original and correction; exact successful calls retained; EF22 normal and EF30 pirate selected as design references only",
+  "selected_references": {
+    "normal": "EF22",
+    "pirate": "EF30"
+  },
+  "selection_scope": "design_reference_only",
+  "selection_user_quote": "пойдёт. EF22 сохрнаяем как ориентир для обычной версии. EF30 для пиратского",
+  "selection_record": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/selection.json",
+  "basis_id": "EF11",
+  "user_quote": "вот, мне нравится. особенно EF11. сделай больше вариантов. штук 20",
+  "interpretation": "Twenty genuinely different freighter constructions derived from EF11; preserve its functional Freelancer complexity and Civilian glass identity. The user's preference is a favored basis, not a final production selection.",
+  "references": [
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+      "order": 1,
+      "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+      "order": 2,
+      "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free."
+    },
+    {
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF17.png",
+      "order": 3,
+      "role": "EF17 correction target: remove only unintended central third nozzle in TOP."
+    }
+  ],
+  "gallery": {
+    "title": "EF13–EF32 — двадцать развитий EF11",
+    "intro": "Двадцать развитий EF11: крупная форма трюма, плечи, посадка кабины, крепления двигателей и складные плоскости. EF22 выбран ориентиром обычной версии, EF30 — пиратской. У EF30 выбрана форма; нынешняя гражданская окраска ещё не является пиратским оформлением."
+  },
+  "generations": [
+    {
+      "id": "EF13",
+      "subtitle": "TAPER",
+      "title": "Высокий сужающийся трюм",
+      "idea": "Близкое развитие EF11: высокий передний участок трюма и суженная корма, косые плечи с нишами.",
+      "motion": "Короткие боковые лопасти поднимаются к плечам; нижние грузовые створки.",
+      "geometry": "Stay relatively close to EF11 but decisively reshape the hold as a faceted wedge: maximum roof height just behind the cabin saddle, roof slopes downward and the aft hold narrows. Broaden the lower shoulders into swept diagonal wedges with large recessed intake wells. Low engines flank the narrowing cargo stern on visible short thick mounts. Short downturned plates attach near the rear of the shoulders, with a clipped inner trailing corner. Replace the tall EF11 dorsal fin with a short thick trapezoidal blade rooted on a stepped stern deck. The bow has a short lower jaw and a shallow V-shaped cheek transition, retaining the same visor.",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nStay relatively close to EF11 but decisively reshape the hold as a faceted wedge: maximum roof height just behind the cabin saddle, roof slopes downward and the aft hold narrows. Broaden the lower shoulders into swept diagonal wedges with large recessed intake wells. Low engines flank the narrowing cargo stern on visible short thick mounts. Short downturned plates attach near the rear of the shoulders, with a clipped inner trailing corner. Replace the tall EF11 dorsal fin with a short thick trapezoidal blade rooted on a stepped stern deck. The bow has a short lower jaw and a shallow V-shaped cheek transition, retaining the same visor.\n\nSheet title: 'EF13 / TAPER'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-cb9cf4f4-5239-41c0-ad39-91bd1d111d97.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF13.png",
+        "sha256": "3cd1407de44e2a0e7054c35b782bf3336748279543f0036bde84071f55a69a14",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF13.png",
+          "sha256": "3cd1407de44e2a0e7054c35b782bf3336748279543f0036bde84071f55a69a14"
+        }
+      },
+      "review": {
+        "observed": "Forward-high cargo wedge tapering aft; broad diagonal intake shoulders, short downturned plates and low separated engines.",
+        "limitation": "Rooftop hatch and lower-door division remain conceptual; keep the shoulder intake as a closed-backed recess."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF14",
+      "subtitle": "REAR RISE",
+      "title": "Трюм с подъёмом к корме",
+      "idea": "Низкая передняя посадка кабины, растущий к корме грузовой объём и низкие боковые силовые узлы.",
+      "motion": "Задние части коротких боковых плоскостей поворачиваются вверх; трюм открывается снизу.",
+      "geometry": "Reverse the hold's height distribution: a low compact cabin flows through a short angular saddle into a cargo hold that rises in two broad sloping steps toward the REAR. Maximum height and width are aft, yet keep a freighter-sized body rather than a tower. Engine pods sit low outside that broad rear hold, held by thick diagonal downward shoulders. Forward side volumes are smaller and expose a real notched waist between cabin and hold. Use two short swept side plates near midships and two low aft tail fins instead of one tall sail. Top plan changes clearly from narrow bow to broad cargo stern.",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nReverse the hold's height distribution: a low compact cabin flows through a short angular saddle into a cargo hold that rises in two broad sloping steps toward the REAR. Maximum height and width are aft, yet keep a freighter-sized body rather than a tower. Engine pods sit low outside that broad rear hold, held by thick diagonal downward shoulders. Forward side volumes are smaller and expose a real notched waist between cabin and hold. Use two short swept side plates near midships and two low aft tail fins instead of one tall sail. Top plan changes clearly from narrow bow to broad cargo stern.\n\nSheet title: 'EF14 / REAR RISE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e43a6b3c-8b81-49ff-993c-8d1530572e5d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF14.png",
+        "sha256": "e85d2c56bcff0b27e085a84f94c552104e8d63432f84f26bb00080cbe8cc9e69",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF14.png",
+          "sha256": "e85d2c56bcff0b27e085a84f94c552104e8d63432f84f26bb00080cbe8cc9e69"
+        }
+      },
+      "review": {
+        "observed": "Cargo rises toward broad high stern in two slopes, low forward cabin, low rear engines and twin small dorsal fins.",
+        "limitation": "Wing deployment differs subtly between perspectives; hinge pose must be reconciled if chosen."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF15",
+      "subtitle": "COMPACT RIDGE",
+      "title": "Короткий трюм с высокой спиной",
+      "idea": "Более короткая компоновка, глубокие скошенные борта и широкий нижний пояс плеч.",
+      "motion": "Две короткие боковые лопасти складываются вверх; нижние створки.",
+      "geometry": "Make a noticeably SHORTER freighter with a tall narrow central cargo ridge and substantial depth, above broad lower shoulder blocks. Large oblique cargo sidewalls taper inward toward the top, giving a trapezoidal cross-section. Seat the unchanged small visor low in the compact forward wedge; no long neck. Let the stern protrude as a short narrow connector between two chunky low engine pods. Small broad, nearly rectangular wing plates hinge from the outer shoulders, angled down, with a single stepped corner. One short swept dorsal fin is partly integrated into the rear ridge. The shoulder/hold/engine separation must prevent a chunky capsule silhouette.",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nMake a noticeably SHORTER freighter with a tall narrow central cargo ridge and substantial depth, above broad lower shoulder blocks. Large oblique cargo sidewalls taper inward toward the top, giving a trapezoidal cross-section. Seat the unchanged small visor low in the compact forward wedge; no long neck. Let the stern protrude as a short narrow connector between two chunky low engine pods. Small broad, nearly rectangular wing plates hinge from the outer shoulders, angled down, with a single stepped corner. One short swept dorsal fin is partly integrated into the rear ridge. The shoulder/hold/engine separation must prevent a chunky capsule silhouette.\n\nSheet title: 'EF15 / COMPACT RIDGE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-25b774c2-973c-433f-ab67-1bd4051126a6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF15.png",
+        "sha256": "177d3194c21fd9d4871a4e40969785f810852af97ac7d21bad0e7c0df4398f78",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF15.png",
+          "sha256": "177d3194c21fd9d4871a4e40969785f810852af97ac7d21bad0e7c0df4398f78"
+        }
+      },
+      "review": {
+        "observed": "Short compact hull, tall narrow trapezoidal cargo ridge, wide lower shoulders, short rectangular plates and two low engine pods.",
+        "limitation": "Largest engine-to-hull proportion so far; compare desired overall scale and lower cargo depth before modeling."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF16",
+      "subtitle": "TERRACES",
+      "title": "Две ступени грузовой палубы",
+      "idea": "Разновысокие участки одного трюма, широкие скосы крыши и кормовая седловина.",
+      "motion": "Две боковые плоскости складываются к корпусу; нижняя грузовая дверь.",
+      "geometry": "Build ONE continuous cargo hold expressed externally as TWO large roof terraces: a lower forward deck behind the visor, then a higher shorter rear roof. Both have thick sloping shoulders, not stacked container boxes. Deep side recesses follow the change in level. Cabin sits slightly to the front of the lower terrace on a broad solid wedge. Put the engines at mid-low height on short wide lateral shelves with clear undercuts. Use short double-bend wing plates, outer half turned downward. A broad low central tail crest rises from the gap behind the upper terrace. The stern deck and cargo sidewalls form a strong stepped profile.",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nBuild ONE continuous cargo hold expressed externally as TWO large roof terraces: a lower forward deck behind the visor, then a higher shorter rear roof. Both have thick sloping shoulders, not stacked container boxes. Deep side recesses follow the change in level. Cabin sits slightly to the front of the lower terrace on a broad solid wedge. Put the engines at mid-low height on short wide lateral shelves with clear undercuts. Use short double-bend wing plates, outer half turned downward. A broad low central tail crest rises from the gap behind the upper terrace. The stern deck and cargo sidewalls form a strong stepped profile.\n\nSheet title: 'EF16 / TERRACES'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-16872183-6834-411a-8f46-c269b1203466.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF16.png",
+        "sha256": "c545eb5a08786f44c56d7ae750299895dd460b7b1c24fa167e7cbdaac14de625",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF16.png",
+          "sha256": "c545eb5a08786f44c56d7ae750299895dd460b7b1c24fa167e7cbdaac14de625"
+        }
+      },
+      "review": {
+        "observed": "Two distinct roof terraces over one long hold; continuous stepped shoulders, short cranked side blades and two low engines.",
+        "limitation": "Two prominent rooftop hatch rims are concept features, not mandatory opening mechanisms; actual cargo access remains unresolved."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF17",
+      "subtitle": "LONG SADDLE",
+      "title": "Удлинённая седловина",
+      "idea": "Выраженный переход от компактной кабины к заднему трюму, боковые объёмы поддерживают общую конструкцию.",
+      "motion": "Боковые лопасти сначала выравниваются, затем складываются к плечам; нижний люк.",
+      "geometry": "Lengthen the ship modestly through a low SOLID saddle behind the compact cockpit, while placing a deep angular cargo body toward the rear. Two substantial longitudinal side shoulders connect the cabin region to the cargo body, with a recessed waist between them and the upper hold; no open truss or detached head. The cargo roof has a long sloping front and a truncated rear. Side-by-side engines are half tucked below the rear side shoulders, with visible forward collars and mounts. Short swept-down plates lie near the shoulder midpoint. Add a pair of small outward-canted tail tabs on the cargo roof's aft corners. Keep useful hold depth and avoid an aircraft fuselage.",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nLengthen the ship modestly through a low SOLID saddle behind the compact cockpit, while placing a deep angular cargo body toward the rear. Two substantial longitudinal side shoulders connect the cabin region to the cargo body, with a recessed waist between them and the upper hold; no open truss or detached head. The cargo roof has a long sloping front and a truncated rear. Side-by-side engines are half tucked below the rear side shoulders, with visible forward collars and mounts. Short swept-down plates lie near the shoulder midpoint. Add a pair of small outward-canted tail tabs on the cargo roof's aft corners. Keep useful hold depth and avoid an aircraft fuselage.\n\nSheet title: 'EF17 / LONG SADDLE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-071903ce-af70-43da-befd-163bce8dc191.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF17.png",
+        "sha256": "85491c9caedbdab0f5ad8027adc5ae91cbb4a89c08cb599d46e0f6bd2f7538c5",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF17.png",
+          "sha256": "85491c9caedbdab0f5ad8027adc5ae91cbb4a89c08cb599d46e0f6bd2f7538c5"
+        }
+      },
+      "disposition": "superseded_by_projection_correction_EF17_C01",
+      "review": {
+        "observed": "Long solid saddle, rearward deep cargo hold, longitudinal low shoulders and twin small dorsal fins.",
+        "limitation": "TOP adds an unintended central third nozzle while the intended side-by-side pair is correct in REAR. Targeted TOP correction required before final gallery.",
+        "disposition": "superseded_by_projection_correction_EF17_C01"
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF17_C01",
+      "title": "EF17 — удлинённая седловина, исправленный вид сверху",
+      "subtitle": "LONG SADDLE",
+      "idea": "Удлинённая цельная седловина, задний трюм и два боковых двигателя; лишнее центральное сопло в верхней проекции убрано.",
+      "motion": "Короткие боковые лопасти складываются к плечам; нижний люк. Кинематика не проверена.",
+      "gallery_order": 4,
+      "status": "generated",
+      "correction_of": "EF17",
+      "correction_reason": "Unintended third center nozzle appeared only in TOP; remove it, retain two outboard engines.",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nMake one localized correction to this EF17 / LONG SADDLE four-view freighter sheet. Preserve its entire design, materials, glazing, cargo hold, wings, twin tail fins, layout, title and all three other views.\nONLY in the bottom-right TOP panel, remove the accidental THIRD CENTRAL engine/nozzle currently protruding from the middle of the stern. The spacecraft has exactly TWO engines: keep both existing OUTBOARD side-by-side pods at the upper and lower edges of that TOP drawing, unchanged. Remove only the little center nozzle between them. Close that central stern area with a simple solid angular hull end matching the cargo body's existing material and section. Do not join the two real engines together; their solid roots remain attached at the sides. Do not modify the FRONT 3/4, REAR 3/4 or SIDE panels. Do not change the title 'EF17 / LONG SADDLE'. No arrows, notes or added parts. Same landscape four-view sheet.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF17.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-35798066-bfea-40bd-a53e-d0edbac3104c.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF17_C01.png",
+        "sha256": "7ab53f463a7f510848359501953be819847a46064d287757f8751bc20bb2f667",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF17_C01.png",
+          "sha256": "7ab53f463a7f510848359501953be819847a46064d287757f8751bc20bb2f667"
+        }
+      },
+      "review": {
+        "observed": "TOP now has exactly the two outboard engines; unwanted center nozzle replaced by a closed angular cargo stern. Other views retain the intended long-saddle construction.",
+        "limitation": "Visual design preservation checked, not pixel identity or engineering orthographic equivalence."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF17.png",
+          "order": 1,
+          "role": "EF17 correction target: remove only unintended central third nozzle in TOP.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/03_EF17.png",
+            "sha256": "85491c9caedbdab0f5ad8027adc5ae91cbb4a89c08cb599d46e0f6bd2f7538c5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF18",
+      "subtitle": "FORWARD SHOULDERS",
+      "title": "Передние грузовые плечи",
+      "idea": "Широкие плечи выдвинуты ближе к кабине, трюм сужается к задним силовым узлам.",
+      "motion": "Передние короткие лопасти складываются вверх; нижняя грузовая дверь.",
+      "geometry": "Shift the broad load-bearing shoulders FORWARD to either side just behind the compact glazing. The shoulder front edges are blunt oblique wedges, not fighter wings. A high central cargo ridge begins behind them and tapers into a narrower stern. Carve clear solid-backed recesses beneath the upper shoulders. Engines are carried farther aft on short thick extensions of the lower hull, leaving a visible narrowing in front of their collars. Put one small movable cranked plate on each forward shoulder, not at the tail. A modest central tail blade grows from a stepped rear pedestal. Forebody width and rearward taper are the primary silhouette changes.",
+      "gallery_order": 5,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nShift the broad load-bearing shoulders FORWARD to either side just behind the compact glazing. The shoulder front edges are blunt oblique wedges, not fighter wings. A high central cargo ridge begins behind them and tapers into a narrower stern. Carve clear solid-backed recesses beneath the upper shoulders. Engines are carried farther aft on short thick extensions of the lower hull, leaving a visible narrowing in front of their collars. Put one small movable cranked plate on each forward shoulder, not at the tail. A modest central tail blade grows from a stepped rear pedestal. Forebody width and rearward taper are the primary silhouette changes.\n\nSheet title: 'EF18 / FORWARD SHOULDERS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-23bbfc71-d25a-491d-894c-3f8a7a4fe15f.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF18.png",
+        "sha256": "e377551d087dd49aa35835f251ddea82fa2a3214ff9cd12b44f2a31036133ff2",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF18.png",
+          "sha256": "e377551d087dd49aa35835f251ddea82fa2a3214ff9cd12b44f2a31036133ff2"
+        }
+      },
+      "review": {
+        "observed": "Strong forward cargo shoulders flank the cabin; upper hold tapers aft; narrow exposed lower rear mounts lead to two engines.",
+        "limitation": "Additional small raised fittings appeared on both shoulders; treat them as optional surface fittings, not mandatory extra wing mechanisms."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF19",
+      "subtitle": "HIGH SHOULDERS",
+      "title": "Поднятые боковые плечи",
+      "idea": "Трюм между высокими боковыми выступами, кабина ниже, двигатели на открытых нижних креплениях.",
+      "motion": "Лопасти опускаются вдоль боков при складывании; две нижние створки.",
+      "geometry": "Raise the paired thick shoulder structures to the upper half of the cargo hold, leaving deep dark recessed lower flanks visible below them. Keep a solid closed cargo core and lower load floor. The cabin sits noticeably lower than the shoulders, inside a short front cradle, with native-scale visor. The upper hold is gabled and segmented into broad sloped fields. Two separate engine pods sit LOWER than the shoulder roots, on stout diagonal supports that visibly join the lower rear hold. Short broad wing plates hinge from the high shoulders and angle downward in flight. Use a low split rear crest rather than a large vertical sail. Emphasize the vertical spacing between high shoulders and low engines.",
+      "gallery_order": 6,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nRaise the paired thick shoulder structures to the upper half of the cargo hold, leaving deep dark recessed lower flanks visible below them. Keep a solid closed cargo core and lower load floor. The cabin sits noticeably lower than the shoulders, inside a short front cradle, with native-scale visor. The upper hold is gabled and segmented into broad sloped fields. Two separate engine pods sit LOWER than the shoulder roots, on stout diagonal supports that visibly join the lower rear hold. Short broad wing plates hinge from the high shoulders and angle downward in flight. Use a low split rear crest rather than a large vertical sail. Emphasize the vertical spacing between high shoulders and low engines.\n\nSheet title: 'EF19 / HIGH SHOULDERS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-08cd0692-4b6d-4f60-8ab5-00be5fbf78f3.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF19.png",
+        "sha256": "f4a0e353eb685485f3b941dac4356e31c2c85efb06e29f7f6978248ee6799114",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF19.png",
+          "sha256": "f4a0e353eb685485f3b941dac4356e31c2c85efb06e29f7f6978248ee6799114"
+        }
+      },
+      "review": {
+        "observed": "Very high broad shoulder mantle, low forward visor, upper short wing plates and low engines on diagonal solid supports; split low aft crest.",
+        "limitation": "Support ends visually resemble pivots; no engine animation is implied or verified. Glazing is more recessed and smaller relative to the tall hold."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF20",
+      "subtitle": "TWIN CROWN",
+      "title": "Два скоса верхнего трюма",
+      "idea": "Две приподнятые продольные кромки обрамляют низкую среднюю палубу над глубоким грузовым корпусом.",
+      "motion": "Короткие боковые плоскости поворачиваются вверх; трюм открывается снизу.",
+      "geometry": "Reshape the upper cargo hold with TWO broad raised longitudinal roof shoulders surrounding a shallow inset central maintenance deck. This is a deep closed hull with a complete floor, not an open catamaran and not a flat pancake. The shoulders slope into a compact central bow with unchanged visor. Side view still has a prominent cargo rise behind the cabin and a substantial lower keel. Engines sit on low rear corner mounts, separate from the roof crowns. Put short squared-off downturned wing plates at midships. Two very short tail fins continue the raised roof shoulders, while the central stern stays lower. Make the cargo mass sculptural and visibly different from EF11's single rooftop block.",
+      "gallery_order": 7,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nReshape the upper cargo hold with TWO broad raised longitudinal roof shoulders surrounding a shallow inset central maintenance deck. This is a deep closed hull with a complete floor, not an open catamaran and not a flat pancake. The shoulders slope into a compact central bow with unchanged visor. Side view still has a prominent cargo rise behind the cabin and a substantial lower keel. Engines sit on low rear corner mounts, separate from the roof crowns. Put short squared-off downturned wing plates at midships. Two very short tail fins continue the raised roof shoulders, while the central stern stays lower. Make the cargo mass sculptural and visibly different from EF11's single rooftop block.\n\nSheet title: 'EF20 / TWIN CROWN'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-7d9e9b93-cd48-4828-bd40-4e670b6e5a09.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF20.png",
+        "sha256": "921ee915cc2e4f59efd05165518a88b299d099739c3eed0ae8f56870135639a2",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF20.png",
+          "sha256": "921ee915cc2e4f59efd05165518a88b299d099739c3eed0ae8f56870135639a2"
+        }
+      },
+      "review": {
+        "observed": "Two raised longitudinal roof shoulders surround an inset central deck; deep closed hull, low engine pair and twin short tails.",
+        "limitation": "The central deck is recessed, not a through-opening. Door scheme and its clearance from side shoulders require later design."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF21",
+      "subtitle": "DIAMOND HOLD",
+      "title": "Ромбовидный план трюма",
+      "idea": "Самая широкая часть находится в середине, нос и корма сужаются, кабина входит в ступенчатый передний скос.",
+      "motion": "Боковые лопасти складываются к наклонным бортам; нижние створки.",
+      "geometry": "Give the freight hold a bold elongated DIAMOND plan with clipped corners: narrow at front, widest around midships, tapering again to the stern. The body is deep with a gabled roof and a broad stepped lower rim. Native-scale glazing sits on a short protruding forward wedge, with a recessed saddle behind it. Engines attach to the two rear diagonal faces using short broad solid mounts; both nozzles face straight backward, parallel. Short triangular-ended plates hinge near the widest point but remain small compared with cargo volume. One narrow low dorsal tail extends the roof ridge. Strong diagonal cargo sides, not tiny decorations, define the design.",
+      "gallery_order": 8,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nGive the freight hold a bold elongated DIAMOND plan with clipped corners: narrow at front, widest around midships, tapering again to the stern. The body is deep with a gabled roof and a broad stepped lower rim. Native-scale glazing sits on a short protruding forward wedge, with a recessed saddle behind it. Engines attach to the two rear diagonal faces using short broad solid mounts; both nozzles face straight backward, parallel. Short triangular-ended plates hinge near the widest point but remain small compared with cargo volume. One narrow low dorsal tail extends the roof ridge. Strong diagonal cargo sides, not tiny decorations, define the design.\n\nSheet title: 'EF21 / DIAMOND HOLD'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1557feb5-251d-4dec-91b9-5b4fad07bc47.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF21.png",
+        "sha256": "1d55135d76eab54d89e278a35e08b6e73320aadd1d0229201f5e099661581376",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF21.png",
+          "sha256": "1d55135d76eab54d89e278a35e08b6e73320aadd1d0229201f5e099661581376"
+        }
+      },
+      "review": {
+        "observed": "Large clipped-diamond cargo hold, maximum beam at midships, sloping gable facets, short side plates and separate two aft engines.",
+        "limitation": "More unified dominant cargo mass than EF11; retained as a deliberate broader-volume alternative. Assess whether it is too bulky in user review."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF22",
+      "selected_reference_for": "normal",
+      "subtitle": "OVERHANG",
+      "title": "Трюм над боковыми нишами",
+      "idea": "Верхний грузовой объём выступает над узкими нижними бортами, оставляя глубокие закрытые ниши.",
+      "motion": "Две короткие лопасти поворачиваются к бортам; нижняя дверь.",
+      "geometry": "A substantial upper cargo mantle overhangs a narrower DEEP lower core. The overhang is supported by thick angled side walls and two broad solid ribs, never a skeletal frame. Make the side recesses beneath it continuous and dark with closed backing. The short cabin seating cuts into the forward slope of the upper cargo body. Rear corners of the overhang end ahead of the separate low engine pods, exposing stout mounts and a short aft deck. Short rectangular wing plates with clipped tips hinge from the lower side ribs and point down. A compact backward-swept fin rises from the rear center deck. Preserve strong upper/lower depth changes and enclosed load capacity.",
+      "gallery_order": 9,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nA substantial upper cargo mantle overhangs a narrower DEEP lower core. The overhang is supported by thick angled side walls and two broad solid ribs, never a skeletal frame. Make the side recesses beneath it continuous and dark with closed backing. The short cabin seating cuts into the forward slope of the upper cargo body. Rear corners of the overhang end ahead of the separate low engine pods, exposing stout mounts and a short aft deck. Short rectangular wing plates with clipped tips hinge from the lower side ribs and point down. A compact backward-swept fin rises from the rear center deck. Preserve strong upper/lower depth changes and enclosed load capacity.\n\nSheet title: 'EF22 / OVERHANG'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-da6a3eec-9309-468c-9a9e-383202f56144.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF22.png",
+        "sha256": "4b074e973dd5ec239e4ebcf5bdaac24f8ef24bfcd238ab3ddda41f4eea7fc9b4",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF22.png",
+          "sha256": "4b074e973dd5ec239e4ebcf5bdaac24f8ef24bfcd238ab3ddda41f4eea7fc9b4"
+        }
+      },
+      "review": {
+        "selected_reference_for": "normal",
+        "observed": "Upper cargo overhang supported by two thick side ribs over continuous dark recesses; low engine pair and four small movable plates.",
+        "limitation": "Generator interpreted the rib concept with four plates, two per side, instead of the planned pair. All are short; retain as a legitimate exploration, not a verified four-channel rig. Glazing is smaller relative to hull."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF23",
+      "subtitle": "LOW PODS",
+      "title": "Низко подвешенная силовая группа",
+      "idea": "Высокий трюм и низкая пара двигателей на коротких массивных креплениях, глубокие кормовые просветы.",
+      "motion": "Боковые лопасти прижимаются к плечам; нижние створки.",
+      "geometry": "Build an angular upper hold with a broad roof ridge and a more deeply carved aft underside, then mount the two engines noticeably LOW beside the keel on short thick oblique supports. Engine pods remain close enough to read as one ship, but light can pass between their upper collars and the cargo shoulder overhang. The cargo body is more forward-heavy than EF11 and has a steeply clipped stern. The cockpit's native visor occupies a compact elevated wedge above a short chin. Broad mid-height side shoulders taper back into the engine supports. Small hooked-in-plan plates fold from these shoulders; blunt industrial tips, not spikes. Two small rear upright fins grow from the upper hold corners.",
+      "gallery_order": 10,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nBuild an angular upper hold with a broad roof ridge and a more deeply carved aft underside, then mount the two engines noticeably LOW beside the keel on short thick oblique supports. Engine pods remain close enough to read as one ship, but light can pass between their upper collars and the cargo shoulder overhang. The cargo body is more forward-heavy than EF11 and has a steeply clipped stern. The cockpit's native visor occupies a compact elevated wedge above a short chin. Broad mid-height side shoulders taper back into the engine supports. Small hooked-in-plan plates fold from these shoulders; blunt industrial tips, not spikes. Two small rear upright fins grow from the upper hold corners.\n\nSheet title: 'EF23 / LOW PODS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-981dfd1b-1822-4188-b433-ef9a53a616b4.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF23.png",
+        "sha256": "fdc762be26a4c59b1621e1e3c15b600404a1c4224defdf5c60d2c692bf6faab7",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF23.png",
+          "sha256": "fdc762be26a4c59b1621e1e3c15b600404a1c4224defdf5c60d2c692bf6faab7"
+        }
+      },
+      "review": {
+        "observed": "High forward-weighted hold, high cabin seating, strongly lowered twin engines on solid diagonal mounts and twin small dorsal fins.",
+        "limitation": "Exposed gap below the cargo overhang is outside the hold; actual mount section and upper hold closure must be defined in 3D."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF24",
+      "subtitle": "LONG NACELLES",
+      "title": "Продольные гондолы",
+      "idea": "Длинные двигательные кожухи входят в заднюю часть плеч, а центральный трюм остаётся высоким и коротким.",
+      "motion": "Короткие боковые плоскости складываются над плечами; нижняя грузовая дверь.",
+      "geometry": "Create a relatively short high central cargo hold flanked in its REAR HALF by two elongated engine nacelles. The nacelles are clearly engine housings, not spare cargo pods: shaped front collars, two long simple recessed fields, compact aft nozzles. They start near the rear shoulder midpoints and project behind the hold on solid broad roots. Cargo sides are steep chamfered planes with a recessed horizontal belt. The cabin sits low on a short broad neck in front. Put the modest downturned movable plates on the shoulders just forward of the nacelles. Use one low triangular dorsal tail integrated into the aft ridge. The long engine/short hold proportion should distinguish the entire silhouette.",
+      "gallery_order": 11,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nCreate a relatively short high central cargo hold flanked in its REAR HALF by two elongated engine nacelles. The nacelles are clearly engine housings, not spare cargo pods: shaped front collars, two long simple recessed fields, compact aft nozzles. They start near the rear shoulder midpoints and project behind the hold on solid broad roots. Cargo sides are steep chamfered planes with a recessed horizontal belt. The cabin sits low on a short broad neck in front. Put the modest downturned movable plates on the shoulders just forward of the nacelles. Use one low triangular dorsal tail integrated into the aft ridge. The long engine/short hold proportion should distinguish the entire silhouette.\n\nSheet title: 'EF24 / LONG NACELLES'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-4eeb5e39-ab6a-4b2b-a231-d75ba21c3c79.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF24.png",
+        "sha256": "2a46037dab3184dd2b1f0afc626f4dfc6caa2f834f3989cbaddf4f2d72595f59",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF24.png",
+          "sha256": "2a46037dab3184dd2b1f0afc626f4dfc6caa2f834f3989cbaddf4f2d72595f59"
+        }
+      },
+      "review": {
+        "observed": "Short high central hold and long paired engine nacelles projecting beyond the aft core; short forward side plates.",
+        "limitation": "Long nacelle-to-body roots need coherent closed geometry and service access; keep engines distinct from cargo pods."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF25",
+      "subtitle": "HIGH MOUNTS",
+      "title": "Поднятые двигатели",
+      "idea": "Поднятая кормовая силовая группа, выраженный нижний грузовой объём и открытые боковые переходы.",
+      "motion": "Две нижние боковые лопасти складываются вверх к корпусу; грузовые створки снизу.",
+      "geometry": "Mount both side-by-side engines HIGH, with their axes around the upper half of a deep cargo body. Engines sit outside the aft roof shoulders on short thick angled supports, not on tall towers. Beneath them the cargo keel continues down and aft into a visible stepped stern. Put the cockpit low and forward, connected to a sloping upper hold roof. The center roof slopes gently down toward the engines instead of rising into a dorsal sail. Short low-set articulated wing plates attach to substantial lower shoulder wedges. Add two tiny lower rear stabilizer blades. This variant is defined by high outboard engines, low side planes and the deep closed hold between them.",
+      "gallery_order": 12,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nMount both side-by-side engines HIGH, with their axes around the upper half of a deep cargo body. Engines sit outside the aft roof shoulders on short thick angled supports, not on tall towers. Beneath them the cargo keel continues down and aft into a visible stepped stern. Put the cockpit low and forward, connected to a sloping upper hold roof. The center roof slopes gently down toward the engines instead of rising into a dorsal sail. Short low-set articulated wing plates attach to substantial lower shoulder wedges. Add two tiny lower rear stabilizer blades. This variant is defined by high outboard engines, low side planes and the deep closed hold between them.\n\nSheet title: 'EF25 / HIGH MOUNTS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-1df6e64c-632d-4ccb-a08d-fa834c844056.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF25.png",
+        "sha256": "86ab95634a065fc31286f25708d6fc87701be95811b40f3edd6f3f128ef07189",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF25.png",
+          "sha256": "86ab95634a065fc31286f25708d6fc87701be95811b40f3edd6f3f128ef07189"
+        }
+      },
+      "review": {
+        "observed": "Two engines lifted above the rear cargo roof on thick angled supports; deep lower stern, small low side plates and lower aft tabs.",
+        "limitation": "Generated engines are higher than the prompt's upper-half mounting intention. Front collars resemble aft exhausts; intake/exhaust geometry needs clarification if selected."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF26",
+      "subtitle": "CUTBACK STERN",
+      "title": "Суженная кормовая связка",
+      "idea": "Широкий центральный трюм переходит через заметные боковые выемки в отдельную кормовую силовую секцию.",
+      "motion": "Средние лопасти складываются вверх; нижние створки.",
+      "geometry": "Use a broad high cargo body with a flat-ended roof and strongly clipped aft side corners. Behind it, a short NARROW solid stern connector carries the two engine pods on stout lateral mounts. This creates two conspicuous silhouette cutbacks between cargo flanks and engines, without exposing the cargo interior. The cabin bow is short, and its visor rises from a small angled neck with wide cheek recesses. Thick midbody shoulders sit lower than the hold and end before the stern cutbacks. Their short movable plates are broad and almost rectangular with a slanted outer edge. A pair of low outward-canted tail fins sits on the narrow stern connector. The front/body/stern rhythm must be clear in top and side views.",
+      "gallery_order": 13,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nUse a broad high cargo body with a flat-ended roof and strongly clipped aft side corners. Behind it, a short NARROW solid stern connector carries the two engine pods on stout lateral mounts. This creates two conspicuous silhouette cutbacks between cargo flanks and engines, without exposing the cargo interior. The cabin bow is short, and its visor rises from a small angled neck with wide cheek recesses. Thick midbody shoulders sit lower than the hold and end before the stern cutbacks. Their short movable plates are broad and almost rectangular with a slanted outer edge. A pair of low outward-canted tail fins sits on the narrow stern connector. The front/body/stern rhythm must be clear in top and side views.\n\nSheet title: 'EF26 / CUTBACK STERN'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-56dbdc22-6137-4a03-92a9-88cfe13a16cb.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF26.png",
+        "sha256": "9d27c078b8cb04675414fe22753cd14b072a2f18b639999523359ede41e9055d",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF26.png",
+          "sha256": "9d27c078b8cb04675414fe22753cd14b072a2f18b639999523359ede41e9055d"
+        }
+      },
+      "review": {
+        "observed": "Tall broad clipped cargo block, strongly narrowed stern connector, outboard engines and two tail blades on the aft assembly; broad short side plates.",
+        "limitation": "The upper hold became more rectangular and tall than intended. Retain as one extreme of the search; it is not a new mandatory proportion."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF27",
+      "subtitle": "MIDSHIP ROOTS",
+      "title": "Двигатели от средних плеч",
+      "idea": "Продольные боковые основания начинаются у середины трюма и несут кормовые двигатели, верхний объём сдвинут вперёд.",
+      "motion": "Лопасти складываются по бокам перед двигателями; нижняя грузовая дверь.",
+      "geometry": "Move the engine-support roots forward toward MIDSHIPS. Two long thick lower shoulder structures run aft from the middle of the cargo body and carry separate engines at their ends, with the upper hold set farther forward. They are solid shaped hull structures, not rails or trusses. Give the high cargo roof a steep front slope, a short flat top and a pronounced descending rear slope. The compact glazing sits in a short lower bow connected by a broad saddle. Movable short downturned plates attach to the OUTER fronts of the long support shoulders. Keep a short central aft fin on the cargo roof. The exposed length of the support shoulders behind the raised cargo mass is the main new form.",
+      "gallery_order": 14,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nMove the engine-support roots forward toward MIDSHIPS. Two long thick lower shoulder structures run aft from the middle of the cargo body and carry separate engines at their ends, with the upper hold set farther forward. They are solid shaped hull structures, not rails or trusses. Give the high cargo roof a steep front slope, a short flat top and a pronounced descending rear slope. The compact glazing sits in a short lower bow connected by a broad saddle. Movable short downturned plates attach to the OUTER fronts of the long support shoulders. Keep a short central aft fin on the cargo roof. The exposed length of the support shoulders behind the raised cargo mass is the main new form.\n\nSheet title: 'EF27 / MIDSHIP ROOTS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-75fd0df1-1993-4c39-8d8d-0187635e72a9.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF27.png",
+        "sha256": "42ac71fbd6ea1e23e5b9a19bf2eb0b257745f28b07a6f4938ccc9a8b9bbc8efa",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF27.png",
+          "sha256": "42ac71fbd6ea1e23e5b9a19bf2eb0b257745f28b07a6f4938ccc9a8b9bbc8efa"
+        }
+      },
+      "review": {
+        "observed": "Forward-set peaked cargo body between long thick lower engine-support shoulders; downturned forward plates and a small single dorsal fin.",
+        "limitation": "Engine supports start farther forward than the initial midship-root description; preserve as explored form, resolve inner channels and deck closure in 3D."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF28",
+      "subtitle": "CABIN CRADLE",
+      "title": "Кабина между передними плечами",
+      "idea": "Стекло вписано между двумя мощными передними скосами; за ними трюм поднимается ступенью.",
+      "motion": "Короткие задние боковые лопасти поворачиваются вверх; нижние створки.",
+      "geometry": "Embed the native-size glazing between TWO substantial forward cargo cheek shoulders that flank it without hiding the forward view. The cabin is still central and at the bow, not a cockpit pasted on the tip. Behind the cheeks, the hold rises in one strong angular step into a tall broad ridge, then narrows at the stern. Deep oblique inset fields occupy the cheek sides and continue as structural breaks along the hold. Place low separate engine pods close to the rear body on thick shoulders with visible front collars. Small downturned wing plates are shifted aft, just ahead of the engine roots. Replace EF11's dorsal sail with a low broad wedge-tail and two short lower fins. Avoid a continuous bus front: cheeks, visor seating, hold step and engines remain distinct masses.",
+      "gallery_order": 15,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nEmbed the native-size glazing between TWO substantial forward cargo cheek shoulders that flank it without hiding the forward view. The cabin is still central and at the bow, not a cockpit pasted on the tip. Behind the cheeks, the hold rises in one strong angular step into a tall broad ridge, then narrows at the stern. Deep oblique inset fields occupy the cheek sides and continue as structural breaks along the hold. Place low separate engine pods close to the rear body on thick shoulders with visible front collars. Small downturned wing plates are shifted aft, just ahead of the engine roots. Replace EF11's dorsal sail with a low broad wedge-tail and two short lower fins. Avoid a continuous bus front: cheeks, visor seating, hold step and engines remain distinct masses.\n\nSheet title: 'EF28 / CABIN CRADLE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-f4e76911-4f50-4f43-b79c-5edc8deb2fae.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF28.png",
+        "sha256": "b15a3895031899e47bb643601483cbb30a049816b0e8231da4b6959acce900b7",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF28.png",
+          "sha256": "b15a3895031899e47bb643601483cbb30a049816b0e8231da4b6959acce900b7"
+        }
+      },
+      "review": {
+        "observed": "Visor recessed between two strong forward cargo cheeks, stepped high hold behind them, aft short side plates and low engine pair with lower fins.",
+        "limitation": "Forward cheeks partially bound lateral visibility; pilot sightlines and actual glass curvature need a model check if selected."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF29",
+      "subtitle": "DOUBLE FOLD",
+      "title": "Две секции короткой лопасти",
+      "idea": "Переломленные двухсекционные боковые плоскости поддержаны косыми плечами, центральный трюм имеет вытянутый скос.",
+      "motion": "Каждая короткая боковая плоскость складывается в двух местах; нижняя дверь.",
+      "geometry": "Keep the recognizable EF11 construction but give the cargo body a longer front roof slope, a shorter higher rear crest and a narrow stepped belly. Its shoulders are diagonal, thick and recessed. On each shoulder place ONE SHORT articulated wing with TWO visible structural sections: a broad inner panel almost horizontal and a smaller outer panel angled down. Their total span remains modest and the cargo dominates. The plates have clipped polygonal corners, not feathers. Two low engine pods attach to the aft shoulder ends with a noticeable angular collar transition. Add one short central tail blade with a broad root and clipped top. Develop the shoulder-to-inner-panel joint and the hold's whole profile, not merely adding another seam to EF11.",
+      "gallery_order": 16,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nKeep the recognizable EF11 construction but give the cargo body a longer front roof slope, a shorter higher rear crest and a narrow stepped belly. Its shoulders are diagonal, thick and recessed. On each shoulder place ONE SHORT articulated wing with TWO visible structural sections: a broad inner panel almost horizontal and a smaller outer panel angled down. Their total span remains modest and the cargo dominates. The plates have clipped polygonal corners, not feathers. Two low engine pods attach to the aft shoulder ends with a noticeable angular collar transition. Add one short central tail blade with a broad root and clipped top. Develop the shoulder-to-inner-panel joint and the hold's whole profile, not merely adding another seam to EF11.\n\nSheet title: 'EF29 / DOUBLE FOLD'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-7a49f93a-3c01-4a58-81be-bdc93cac52d0.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF29.png",
+        "sha256": "8ec5a0ee1e3292402be56d89f76b028b9877c38db1364a8cbb3665300dfcf1f8",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF29.png",
+          "sha256": "8ec5a0ee1e3292402be56d89f76b028b9877c38db1364a8cbb3665300dfcf1f8"
+        }
+      },
+      "review": {
+        "observed": "Long front roof slope, aft crest, diagonal side recesses and a broad inner flight plate leading to a smaller downturned outer blade.",
+        "limitation": "Outer hinge is clear; an independent second joint at the inner root is not demonstrated by the painting. Two-stage folding remains a proposal."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF30",
+      "selected_reference_for": "pirate",
+      "subtitle": "STEPPED KEEL",
+      "title": "Ступенчатое днище",
+      "idea": "Высокий корпус опирается на глубокий средний киль, который сужается у носа и кормы.",
+      "motion": "Боковые лопасти складываются к верхним плечам; створки в нижней части трюма.",
+      "geometry": "Give the ship a distinctive stepped LOWER silhouette: the closed cargo keel drops beneath the middle hold, then rises sharply toward both the short bow and the rear engine mounts. The hold above remains high and moderately narrow with two broad roof facets, never a flat pancake. Move the thick lateral shoulders up to midbody height; short broad movable plates angle down from them. Engines sit side by side at mid-low height, clear of the low center keel, mounted through stout short connections. The cockpit visor sits in a compact sloped forebody above the upward front keel step. Two small aft roof fins replace a central tall fin. The lower cargo architecture must be visible in the side and both perspective views.",
+      "gallery_order": 17,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nGive the ship a distinctive stepped LOWER silhouette: the closed cargo keel drops beneath the middle hold, then rises sharply toward both the short bow and the rear engine mounts. The hold above remains high and moderately narrow with two broad roof facets, never a flat pancake. Move the thick lateral shoulders up to midbody height; short broad movable plates angle down from them. Engines sit side by side at mid-low height, clear of the low center keel, mounted through stout short connections. The cockpit visor sits in a compact sloped forebody above the upward front keel step. Two small aft roof fins replace a central tall fin. The lower cargo architecture must be visible in the side and both perspective views.\n\nSheet title: 'EF30 / STEPPED KEEL'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-aad28c82-6089-4f09-83ea-ecd24ada59d8.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF30.png",
+        "sha256": "6443dd1203c19b1ca037644cbde65402e7f8462bff50b23554381c2c46456332",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF30.png",
+          "sha256": "6443dd1203c19b1ca037644cbde65402e7f8462bff50b23554381c2c46456332"
+        }
+      },
+      "review": {
+        "selected_reference_for": "pirate",
+        "observed": "Deep central stepped cargo keel dropping below mid-height shoulders; upper hold, short blades, mid-low engines and twin aft fins.",
+        "limitation": "Twin-fin fore-aft positions differ subtly between views and must be reconciled; lower cargo floor and opening sweep remain undetermined."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF31",
+      "subtitle": "AFT FAN",
+      "title": "Расходящиеся кормовые плечи",
+      "idea": "Кормовая половина трюма расширяется двумя крупными скосами, двигатели стоят ниже их внешних углов.",
+      "motion": "Лопасти на средних плечах складываются вверх; нижние створки.",
+      "geometry": "Make the rear half of the cargo hold FLARE OUT through two large diagonal solid shoulders, forming a broad angular stern above the two low outboard engine pods. A narrower raised central spine joins the flare to a short low cockpit bow. The forward half of the hold has deep sloped sides and a recessed waist; the aft flare is cargo structure, not a thin wing. Small articulated plates attach nearer midships, before the widest flare, and angle downward. Engine roots descend from the two rear corners through short thick mounts, visibly separated from the central stern panel. Use a compact twin tail: two short outward-canted blades rooted on the rear shoulder tops. Cargo mass and aft spread define the shape.",
+      "gallery_order": 18,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nMake the rear half of the cargo hold FLARE OUT through two large diagonal solid shoulders, forming a broad angular stern above the two low outboard engine pods. A narrower raised central spine joins the flare to a short low cockpit bow. The forward half of the hold has deep sloped sides and a recessed waist; the aft flare is cargo structure, not a thin wing. Small articulated plates attach nearer midships, before the widest flare, and angle downward. Engine roots descend from the two rear corners through short thick mounts, visibly separated from the central stern panel. Use a compact twin tail: two short outward-canted blades rooted on the rear shoulder tops. Cargo mass and aft spread define the shape.\n\nSheet title: 'EF31 / AFT FAN'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-04da7069-4e30-4a17-bf0c-c387a9b0692b.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF31.png",
+        "sha256": "51399576e29c28e984f5e20607a3da172285ddf7b2b427e038b4be63e48d2f29",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF31.png",
+          "sha256": "51399576e29c28e984f5e20607a3da172285ddf7b2b427e038b4be63e48d2f29"
+        }
+      },
+      "review": {
+        "observed": "Broad diagonal aft cargo flare above low engines, narrower raised forward spine, short middle wing plates and twin aft tail fins.",
+        "limitation": "Two roof hatch fields are illustrative; select one practical loading arrangement before model work."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF32",
+      "subtitle": "CROWN SPINE",
+      "title": "Гранёная спина и открытая корма",
+      "idea": "Центральный гранёный трюм, глубокие боковые карманы, низкие двигатели и короткое раздвоенное оперение.",
+      "motion": "Двухгранные боковые лопасти поворачиваются вверх; нижняя грузовая дверь.",
+      "geometry": "Create a more sculptural synthesis around EF11: compact familiar visor, a short recessed saddle, then a strongly FACETED crowned cargo spine with a broad central roof panel and two descending oblique roof planes. Cut two large solid-backed shoulder pockets under that spine, outlined by thick angular lips. Short broad cranked wing plates attach at the pocket's rear corners. The stern core narrows and steps down, leaving the two low side-by-side engine mounts clearly visible before their separate octagonal housings. Two compact aft tail blades continue the outer roof facets and splay slightly outward, instead of one tall dorsal fin. Keep sharp plane transitions, varied width/height and deep usable freight volume. This should feel like a further authored Freelancer freighter, not a kit of extra details.",
+      "gallery_order": 19,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE new complete civilian freighter design derived from the user-favored EF11 in input 1, for Freelancer's ge_fighter4-6 family. This is one entry in a twenty-design search; make the SPECIFIC VARIANT below visibly distinct in its main geometry, not just panel seams or a different fin.\n\nKEEP THE SUCCESSFUL DESIGN LANGUAGE: substantial enclosed cargo hold, compact forward cabin, strong changes in cross-section and height, sculpted solid shoulders, readable mounting structures and separate engine housings, short articulated secondary planes. Rich connected large volumes and purposeful recesses, medium detail. Small-to-medium playable freighter scale. Civilian working ship first, subtle bird-like balance only. Muted warm gray/beige/olive native panel skin, dark mechanical inset fields, calm panel scale. Do not increase fine greebling. No smooth monolithic capsule, pancake, bus, fighter with an enlarged belly, cargo train, exposed pipe bundles, skeletal trusses, floating disconnected parts, giant eagle wings or pirate spikes.\nInput 1 is the favored EF11 lineage, not a requirement to preserve every body panel. Input 2 controls the recognizable single blue-gray windshield: broad top with clipped corners and tapering sides to a shorter lower edge, gentle convex curvature, no center mullion. Keep the visor at approximately EF11 pilot scale. Integrate it into a newly designed short bow/cabin seat, not a huge glass bus front. Preserve glazing identity while freely changing surrounding hull.\nBilateral symmetry. EXACTLY TWO engines SIDE BY SIDE at the SAME height; the chosen height and mounting scheme may differ by variant. Top/rear must show the lateral pair; true SIDE projects them together into one visible near engine profile. Every part has a solid mechanical attachment. Cargo doors closed, flight planes deployed. Movable parts stay outside the fixed sealed cargo volume.\nFour-view sheet, landscape 3:2, neutral pale background and soft warm studio light, polished Freelancer industrial concept painting with crisp readable structural planes. Upper left FRONT 3/4 and upper right REAR 3/4 must show the WHOLE ship with generous margins. Lower left true SIDE, lower right true TOP. One consistent ship in all panels. No cropping, no alternate state in a panel, no source ships or birds. Title and four view labels only.\n\nSPECIFIC VARIANT:\nCreate a more sculptural synthesis around EF11: compact familiar visor, a short recessed saddle, then a strongly FACETED crowned cargo spine with a broad central roof panel and two descending oblique roof planes. Cut two large solid-backed shoulder pockets under that spine, outlined by thick angular lips. Short broad cranked wing plates attach at the pocket's rear corners. The stern core narrows and steps down, leaving the two low side-by-side engine mounts clearly visible before their separate octagonal housings. Two compact aft tail blades continue the outer roof facets and splay slightly outward, instead of one tall dorsal fin. Keep sharp plane transitions, varied width/height and deep usable freight volume. This should feel like a further authored Freelancer freighter, not a kit of extra details.\n\nSheet title: 'EF32 / CROWN SPINE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-2442b206-1d7c-43d7-b0c7-35b71567a9e8.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF32.png",
+        "sha256": "751615eebc05fbe93fd3ebd18e8ea17f0bcd62bed3516f80c9ddb612910ebea7",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF32.png",
+          "sha256": "751615eebc05fbe93fd3ebd18e8ea17f0bcd62bed3516f80c9ddb612910ebea7"
+        }
+      },
+      "review": {
+        "observed": "Faceted crowned cargo roof above thick angular side lips and backed shoulder pockets; low separated engines, short blades and twin tails.",
+        "limitation": "Layered recess backing and roof-to-shoulder intersections require explicit closed 3D sections; do not replace the form with disconnected trim strips."
+      },
+      "ordered_archived_references": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_03/EF11.png",
+          "order": 1,
+          "role": "User-favored EF11. Primary design lineage, cockpit scale, Freelancer cargo architecture, material language and four-view presentation. Develop the construction; do not just repaint it.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/01_EF11.png",
+            "sha256": "957815d52267622a60bfacf2971730d5bbdca1b29754dd9e35f60f884afdaead"
+          }
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/normal/vheavy_fighter/cockpit_reference.jpg",
+          "order": 2,
+          "role": "Native Civilian glazing shape only. Retain the single visor contour and gentle curvature; donor nose, brow and surrounding geometry are free.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/references/02_cockpit_reference.jpg",
+            "sha256": "aeb1cad9842481bfe5c803efa7bbd19bf50986173e5b3cc4b11191189fb65dcb"
+          }
+        }
+      ]
+    }
+  ],
+  "archive_status": "20 EF11-derived designs plus preserved EF17 original and correction; exact successful calls retained; EF22 normal and EF30 pirate selected as design references only"
+}

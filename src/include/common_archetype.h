@@ -1270,13 +1270,21 @@ namespace Archetype
     struct COMMON_API CargoPod : public AttachedEquipment
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
-        CargoPod& operator=(CargoPod const&) = default;
-
         explicit CargoPod(ICliObj* Companion = nullptr);
+        CargoPod(CargoPod const& Other);
+        CargoPod& operator=(CargoPod const& Other);
+        virtual ~CargoPod();
+        virtual bool read(INI_Reader& Reader);
+        virtual void redefine(Root const& Other);
         virtual AClassType get_class_type() const;
         virtual HpAttachmentType get_hp_type() const;
+
+        // Opt-in: CargoPod is also used for service attachments and panels.
+        bool reputation_on_destroy() const;
+        bool is_reputation_destruction(float PreviousHealth, float Health, bool OwnerDestroyed) const;
+
+    private:
+        void set_reputation_on_destroy(bool Enabled);
     };
 
     static_assert(sizeof(CargoPod) == 0x88, "CargoPod sizeof 0x88");

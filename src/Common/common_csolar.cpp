@@ -408,7 +408,10 @@ void CSolar::init_physics(Vector const& Velocity, Vector const& AngularVelocity)
         Phy.CollisionGroupId = GetObjectDbCollisionGroup(ObjectDb);
         Phy.Type = 2;
         Phy.bEnableCollisions = 1;
-        strcpy(Phy.Name, "SrvAst");
+        // Equal non-empty tags suppress IVP collision pairs. Keep each rock's
+        // parts together, but let different rocks collide. Base 24 fits uint32
+        // plus its terminator into the eight-byte tag, like other solar IDs.
+        _ultoa(Id, Phy.Name, 24);
         PhySys::BuildIVP_Real(this, Phy);
         PhySys::AddToVelocity(this, Velocity);
         PhySys::AddToAngularVelocityOS(this, AngularVelocity);

@@ -1,0 +1,466 @@
+{
+  "schema_version": 1,
+  "family": "pi_family_freighter",
+  "round": "round_08",
+  "date": "2026-11-26",
+  "mode": "built-in image_gen",
+  "selected_concept": "TF38",
+  "status": "TF38 selected by user for further work",
+  "selection": {
+    "date": "2026-11-26",
+    "concept_id": "TF38",
+    "scope": "pi_family blood freighter",
+    "status": "selected_provisionally_by_user",
+    "selected_by": "user",
+    "user_evidence": "мне понравился tf 38. сохрани его как выбранный. пока что",
+    "full_user_message": "мне понравился tf 38. сохрани его как выбранный. пока что\nспроектируй концепты линейки кровавых титанов. по аналогии с bw_family и bh_family. fighter, elite и elite2",
+    "notes": [
+      "Current blood freighter choice is TF38, provisional.",
+      "Two short main wings and four small retractable aft fins; preserve original cockpit in any future model.",
+      "Historical ordinary freighter TF27 and all prior prompts/images remain intact.",
+      "The separate fighter/elite/elite2 concept request is not a selection or installation authorization."
+    ]
+  },
+  "original_user_request": "мне что-то разонравилась идея 4х крыльев. давай продумаем корабль с чистого листа. пробуй разные варианты крыльев. можно вообще без крыльев. как вот тут в корабле из elite [Image #1]. то есть поиграйся с самой формой корабля. анимации сделаем выдвигающимися плавниками. вот их можно 4 сделать. как у самолётов",
+  "generations": [
+    {
+      "id": "TF36",
+      "title": "Цельный бескрылый клин",
+      "gallery_order": 0,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: full multi-view spacecraft concept sheet for a Freelancer game ship, one coherent design per sheet.\nPrimary request: start a NEW blood-Titan cargo ship design from scratch, exploring its major hull volumes rather than iterating the previous four-wing freighter. It must read as a compact, fully functional medium cargo vessel from the Freelancer Titan family, not a fighter or a capital ship.\nInput references, in exact order:\n1. The user's white Elite ship: use the integrated wingless cargo mass, generous bevels, broad planar surfaces and purposeful volumetric construction as inspiration ONLY. Do not copy this ship or its cockpit.\n2. Native blood-Titan family: the PRIMARY identity and material lineage. Strong solid polygonal shoulders, tapered obelisk-like massing, deep backed recesses and thick edges. Translate this language into a freighter.\n3. Historical TF27: preserve ONLY the small central cockpit glazing and its existing faceted frame, blue-grey glass and relative human scale. Integrate that existing cockpit into the new nose, maintaining its glass outline and angles. The remainder of TF27 is NOT a shape template. Its four huge wings and engine drums must not be recreated by default.\n4. Native material comparison: use the BLOOD / pir red columns, dark crimson/carmine red panels, pale desaturated metal patches, dark warm recesses and restrained brass grilles. Intact working machinery, subtle wear; no gore, skulls, demons or wreck damage. Not a white Elite ship.\n\nFORM / ANIMATION: The particular hull design is specified below. Maintain bilateral symmetry and a credible enclosed cargo volume with a modest flush cargo hatch. Low roof and horizontal direction, but enough hull depth for freight; interesting bevelled cross-sections, large steps and a few engineered recesses. Make real form, not a box covered in tiny detail. Moderate secondary details and native-scale geometric panel artwork. No exposed pipe bundles, cages, frame trusses, decorative spikes or ornamental antennas.\nThere are EXACTLY FOUR SMALL sliding fins at the AFT hull corners: upper-left, upper-right, lower-left, lower-right. They are compact thick trapezoidal control surfaces, obelisk-like but short, each extending only about 1/10 hull width outside its socket. On flight views they slide radially outward from diagonal corner slots; at rest they translate straight inward into the hull until nearly flush. No hinge-up motion and no large upright paddles. Keep them substantially smaller than any main wing. Show the same fin count and sockets in every view.\n\nPRESENTATION: landscape concept design plate, pale warm grey background, studio diffuse light, crisp high quality shaded game concept render; no environment. Show the COMPLETE same ship in a large FRONT 3/4 view and an equally useful REAR 3/4 view, plus SIDE and TOP orthographic-style views. All views must agree in hull, wing/fin locations, materials and engines. Add two small REAR elevation thumbnails titled \"FINS OUT\" and \"FINS IN\": four little corners visible in OUT, same hull with fins flush in IN. This is a whole-ship design plate, not a tail close-up. No cropped ship, no giant engine flames, no long prose. Lettering: variant ID/title and simple view labels only. Use the largest useful output resolution.\n\nVARIANT TO DRAW:\nNO MAIN WINGS. A continuous monocoque cargo wedge with a broad low roof, substantial chamfered side walls and a diagonally cut prow flowing into the small preserved central cockpit. Strong trapezoidal plan silhouette: a modestly narrower front expands smoothly toward a wide straight stern. Hull length about 1.7 times beam, distinctly new broad closed mass rather than TF27 rails. The roof and flanks form an uninterrupted polygonal shell with one long recessed band low on each side and clipped corners. Two broad horizontal rectangular exhausts are recessed into the stern, integrated with its shell, not huge circular drum pods. Cargo volume lives between and ahead of them. Four SMALL sliding fins fit the aft bevel corners. This version should look heavy, clean and integrated, with the shape doing the visual work. Title exactly 'TF36 / SOLID WEDGE'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-07b88f4a-fc6a-4c9d-9349-9f20f0b9d7fc.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/TF36.png",
+        "sha256": "978550773ad0837d19a9a2ee648d66b7562444914dcf4145d324e269c6909bf6",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/outputs/TF36.png",
+          "sha256": "978550773ad0837d19a9a2ee648d66b7562444914dcf4145d324e269c6909bf6"
+        }
+      },
+      "review": {
+        "selected": false,
+        "complete_ship_front_and_rear_three_quarter": true,
+        "side_and_top_views": true,
+        "four_large_fold_up_wings_removed": true,
+        "four_small_corner_fins_out_in_illustrated": true,
+        "fin_animation_proposal": "Radial straight translation into aft corner sockets; the images suggest retraction but do not establish socket depth, clearance or actual swept volume.",
+        "cockpit": "Small blue-grey faceted cockpit lineage is visible. Pixel-level equivalence to TF27 and exact native glazing/frame geometry are not established; preserve the source cockpit during modeling.",
+        "materials": "Blood-Titan red/pale geometric panels, warm dark recesses and local grille accents. Native materials are a reference, not actual UV mapping in these art images.",
+        "no_open_pipe_bundles_or_cage_framework": true,
+        "models_authored": false,
+        "installed": false,
+        "form": "Wingless broad continuous wedge, flush twin horizontal stern nozzles, low side recess belt.",
+        "main_wing_count": 0,
+        "observations": "Most integrated closed silhouette. Fin OUT/IN difference is small and reads partly as corner caps; articulation needs a separate model study.",
+        "scope": "Direct visual inspection of the five generated whole-ship sheets. This is art review, not a mesh, collision, cockpit identity or animation validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "role": "User reference: integrated wingless cargo hull mass and bevelled volumes only; not cockpit, white palette, tubing or exact silhouette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/01_elite_wingless_user.png",
+            "sha256": "86ce99f9a08e606fd7a645045fd797b318e7fa115e8f144db0d29278bac7f3ad"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "role": "Primary Freelancer Titan blood family language: monolithic bevelled blocks, obelisk tapers, native blood materials; not a fighter wing template.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/02_titans_blood_family.jpg",
+            "sha256": "f11bbf89a3e7978d776a277f2e49eea4da1ef9a60ca01882bd8bd692dbf5ae87"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "role": "Cockpit glazing and frame ONLY. Historical design; four folding wings, roof ridges, proportions and engines are not required for this clean-sheet hull study.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/03_pi_freighter_TF27.png",
+            "sha256": "424171d94a9f294bbe122b40ff885bfc8dd85bd9efa2db480f8d37c7509f3c6b"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Blood/red pir columns only: native Kusari blood surface palette and diagonal panel motif, not the normal beige columns.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/04_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF37",
+      "title": "Грузовой киль",
+      "gallery_order": 1,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: full multi-view spacecraft concept sheet for a Freelancer game ship, one coherent design per sheet.\nPrimary request: start a NEW blood-Titan cargo ship design from scratch, exploring its major hull volumes rather than iterating the previous four-wing freighter. It must read as a compact, fully functional medium cargo vessel from the Freelancer Titan family, not a fighter or a capital ship.\nInput references, in exact order:\n1. The user's white Elite ship: use the integrated wingless cargo mass, generous bevels, broad planar surfaces and purposeful volumetric construction as inspiration ONLY. Do not copy this ship or its cockpit.\n2. Native blood-Titan family: the PRIMARY identity and material lineage. Strong solid polygonal shoulders, tapered obelisk-like massing, deep backed recesses and thick edges. Translate this language into a freighter.\n3. Historical TF27: preserve ONLY the small central cockpit glazing and its existing faceted frame, blue-grey glass and relative human scale. Integrate that existing cockpit into the new nose, maintaining its glass outline and angles. The remainder of TF27 is NOT a shape template. Its four huge wings and engine drums must not be recreated by default.\n4. Native material comparison: use the BLOOD / pir red columns, dark crimson/carmine red panels, pale desaturated metal patches, dark warm recesses and restrained brass grilles. Intact working machinery, subtle wear; no gore, skulls, demons or wreck damage. Not a white Elite ship.\n\nFORM / ANIMATION: The particular hull design is specified below. Maintain bilateral symmetry and a credible enclosed cargo volume with a modest flush cargo hatch. Low roof and horizontal direction, but enough hull depth for freight; interesting bevelled cross-sections, large steps and a few engineered recesses. Make real form, not a box covered in tiny detail. Moderate secondary details and native-scale geometric panel artwork. No exposed pipe bundles, cages, frame trusses, decorative spikes or ornamental antennas.\nThere are EXACTLY FOUR SMALL sliding fins at the AFT hull corners: upper-left, upper-right, lower-left, lower-right. They are compact thick trapezoidal control surfaces, obelisk-like but short, each extending only about 1/10 hull width outside its socket. On flight views they slide radially outward from diagonal corner slots; at rest they translate straight inward into the hull until nearly flush. No hinge-up motion and no large upright paddles. Keep them substantially smaller than any main wing. Show the same fin count and sockets in every view.\n\nPRESENTATION: landscape concept design plate, pale warm grey background, studio diffuse light, crisp high quality shaded game concept render; no environment. Show the COMPLETE same ship in a large FRONT 3/4 view and an equally useful REAR 3/4 view, plus SIDE and TOP orthographic-style views. All views must agree in hull, wing/fin locations, materials and engines. Add two small REAR elevation thumbnails titled \"FINS OUT\" and \"FINS IN\": four little corners visible in OUT, same hull with fins flush in IN. This is a whole-ship design plate, not a tail close-up. No cropped ship, no giant engine flames, no long prose. Lettering: variant ID/title and simple view labels only. Use the largest useful output resolution.\n\nVARIANT TO DRAW:\nNO MAIN WINGS. Design an elongated cargo hull whose distinctive feature is a deep continuous trapezoidal LOWER CARGO KEEL beneath a low narrow upper spine. In side view the belly slopes down behind the preserved small cockpit, reaches its deepest section in midbody, then rises toward the stern; a stepped polygonal belly, not a boat curve. Upper roof stays low. About 2 times as long as wide. Top plan has near-parallel sides with a subtly waisted rear; body cross-section is full under the shoulder line and narrower on the roof. Cargo keel is structurally continuous skin, not hanging containers or a giant hatch. Two compact inset engines sit high at the stern on either side of the upper spine, with cargo volume below and forward. Four SMALL retractable fins occupy the upper and lower aft corners. Distinct profile and engine placement from a generic flat wedge; no four-wing ancestry. Title exactly 'TF37 / CARGO KEEL'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-36f8f2c6-60d1-4f12-8294-8ec41d5ab4ed.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/TF37.png",
+        "sha256": "2207216d5564439f8824f333c5b79efbef36377a3bb4dd96e53267f7ade69ddb",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/outputs/TF37.png",
+          "sha256": "2207216d5564439f8824f333c5b79efbef36377a3bb4dd96e53267f7ade69ddb"
+        }
+      },
+      "review": {
+        "selected": false,
+        "complete_ship_front_and_rear_three_quarter": true,
+        "side_and_top_views": true,
+        "four_large_fold_up_wings_removed": true,
+        "four_small_corner_fins_out_in_illustrated": true,
+        "fin_animation_proposal": "Radial straight translation into aft corner sockets; the images suggest retraction but do not establish socket depth, clearance or actual swept volume.",
+        "cockpit": "Small blue-grey faceted cockpit lineage is visible. Pixel-level equivalence to TF27 and exact native glazing/frame geometry are not established; preserve the source cockpit during modeling.",
+        "materials": "Blood-Titan red/pale geometric panels, warm dark recesses and local grille accents. Native materials are a reference, not actual UV mapping in these art images.",
+        "no_open_pipe_bundles_or_cage_framework": true,
+        "models_authored": false,
+        "installed": false,
+        "form": "Wingless long body with a deep polygonal lower cargo belly and two higher-mounted engines.",
+        "main_wing_count": 0,
+        "observations": "Strongest profile/cross-section departure. Engines are raised pods rather than truly recessed as requested; keep this as an observed alternative, not exact prompt fulfillment.",
+        "scope": "Direct visual inspection of the five generated whole-ship sheets. This is art review, not a mesh, collision, cockpit identity or animation validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "role": "User reference: integrated wingless cargo hull mass and bevelled volumes only; not cockpit, white palette, tubing or exact silhouette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/01_elite_wingless_user.png",
+            "sha256": "86ce99f9a08e606fd7a645045fd797b318e7fa115e8f144db0d29278bac7f3ad"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "role": "Primary Freelancer Titan blood family language: monolithic bevelled blocks, obelisk tapers, native blood materials; not a fighter wing template.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/02_titans_blood_family.jpg",
+            "sha256": "f11bbf89a3e7978d776a277f2e49eea4da1ef9a60ca01882bd8bd692dbf5ae87"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "role": "Cockpit glazing and frame ONLY. Historical design; four folding wings, roof ridges, proportions and engines are not required for this clean-sheet hull study.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/03_pi_freighter_TF27.png",
+            "sha256": "424171d94a9f294bbe122b40ff885bfc8dd85bd9efa2db480f8d37c7509f3c6b"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Blood/red pir columns only: native Kusari blood surface palette and diagonal panel motif, not the normal beige columns.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/04_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF38",
+      "title": "Два коротких бортовых крыла",
+      "gallery_order": 2,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: full multi-view spacecraft concept sheet for a Freelancer game ship, one coherent design per sheet.\nPrimary request: start a NEW blood-Titan cargo ship design from scratch, exploring its major hull volumes rather than iterating the previous four-wing freighter. It must read as a compact, fully functional medium cargo vessel from the Freelancer Titan family, not a fighter or a capital ship.\nInput references, in exact order:\n1. The user's white Elite ship: use the integrated wingless cargo mass, generous bevels, broad planar surfaces and purposeful volumetric construction as inspiration ONLY. Do not copy this ship or its cockpit.\n2. Native blood-Titan family: the PRIMARY identity and material lineage. Strong solid polygonal shoulders, tapered obelisk-like massing, deep backed recesses and thick edges. Translate this language into a freighter.\n3. Historical TF27: preserve ONLY the small central cockpit glazing and its existing faceted frame, blue-grey glass and relative human scale. Integrate that existing cockpit into the new nose, maintaining its glass outline and angles. The remainder of TF27 is NOT a shape template. Its four huge wings and engine drums must not be recreated by default.\n4. Native material comparison: use the BLOOD / pir red columns, dark crimson/carmine red panels, pale desaturated metal patches, dark warm recesses and restrained brass grilles. Intact working machinery, subtle wear; no gore, skulls, demons or wreck damage. Not a white Elite ship.\n\nFORM / ANIMATION: The particular hull design is specified below. Maintain bilateral symmetry and a credible enclosed cargo volume with a modest flush cargo hatch. Low roof and horizontal direction, but enough hull depth for freight; interesting bevelled cross-sections, large steps and a few engineered recesses. Make real form, not a box covered in tiny detail. Moderate secondary details and native-scale geometric panel artwork. No exposed pipe bundles, cages, frame trusses, decorative spikes or ornamental antennas.\nThere are EXACTLY FOUR SMALL sliding fins at the AFT hull corners: upper-left, upper-right, lower-left, lower-right. They are compact thick trapezoidal control surfaces, obelisk-like but short, each extending only about 1/10 hull width outside its socket. On flight views they slide radially outward from diagonal corner slots; at rest they translate straight inward into the hull until nearly flush. No hinge-up motion and no large upright paddles. Keep them substantially smaller than any main wing. Show the same fin count and sockets in every view.\n\nPRESENTATION: landscape concept design plate, pale warm grey background, studio diffuse light, crisp high quality shaded game concept render; no environment. Show the COMPLETE same ship in a large FRONT 3/4 view and an equally useful REAR 3/4 view, plus SIDE and TOP orthographic-style views. All views must agree in hull, wing/fin locations, materials and engines. Add two small REAR elevation thumbnails titled \"FINS OUT\" and \"FINS IN\": four little corners visible in OUT, same hull with fins flush in IN. This is a whole-ship design plate, not a tail close-up. No cropped ship, no giant engine flames, no long prose. Lettering: variant ID/title and simple view labels only. Use the largest useful output resolution.\n\nVARIANT TO DRAW:\nEXACTLY TWO short FIXED main wings, one each side, mounted at midbody, solid thick trapezoids with straight rear edges and broad structural roots; modest span, not four separated paddles. The new hull is a comparatively narrow longitudinal freighter with a wide rectangular cargo midsection and gently tapering prow/stern, about twice as long as the central body is wide. Preserve small cabin glazing in a lean integrated front tip; one broad low roof plateau, no three rails. The wings grow from the cargo midbody's lower shoulders, with a purposeful deep recess above their roots; they are not the moving parts. Two horizontal rectangular engines sit close together in a narrowed bevelled stern. The separate FOUR SMALL sliding fins occupy the aft hull corners behind the fixed wings and retract flush; their area is much smaller than the main wings. Show the entire silhouette and distinguish the fixed pair from moving fins clearly. Title exactly 'TF38 / SHORT SPAN'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-c1c71376-57e4-409f-8d67-2ead514216a7.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/TF38.png",
+        "sha256": "13d5bac90f4ac39bb48a7bc3e422e2c97285d28bd5eacfdb1d48b7db8e40eaee",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/outputs/TF38.png",
+          "sha256": "13d5bac90f4ac39bb48a7bc3e422e2c97285d28bd5eacfdb1d48b7db8e40eaee"
+        }
+      },
+      "review": {
+        "selected": true,
+        "complete_ship_front_and_rear_three_quarter": true,
+        "side_and_top_views": true,
+        "four_large_fold_up_wings_removed": true,
+        "four_small_corner_fins_out_in_illustrated": true,
+        "fin_animation_proposal": "Radial straight translation into aft corner sockets; the images suggest retraction but do not establish socket depth, clearance or actual swept volume.",
+        "cockpit": "Small blue-grey faceted cockpit lineage is visible. Pixel-level equivalence to TF27 and exact native glazing/frame geometry are not established; preserve the source cockpit during modeling.",
+        "materials": "Blood-Titan red/pale geometric panels, warm dark recesses and local grille accents. Native materials are a reference, not actual UV mapping in these art images.",
+        "no_open_pipe_bundles_or_cage_framework": true,
+        "models_authored": false,
+        "installed": false,
+        "form": "Narrower cargo body with a single pair of short thick trapezoidal wings at midbody.",
+        "main_wing_count": 2,
+        "observations": "Fixed main wing pair and four small aft fins are distinct. Nozzles became bevelled octagonal openings despite rectangular prompt; acceptable as an unselected shape exploration.",
+        "selection_status": "selected_provisionally_by_user",
+        "scope": "Direct visual inspection of the five generated whole-ship sheets. This is art review, not a mesh, collision, cockpit identity or animation validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "role": "User reference: integrated wingless cargo hull mass and bevelled volumes only; not cockpit, white palette, tubing or exact silhouette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/01_elite_wingless_user.png",
+            "sha256": "86ce99f9a08e606fd7a645045fd797b318e7fa115e8f144db0d29278bac7f3ad"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "role": "Primary Freelancer Titan blood family language: monolithic bevelled blocks, obelisk tapers, native blood materials; not a fighter wing template.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/02_titans_blood_family.jpg",
+            "sha256": "f11bbf89a3e7978d776a277f2e49eea4da1ef9a60ca01882bd8bd692dbf5ae87"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "role": "Cockpit glazing and frame ONLY. Historical design; four folding wings, roof ridges, proportions and engines are not required for this clean-sheet hull study.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/03_pi_freighter_TF27.png",
+            "sha256": "424171d94a9f294bbe122b40ff885bfc8dd85bd9efa2db480f8d37c7509f3c6b"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Blood/red pir columns only: native Kusari blood surface palette and diagonal panel motif, not the normal beige columns.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/04_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF39",
+      "title": "Широкие скошенные плечи",
+      "gallery_order": 3,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: full multi-view spacecraft concept sheet for a Freelancer game ship, one coherent design per sheet.\nPrimary request: start a NEW blood-Titan cargo ship design from scratch, exploring its major hull volumes rather than iterating the previous four-wing freighter. It must read as a compact, fully functional medium cargo vessel from the Freelancer Titan family, not a fighter or a capital ship.\nInput references, in exact order:\n1. The user's white Elite ship: use the integrated wingless cargo mass, generous bevels, broad planar surfaces and purposeful volumetric construction as inspiration ONLY. Do not copy this ship or its cockpit.\n2. Native blood-Titan family: the PRIMARY identity and material lineage. Strong solid polygonal shoulders, tapered obelisk-like massing, deep backed recesses and thick edges. Translate this language into a freighter.\n3. Historical TF27: preserve ONLY the small central cockpit glazing and its existing faceted frame, blue-grey glass and relative human scale. Integrate that existing cockpit into the new nose, maintaining its glass outline and angles. The remainder of TF27 is NOT a shape template. Its four huge wings and engine drums must not be recreated by default.\n4. Native material comparison: use the BLOOD / pir red columns, dark crimson/carmine red panels, pale desaturated metal patches, dark warm recesses and restrained brass grilles. Intact working machinery, subtle wear; no gore, skulls, demons or wreck damage. Not a white Elite ship.\n\nFORM / ANIMATION: The particular hull design is specified below. Maintain bilateral symmetry and a credible enclosed cargo volume with a modest flush cargo hatch. Low roof and horizontal direction, but enough hull depth for freight; interesting bevelled cross-sections, large steps and a few engineered recesses. Make real form, not a box covered in tiny detail. Moderate secondary details and native-scale geometric panel artwork. No exposed pipe bundles, cages, frame trusses, decorative spikes or ornamental antennas.\nThere are EXACTLY FOUR SMALL sliding fins at the AFT hull corners: upper-left, upper-right, lower-left, lower-right. They are compact thick trapezoidal control surfaces, obelisk-like but short, each extending only about 1/10 hull width outside its socket. On flight views they slide radially outward from diagonal corner slots; at rest they translate straight inward into the hull until nearly flush. No hinge-up motion and no large upright paddles. Keep them substantially smaller than any main wing. Show the same fin count and sockets in every view.\n\nPRESENTATION: landscape concept design plate, pale warm grey background, studio diffuse light, crisp high quality shaded game concept render; no environment. Show the COMPLETE same ship in a large FRONT 3/4 view and an equally useful REAR 3/4 view, plus SIDE and TOP orthographic-style views. All views must agree in hull, wing/fin locations, materials and engines. Add two small REAR elevation thumbnails titled \"FINS OUT\" and \"FINS IN\": four little corners visible in OUT, same hull with fins flush in IN. This is a whole-ship design plate, not a tail close-up. No cropped ship, no giant engine flames, no long prose. Lettering: variant ID/title and simple view labels only. Use the largest useful output resolution.\n\nVARIANT TO DRAW:\nA BROAD LOW DELTA-SHOULDER freighter with EXACTLY TWO small fixed forward-swept outer wing tips blended into its shoulders. A strong faceted lozenge central cargo body spreads rearward into wide engine shoulders; the tips turn modestly forward, making a distinctive shallow crescent plan without a hollow center. The wings are thick short integral extensions of hull volume, not thin Japanese fans. Broad shoulders and low roof form one designed shell with triangular bevels and a narrow lower cargo belt; enough belly depth for freight, not a flying sheet. The existing small cockpit sits in the central prow ahead of those shoulders. Twin engines lie far apart, embedded at the wide rear shoulder ends; a shallow central rear cargo recess unites the assembly. The separate FOUR SMALL sliding fins are in upper/lower bevels of the aft engine shoulders. No tall keel, no extra wings. Title exactly 'TF39 / SWEPT SHOULDERS'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-b5af1252-8f1d-417e-8663-813ebd23146c.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/TF39.png",
+        "sha256": "a8b423c3412c833d38872f11da92a38c2967a4ec41a9b4e5639e9d18e0731446",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/outputs/TF39.png",
+          "sha256": "a8b423c3412c833d38872f11da92a38c2967a4ec41a9b4e5639e9d18e0731446"
+        }
+      },
+      "review": {
+        "selected": false,
+        "complete_ship_front_and_rear_three_quarter": true,
+        "side_and_top_views": true,
+        "four_large_fold_up_wings_removed": true,
+        "four_small_corner_fins_out_in_illustrated": true,
+        "fin_animation_proposal": "Radial straight translation into aft corner sockets; the images suggest retraction but do not establish socket depth, clearance or actual swept volume.",
+        "cockpit": "Small blue-grey faceted cockpit lineage is visible. Pixel-level equivalence to TF27 and exact native glazing/frame geometry are not established; preserve the source cockpit during modeling.",
+        "materials": "Blood-Titan red/pale geometric panels, warm dark recesses and local grille accents. Native materials are a reference, not actual UV mapping in these art images.",
+        "no_open_pipe_bundles_or_cage_framework": true,
+        "models_authored": false,
+        "installed": false,
+        "form": "Wide low cargo shoulders ending in short forward-swept tips; outboard twin engines.",
+        "main_wing_count": 2,
+        "observations": "The wings blend into the cargo shoulders and establish a clear new outline. Rear fin pairs show the clearest flush OUT/IN distinction; no mechanical clearance claim.",
+        "scope": "Direct visual inspection of the five generated whole-ship sheets. This is art review, not a mesh, collision, cockpit identity or animation validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "role": "User reference: integrated wingless cargo hull mass and bevelled volumes only; not cockpit, white palette, tubing or exact silhouette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/01_elite_wingless_user.png",
+            "sha256": "86ce99f9a08e606fd7a645045fd797b318e7fa115e8f144db0d29278bac7f3ad"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "role": "Primary Freelancer Titan blood family language: monolithic bevelled blocks, obelisk tapers, native blood materials; not a fighter wing template.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/02_titans_blood_family.jpg",
+            "sha256": "f11bbf89a3e7978d776a277f2e49eea4da1ef9a60ca01882bd8bd692dbf5ae87"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "role": "Cockpit glazing and frame ONLY. Historical design; four folding wings, roof ridges, proportions and engines are not required for this clean-sheet hull study.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/03_pi_freighter_TF27.png",
+            "sha256": "424171d94a9f294bbe122b40ff885bfc8dd85bd9efa2db480f8d37c7509f3c6b"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Blood/red pir columns only: native Kusari blood surface palette and diagonal panel motif, not the normal beige columns.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/04_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TF40",
+      "title": "Бескрылый корпус с двойным носом",
+      "gallery_order": 4,
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nAsset type: full multi-view spacecraft concept sheet for a Freelancer game ship, one coherent design per sheet.\nPrimary request: start a NEW blood-Titan cargo ship design from scratch, exploring its major hull volumes rather than iterating the previous four-wing freighter. It must read as a compact, fully functional medium cargo vessel from the Freelancer Titan family, not a fighter or a capital ship.\nInput references, in exact order:\n1. The user's white Elite ship: use the integrated wingless cargo mass, generous bevels, broad planar surfaces and purposeful volumetric construction as inspiration ONLY. Do not copy this ship or its cockpit.\n2. Native blood-Titan family: the PRIMARY identity and material lineage. Strong solid polygonal shoulders, tapered obelisk-like massing, deep backed recesses and thick edges. Translate this language into a freighter.\n3. Historical TF27: preserve ONLY the small central cockpit glazing and its existing faceted frame, blue-grey glass and relative human scale. Integrate that existing cockpit into the new nose, maintaining its glass outline and angles. The remainder of TF27 is NOT a shape template. Its four huge wings and engine drums must not be recreated by default.\n4. Native material comparison: use the BLOOD / pir red columns, dark crimson/carmine red panels, pale desaturated metal patches, dark warm recesses and restrained brass grilles. Intact working machinery, subtle wear; no gore, skulls, demons or wreck damage. Not a white Elite ship.\n\nFORM / ANIMATION: The particular hull design is specified below. Maintain bilateral symmetry and a credible enclosed cargo volume with a modest flush cargo hatch. Low roof and horizontal direction, but enough hull depth for freight; interesting bevelled cross-sections, large steps and a few engineered recesses. Make real form, not a box covered in tiny detail. Moderate secondary details and native-scale geometric panel artwork. No exposed pipe bundles, cages, frame trusses, decorative spikes or ornamental antennas.\nThere are EXACTLY FOUR SMALL sliding fins at the AFT hull corners: upper-left, upper-right, lower-left, lower-right. They are compact thick trapezoidal control surfaces, obelisk-like but short, each extending only about 1/10 hull width outside its socket. On flight views they slide radially outward from diagonal corner slots; at rest they translate straight inward into the hull until nearly flush. No hinge-up motion and no large upright paddles. Keep them substantially smaller than any main wing. Show the same fin count and sockets in every view.\n\nPRESENTATION: landscape concept design plate, pale warm grey background, studio diffuse light, crisp high quality shaded game concept render; no environment. Show the COMPLETE same ship in a large FRONT 3/4 view and an equally useful REAR 3/4 view, plus SIDE and TOP orthographic-style views. All views must agree in hull, wing/fin locations, materials and engines. Add two small REAR elevation thumbnails titled \"FINS OUT\" and \"FINS IN\": four little corners visible in OUT, same hull with fins flush in IN. This is a whole-ship design plate, not a tail close-up. No cropped ship, no giant engine flames, no long prose. Lettering: variant ID/title and simple view labels only. Use the largest useful output resolution.\n\nVARIANT TO DRAW:\nNO MAIN WINGS. A new wide compact cargo hull with TWO BLUNT SOLID FORWARD CHEEKS flanking the preserved small cockpit, which sits in a shallow front-central saddle. The cockpit remains fully visible and unchanged, not inside a glass wall or oversized new cabin. The twin cheek tips extend just a little ahead of the cabin, producing a recognisable shallow M-shaped prow in top view, not a deep empty catamaran gap. Cheeks flow into continuous broad side hull volumes joined across a real closed central cargo body; a lower central roof and thick higher shoulders, no exposed connector frame. Plan is broad and polygonal, about 1.5 times as long as wide, with inward-stepped stern corners. Twin rear exhausts are tall narrow bevelled rectangles, not octagonal circular pods. Four SMALL sliding fins retract into the upper/lower rear corners of the side masses. Distinctive enclosed double-prow cargo architecture with Titan panel language, not a white Elite copy. Title exactly 'TF40 / TWIN PROW'.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-3b1d415f-0142-437e-8e5a-459dd84eacff.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/TF40.png",
+        "sha256": "4f022561163d4d45efa4fd26e78211415cc57eb00e27be187b6a2a913389594d",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/outputs/TF40.png",
+          "sha256": "4f022561163d4d45efa4fd26e78211415cc57eb00e27be187b6a2a913389594d"
+        }
+      },
+      "review": {
+        "selected": false,
+        "complete_ship_front_and_rear_three_quarter": true,
+        "side_and_top_views": true,
+        "four_large_fold_up_wings_removed": true,
+        "four_small_corner_fins_out_in_illustrated": true,
+        "fin_animation_proposal": "Radial straight translation into aft corner sockets; the images suggest retraction but do not establish socket depth, clearance or actual swept volume.",
+        "cockpit": "Small blue-grey faceted cockpit lineage is visible. Pixel-level equivalence to TF27 and exact native glazing/frame geometry are not established; preserve the source cockpit during modeling.",
+        "materials": "Blood-Titan red/pale geometric panels, warm dark recesses and local grille accents. Native materials are a reference, not actual UV mapping in these art images.",
+        "no_open_pipe_bundles_or_cage_framework": true,
+        "models_authored": false,
+        "installed": false,
+        "form": "Wingless twin-prow hull with cockpit between heavy forward cheeks, continuous cargo body and vertically elongated twin exhausts.",
+        "main_wing_count": 0,
+        "observations": "Cockpit-to-cheek fore/aft relationship differs slightly between perspectives and side/top; reconcile from preserved cockpit in a future model. No literal hollow catamaran frame.",
+        "scope": "Direct visual inspection of the five generated whole-ship sheets. This is art review, not a mesh, collision, cockpit identity or animation validation."
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/pi_family/references/freighter/elite_wingless_user.png",
+          "role": "User reference: integrated wingless cargo hull mass and bevelled volumes only; not cockpit, white palette, tubing or exact silhouette.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/01_elite_wingless_user.png",
+            "sha256": "86ce99f9a08e606fd7a645045fd797b318e7fa115e8f144db0d29278bac7f3ad"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/titans_blood_family.jpg",
+          "role": "Primary Freelancer Titan blood family language: monolithic bevelled blocks, obelisk tapers, native blood materials; not a fighter wing template.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/02_titans_blood_family.jpg",
+            "sha256": "f11bbf89a3e7978d776a277f2e49eea4da1ef9a60ca01882bd8bd692dbf5ae87"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/selected/pi_freighter_TF27.png",
+          "role": "Cockpit glazing and frame ONLY. Historical design; four folding wings, roof ridges, proportions and engines are not required for this clean-sheet hull study.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/03_pi_freighter_TF27.png",
+            "sha256": "424171d94a9f294bbe122b40ff885bfc8dd85bd9efa2db480f8d37c7509f3c6b"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/ku_family/references/material_diffuse_comparison.jpg",
+          "role": "Blood/red pir columns only: native Kusari blood surface palette and diagonal panel motif, not the normal beige columns.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/pi_family/freighter/round_08/references/04_material_diffuse_comparison.jpg",
+            "sha256": "08f0f16f7ff4dc28348615f7ad47180718e3e77a7724f4f3172c1f5341660b5e"
+          }
+        }
+      ]
+    }
+  ],
+  "interpretation": "Three wingless hulls and two hulls with two short fixed wings. Four small translating fins on aft corners in each proposed layout. TF27 selected artifact and history remain unchanged; no new concept is selected. No geometry or validated mechanism is authored by these images.",
+  "user_corrections": [
+    "Latest request supersedes the four-large-folding-wings requirement for the active blood freighter.",
+    "Explore whole-hull shape from scratch including wingless layouts.",
+    "Use retractable sliding fins for animation; four small fins are a proposal permitted by the user, not four main wings.",
+    "Keep existing cockpit rule and blood-Titan material identity. The user's Elite image is a hull reference, not a cockpit donor.",
+    "Previous request was five variants; deliver five new complete design sheets."
+  ],
+  "preferred_prior_concept": null,
+  "current_base_concept": "Clean-sheet blood freighter search. TF27 is a historical selected ordinary freighter and cockpit reference ONLY; its external hull and four large wings are not locked.",
+  "web_research": [],
+  "corrections": [],
+  "notes": [
+    "Exact tool prompts and parameters retained.",
+    "Reference order preserved with independent archived image copies.",
+    "Historical results do not imply selection.",
+    "No CLI/API fallback, new model, rig or game installation."
+  ]
+}

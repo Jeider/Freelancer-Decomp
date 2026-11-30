@@ -1,6 +1,26 @@
 Automatic interior/character materials (RP9)
 ============================================
 
+Interior CPU cleanup (2026-11-28):
+- Material classification is cached by owned, case-insensitive names, with
+  allocation-free lookups. Live prop/brick context and hair quality stay dynamic.
+  Caches reset on base/profile changes and last room owner release. Native face
+  exclusions and scope resets now clear the preceding material's finish.
+- Texture fallback indexes belong to their renderer. Generated map sharing uses
+  an index at load time and a direct shared-source pointer during draws; aliases
+  preserve residency in both owned visits and legacy frame-aging mode.
+- Detail and repeated base selection no longer build temporary strings.
+  Ship/solar normal-profile lookup also avoids a temporary concatenated key.
+- Character shadow file capture requires room_shadow_route_log=1. Failed skinned
+  shader compilation is latched until full release; failed supersample allocation
+  is latched for its device/size/depth format until reset or configuration change.
+- Room layer ordering uses bounded byte storage; deferred objects and silhouette
+  IDs reuse capacity and clear identities at frame boundaries.
+- tools/base_interiors/material_performance.py builds on a private desktop,
+  compares 641664 selections with the saved baseline, checks real D3D9 shading,
+  cache lifetime, missing shader/OOM recovery, imports and export ordinals.
+  Evidence: out/base_interiors/performance/materials/. No game launch.
+
 Bretonian bar relief (2026-11-12):
 - User tuning: 30% of the initial Bretonian normal slope, groove contrast and
   relief-linked highlights, preserving its full/quarter material distinction.

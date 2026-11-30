@@ -22,6 +22,12 @@
 
 struct FClientEquip;
 struct FTexShape;
+class Vector;
+
+// The native tractor visual, also used for a gravity point without a loot arm.
+void DrawTractorBeamSegment(FSpaceCamera* camera, Vector const& source,
+                           Vector const& tip, Vector const& target, float radius,
+                           float const color[3], FTexShape* lineShape);
 
 struct FCliTractorBeam : FEffectBase
 {

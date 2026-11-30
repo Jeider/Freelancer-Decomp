@@ -32,3 +32,12 @@ inline float SolarNebulaSmoothUnit(float value)
     float const t = (std::max)(0.0f, (std::min)(1.0f, value));
     return t * t * (3.0f - 2.0f * t);
 }
+
+// The bright photosphere remains readable through thinner dust before the
+// optical rays return. Half the optical depth, still zero in a thick cloud.
+// This weight is for the authored star_center only, never its glow or rays.
+inline float SolarDiscFogVisibility(float transmission)
+{
+    float const through = std::sqrt((std::max)(0.0f, (std::min)(1.0f, transmission)));
+    return SolarNebulaSmoothUnit((through - 0.05f) / 0.95f);
+}

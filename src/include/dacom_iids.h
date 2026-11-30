@@ -140,5 +140,6 @@ namespace Iids
     static const char RPFrameQuality[] = "RP9_IRPFrameQuality_v1";
     static const char RPSceneCapture[] = "RP9_IRPSceneCapture_v1";
     static const char RPPlanetAtmosphere[] = "RP9_IRPPlanetAtmosphere_v1";
+    static const char RPPlanetAtmosphereScene[] = "RP9_IRPPlanetAtmosphereScene_v1";
     static const char RPPlanetSurface[] = "RP9_IRPPlanetSurface_v2";
 }

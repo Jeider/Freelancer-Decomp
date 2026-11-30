@@ -125,6 +125,12 @@ float GetSpaceFieldRadiusSq();
 void SpaceDrawQueueRelease();
 
 #ifdef FREELANCER_RP9
+// One registration path for system, mission and script solars. Changes are
+// prepared after simulation; destruction drops borrowed renderer handles.
+void SpaceShadowSolarAdded(FClientGameobj* Object);
+void SpaceShadowSolarRemoved(FClientGameobj* Object);
+void SpaceShadowSolarChanged(FClientGameobj* Object, bool Moving = false);
+float SpacePlanetDrawOpacity();
 bool SpaceNativeNebulaObject(FClientGameobj* Object, FSpaceCamera* Camera);
 // First-person cockpit can be absent from the world's opaque hull queue.
 void SpaceSetCockpitGlintBounds(const float* Center,float Radius);

@@ -9,6 +9,7 @@
 #include "common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDbCollisionGroup
 
 #include "common_physys.h"
+#include "cargo_loading.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,7 +89,7 @@ void CLoot::init_physics(Vector const& Velocity, Vector const& AngularVelocity)
     Phy.AngularDamping[2] = PhySys::DEFAULT_ANGULAR_DAMPING.z;
     Phy.Type = 2;
     Phy.bEnableCollisions = 1;
-    Phy.Mass = Archetype->Mass;
+    Phy.Mass = CargoLoading::SpawnMass(Id, Archetype->Mass);
     Phy.CollisionGroupId = GetObjectDbCollisionGroup(ObjectDb);
     _itoa((int)((OwnerId != 0) ? OwnerId : Id), Phy.Name, 0x18);
     PhySys::BuildIVP_Real(this, Phy);

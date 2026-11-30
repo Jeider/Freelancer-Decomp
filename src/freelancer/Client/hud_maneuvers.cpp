@@ -821,7 +821,7 @@ void HUD_Maneuvers::UpdateTabAndCruise(int BehaviorId)
         Anchor = Buttons[2];
     Anchor->SetProperty(7, reinterpret_cast<uintptr_t>(Offset), 0);
 
-    int const TabVariant = PlayerTrain::HasEvacuationButton() ? 3 : PlayerTrain::HasButton(BehaviorId) ? 2 :
+    int const TabVariant = PlayerTrain::HasEvacuationButton() ? (PlayerTrain::HasButton(BehaviorId)?3:2) : PlayerTrain::HasButton(BehaviorId) ? 2 :
         PlayerFlightActions::HasButtons(BehaviorId) ? (BehaviorId == 0x13 ? 3 : BehaviorId == 2 ? 2 : 1) : 1;
     if (bTabMeshReset != TabVariant)
     {

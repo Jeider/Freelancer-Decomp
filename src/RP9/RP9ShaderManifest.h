@@ -115,6 +115,7 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
         {"nomad_energy.hlsl","VSMain","PSMain"},
         {"beam_volume.hlsl","VSMain","PSMain"},
         {"code_beam.hlsl","VSMain","PSMain"}, {"planet_atmosphere.hlsl","VSMain","PSMain"},
+        {"planet_atmosphere.hlsl","VSComposite","PSComposite"},
         {"planet_surface.hlsl","VSMain","PSMain"}, {"planet_ring.hlsl","VSMain","PSMain"},
         {"room_material.hlsl","VSMain","PSMain"}, {"room_material.hlsl","VSSkin","PSMain"},
         {"room_shadow.hlsl","VSMain","PSMain"}, {"room_shadow.hlsl","VSSkin","ApplyPS"},
@@ -124,8 +125,8 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
     {
         const std::string Text = ReadShader(Pair.File);
         if (Text.empty()) return false;
-        if (Pair.Vs) Jobs.push_back({Text, Pair.Vs, "vs_3_0", false, Pair.File});
-        if (Pair.Ps) Jobs.push_back({Text, Pair.Ps, "ps_3_0", false, Pair.File});
+        if (Pair.Vs) Jobs.push_back({Text, Pair.Vs, "vs_3_0", true, Pair.File});
+        if (Pair.Ps) Jobs.push_back({Text, Pair.Ps, "ps_3_0", true, Pair.File});
     }
     {
         const std::string Library = ReadShader("SMAA/SMAA.hlsl"), Entry = ReadShader("scene_smaa.hlsl");

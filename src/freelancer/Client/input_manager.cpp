@@ -15,6 +15,7 @@
 #include "hud_tilt.h"
 #include "input_manager.h"
 #include "cockpit_free_look.h"
+#include "player_magnet_controls.h"
 #ifdef FREELANCER_WALK_MODE
 #include "base_walk.h"
 #endif
@@ -1075,6 +1076,8 @@ void MouseDispatchEvents()
         FMouseEvent Event = G_Mouse.Events.front();
         G_Mouse.Events.pop_front();
 
+        if (PlayerMagnetControls::ConsumeMouseEvent(Event))
+            continue;
         if (CockpitFreeLook::ConsumeMouseEvent(Event))
             continue;
 

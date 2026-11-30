@@ -11,6 +11,7 @@
 
 #include "common_cobjdb.h"
 #include "common_physys.h"
+#include "common_train.h"
 #include "common_net.h"     // IsMPServer (CSimple::update_zones)
 #include "common_server.h"  // CRemotePhysicsController (CSimple::update_zones)
 #include "common_universe.h"
@@ -386,6 +387,12 @@ void CSimple::update_zones(float Dt, unsigned int Flags)
 
 float CSimple::get_physical_radius_r(Vector& OutCenter) const
 {
+    // Articulated wagons and their cargo move independently of the root's
+    // cached sphere. Visibility must use the current bounds of the whole group.
+    float TrainRadius;
+    if (CmnTrain::Bounds(this, TrainRadius, OutCenter))
+        return TrainRadius;
+
     // Common.dll.c 87507 (listing 0x55e60). Real bug fix: this was a stub always returning a
     // zero radius/center. Retail lazily (re)computes the cached center-of-mass/radius via
     // cache_physical_props() -- called through vtable+0x84, which this port's own vtable dump

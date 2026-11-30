@@ -1,0 +1,18 @@
+{
+  "status": "verified",
+  "files": 6310,
+  "bytes": 1775079548,
+  "physical_bytes": 1987858720,
+  "physical_before_bytes": 7335706082,
+  "removed_files": 7647,
+  "removed_bytes": 5373713121,
+  "protected_sources_unchanged": 318,
+  "working_originals_unchanged": 7508,
+  "original_concept_art_hashes": 465,
+  "hassler_bytes": 22987199,
+  "ship_blend_files": 7,
+  "total_blend_files": 31,
+  "external_ship_textures": 9,
+  "game_writes": false,
+  "original_out_deletions": false
+}

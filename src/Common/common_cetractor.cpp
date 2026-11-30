@@ -8,6 +8,8 @@
 // Declared in common_cequip.h; helpers shared with the sibling TUs are in
 // common_cequip_internal.h (namespace CmnCequip).
 #include "common_cequip.h"
+#include "cargo_loading.h"
+#include "tractor_magnet.h"
 #include "x86math.h"
 
 #include "common_animdb.h"  // AnimDB::Add/Rem (common_animdb.cpp)
@@ -111,6 +113,7 @@ CETractor::CETractor(CETractor const& Other)
 
 CETractor::~CETractor()
 {
+    TractorMagnet::Stop(*this);
     // Common.dll.c 65678-65716 (0x3e170). CEquip::Destroy, then retail's inlined
     // ~vector<TractorArm> (.text:0629e1a5-0629e212: each arm's inlined ~TractorArm unwatches and
     // zeroes it, then the buffer is freed and begin/end/cap cleared) -- the Arms member's own
@@ -123,6 +126,7 @@ CETractor::~CETractor()
 // `??_7CEquip@@6B@` listing), not slot-count guesswork.
 bool CETractor::Update(float Dt, unsigned Flags)
 {
+    TractorMagnet::Update(*this);
     if (IsFunctioning())
     {
         int ActiveCount = 0;
@@ -222,7 +226,7 @@ void CETractor::RemoveTarget(unsigned TargetId)
 TractorFailureCode CETractor::VerifyTarget(CLoot const* Target) const
 {
     // Common.dll.c 65896-65967 (0x3e4a0).
-    if (Target == nullptr || Target->Units == 0)
+    if (Target == nullptr || Target->Units == 0 || CargoLoading::Managed(Target))
         return TractorNoContents;
 
     Vector const SourcePos = GetSourcePos();
@@ -280,6 +284,11 @@ Vector CETractor::GetSourcePos() const
 {
     // Common.dll.c 66010-66030 (0x3e730).
     return ResolveTractorSourceXform(Owner, HpXform).Translation;
+}
+
+Transform CETractor::GetSourceTransform(bool World) const
+{
+    return World ? ResolveTractorSourceXform(Owner, HpXform) : HpXform;
 }
 
 bool CETractor::CanSeeTarget(CLoot const* Target) const

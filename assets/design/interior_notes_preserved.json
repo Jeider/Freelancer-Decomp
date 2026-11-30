@@ -1,0 +1,17 @@
+{
+  "versions": [
+    {
+      "path": "out/base_interiors/depot_family/README.txt",
+      "sha256": "06cc9cfa97174cf4eefed57bef66b1c5d55238d303b216a8d2237ac9cfc36d9d"
+    },
+    {
+      "path": "out/base_interiors/rheinland_batch/README.txt",
+      "sha256": "013bc3f13e3c1270188ad8ed08fb0337d4efa0ddbbeb13847e3deb3761010407"
+    },
+    {
+      "path": "out/base_interiors/rheinland_batch/rh_depot_deck/rework/modeled/README.txt",
+      "sha256": "6c20c30409ba4c825e6eae554751a6883b324d7004936dca4ec058579b6d0004"
+    }
+  ],
+  "document": "docs/ru/base_interiors_history.md"
+}

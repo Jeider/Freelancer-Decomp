@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "topic": "cv_family/bird_freighter",
+  "source_family": "ge_fighter4-6",
+  "status": "selected_design_references",
+  "selection_scope": "design_reference_only",
+  "user_quote": "пойдёт. EF22 сохрнаяем как ориентир для обычной версии. EF30 для пиратского",
+  "historical_basis_id": "EF11",
+  "references": {
+    "normal": {
+      "id": "EF22",
+      "subtitle": "OVERHANG",
+      "image": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF22.png",
+      "sha256": "4b074e973dd5ec239e4ebcf5bdaac24f8ef24bfcd238ab3ddda41f4eea7fc9b4",
+      "recipe": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF22.json",
+      "request_sha256": "df4ec51b3e08f3251dd76f06ac880d135b9f462ec7bf75a9a4c219c7a59badca",
+      "archived_image": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF22.png"
+    },
+    "pirate": {
+      "id": "EF30",
+      "subtitle": "STEPPED KEEL",
+      "image": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF30.png",
+      "sha256": "6443dd1203c19b1ca037644cbde65402e7f8462bff50b23554381c2c46456332",
+      "recipe": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_04/EF30.json",
+      "request_sha256": "687e08aed4c1175d086499fc190adc932ee91179d1c282d6ec25cf0dfde09e37",
+      "archived_image": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF30.png",
+      "appearance_status": "Existing civilian-colored art selected as the pirate form reference; pirate textures and materials remain future work."
+    }
+  },
+  "request_hash_encoding": "SHA256 of UTF-8 json.dumps(request, sort_keys=True, ensure_ascii=False) using default separators",
+  "prompt_archive": "D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_bird_freighter_round_04.json",
+  "handoff": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/SELECTED_REFERENCES.md",
+  "model_authored": false,
+  "installed": false
+}

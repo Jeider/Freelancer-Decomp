@@ -1,0 +1,177 @@
+{
+  "model": "rh_pir_freighter",
+  "before": {
+    "debris.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "cb9743baad56b6836e8adafa3be71bf75b5967e66a0b28994e700a5d8bcb590f"
+    },
+    "engine_grill01.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "ef1f21ce32a2fbfbefb150c8be7ace41a24b621083ee2e7b269ee1846f6db56c"
+    },
+    "equip_gen.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "e114a87792f2de639f333b088e87bdceb24161d4359f4b4fdb3f4fbdd1b4ecc2"
+    },
+    "metal03.png": {
+      "size": [
+        512,
+        512
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "fc16ac150894bbc26ecb2f00f9953d52499f71bcc49e85132004ca45c6daf076"
+    },
+    "pir_r_dmg3.png": {
+      "size": [
+        128,
+        128
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "c4b7056b7eb4c00e670bbdc6f3f6fa9948cb9732ec72f334e45821aa99253a4d"
+    },
+    "pir_r_panel01_256.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "a4e9aa8c1f62aded27cfa2b1c9faef29e6874b1b03db54a131edc93f4a5e989b"
+    },
+    "pir_r_panel02_256.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "f848fc7f1412d31787549d58443f8b031c7caf7df896dd24ea59ebb658bd31a0"
+    },
+    "pir_r_panel03_256.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "635c4c0625b1bd25102ab13ccaed7b3bf4a6296f24be516f996faa232a361a03"
+    },
+    "weaponplate2.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "432ed0bd24a4d1805b166e99665fcb68dde7273ee93272d4782e6321f0bf0515"
+    }
+  },
+  "after": {
+    "engine_grill01.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "ef1f21ce32a2fbfbefb150c8be7ace41a24b621083ee2e7b269ee1846f6db56c"
+    },
+    "equip_gen.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "e114a87792f2de639f333b088e87bdceb24161d4359f4b4fdb3f4fbdd1b4ecc2"
+    },
+    "metal03.png": {
+      "size": [
+        512,
+        512
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "fc16ac150894bbc26ecb2f00f9953d52499f71bcc49e85132004ca45c6daf076"
+    },
+    "pir_r_dmg3.png": {
+      "size": [
+        128,
+        128
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "c4b7056b7eb4c00e670bbdc6f3f6fa9948cb9732ec72f334e45821aa99253a4d"
+    },
+    "pir_r_panel01_256.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "a4e9aa8c1f62aded27cfa2b1c9faef29e6874b1b03db54a131edc93f4a5e989b"
+    },
+    "pir_r_panel02_256.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "f848fc7f1412d31787549d58443f8b031c7caf7df896dd24ea59ebb658bd31a0"
+    },
+    "pir_r_panel03_256.png": {
+      "size": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "635c4c0625b1bd25102ab13ccaed7b3bf4a6296f24be516f996faa232a361a03"
+    },
+    "weaponplate2.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "channels": 4,
+      "color_space": "sRGB",
+      "alpha_mode": "STRAIGHT",
+      "pixels_sha256": "432ed0bd24a4d1805b166e99665fcb68dde7273ee93272d4782e6321f0bf0515"
+    }
+  }
+}

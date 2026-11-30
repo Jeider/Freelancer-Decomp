@@ -1,6 +1,7 @@
 #include "train_yard_bridge.h"
 #include "train_courier_bridge.h"
 #include "server_train_courier.h"
+#include "server_cargo_loading.h"
 #include "train_courier_state.h"
 #include "train_evacuation.h"
 #include "server_cobject.h"
@@ -204,7 +205,11 @@ extern "C" __declspec(dllexport) int __cdecl TrainYardBridge(TrainYard::Packet* 
     if(!CmnTrain::IsLocomotive(loco))return 0;
     auto& yard=yards[p->player];
     auto managed=couriers.find(p->player);
-    if(managed!=couriers.end()) {
+    unsigned loadingTrailer=0;
+    if(CargoLoadingTrailer(loco,loadingTrailer)) {
+        yard.trailer=loadingTrailer;yard.spawned=true;
+        yard.revision=p->revision;yard.locomotive=id;
+    } else if(managed!=couriers.end()) {
         yard.trailer=managed->second.trailer;yard.spawned=true;
         yard.revision=p->revision;yard.locomotive=id;
     } else if(yard.revision!=p->revision || yard.locomotive!=id) {

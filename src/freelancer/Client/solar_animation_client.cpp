@@ -3,6 +3,7 @@
 #include "rpc_iclient_args.h"
 #include "client_gameobj.h"
 #include "client_objdb.h"
+#include "space_scene_obj_draw.h"
 #include "common_cobject.h"
 #include "common_misc.h"
 #include "common_id.h"
@@ -26,6 +27,9 @@ void ClientSolarAnimation(FPayloadServerActivateObject const& packet)
     if (cmd.Serial && e.Serial && static_cast<int>(cmd.Serial - e.Serial) <= 0) return;
     // SP shares Common objects with its local server, which already started it.
     if (!SinglePlayer() && !SolarAnimation::Play(static_cast<CSolar*>(obj), cmd)) return;
+#ifdef FREELANCER_RP9
+    SpaceShadowSolarChanged(go, true);
+#endif
     e.Serial = cmd.Serial;
     Stop(e);
     if (!cmd.Sound) return; // late-join snapshots never replay sound

@@ -6,7 +6,142 @@ into vertex colours and hidden when you look along it. Every FL_MOD field zone i
 cylinder wall around a blob reads wrong, and at Freelancer's scale (fields 15-25 km across, seen from 5-70 km)
 the big rocks are resolvable points: 100 m at 20 km is about 10 px.
 
-## Far rocks ([FarRocks], 2026-10-24, v3)
+## Current indexed decorations (2026-11-26)
+
+The native model rollout now covers Pythonlancer's asteroid families, including
+all nine super skins and static giant rocks. The inventory follows 68 registered
+active systems and 234 distinct field files. In total, 85 shared models have 2–7
+real levels; 18 previously uncovered static/mining/giant models were generated and
+reviewed in this pass. Three small debris meshes retain their original single
+level because candidate reductions broke their UVs or separate details. Mines,
+Dyson architecture and the authored cargo-container wreck are excluded.
+
+All 115 matching Solar definitions (including existing OM15 trial aliases) now
+have one non-empty interval per actual mesh level. The seven-level reference is
+`0, 1000, 2000, 4000, 6000, 8000, 10000, 15000`; fewer-level models resample that
+curve, and each archetype scales it to its OWN original terminal distance.
+Existing limits of 15000, 20000, 25000, 30000 and 100000 are preserved exactly.
+The 22 super definitions keep their already-correct 15000 policy. These are literal
+INI values; engine distance scaling is unchanged. Only 93 definitions needed edits.
+
+Current installation/verification: `tools/nebula_control/install_native_asteroid_world.py`.
+Inventory, installation record, configuration patch and additional GPU review are
+under `out/graphics_settings/nebula_asteroid_mesh/lod/native/pythonlancer/`.
+Original editing sources remain in the sibling `source_originals/`. This record
+supersedes earlier whole-file solararch/model guards in `super_install/` and
+`om15_trial/`. Installed staging/package/probe binaries were removed after checking.
+Shared archetype/model paths are unchanged, so Pythonlancer placement templates
+already refer to the updated assets; no world regeneration was run.
+
+Validation reopens every export and checks exact LOD0 corners, UVs, normals,
+materials, semantic owners, Cons, hardpoints and per-part levels. Every successive
+level has fewer vertices. New assets were compared in 12 offline GPU views;
+collapsed wedge/plate candidates were rejected and the accepted files re-exported
+with fresh private salts. The old ice_crystal_base has a pre-existing unresolved
+material CRC on 19 LOD0 triangles: only the offline review substitutes a labelled
+white diagnostic surface; the game asset retains its original material reference.
+This is not a game run or an FPS measurement.
+
+Server bodies and static Solar objects use these native LOD ranges. The legacy
+local DynamicAsteroids renderer still copies LOD0 at load (18 field files have
+nonzero local populations); legacy Cube geometry likewise needs separate renderer
+work to switch levels. Model installation alone does not change those draw paths.
+The rollout does not change procedural decoration shaders, their indexed buffers,
+field counts, dust, nebulae, SUR, physical handoff or physics.
+
+The distant layer now requires an authored `[Band]` (`FCliAsteroid::FlagF8`), including
+fields with an explicit `[FarRocks]`. A Band field without FarRocks receives the mesh
+default; `far_rocks_auto` is no longer an additional gate. Explicit field counts,
+scales and outer ranges remain authoritative. The master/quality/capability gates
+still apply. The procedural near layer is a separate entry and does not require Band.
+It is enabled in the original OM15 zone and all 13 Ku Tagaki asteroid fields. The
+client/server registries now key recipes, snapshots, clocks, changes and native
+handoff by zone; the server retains separate histories per system and zone. Native
+object IDs resolve to a zone plus cell key. The physical cap (2048) and creation
+budget (32 per update) are shared by the system. Normal random server population is
+skipped in successfully opted-in fields. No DATA edits were needed for Ku Tagaki.
+The current OM15 field has no Band, so this update does not enable a distant layer
+there or invent new band parameters.
+
+Both mesh layers use the reviewed native LOD chains embedded by
+`tools/nebula_control/build_decor_lods.py`: 61 single-part models, 41 distinct geometry
+chains, up to seven levels. Each chain shares its LOD0 origin/bounds, with the original
+distant centering and authored instance scale preserved. Selection uses apparent
+radius, FOV and 10% hysteresis. Exactly one LOD is submitted per instance. Unmatched
+edited meshes retain their native geometry with indexed drawing.
+
+All RP9 nonphysical asteroid paths now use real indices: instanced mesh decorations,
+FarRocks quads (four vertices/six indices) and native flat asteroid sprites. Complete
+vertex attributes are deduplicated, preserving UV/normal/colour seams. Static geometry
+and immutable 32-bit indices retain CPU backing for device recreation; native sprite
+batches use the existing 16-bit indexed renderer. Stable placement/LOD buckets do not
+upload again while the camera and placement state remain unchanged. The new Ex slots
+are appended and gated by the size-versioned `bIndexedDecorations` capability. Missing
+capability or failed geometry leaves the authored rendering path available.
+
+With a prepared near cache, the two layers exchange coverage over 4500–6000 metres:
+near weight is `1-smoothstep(4500,6000,d)`, distant weight its complement. A stable
+8x8 pixel threshold dissolves the silhouettes without shrinking their geometry or
+alpha-blending overlapping rock faces. The distant layer retains coverage if the
+near cache is not prepared. These are different populations/scales, not a morph of
+one distant rock into one nearby body; matching coverage weights alone does not
+guarantee constant perceived density. Actual in-game appearance still needs review.
+Existing near-to-native-body handoff, collision, spin and physics distances are kept.
+All asteroid exclusions are checked with the scaled model radius. Nebula assets and
+volume shaders are unchanged.
+
+Rock mesh decorations use `asteroid_simple.hlsl` (albedo and vertex lighting). The
+physical procedural bodies now ramp their native relief from zero at 900 m to full
+at 300 m (smoothstep), below both physical activation radii. Normals, cavity,
+parallax and finish gain share this weight. The existing 0.75-second object age
+envelope also smooths close arrivals. This addresses the abrupt appearance of
+strong ridges when a cheap decoration becomes a native physical body, without
+adding expensive relief to the distant decorations. Base shading/mesh LODs are
+not morphed; this does not claim pixel-identical complete proxy/native materials.
+Unmarked native rocks, debris and solars retain their original relief. The scope
+uses bit 12 and bits 24..31 of `SetLocalShadowReceiver`, independent of spawn
+opacity and fog flags; no interface slot was added. A separate depth-writing
+dissolve pass is unnecessary for the simple shader.
+`far_rocks_static_vb=0` no longer selects expanded upload drawing for these paths.
+
+Relief transition validation uses actual RP9 and all three installed Ku Tagaki
+meshes with the installed rock settings. Full strength matches the unscoped
+native shader pixel-for-pixel; zero removes both normals and cavity. All 255
+encoded intermediate steps retain opaque coverage, with mean adjacent colour
+changes below 0.273/255 in the fixed fixture. CPU checks cover approach and
+arrival envelopes; GPU checks cover scope reset and independent fog/opacity
+flags. These are offline checks, not an in-flight visual acceptance. Tools and
+installation record: `tools/nebula_control/*_asteroid_material.py` and
+`out/graphics_settings/nebula_asteroid_mesh/handoff/material_transition/`.
+
+Standalone checks cover indexed/expanded pixel equivalence, generated topology,
+production LOD grouping, stationary uploads, complementary threshold math and the
+actual RP9 draw/buffer API including device Reset. RTX 5080, 1280x720, 5429 visible
+test decorations: expanded/native 0.1575 ms, indexed/native 0.1459 ms, indexed/LOD
+0.0708 ms (GPU medians; not full-game frame times). The complementary-silhouette
+fixture verifies coverage math, not the artistic density of differently scaled layers.
+
+The subsequent Ku Tagaki expansion passed the production client/server lifecycle
+fixtures with 13 interleaved field snapshots, same-key isolation, native draw and
+dirty-queue ownership, pushing/death, unload/reload and world reset. A read-only
+audit matched all 39 decorative/physical recipe pairs to the three installed models
+and seven embedded LODs. Native physical meshes/materials/SUR remain unchanged.
+Current client/Server installation and checks:
+`D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\handoff\ku_tgk`.
+This supersedes the previous decor installation's client/Server guard hashes.
+
+Installed to `D:\Games\FL_MOD`: RP9/client and their current symbols plus the two
+asteroid shaders. No DATA edits, no cache flush and no game launch. Sources, checks,
+previews and installation hashes are under
+`D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\lod\decor`.
+Entry points: `build_decor.py`, `check_decor.py`, `install_decor.py` in
+`D:\work\Freelancer-Decomp\tools\nebula_control`. The older three-level checker is
+a historical fixture; use `check_decor.py` for the current seven-level batching code.
+
+## Historical FarRocks baseline ([FarRocks], 2026-10-24, v3)
+
+This section records the earlier renderer. Current gates, indexed buffers, mesh LODs
+and paired-layer transitions are described above and supersede those details below.
 
 Code: `Client/far_rocks.cpp`, shader `DATA_EXTRA/SHADERS/far_rocks.hlsl`, hooks in `cli_asteroid.cpp`
 (parse, forget, band skip, `CliAsteroidGetFarInfo`), `space_scene_obj_draw.cpp` (draw), `render_ex.cpp`
@@ -348,6 +483,167 @@ restore with `--restore <backup>`. The package contains field INIs and generator
 It checks active universe/system/field hashes before installation, backs up all changes,
 verifies protected fields afterward, and preserves physical dynamic asteroids, loot,
 exclusions and the fallback Band. Backups use `BACKUP/codex_band_mesh_<timestamp>`.
+
+### Fixed asteroid LOD for Band (2026-11-28)
+
+The distant mesh asteroid layer gated by `[Band]` now selects the second
+model LOD (index 1; the original is index 0) once, before uploading geometry.
+This replaces the earlier coarsest-LOD trial at the user's request. All its instances use that
+indexed mesh and the existing shared placement buffer; camera movement no longer
+regroups this layer into per-instance LOD batches. Source bounds, scale, UVs,
+placement, exclusions, budgets and shader fades remain unchanged. Authored debris
+and flat sprites retain their previous routes. Models without prepared LODs use
+their original geometry. Check/build with `python -B tools/nebula_control/band_lod2.py`
+and `check` / `build`. This client-only revision lives under the existing decor
+topic's `band/lod2/` folder. `prepare` and `apply` install only the checked client
+and symbols; no command launches the game.
+
+Open-space fading now uses ordinary alpha blending rather than ordered coverage.
+The per-instance colour alpha channel caches whether the rock's world position
+is inside a real nebula (ring companion volumes are excluded). Positions are
+classified when placements are built or moved, not every stationary frame.
+Opaque/nebula-covered geometry draws before transparent fades; fading rocks do
+not write depth and their rear faces are culled. The transparent field order is
+reversed without sorting or reuploading individual Band instances. Nebula rocks
+retain the existing coverage grid. Ordinary server asteroid spawn opacity uses
+the same medium distinction through receiver bit 14 and restores blend/depth
+states after each material draw. Procedural native handoff remains opaque.
+
+The subsequent near-decoration revision also uses the shared placement stream:
+one fixed `level2` mesh (index 2) per model, selected before upload. The nearest
+available earlier level is retained for short/incomplete chains. It bypasses
+`PrepareLocalLods`, so camera movement within a resident cell neither partitions
+instances nor uploads LOD-placement groups. Cell/snapshot changes and actual pose
+or native-visibility changes still update the existing shared stream. Zero-radius
+slots are clipped by the shader, preserving death/native handoff and restoration.
+Physical/server asteroid rendering is unchanged; distant Band remains at index 1.
+
+Checks/build/install: `tools/nebula_control/near_asteroid_lod.py`; evidence under
+`out/graphics_settings/nebula_asteroid_mesh/lod/decor/near_fixed/`. The standalone
+RTX 5080 fixture (1280x720, 8136 resident slots) measured its opaque pass at
+0.0700 ms with adaptive LODs versus 0.1034 ms at fixed level2. Fixed submission
+is 1,418,435 vertices instead of 545,338: more distant geometry is processed,
+including hidden resident slots. This removes CPU grouping/duplicate uploads;
+it does not establish a GPU or whole-game FPS improvement.
+
+### Asteroid runtime bookkeeping and placement compaction (2026-11-28)
+
+The next optimization preserves Band index 1, near index 2, models, density,
+range, physics, exclusions and the alpha/nebula-coverage shaders. Native visibility
+and change queues now reuse vectors; object/live-pose/spatial lookups use hash
+tables. The client does not convert poses for currently drawn native asteroids;
+when culling restores a proxy, Resolve reads its current physical pose. Pending
+changes are periodically deduplicated even for off-camera subscribed fields.
+
+CPU slots remain stable for procedural keys, while the GPU stream contains only
+positive-radius proxies. Removal swaps the last drawable slot into the hole and
+fixes the reverse mapping. Death, exclusion and native handoff therefore remove
+vertex processing, rather than relying only on zero-radius shader rejection.
+Empty streams submit no instances. Cell rebuilds reuse overlapping map nodes;
+keys absent from the new cell/snapshot are pruned. Change/extra/draw scratch lists
+retain capacity instead of allocating every frame.
+
+The existing managed placement buffer receives short coalesced patches for sparse
+changes and one bounded span for mass changes (over 64 dirty positions or eight
+separated runs). Buffer growth creates a replacement before releasing the old
+buffer. Upload failure disables this field's shared renderer for native fallback.
+RP9's API, device-reset backing and buffer lifetime contract are unchanged.
+
+Evidence: `out/graphics_settings/nebula_asteroid_mesh/lod/decor/optimization/`;
+runner: `python -X utf8 -B tools/nebula_control/optimize_asteroids.py`
+with `check`, `build`, `prepare`, `apply`, `verify`. Installation status is recorded
+in `installation.json`; only client EXE/PDB are installed.
+
+Standalone measurements (RTX 5080, 1280x720; CPU STL debug level 1 matching client):
+- Baseline 700 native bodies: 0.6632 ms and 1402 allocations/frame. Final check:
+  0.1211 ms and zero steady-state allocations. Rotating proxies: baseline
+  0.4206 ms / 702 allocations; final 0.3818 ms / zero (earlier runs ~0.30 ms).
+- Two separated poses: 98352 bytes / one update becomes 72 bytes / two updates.
+  Native managed-D3D9 Lock test with the same buffer submitted immediately before
+  each case: 11.6 us span versus 7.1 us sparse. This is not a whole-RP9 profile;
+  an earlier unequal-buffer experiment was discarded as an invalid comparison.
+- With 742 hidden slots, the same opaque image is pixel-identical: submission
+  drops from 1418435 to 1289076 vertices; GPU 0.1034 to 0.0936 ms. Savings depend
+  on hidden population; this does not lower cost when every proxy is visible.
+- Controlled adjacent-cell discard/reuse: 8174 versus 834 allocations/crossing,
+  identical keys and instance data. This does not eliminate cell enumeration.
+
+Checks include 13 interleaved fields, independent same-key state, live push/spin,
+duplicate native submissions, hidden-body movement/restoration, destruction,
+suspension, bounded off-camera queues, randomized dense-slot churn, empty/restore,
+growth and upload failures. Both shader families retain open-space alpha and
+nebula coverage. These are offline checks, not a claim of measured in-game FPS.
+
+### Refused physical placement (29 November 2026, installed)
+
+Read-only live capture in Ku Tagaki found a near proxy with no server record:
+key `1407237444730870`, zone `2389040969` (`Zone_ku_tgk_ast1_asteroids`),
+position `(-9878.100586, 1661.009155, -31714.537109)`, about 70 m from the player.
+There were 160 active bodies, below the 2048 cap. Evidence is in
+`D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/lod/live/handoff.json`.
+Loaded EXE/Server PE timestamps matched the symbol images; the process was only
+read, never paused, injected into or launched.
+
+This key lies 37.41 m outside the 3000 m sphere
+`Zone_ku_tgk_63_ast_ast1_exclusion`. The proxy's vertex-derived radius is 36.40 m;
+the installed model's VMeshRef extent plus center offset is 63.30 m. The client
+therefore admitted the mesh, while the server's earlier candidate filter silently
+rejected it. That left a permanently non-colliding decoration with the simple
+proxy material. A physical overlap rejection had the same silent outcome.
+
+The server now publishes an explicit `Blocked` entry for refused placement,
+including exclusion rejection. The client removes that key from its visible
+placement buffer. It is not a death record: the server retries physical creation
+near players, or restores the distant proxy after the obstruction has cleared.
+Repeated refusals produce no repeated state deltas. This fixes the authoritative
+handoff; it does not change model bounds, the proxy material or asteroid physics.
+
+Protocol version is now 3, with unchanged packet sizes. Client and Server were
+built and installed together at the user's request. Both modules retain their
+installed export ordinals (71 client / 542 Server), imports resolve against the
+current game DLLs, and the embedded shader-startup animation was verified.
+Installed EXE, DLL and both PDBs were hash-verified; 960.5 MiB of this build and
+the superseded shadow staging binaries were removed. The game was not launched.
+Receipt: `D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/blocked/installation.json`.
+Run `python -X utf8 -B tools/nebula_control/blocked_handoff.py check` for private-
+desktop CPU fixtures compiled from the production server, replica and placement
+code. These cover the captured key and exclusion boundary, blocked/clear retry,
+full-cell rebuild, dense draw-buffer removal/restoration, push/spin/death and all
+89 opted-in fields. Results are under
+`D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/blocked/`.
+The rebuilt client also contains the previously implemented solar-shadow
+registration changes. Their event/lifetime CPU fixtures passed before installation;
+renderer DLL, shaders, DATA, INI and shader cache were not changed by this installation.
+
+### High-quality physical asteroid relief (29 November 2026, installed)
+
+On high space-relief quality only, procedural physical asteroids shift the entire
+relief-tier chain outwards by one existing boundary. With the installed settings,
+the thresholds move from 350/500/2500 to 500/2500/4500 m. The shader retains its
+smoothstep transitions and radius scaling. The far fade (4500..5850 m), geometric
+LODs and the 300..900 m proxy/native relief envelope are unchanged. Those later
+shader thresholds do not extend physical-asteroid spawn or handoff distances.
+Scope bit 4096
+identifies these bodies; static/unmarked rocks and debris keep the old thresholds.
+No HLSL, INI, meshes, client or server changes are required.
+
+The RP9 build and actual D3D9 checks pass on three installed Ku meshes. Off/low/
+medium, unmarked rocks and debris are pixel-identical to the baseline path;
+high differs at 450 m while coverage/depth silhouettes remain unchanged. Checks
+also cover all shifted tier constants, radius scaling, zero handoff, fog flags
+and resetting the object scope.
+This is an offline result, not an in-game FPS measurement. RP9.dll/PDB were
+installed and hash-verified after the game closed; 46.9 MiB of temporary build
+and probe binaries were cleaned. Other modules, shaders, settings and assets
+were verified unchanged. No game launch. Receipt: install.json. Evidence and comparison
+(top: original unpromoted path, bottom: high-quality full-chain promotion):
+[D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\handoff\material_transition\high_relief](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/material_transition/high_relief).
+The earlier installation that promoted only 350 -> 500 m has its receipt and
+evidence archived under `first_tier/`; it is superseded by the full-chain change.
+Tool: `python -X utf8 -B tools/nebula_control/asteroid_relief_range.py` with
+`build`, `check`, `prepare`, `install` and `verify`. Installation checks hashes
+and running processes, preserves other modules/settings/shaders, and cleans its
+build/probe binaries after verification. Never launch the game from the tool.
 
 ### Original Cambridge trial
 

@@ -19,6 +19,8 @@
 #include "tooltip_hover.h"       // FToolTipHoverInfo / NnToolTipFeedHover (FUN_004be370)
 #include "win3d.h"
 #include "win3d_renderables.h"   // Win3DImmedBatchFlushAll / Win3DImmedBatchReset
+#include "win3d_immediate.h"
+#include "win3d_render.h"
 #include "win_factory.h"
 
 #include "common_csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
@@ -391,6 +393,44 @@ void WireStaticControl::Draw()
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();
     }
+}
+
+void PatternWireButtonControl::Draw()
+{
+    if (!(Flags & kWin3DVisible) || !GetGameOption(kGameOptInterfaceGroup) ||
+        !GetGameOption(kGameOptNeuronet) ||
+        (!(Flags & kWin3DActive) && !(WireState & 0x80)) || (bBlink && bBlinkPhase)) return;
+
+    if (!Background.Texture) TextureRefLoad(&Background, "backgroundpattern.tga");
+    if (auto* texture = TexShapeGetGpuHandle(&Background))
+    {
+        Win3DImmedBatchFlushAll();
+        Win3DImmedBatchReset();
+        Win3DApplyCamera(AsCamera(Win3DGetCamera()));
+        Win3DDisable(kWin3DDepthTest);
+        Win3DDisable(kWin3DLightingCap);
+        Win3DDisable(kWin3DCullFace);
+        Win3DEnable(kWin3DBlend);
+        Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
+        Win3DBindTexture(texture);
+        // Match the backgroundpattern material's Oc in HUD_shipinfo.cmp.
+        Win3DColor4f(1, 1, 1, .4f);
+        float const x = Position[0] + Offset[0], y = Position[1] + Offset[1];
+        float const z = Position[2] + Offset[2] - HalfExtents[2];
+        float const w = HalfExtents[0], h = HalfExtents[1];
+        // Crop at a common scale: narrow skills and wide actions keep the same
+        // pattern density. The existing frame, icon and text draw over the fill.
+        float const u = 2 * w / .25f, v = 2 * h / .25f;
+        Win3DBegin(kWin3DQuads);
+        Win3DTexCoord2f(0, 0); Win3DVertex3f(x-w, y+h, z);
+        Win3DTexCoord2f(u, 0); Win3DVertex3f(x+w, y+h, z);
+        Win3DTexCoord2f(u, v); Win3DVertex3f(x+w, y-h, z);
+        Win3DTexCoord2f(0, v); Win3DVertex3f(x-w, y-h, z);
+        Win3DEnd();
+        Win3DDisable(kWin3DBlend);
+        Win3DColor3f(1, 1, 1);
+    }
+    WireButtonControl::Draw();
 }
 
 void WireStaticControl::ShowToolTip()

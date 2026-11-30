@@ -1,0 +1,235 @@
+{
+  "date": "2026-11-25",
+  "topic": "bh_family",
+  "scope": "pirate_fighter_family",
+  "user_request": "вышло с перебором. сделай среднее между исходными и этим",
+  "tool": "built-in image_gen",
+  "status": "complete_for_shape_review",
+  "requested_count": 5,
+  "selected_id": null,
+  "free_disk_gib": 74.1,
+  "variants": [
+    {
+      "id": "BHP08",
+      "title_ru": "Скруглённый пояс",
+      "brief_ru": "Узкий корпус, плавные плечи и прямой пояс над небольшими нишами.",
+      "prompt": "Use case: stylized-concept. A complete Freelancer BH PIRATE fighter FAMILY design sheet, a restrained middle ground between the early angular prototype and the later excessively swollen rounded prototype. This is a revision toward moderation, NOT a further exaggeration.\n\nREFERENCE ROLES, in priority order:\n1: Actual BH cockpit glazing/frame, the immutable component. Preserve its tall central shield-shaped pane and ONE oval side pane on each side, original slanted frame strips, exact rounded upright curvature. No additional pane dividers, fighter-jet canopy or horizontal visor. The small roof equipment pedestal is optional, not part of the cockpit.\n2: Actual native bh_pir_elite cockpit integrated into its nose. Keep the native glass proportions and scale in every class. Keep opaque hull below the glass; do not enlarge the glazing, stretch it along the roof or flatten it. Do not copy a generated cockpit from references 4 or 5.\n3: Actual BH family front/rear/side views: the PRIMARY structural ancestry and proportion reference. Upright rounded front, relatively narrow central body, separate dorsal and ventral planes, industrial stern, thin articulated wings on the heavy classes. Recognizably a pirate version of these specific BH ships.\n4: Earlier BHP01 design: useful compact engineering, straight belts and defined thin planes, but too many angular steps. Use some of its crisp structure, not its faceted nose or staircase surfaces.\n5: Later BHP05: useful localized shoulder curvature and smoothly integrated attachments, but its enormous convex body and giant circular niches were excessive. Reduce those. This reference is the UPPER LIMIT of roundness, not the target silhouette.\n\nFORM: roughly halfway between references 4 and 5, anchored to native reference 3. The result should feel milled and formed, not inflated. Rounded nose and gentle continuous shoulder transitions coexist with broad almost-flat side fields, straight structural edges and a shallow faceted roof. A few medium radius turns, not an egg, sphere, beetle or bubble. Do not enclose everything in a continuous rounded carapace. Do not merely bevel a rectangular box. Keep a slender vertical body, visibly separate narrow dorsal/ventral planes, and a compact stern. The heavy fighter still looks agile. Main hull bulk close to native BH, not twice its width. Thin fins may have clean straight clipped outlines instead of curving like organic fins.\nChoose TWO purposeful modest cuts per side, occupying a minority of the flank: one backed mechanical root pocket with a stout hinge/carrier and one service inlet. Integral thickness and closed backing. No huge crescent cave taking half the flank, no wheel-arch circles, no open framework, exposed hoses or pipe forests. Avoid layered armor confetti. Moderate native-scale paneling and a few replacement panels; not a featureless toy and not dense greebling. Pirate construction comes from altered structural transitions, repair seams and relocated local housings; functional and maintained. Muted pale metal, ochre and dark brown accents like the references. Restrained wear, no peeling wreck. No flags, skulls, horns, teeth, eyes, mouths or literal fish anatomy. Techno-piranha means concentrated mechanical power, not an animal illustration or Bretonian ornamental fish.\n\nFAMILY: same physical native cockpit in all three rows. FIGHTER: compact narrow body, ONE engine, native-like upper/lower fins, no long side wings. ELITE: medium body, TWO engines, thin useful folding side wings rooted around the native lower-midbody. VHEAVY: moderately stronger shoulders and two-part wing roots, TWO engines, not an enlarged cargo hull. Evolve the same design in three classes, do not scale a single drawing. Each has a small unobstructed closed twin-leaf cargo hatch behind the cabin. Keep credible root bearings and fin sockets so native compound folding can be engineered later; do not draw animation arrows. All ships in extended FLIGHT pose. Engine count and placement must agree across views. Do not hide equipment mounts behind exhausts.\n\nPRESENTATION: one landscape 3:2 sheet, neutral pale background, high-quality industrial game concept rendering, restrained satin surfaces, readable broad forms and cut depths. Three rows labelled FIGHTER, ELITE, VHEAVY, three columns labelled FRONT 3/4, REAR 3/4, SIDE. NINE whole ships; front and rear are equally useful full craft views, no cropped fins or isolated stern. Same design across each row. SIDE is an actual side profile. Whole-craft silhouette more important than decoration. No dramatic lighting or space scenery.\n\nSPECIFIC DESIGN:\nRetain the native narrow upright architecture and vertical pair of heavy engines. Rebuild the upper structural belt as a continuous straight band with a gently rounded shoulder where it meets the native cabin, becoming flatter aft. A short rectangular root recess with rounded forward corner below it, not a long cave. Slightly clipped swept upper and lower fins, neither tiny nor huge. Thin forward-reaching heavy wings with one clean notch in the aft edge. This is the closest to the native family, a refined restrained rebuild.\nTitle exactly: BH PIRATE FAMILY / BHP08",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png"
+      ],
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+          "sha256": "37665ade279fa25773b2871701f27c58e2e468af770dd898077878344ce1f64e"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+          "sha256": "8ba43a09b06907a4e72dc25b6255ea8c10547c32a45b9f98d450e0f91abcbb90"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+          "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2"
+        }
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP08_family.png",
+      "review_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP08_family.png",
+      "generated_output_sha256": "687a601087095e34efa9ea3d52a1b63ac352a5fe4f6e9a124349f843e45d46f4",
+      "generation_status": "generated_for_review"
+    },
+    {
+      "id": "BHP09",
+      "title_ru": "Двойная щека",
+      "brief_ru": "Две корпусные щеки с плавным передним переходом и строгой кормовой гранью.",
+      "prompt": "Use case: stylized-concept. A complete Freelancer BH PIRATE fighter FAMILY design sheet, a restrained middle ground between the early angular prototype and the later excessively swollen rounded prototype. This is a revision toward moderation, NOT a further exaggeration.\n\nREFERENCE ROLES, in priority order:\n1: Actual BH cockpit glazing/frame, the immutable component. Preserve its tall central shield-shaped pane and ONE oval side pane on each side, original slanted frame strips, exact rounded upright curvature. No additional pane dividers, fighter-jet canopy or horizontal visor. The small roof equipment pedestal is optional, not part of the cockpit.\n2: Actual native bh_pir_elite cockpit integrated into its nose. Keep the native glass proportions and scale in every class. Keep opaque hull below the glass; do not enlarge the glazing, stretch it along the roof or flatten it. Do not copy a generated cockpit from references 4 or 5.\n3: Actual BH family front/rear/side views: the PRIMARY structural ancestry and proportion reference. Upright rounded front, relatively narrow central body, separate dorsal and ventral planes, industrial stern, thin articulated wings on the heavy classes. Recognizably a pirate version of these specific BH ships.\n4: Earlier BHP01 design: useful compact engineering, straight belts and defined thin planes, but too many angular steps. Use some of its crisp structure, not its faceted nose or staircase surfaces.\n5: Later BHP05: useful localized shoulder curvature and smoothly integrated attachments, but its enormous convex body and giant circular niches were excessive. Reduce those. This reference is the UPPER LIMIT of roundness, not the target silhouette.\n\nFORM: roughly halfway between references 4 and 5, anchored to native reference 3. The result should feel milled and formed, not inflated. Rounded nose and gentle continuous shoulder transitions coexist with broad almost-flat side fields, straight structural edges and a shallow faceted roof. A few medium radius turns, not an egg, sphere, beetle or bubble. Do not enclose everything in a continuous rounded carapace. Do not merely bevel a rectangular box. Keep a slender vertical body, visibly separate narrow dorsal/ventral planes, and a compact stern. The heavy fighter still looks agile. Main hull bulk close to native BH, not twice its width. Thin fins may have clean straight clipped outlines instead of curving like organic fins.\nChoose TWO purposeful modest cuts per side, occupying a minority of the flank: one backed mechanical root pocket with a stout hinge/carrier and one service inlet. Integral thickness and closed backing. No huge crescent cave taking half the flank, no wheel-arch circles, no open framework, exposed hoses or pipe forests. Avoid layered armor confetti. Moderate native-scale paneling and a few replacement panels; not a featureless toy and not dense greebling. Pirate construction comes from altered structural transitions, repair seams and relocated local housings; functional and maintained. Muted pale metal, ochre and dark brown accents like the references. Restrained wear, no peeling wreck. No flags, skulls, horns, teeth, eyes, mouths or literal fish anatomy. Techno-piranha means concentrated mechanical power, not an animal illustration or Bretonian ornamental fish.\n\nFAMILY: same physical native cockpit in all three rows. FIGHTER: compact narrow body, ONE engine, native-like upper/lower fins, no long side wings. ELITE: medium body, TWO engines, thin useful folding side wings rooted around the native lower-midbody. VHEAVY: moderately stronger shoulders and two-part wing roots, TWO engines, not an enlarged cargo hull. Evolve the same design in three classes, do not scale a single drawing. Each has a small unobstructed closed twin-leaf cargo hatch behind the cabin. Keep credible root bearings and fin sockets so native compound folding can be engineered later; do not draw animation arrows. All ships in extended FLIGHT pose. Engine count and placement must agree across views. Do not hide equipment mounts behind exhausts.\n\nPRESENTATION: one landscape 3:2 sheet, neutral pale background, high-quality industrial game concept rendering, restrained satin surfaces, readable broad forms and cut depths. Three rows labelled FIGHTER, ELITE, VHEAVY, three columns labelled FRONT 3/4, REAR 3/4, SIDE. NINE whole ships; front and rear are equally useful full craft views, no cropped fins or isolated stern. Same design across each row. SIDE is an actual side profile. Whole-craft silhouette more important than decoration. No dramatic lighting or space scenery.\n\nSPECIFIC DESIGN:\nTwo shallow hull cheeks, one each side, begin smoothly behind the native glass and taper aft into crisp straight rear edges. A short backed diagonal recess splits each cheek from its lower keel, exposing just one stout wing-root bearing. Keep the cheeks subtle, not swollen pods. Compact somewhat deeper body but no added width beyond modest shoulders. Vertical heavy engine pair, separate stern collars. Dorsal and ventral fins each have one broad clipped tip. Wings are straight thin tapered blades with a modest elbow, not organic fins.\nTitle exactly: BH PIRATE FAMILY / BHP09",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png"
+      ],
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+          "sha256": "37665ade279fa25773b2871701f27c58e2e468af770dd898077878344ce1f64e"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+          "sha256": "8ba43a09b06907a4e72dc25b6255ea8c10547c32a45b9f98d450e0f91abcbb90"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+          "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2"
+        }
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP09_family.png",
+      "review_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP09_family.png",
+      "generated_output_sha256": "24bf61ef024e7feb7a0acf8b5a0431c743114d27fbe2d162d74896d224c2086b",
+      "generation_status": "generated_for_review"
+    },
+    {
+      "id": "BHP10",
+      "title_ru": "Удлинённый хребет",
+      "brief_ru": "Чуть вытянутый корпус, плоский хребет и плавно суженная корма.",
+      "prompt": "Use case: stylized-concept. A complete Freelancer BH PIRATE fighter FAMILY design sheet, a restrained middle ground between the early angular prototype and the later excessively swollen rounded prototype. This is a revision toward moderation, NOT a further exaggeration.\n\nREFERENCE ROLES, in priority order:\n1: Actual BH cockpit glazing/frame, the immutable component. Preserve its tall central shield-shaped pane and ONE oval side pane on each side, original slanted frame strips, exact rounded upright curvature. No additional pane dividers, fighter-jet canopy or horizontal visor. The small roof equipment pedestal is optional, not part of the cockpit.\n2: Actual native bh_pir_elite cockpit integrated into its nose. Keep the native glass proportions and scale in every class. Keep opaque hull below the glass; do not enlarge the glazing, stretch it along the roof or flatten it. Do not copy a generated cockpit from references 4 or 5.\n3: Actual BH family front/rear/side views: the PRIMARY structural ancestry and proportion reference. Upright rounded front, relatively narrow central body, separate dorsal and ventral planes, industrial stern, thin articulated wings on the heavy classes. Recognizably a pirate version of these specific BH ships.\n4: Earlier BHP01 design: useful compact engineering, straight belts and defined thin planes, but too many angular steps. Use some of its crisp structure, not its faceted nose or staircase surfaces.\n5: Later BHP05: useful localized shoulder curvature and smoothly integrated attachments, but its enormous convex body and giant circular niches were excessive. Reduce those. This reference is the UPPER LIMIT of roundness, not the target silhouette.\n\nFORM: roughly halfway between references 4 and 5, anchored to native reference 3. The result should feel milled and formed, not inflated. Rounded nose and gentle continuous shoulder transitions coexist with broad almost-flat side fields, straight structural edges and a shallow faceted roof. A few medium radius turns, not an egg, sphere, beetle or bubble. Do not enclose everything in a continuous rounded carapace. Do not merely bevel a rectangular box. Keep a slender vertical body, visibly separate narrow dorsal/ventral planes, and a compact stern. The heavy fighter still looks agile. Main hull bulk close to native BH, not twice its width. Thin fins may have clean straight clipped outlines instead of curving like organic fins.\nChoose TWO purposeful modest cuts per side, occupying a minority of the flank: one backed mechanical root pocket with a stout hinge/carrier and one service inlet. Integral thickness and closed backing. No huge crescent cave taking half the flank, no wheel-arch circles, no open framework, exposed hoses or pipe forests. Avoid layered armor confetti. Moderate native-scale paneling and a few replacement panels; not a featureless toy and not dense greebling. Pirate construction comes from altered structural transitions, repair seams and relocated local housings; functional and maintained. Muted pale metal, ochre and dark brown accents like the references. Restrained wear, no peeling wreck. No flags, skulls, horns, teeth, eyes, mouths or literal fish anatomy. Techno-piranha means concentrated mechanical power, not an animal illustration or Bretonian ornamental fish.\n\nFAMILY: same physical native cockpit in all three rows. FIGHTER: compact narrow body, ONE engine, native-like upper/lower fins, no long side wings. ELITE: medium body, TWO engines, thin useful folding side wings rooted around the native lower-midbody. VHEAVY: moderately stronger shoulders and two-part wing roots, TWO engines, not an enlarged cargo hull. Evolve the same design in three classes, do not scale a single drawing. Each has a small unobstructed closed twin-leaf cargo hatch behind the cabin. Keep credible root bearings and fin sockets so native compound folding can be engineered later; do not draw animation arrows. All ships in extended FLIGHT pose. Engine count and placement must agree across views. Do not hide equipment mounts behind exhausts.\n\nPRESENTATION: one landscape 3:2 sheet, neutral pale background, high-quality industrial game concept rendering, restrained satin surfaces, readable broad forms and cut depths. Three rows labelled FIGHTER, ELITE, VHEAVY, three columns labelled FRONT 3/4, REAR 3/4, SIDE. NINE whole ships; front and rear are equally useful full craft views, no cropped fins or isolated stern. Same design across each row. SIDE is an actual side profile. Whole-craft silhouette more important than decoration. No dramatic lighting or space scenery.\n\nSPECIFIC DESIGN:\nA moderately longer, about 15 percent stretched aft main hull behind the UNCHANGED native cabin. Flat narrow dorsal spine, gentle shoulder radius, almost straight lower flank tapering toward compact vertical twin heavy engines. One short wedge-shaped recess above each wing hinge; separate small rectangular aft inlet. Preserve distinctive separate upper and lower fins, with their original upright presence but simpler solid outlines. Heavy wings use a straight inner blade and clipped lightly forward-swept outer blade. Avoid the low slinky roof and giant side arch of the rejected smooth round.\nTitle exactly: BH PIRATE FAMILY / BHP10\nCURVATURE CHECK: This must actually be an intermediate design, not BHP01 with smaller cutouts. Give the nose shell, roof-to-flank shoulders and cheek leading edges genuinely continuous medium-radius curves, about half the curvature/bulk of BHP05. Keep the broad middle flank flat, but blend it into the curved forebody without a polygonal mask. Retain native vertical cockpit glazing and rounded side panes. Use smooth shaded metal, not a low-poly faceted head. Rounded parts occupy roughly the forward third and the roof shoulders; crisp industrial planes remain on the flanks, fin blades and aft block.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png"
+      ],
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+          "sha256": "37665ade279fa25773b2871701f27c58e2e468af770dd898077878344ce1f64e"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+          "sha256": "8ba43a09b06907a4e72dc25b6255ea8c10547c32a45b9f98d450e0f91abcbb90"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+          "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2"
+        }
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP10_family.png",
+      "review_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP10_family.png",
+      "generated_output_sha256": "18fdfb847d2fb7b0945f4132474af8c3c86b773d61f6e3fd7381ba667e1210a1",
+      "generation_status": "generated_for_review"
+    },
+    {
+      "id": "BHP11",
+      "title_ru": "Компактная развилка",
+      "brief_ru": "Умеренно разнесённая корма и короткие боковые опоры двигателей.",
+      "prompt": "Use case: stylized-concept. A complete Freelancer BH PIRATE fighter FAMILY design sheet, a restrained middle ground between the early angular prototype and the later excessively swollen rounded prototype. This is a revision toward moderation, NOT a further exaggeration.\n\nREFERENCE ROLES, in priority order:\n1: Actual BH cockpit glazing/frame, the immutable component. Preserve its tall central shield-shaped pane and ONE oval side pane on each side, original slanted frame strips, exact rounded upright curvature. No additional pane dividers, fighter-jet canopy or horizontal visor. The small roof equipment pedestal is optional, not part of the cockpit.\n2: Actual native bh_pir_elite cockpit integrated into its nose. Keep the native glass proportions and scale in every class. Keep opaque hull below the glass; do not enlarge the glazing, stretch it along the roof or flatten it. Do not copy a generated cockpit from references 4 or 5.\n3: Actual BH family front/rear/side views: the PRIMARY structural ancestry and proportion reference. Upright rounded front, relatively narrow central body, separate dorsal and ventral planes, industrial stern, thin articulated wings on the heavy classes. Recognizably a pirate version of these specific BH ships.\n4: Earlier BHP01 design: useful compact engineering, straight belts and defined thin planes, but too many angular steps. Use some of its crisp structure, not its faceted nose or staircase surfaces.\n5: Later BHP05: useful localized shoulder curvature and smoothly integrated attachments, but its enormous convex body and giant circular niches were excessive. Reduce those. This reference is the UPPER LIMIT of roundness, not the target silhouette.\n\nFORM: roughly halfway between references 4 and 5, anchored to native reference 3. The result should feel milled and formed, not inflated. Rounded nose and gentle continuous shoulder transitions coexist with broad almost-flat side fields, straight structural edges and a shallow faceted roof. A few medium radius turns, not an egg, sphere, beetle or bubble. Do not enclose everything in a continuous rounded carapace. Do not merely bevel a rectangular box. Keep a slender vertical body, visibly separate narrow dorsal/ventral planes, and a compact stern. The heavy fighter still looks agile. Main hull bulk close to native BH, not twice its width. Thin fins may have clean straight clipped outlines instead of curving like organic fins.\nChoose TWO purposeful modest cuts per side, occupying a minority of the flank: one backed mechanical root pocket with a stout hinge/carrier and one service inlet. Integral thickness and closed backing. No huge crescent cave taking half the flank, no wheel-arch circles, no open framework, exposed hoses or pipe forests. Avoid layered armor confetti. Moderate native-scale paneling and a few replacement panels; not a featureless toy and not dense greebling. Pirate construction comes from altered structural transitions, repair seams and relocated local housings; functional and maintained. Muted pale metal, ochre and dark brown accents like the references. Restrained wear, no peeling wreck. No flags, skulls, horns, teeth, eyes, mouths or literal fish anatomy. Techno-piranha means concentrated mechanical power, not an animal illustration or Bretonian ornamental fish.\n\nFAMILY: same physical native cockpit in all three rows. FIGHTER: compact narrow body, ONE engine, native-like upper/lower fins, no long side wings. ELITE: medium body, TWO engines, thin useful folding side wings rooted around the native lower-midbody. VHEAVY: moderately stronger shoulders and two-part wing roots, TWO engines, not an enlarged cargo hull. Evolve the same design in three classes, do not scale a single drawing. Each has a small unobstructed closed twin-leaf cargo hatch behind the cabin. Keep credible root bearings and fin sockets so native compound folding can be engineered later; do not draw animation arrows. All ships in extended FLIGHT pose. Engine count and placement must agree across views. Do not hide equipment mounts behind exhausts.\n\nPRESENTATION: one landscape 3:2 sheet, neutral pale background, high-quality industrial game concept rendering, restrained satin surfaces, readable broad forms and cut depths. Three rows labelled FIGHTER, ELITE, VHEAVY, three columns labelled FRONT 3/4, REAR 3/4, SIDE. NINE whole ships; front and rear are equally useful full craft views, no cropped fins or isolated stern. Same design across each row. SIDE is an actual side profile. Whole-craft silhouette more important than decoration. No dramatic lighting or space scenery.\n\nSPECIFIC DESIGN:\nKeep a native-like tall narrow cabin/body and separate top/bottom fins, but use a restrained compact HORIZONTAL heavy-engine pair. Only the aft third broadens a little to feed two short integrated engine shoulders, each with a curved outer transition and straight inner service face. No giant bulbous side pods. Fighter stays single-engine. Thin shallow-S-section wing roots sit below these shoulders and terminate in straight flat blades. Short oblique recess immediately ahead of each collar, small squared wing-carrier pocket. Horizontal engines overlap in SIDE, both show at REAR. Width change is localized at stern, not an entire beetle-shaped hull.\nTitle exactly: BH PIRATE FAMILY / BHP11\nCURVATURE CHECK: This must actually be an intermediate design, not BHP01 with smaller cutouts. Give the nose shell, roof-to-flank shoulders and cheek leading edges genuinely continuous medium-radius curves, about half the curvature/bulk of BHP05. Keep the broad middle flank flat, but blend it into the curved forebody without a polygonal mask. Retain native vertical cockpit glazing and rounded side panes. Use smooth shaded metal, not a low-poly faceted head. Rounded parts occupy roughly the forward third and the roof shoulders; crisp industrial planes remain on the flanks, fin blades and aft block.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png"
+      ],
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+          "sha256": "37665ade279fa25773b2871701f27c58e2e468af770dd898077878344ce1f64e"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+          "sha256": "8ba43a09b06907a4e72dc25b6255ea8c10547c32a45b9f98d450e0f91abcbb90"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+          "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2"
+        }
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_family.png",
+      "review_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C02_family.png",
+      "generated_output_sha256": "bc9550e01b6529659dce61ec4d4a6c176371d5f7b8692c33c9fff545000c0334",
+      "generation_status": "generated_for_review",
+      "correction_history": [
+        {
+          "id": "BHP11_C01",
+          "output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C01_family.png",
+          "prompt_file": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/correction_prompts.json"
+        },
+        {
+          "id": "BHP11_C02",
+          "output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP11_C02_family.png",
+          "prompt_file": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/correction_prompts.json"
+        }
+      ]
+    },
+    {
+      "id": "BHP12",
+      "title_ru": "Подрезанный киль",
+      "brief_ru": "Плавный нос, строгие верхние грани и небольшой подрез нижнего корпуса.",
+      "prompt": "Use case: stylized-concept. A complete Freelancer BH PIRATE fighter FAMILY design sheet, a restrained middle ground between the early angular prototype and the later excessively swollen rounded prototype. This is a revision toward moderation, NOT a further exaggeration.\n\nREFERENCE ROLES, in priority order:\n1: Actual BH cockpit glazing/frame, the immutable component. Preserve its tall central shield-shaped pane and ONE oval side pane on each side, original slanted frame strips, exact rounded upright curvature. No additional pane dividers, fighter-jet canopy or horizontal visor. The small roof equipment pedestal is optional, not part of the cockpit.\n2: Actual native bh_pir_elite cockpit integrated into its nose. Keep the native glass proportions and scale in every class. Keep opaque hull below the glass; do not enlarge the glazing, stretch it along the roof or flatten it. Do not copy a generated cockpit from references 4 or 5.\n3: Actual BH family front/rear/side views: the PRIMARY structural ancestry and proportion reference. Upright rounded front, relatively narrow central body, separate dorsal and ventral planes, industrial stern, thin articulated wings on the heavy classes. Recognizably a pirate version of these specific BH ships.\n4: Earlier BHP01 design: useful compact engineering, straight belts and defined thin planes, but too many angular steps. Use some of its crisp structure, not its faceted nose or staircase surfaces.\n5: Later BHP05: useful localized shoulder curvature and smoothly integrated attachments, but its enormous convex body and giant circular niches were excessive. Reduce those. This reference is the UPPER LIMIT of roundness, not the target silhouette.\n\nFORM: roughly halfway between references 4 and 5, anchored to native reference 3. The result should feel milled and formed, not inflated. Rounded nose and gentle continuous shoulder transitions coexist with broad almost-flat side fields, straight structural edges and a shallow faceted roof. A few medium radius turns, not an egg, sphere, beetle or bubble. Do not enclose everything in a continuous rounded carapace. Do not merely bevel a rectangular box. Keep a slender vertical body, visibly separate narrow dorsal/ventral planes, and a compact stern. The heavy fighter still looks agile. Main hull bulk close to native BH, not twice its width. Thin fins may have clean straight clipped outlines instead of curving like organic fins.\nChoose TWO purposeful modest cuts per side, occupying a minority of the flank: one backed mechanical root pocket with a stout hinge/carrier and one service inlet. Integral thickness and closed backing. No huge crescent cave taking half the flank, no wheel-arch circles, no open framework, exposed hoses or pipe forests. Avoid layered armor confetti. Moderate native-scale paneling and a few replacement panels; not a featureless toy and not dense greebling. Pirate construction comes from altered structural transitions, repair seams and relocated local housings; functional and maintained. Muted pale metal, ochre and dark brown accents like the references. Restrained wear, no peeling wreck. No flags, skulls, horns, teeth, eyes, mouths or literal fish anatomy. Techno-piranha means concentrated mechanical power, not an animal illustration or Bretonian ornamental fish.\n\nFAMILY: same physical native cockpit in all three rows. FIGHTER: compact narrow body, ONE engine, native-like upper/lower fins, no long side wings. ELITE: medium body, TWO engines, thin useful folding side wings rooted around the native lower-midbody. VHEAVY: moderately stronger shoulders and two-part wing roots, TWO engines, not an enlarged cargo hull. Evolve the same design in three classes, do not scale a single drawing. Each has a small unobstructed closed twin-leaf cargo hatch behind the cabin. Keep credible root bearings and fin sockets so native compound folding can be engineered later; do not draw animation arrows. All ships in extended FLIGHT pose. Engine count and placement must agree across views. Do not hide equipment mounts behind exhausts.\n\nPRESENTATION: one landscape 3:2 sheet, neutral pale background, high-quality industrial game concept rendering, restrained satin surfaces, readable broad forms and cut depths. Three rows labelled FIGHTER, ELITE, VHEAVY, three columns labelled FRONT 3/4, REAR 3/4, SIDE. NINE whole ships; front and rear are equally useful full craft views, no cropped fins or isolated stern. Same design across each row. SIDE is an actual side profile. Whole-craft silhouette more important than decoration. No dramatic lighting or space scenery.\n\nSPECIFIC DESIGN:\nPreserve the native vertical forebody and narrow plan width. A shallow faceted upper deck flows into rounded front shoulders, while the opaque lower body has one meaningful aft undercut leading to a compact lower keel and separate ventral fin. Do not change glass or turn the chin into a spike. Root pockets are compact horizontal trapezoids with rounded inner transitions and one short upright carrier. Vertical heavy-engine pair nested in a firm chamfered stern block, with curved individual collars. Wings attach at native lower-midbody and gently sweep forward with one articulated outer segment. Dorsal fin leans slightly aft but stays straight and mechanical. Contrast the softened shoulders with the crisp underside silhouette, no giant all-body hollow.\nTitle exactly: BH PIRATE FAMILY / BHP12\nCURVATURE CHECK: This must actually be an intermediate design, not BHP01 with smaller cutouts. Give the nose shell, roof-to-flank shoulders and cheek leading edges genuinely continuous medium-radius curves, about half the curvature/bulk of BHP05. Keep the broad middle flank flat, but blend it into the curved forebody without a polygonal mask. Retain native vertical cockpit glazing and rounded side panes. Use smooth shaded metal, not a low-poly faceted head. Rounded parts occupy roughly the forward third and the roof shoulders; crisp industrial planes remain on the flanks, fin blades and aft block.",
+      "referenced_image_paths": [
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+        "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png"
+      ],
+      "ordered_reference_hashes": [
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+          "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/elite/cockpit_reference.jpg",
+          "sha256": "6b0fdf4ffd44be84536c7494bf719b8419f9b09145a1bb68d8757e064bffe300"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/references/family_comparison.jpg",
+          "sha256": "37665ade279fa25773b2871701f27c58e2e468af770dd898077878344ce1f64e"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_01/bh_pirate_BHP01_family.png",
+          "sha256": "8ba43a09b06907a4e72dc25b6255ea8c10547c32a45b9f98d450e0f91abcbb90"
+        },
+        {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_02/bh_pirate_BHP05_family.png",
+          "sha256": "251e21a225164de673cc2c93a112ceeb5abd986e245529e07dd14426c87858a2"
+        }
+      ],
+      "parameters": {
+        "transparent_background": false
+      },
+      "generated_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP12_family.png",
+      "review_output": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_03/bh_pirate_BHP12_family.png",
+      "generated_output_sha256": "5ed013cc02b23795ca7ded00d239bf2ef14fffbe2dc64ad359396246df1ba1f8",
+      "generation_status": "generated_for_review"
+    }
+  ]
+}

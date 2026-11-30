@@ -12,6 +12,33 @@ void Step(StarSystem& system,std::vector<Vector> const& players,float dt){
     Proc::Update(system,players,dt);
 }
 
+#include "asteroid_multifield_server.inl"
+void CheckExcludedSeed(){
+    using namespace ProceduralAsteroids;
+    auto& zone=Universe::zone;zone.system=CreateID("ku_tgk");zone.id=CreateID("Zone_ku_tgk_ast1_asteroids");
+    zone.pos={-5000,0,-25000};zone.radius=50000;
+    Universe::excluded.pos={-8000,0,-30000};Universe::excluded.radius=3000;
+    StarSystem system;system.SystemInfo->id=zone.system;Field recipe;recipe.archetype=CreateID("rock");
+    assert(Proc::Load(system,zone,{recipe,recipe,recipe},{&Universe::excluded},{}));
+    auto& field=Proc::Worlds.at(zone.system).at(zone.id);field.seed=2389040232u;
+    field.models[0].modelRadius=63.304435f;
+    // Captured live key/position: client mesh radius 36.40 m, only 37.41 m
+    // outside the exclusion. Native placement uses the larger model extent.
+    Key key=1407237444730870ull;auto rock=Generate(key,field.seed,3);
+    Vector pos{rock.position[0],rock.position[1],rock.position[2]};
+    assert(rock.model==0&&std::fabs(pos.x+9878.100586f)<.01f);
+    assert(!Universe::excluded.InZone(pos,36.402744f));
+    assert(Universe::excluded.InZone(pos,field.models[0].modelRadius));
+    std::vector<Vector> players{{-9855.540039f,1660.735596f,-31647.927734f}};
+    Step(system,players,.1f);
+    auto& blocked=field.states.at(key);
+    assert(blocked.blocked&&!blocked.body.id&&!blocked.body.dead);
+    assert(Proc::Entry(key,blocked).flags==Blocked);
+    Universe::excluded.pos={100000,0,0};Step(system,players,.1f);
+    assert(!blocked.blocked&&blocked.body.id&&!blocked.body.dead);
+    Proc::Unload(system);Proc::Worlds.clear();system.clear();zone.pos={};
+    puts("PASS captured Ku seed: exclusion radius mismatch hides proxy, authoritative clearance creates physical body");
+}
 int main(){
     LegacyMain();
     using namespace ProceduralAsteroids;
@@ -42,15 +69,39 @@ int main(){
     CmnAsteroid::LootableZoneEntry loot;loot.DynamicLootContainerId.Id=11;loot.DynamicLootCommodityId.Id=12;zone.loot=&loot;
     assert(Proc::Load(system,zone,{recipe,recipe,recipe},{&Universe::excluded},{&zone}));
     assert(!Populations.count(&system)); // no legacy random stream in the opted-in field
-    auto& f=Proc::Worlds.at(zone.system);
+    auto& f=Proc::Worlds.at(zone.system).at(zone.id);
     std::vector<Vector> players{{0,0,0},{0,0,0}};
-    PhySys::blocked=true;Step(system,players,.1f);assert(f.states.empty());PhySys::blocked=false;
-    Step(system,players,.1f);assert(f.states.size()==32);
+    PhySys::blocked=true;Step(system,players,.1f);assert(!f.states.empty());
+    for(auto const& item:f.states){
+        auto e=Proc::Entry(item.first,item.second);
+        assert(item.second.blocked&&!item.second.body.dead&&!e.object&&e.flags==Blocked);
+        Packet wire=Proc::Packet(f,Records,7),decoded;wire.header.count=1;wire.entries[0]=e;
+        assert(Decode(&wire,Bytes(wire),decoded)&&decoded.entries[0].flags==Blocked);
+        wire.entries[0].flags=Blocked|Dead;assert(!Decode(&wire,Bytes(wire),decoded));
+        wire.entries[0].flags=Blocked|Active;wire.entries[0].object=1;assert(!Decode(&wire,Bytes(wire),decoded));
+    }
+    auto blockedRevision=f.revision;Step(system,players,.1f);assert(f.revision==blockedRevision);
+    // No player nearby: keep the blocked proxy hidden while the obstruction
+    // remains, then restore decoration without allocating a physical object.
+    Step(system,{},.1f);assert(f.states.begin()->second.blocked);
+    PhySys::blocked=false;Step(system,{},.1f);
+    for(auto const& item:f.states){
+        assert(!item.second.body.id&&!item.second.body.dead);
+        assert(item.second.blocked==Universe::excluded.InZone(item.second.body.pos,50));
+    }
+    PhySys::blocked=true;Step(system,players,.1f);
+    for(auto const& item:f.states)assert(item.second.blocked&&!item.second.body.id);
+    PhySys::blocked=false;
+    Step(system,players,.1f);
+    unsigned createdCount=0;for(auto const& item:f.states)if(item.second.body.id)++createdCount;
+    assert(createdCount==32);
     for(int n=0;n<35;++n)Step(system,players,.1f);
-    size_t initial=f.states.size();assert(initial>160&&initial<240);
+    size_t initial=0;for(auto const& item:f.states)if(item.second.body.id)++initial;
+    assert(initial>160&&initial<240);
     std::set<unsigned> ids;
     for(auto const& item:f.states){auto const& state=item.second;
-        assert(ids.insert(state.body.id).second);assert(length(state.body.pos)<=Activate);
+        if(state.blocked){assert(!state.body.id&&Universe::excluded.InZone(state.body.pos,50));continue;}
+        assert(!state.blocked&&ids.insert(state.body.id).second);assert(length(state.body.pos)<=Activate);
         assert(!Universe::excluded.InZone(state.body.pos,50));
         auto rock=Generate(item.first,f.seed,3);
         assert(!memcmp(rock.position,&state.body.pos.x,12));
@@ -64,15 +115,19 @@ int main(){
     assert(objectLookups==lookups&&cachedCandidates==f.candidates.data());
     assert(f.revision-oldRevision<=16); // only two-second clocks, no pose flood for uniform spin
     printf("PASS server steady state: %zu rotating bodies %.4f ms/tick; zero object lookups or candidate rebuilds\n",initial,populationMs);
+    puts("PASS blocked placement: explicit hidden records, no repeated deltas, retry after clearance, distant proxy restored without physics");
     Step(system,{{10000,0,0},{0,0,0}},.1f);
-    for(auto const& item:f.states)if(length(item.second.body.pos)<=Activate)assert(item.second.body.id); // other player retains
-    auto key=f.states.begin()->first;auto& damaged=f.states.at(key);
+    for(auto const& item:f.states)if(length(item.second.body.pos)<=Activate&&!item.second.blocked)assert(item.second.body.id); // other player retains
+    auto activeState=std::find_if(f.states.begin(),f.states.end(),[](auto const& item){return item.second.body.id!=0;});
+    auto key=activeState->first;auto& damaged=activeState->second;
     auto* body=Server_LookupGameObject(damaged.body.id);body->raw.hp=1234;body->raw.pos.x+=17;
     // Collision impulse must still translate the rock and preserve arbitrary spin.
     body->raw.velocity={10,0,0};body->raw.spin={.1f,.2f,.3f};float px=body->raw.pos.x;
     Step(system,players,.1f);assert(std::fabs(body->raw.pos.x-px-1)<.001f);
     body->raw.velocity={}; // Keep the original pose-retention assertions exact below.
-    Vector retained=body->raw.pos;auto deadKey=std::next(f.states.begin())->first;auto deadId=f.states.at(deadKey).body.id;
+    Vector retained=body->raw.pos;
+    auto deadState=std::find_if(std::next(activeState),f.states.end(),[](auto const& item){return item.second.body.id!=0;});
+    auto deadKey=deadState->first;auto deadId=f.states.at(deadKey).body.id;
     auto deadPos=f.states.at(deadKey).body.pos;
     OnServerAsteroidKilled(system,deadId,deadPos);assert(f.states.at(deadKey).body.dead&&system.drops.size()==1);
     OnServerAsteroidKilled(system,deadId,deadPos);assert(system.drops.size()==1);
@@ -121,7 +176,7 @@ int main(){
     int count=0;for(auto const& item:f.states)if(item.second.body.id)++count;
     assert(count==Proc::Limit);
     auto oldEpoch=f.epoch;ResetServerProceduralAsteroids();assert(f.states.empty()&&f.epoch!=oldEpoch&&f.owner==&system);
-    Step(system,players,.1f);assert(f.states.size()==32);
+    Step(system,players,.1f);count=0;for(auto const& item:f.states)if(item.second.body.id)++count;assert(count==32);
     Proc::Unload(system);Proc::Worlds.clear();system.clear();
     puts("PASS budget: 2048 maximum physical bodies; save/world reset keeps loaded recipe and removes old state");
 
@@ -133,7 +188,7 @@ int main(){
     Universe::nebula.radius=5000;Universe::nebula.pos={};
     Universe::clearing.radius=300;Universe::clearing.pos={10000,0,0};
     assert(Proc::Load(system,zone,{recipe,recipe,recipe},{&Universe::excluded},{&zone}));
-    auto& fog=Proc::Worlds.at(zone.system);assert(fog.nebulae.size()==1);
+    auto& fog=Proc::Worlds.at(zone.system).at(zone.id);assert(fog.nebulae.size()==1);
     assert(Proc::ActivationRadius(fog,{0,0,0})==1000&&Proc::ActivationRadius(fog,{7000,0,0})==2000);
     auto activeCount=[&](){unsigned n=0;for(auto const& item:fog.states)if(item.second.body.id)++n;return n;};
     for(int n=0;n<12;++n)Step(system,{{0,0,0}},.1f);
@@ -154,7 +209,7 @@ int main(){
     Proc::Unload(system);Proc::Worlds.clear();system.clear();
     decorationsOnly=1;
     assert(Proc::Load(system,zone,{recipe,recipe,recipe},{&Universe::excluded},{&zone}));
-    auto& decor=Proc::Worlds.at(zone.system);auto allocated=CFLIDMaker::GetInstance()->next;auto priorLookups=objectLookups;
+    auto& decor=Proc::Worlds.at(zone.system).at(zone.id);auto allocated=CFLIDMaker::GetInstance()->next;auto priorLookups=objectLookups;
     for(int n=0;n<200;++n)Step(system,{{n*100.f,0,0},{0,n*100.f,0}},.1f);
     assert(decor.decorationsOnly&&decor.states.empty()&&decor.candidates.empty()&&system.objects.empty());
     assert(CFLIDMaker::GetInstance()->next==allocated&&objectLookups==priorLookups&&decor.clock>19);
@@ -165,5 +220,25 @@ int main(){
     assert(empty.ready&&empty.entries.empty()&&empty.recipe.models==3&&empty.recipe.clock>19);
     puts("PASS decorations-only: zero physical bodies/IDs/lookups/candidates; valid empty snapshot supplies mesh recipe and advancing spin clock");
     Proc::Unload(system);Proc::Worlds.clear();system.clear();decorationsOnly=0;
+    CheckMultipleServerFields();
+    CheckExcludedSeed();
+    // Every audited Pythonlancer field reaches the same production lifecycle.
+    // Names are real; engine/physics I/O remains controlled by this fixture.
+    struct ScopedField {unsigned system,zone;};auto id=CreateID;
+    ScopedField const scoped[]={
+#include "pythonlancer_asteroid_fields.inl"
+    };
+    for(auto const& field:scoped){
+        zone.system=field.system;zone.id=field.zone;zone.radius=50000;
+        system.SystemInfo->id=field.system;files.clear();
+        assert(Proc::Load(system,zone,{recipe,recipe,recipe},{},{}));
+        for(int tick=0;tick<9;++tick)Step(system,{{0,0,0}},.1f);
+        auto const& cache=Proc::Worlds.at(field.system).at(field.zone);
+        unsigned bodies=0;for(auto const& item:cache.states)if(item.second.body.id)++bodies;
+        assert(bodies>150&&bodies<260);assert(!Populations.count(&system));
+        Proc::Unload(system);Proc::Worlds.clear();system.clear();
+    }
+    assert(!EnabledField(CreateID("tau29"),CreateID("Zone_tau29_astring1_asteroids"),CreateID));
+    printf("PASS %zu ordinary field lifecycles: OM15 density/activation, no duplicate legacy stream, planetary ring opt-out\n",sizeof(scoped)/sizeof(scoped[0]));
     return 0;
 }

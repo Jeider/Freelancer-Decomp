@@ -7,6 +7,7 @@
 #include "client_objdb.h"
 
 #include "client_gameobj.h"
+#include "space_scene_obj_draw.h"
 #include "procedural_asteroid_client.h"
 #include "client_tick_profile.h" // Port-only owner-requested collision profiling
 #include "runtime_hitch_log.h"
@@ -121,6 +122,9 @@ namespace
     {
         if (Go != nullptr)
         {
+#ifdef FREELANCER_RP9
+            if (Go->ManagerKind == 2) SpaceShadowSolarRemoved(Go);
+#endif
             FClientGameobj* const Prev = Go->ListPrev;
             FClientGameobj* const Next = Go->ListNext;
             if (Prev == nullptr)
@@ -418,6 +422,9 @@ void ClientObjDb_RegisterGameobj(FClientGameobj* Go, bool bRemotePhysics)
 
         // 0x00540d64.
         LinkGameobj(&G_ClientObjDb.Lists[2], Go);
+#ifdef FREELANCER_RP9
+        SpaceShadowSolarAdded(Go);
+#endif
 
         // 0x00540d6f..0x00540dae: with the partition up and TypeBits (+0xe0) & 0xfdff, AddObject
         // (+0x10) the entry {Gameobj, CSimple+0x2c position, CSimple+0x38 radius}. Nothing is

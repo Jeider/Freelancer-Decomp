@@ -11,7 +11,7 @@ from mathutils.bvhtree import BVHTree
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
-from blender_workspace import configure
+from blender_workspace import configure, configure_cycles_gpu
 configure('ship_design')
 sys.path.insert(0,str(HERE))
 from rh_concept_b_final_blender import mesh_object,C
@@ -19,6 +19,7 @@ from rh_concept_b_final_blender import mesh_object,C
 OUT=HERE.parents[1]/'out/ship_design/bw_family/elite/prototypes/b04_01'
 FORM_ONLY=False
 REAR_PRIORITY=False
+TEXTURED=False
 
 
 def write(name,value):
@@ -40,6 +41,8 @@ def main():
         if 'glass' in name:colour=(.065,.145,.18,1)
         elif name.endswith('d') or 'grill' in name:colour=(.105,.13,.145,1)
         elif 'engine' in name:colour=(.28,.32,.34,1)
+        if TEXTURED:colour=tuple(m['colour'])+(1,)
+        if TEXTURED and 'glass' in name:colour=(.065,.145,.18,1)
         mat.diffuse_color=colour;mat['Native material']=m['name']
         nt=mat.node_tree;p=nt.nodes.get('Principled BSDF')
         p.inputs['Base Color'].default_value=colour;p.inputs['Roughness'].default_value=.62
@@ -47,6 +50,11 @@ def main():
         if m.get('image_path'):
             tex=nt.nodes.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(m['image_path'],check_existing=True)
             tex.image.pack();tex.label='Provisional native UV; not connected for shape review'
+            if TEXTURED:
+                multiply=nt.nodes.new('ShaderNodeMixRGB');multiply.blend_type='MULTIPLY'
+                multiply.inputs[0].default_value=1;multiply.inputs[2].default_value=colour
+                nt.links.new(tex.outputs['Color'],multiply.inputs[1]);nt.links.new(multiply.outputs[0],p.inputs['Base Color'])
+                tex.label='Native external MAT texture / UV review'
         if 'two' not in m.get('kind','').lower():
             geo=nt.nodes.new('ShaderNodeNewGeometry');transparent=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader');nt.links.new(geo.outputs['Backfacing'],mix.inputs[0])
@@ -116,7 +124,7 @@ def main():
                                         sampled_motion_contacts=contacts,cargo_inward_ray_hits=rays,
                                         render_backface_culling=True))
 
-    scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=16
+    write('render_device.json',configure_cycles_gpu(scene));scene.cycles.samples=16
     scene.cycles.use_denoising=True
     scene.render.resolution_x=1600 if REAR_PRIORITY else 1280;scene.render.resolution_y=1200 if REAR_PRIORITY else 960;scene.render.resolution_percentage=100
     if REAR_PRIORITY:scene.cycles.samples=32

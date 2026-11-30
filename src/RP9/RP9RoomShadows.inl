@@ -22,11 +22,13 @@ static void RoomShadowRouteLog(const char* Stage,unsigned Fvf,unsigned Blend,uns
 GENRESULT DACOM_API FDirectX9::BeginRoomShadow(const float* CameraView12, const float* Center, float Radius,
                                             unsigned long Character)
 {
+    FRoomCpuScope Profile(ERoomCpuSection::ShadowBegin);
     // Keep complete character passes, sampled twice per second. Ships must
     // never exhaust the log before the user enters a room or walk mode.
     static ULONGLONG LastCharacterCapture=0;
-    ULONGLONG Now=GetTickCount64();
-    GCaptureCharacterShadow=Character && (!LastCharacterCapture || Now-LastCharacterCapture>=500);
+    static const bool Capture=ReadShadowSetting("room_shadow_route_log",0,0,1)>.5f;
+    ULONGLONG Now=Capture ? GetTickCount64() : 0;
+    GCaptureCharacterShadow=Capture && Character && (!LastCharacterCapture || Now-LastCharacterCapture>=500);
     if(GCaptureCharacterShadow)LastCharacterCapture=Now;
     auto* E=Ex_;
     if(!E || !Device_ || !E->bRoomFrame || E->bRoomShadowFailed || E->bShadowDrawing || E->bInPass ||
@@ -101,6 +103,7 @@ GENRESULT DACOM_API FDirectX9::BeginRoomShadow(const float* CameraView12, const 
 
 bool FDirectX9::ExRoomShadowDrawBegin()
 {
+    FRoomCpuScope Profile(ERoomCpuSection::ShadowBind);
     auto* E=Ex_;
     unsigned Fvf=StreamCache_.Fvf ? StreamCache_.Fvf : StreamCache_.VertexBuffer ? StreamCache_.VertexBuffer->Fvf : 0;
     bool Skin=(Fvf&D3DFVF_POSITION_MASK)==D3DFVF_XYZB4 && (Fvf&D3DFVF_LASTBETA_UBYTE4) &&
@@ -169,6 +172,7 @@ bool FDirectX9::ExRoomShadowDrawBegin()
 
 GENRESULT DACOM_API FDirectX9::EndRoomShadow()
 {
+    FRoomCpuScope Profile(ERoomCpuSection::ShadowEnd);
     auto* E=Ex_;if(!E || !Device_ || !E->bRoomShadowDrawing)return GR_GENERIC;
     E->bRoomShadowDrawing=E->bShadowDrawing=false;
     HRESULT Hr=Device_->SetDepthStencilSurface(nullptr);

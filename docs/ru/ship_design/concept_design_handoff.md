@@ -1,20 +1,150 @@
 # Концепт-дизайн кораблей — решения и передача работы
 
-Проверено 19 ноября 2026. Эта карточка объединяет результаты обсуждения артов,
+**27 ноября, уточнение механики:** пользователь разрешил упростить анимации;
+прежняя сложность была нужна для разбора моделей и не обязательна новому дизайну.
+Предлагаемая схема: один поворот наружной консоли с наплывом и концевым плавником
+на каждый борт, неподвижные центральные кили и отдельная нижняя створка трюма.
+Конкретные шарниры и зазоры ещё не проверены; это предложение, не готовая анимация.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\MOTION_BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/MOTION_BRIEF.md).
+
+
+**27 ноября, актуально: Титан ELITE2 BT33–BT35 — усилены крылья и плавники.**
+Пользователь подтвердил направление развития крыльев, но счёл BT30–BT32 слишком
+сдержанными. Новые три листа развивают крупные наплывы на внешних консолях и
+плавники выше/ниже крыла; корпус, короткая кабина и два двигателя сохраняются.
+BT01 остаётся предпочитаемой основой, прямой референс — BT32. Выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_05/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_05.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_05.json).
+
+Ниже — предыдущие этапы.
+
+**27 ноября, последнее уточнение: Титан = elite2; предпочтительная основа — BT01.**
+Пользователь вернулся к BT01 и попросил выразительнее переработать именно Титана.
+Готовы три пробы только ELITE2 — **BT30–BT32**, целиком спереди, сзади и сверху.
+BT27–BT29 сохранены как первый проход до исправления длинной кабины.
+BT01 отмечен как основа экспериментов; финального выбора нет. Классический крест,
+умеренная толщина и родной кокпит обязательны. Fighter и elite сейчас не меняются.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_04/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_04.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_04.json).
+
+Далее — история прежних поисков.
+
+**27 ноября, последнее направление: BT07–BT26 — двадцать вариантов классического креста.**
+Пользователь предпочёл классическую компоновку и попросил умеренную толщину.
+Созданы 20 отдельных листов; каждый показывает fighter / elite / elite2 целиком
+спереди, сзади и сверху. Одна пара боковых крыльев, центральные верхний и нижний
+кили; отличаются контуры, изломы, положение корней, плечи и посадки двигателей.
+Разнесённые кили BT05 и два уровня крыла BT06 теперь только исторические пробы.
+Родное остекление и рама обязательны; рисунок не подтверждает точность их меша.
+Нового выбора нет; TF38 остаётся предварительно выбранным грузовиком.
+Сохранены 20 точных вызовов image_gen, 20 снимков истории и 23 архивных изображения.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_03/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_03.json).
+
+Ниже — история предыдущих направлений; она не отменяет последнее уточнение.
+
+
+**27 ноября: кровавые Титаны BT05 / BT06.** BT03/BT04 оценены как недостаточно
+выразительные. Новые пробы уменьшают толщину корпуса и меняют компоновку elite2:
+два разнесённых киля у BT05, два уровня крыла у BT06. Родная кабина обязательна;
+риг и зазоры новых схем ещё не проверены. Выбора нет; TF38 остаётся предварительно
+выбранным грузовиком. Два точных вызова image_gen и пять архивных изображений сохранены.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_02/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_02.json).
+
+Ниже — предыдущие этапы и решения.
+
+**Позднейшее решение, 26 ноября: TF38 предварительно выбран.**
+Это текущий кровавый грузовик; TF27 сохранён как исторический выбор исходной
+версии. Для кровавых fighter / elite / elite2 созданы **BT03 и BT04** — два
+семейных направления, ещё не выбранных. BT01/BT02 заменены после исправления
+кабины и пропущенного верхнего киля elite2. Все четыре фактических вызова image_gen
+и их референсы сохранены. Четыре малых плавника TF38 не переносятся на истребители.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\SELECTED_BLOOD_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_BLOOD_CONCEPT.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/concepts/round_01/index.html) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\pi_blood_family_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/pi_blood_family_round_01.json).
+
+Ниже — предшествующие стадии до этого выбора.
+
+**Актуальное уточнение, 26 ноября: кровавый грузовик Титанов с чистого листа.**
+Пользователь отказался от обязательных четырёх больших крыльев. Новые TF36–TF40
+исследуют бескрылые корпуса и короткую пару крыльев; для анимации предложены
+четыре малых выдвижных плавника. Кабина TF02/TF27 сохраняется; весь прежний корпус
+больше не обязателен. Elite — референс грузового объёма, Титаны — формы и материалов.
+Выбора среди новых пяти нет. Архив выбранного TF27 не изменён.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_08\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_08/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\BLOOD_BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/BLOOD_BRIEF.md).
+
+Далее — предыдущие этапы; условия четырёх больших крыльев в них исторические
+и не применяются к новому кровавому поиску.
+
+**Текущий кровавый грузовой поиск: TF31–TF35, ровно пять новых вариантов.**
+TF29/TF30 получили предварительно положительный отзыв, но пользователь потребовал
+больше различий формы относительно обычного грузовика. От TF27 сохраняются кабина,
+низкий профиль и семейство; внешние массы, кормовые посадки и корни четырёх крыльев
+переосмысляются. Два двигателя. Ни один новый кровавый вариант ещё не выбран.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_07/index.html).
+
+**Последующее уточнение, 26 ноября: кровавый грузовик Титанов.** На основе TF27
+созданы TF29/TF30: четыре складных крыла, плоский профиль, небольшие изменения
+плеч/бортов. **Четыре крыла — для кровавой версии**; пользователь предварительно
+думает о двух для гражданской. Это ещё не новый выбор и не отмена архива TF27.
+Промпты, референсы и оба результата сохранены постоянно.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\BLOOD_BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/BLOOD_BRIEF.md).
+
+**26 ноября: Kusari / Титаны, подготовка кровавых версий.** Пользователь уточнил:
+смысл `pir` здесь — «кровавость» (Дракон → Кровавый дракон). Мусорщицкие приёмы
+других пиратских семейств не переносить автоматически. `ku_blood_dragon`
+не используется; основа — активные `ku_pir_playerships` и материал-источник
+`ku_pir_capships`. Анализ форм, кабин, складывания и цветовых параметров сохранён.
+На этом этапе новых концептов нет; решение TF27 не меняется.
+[D:\work\Freelancer-Decomp\out\ship_design\ku_family\README.md](D:/work/Freelancer-Decomp/out/ship_design/ku_family/README.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\ku_family\index.html](D:/work/Freelancer-Decomp/out/ship_design/ku_family/index.html).
+
+Проверено 19 ноября 2026; раздел BH pirate обновлён 25 ноября, анализ PI добавлен 26 ноября. Эта карточка объединяет результаты обсуждения артов,
 выбор пользователя и ограничения. Это сводка решений, а не дословная стенограмма
 переписки и не отчёт о текущей готовности моделей, над которыми работают другие агенты.
 
 ## Принятые решения
 
+**PI freighter: выбран TF27.** «сохрани TF27 как выбранный. будем улучшать уже по ходу». Пропорции корпуса TF17, исходный кокпит TF02/TF17, четыре широких прямых крыла, поднимающихся вверх при складывании и опускающихся наружу/вниз в полёте; два двигателя; отдельных плавников нет. Основа зафиксирована, уточнения разрешены по ходу дальнейшей работы. TF28 не выбран; TF15 — историческое предпочтение. Моделирование и установка при фиксации выбора не выполнялись.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_CONCEPT.md).
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\DESIGN_STATUS.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/DESIGN_STATUS.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_05/index.html).
+
+**26 ноября — PI family: исследование и поиск грузовика.** Пользователь запросил анализ
+Легионера, Центуриона и Титана для будущих грузовиков и новой линейки истребителей.
+В моде это `co_fighter/co_elite/co_elite2`, модели из `ships/pirate/pi_*`.
+Сохранены разбор формы, кабины, материалы, реальные анимации и виды с кормы:
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\README.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/README.md).
+На этапе первоначального анализа арт не выбирался и генерация не разрешалась автоматически. Последующим прямым запросом пользователь разрешил два пробных арта; TF01 / TF02 созданы, затем отклонены как целые дизайны. Моделирование не начато.
+
+Последующее уточнение PI freighter: пользователь называет семейство «Титаны».
+Главный источник формы — его собственные истребители **в раскрытом виде**.
+`bw_freighter` задаёт грузовые пропорции и компоновку; кокпит — от `ku_fighter`,
+текстуры — `ku_capships`; у `ku_freighter` разрешено выборочно изучить корпус.
+Веерные «картонные японские крылья» исключены; форма объёмная, обелископодобная.
+Сохранена предварительная текстовая компоновка:
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/BRIEF.md).
+Первые два арта: [D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_01/index.html).
+TF01 — продольный трюм и высокий киль; TF02 — широкие бортовые объёмы и низкий длинный гребень. Оба имеют front/rear 3/4, профиль и верх. Выбора пользователя нет; точность кабины и механики ещё не доказана.
+
+**История PI freighter, TF03–TF07:** от TF02 сохранялась компоновка плоского грузового корпуса с двумя двигателями. Крылья исключались; плавники были необязательны. Пользователь разрешил попробовать кокпиты ku_freighter и ku_elite. Созданные TF03–TF07 позднее отклонены как направление.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_02/index.html).
+
+**Актуальное уточнение PI freighter:** вернуться к TF02 и сохранять его кокпит во всех вариантах. Новый красный профиль относится к корпусу вокруг кабины; ошибочная замена её на ku_freighter в TF08–TF12 отклонена. Развивать боковины: малые/широкие крылья с разным размещением, включая середину, и необязательные верхние/нижние боковые плавники. Крыло подчинено цельному грузовому корпусу. Текущие десять листов — **TF13–TF22**: пять с исходным носом, пять с новым объёмом вокруг прежнего кокпита. Ни один не выбран. Точные промпты, рисунок пользователя и отклонённая история сохранены.
+[D:\work\Freelancer-Decomp\out\ship_design\pi_family\freighter\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/concepts/round_03/index.html).
+
 | Корабль | Концепт и границы выбора | Подробная карточка |
 |---|---|---|
+| PI / «Титаны» freighter | **TF27 выбран.** Пропорции и кабина TF17, четыре широких складных крыла, два двигателя, без отдельных плавников. Улучшения по ходу дальнейшей работы. | [TF27](D:/work/Freelancer-Decomp/out/ship_design/pi_family/freighter/SELECTED_CONCEPT.md) |
 | RH pirate freighter | **Q13**. Исходный кокпит; узнаваемый поворотный горб трюма; корпусные выступы и подвижные цилиндры вместо добавленных крыльев. | [Q13](D:/work/Freelancer-Decomp/out/ship_design/rh_freighter/SELECTED_CONCEPT.md) |
 | RH pirate fighter / Драугр | **F14**, задний вид **F14_R02**, на листе подписанный R02. Поворот барабана вдоль корабля и два двигателя. Поздние изменения модели описаны в карточке и имеют приоритет над ранним артом. | [F14 + R02](D:/work/Freelancer-Decomp/out/ship_design/rh_fighter/SELECTED_CONCEPT.md) |
 | BW pirate fighter / elite / vheavy | **B04** — основа семейства, начинать с **ELITE**. **B04_VIEWS_B** принят для кормы и днища. Изображённая форма VHEAVY не утверждена; возможный микс пока не определён. | [B04 и rear](D:/work/Freelancer-Decomp/out/ship_design/bw_family/SELECTED_CONCEPT.md) |
 | LI pirate elite | **L66**, поиск остановлен. Главный объёмный ориентир — его rear 3/4; нужен целый корабль. Сохранить обычное тройное крыло и родные корни, закрытую плоскую крышу, воротник и направленный вперёд хвост. | [L66](D:/work/Freelancer-Decomp/out/ship_design/li_elite/SELECTED_CONCEPT.md) |
 | BW pirate freighter | **BF28** назван идеальным. Развитие понравившегося симметричного длинноносого BF02. | [BF28](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/SELECTED_CONCEPT.md) |
 | BH freighter | **BHF20** — первоначальный выбор, **BHF29** — сохранённая альтернатива. **Какой станет обычным, а какой пиратским, не решено.** Не считать BHF29 автоматически пиратским. | [BHF20 / BHF29](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/SELECTED_CONCEPT.md) |
-| BH pirate fighter / elite / vheavy | Два пробных направления **BHP01 / BHP02**, выбора ещё нет. В BHP02_C01 согласованы профили двигателей с задними ракурсами. | [Исследование и концепты](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/README.md) |
+| BH pirate fighter / elite / vheavy | **BHP13 выбран.** Корпус от BHP12, прямые консоли, один высокий верхний плавник, вертикальная пара двигателей у тяжёлых классов. Концептные эксперименты остановлены, следующий этап — интеграция. Родной кокпит обязателен. | [BHP13 — выбранный концепт](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/SELECTED_CONCEPT.md) |
 
 Не путать принятый **F14_R02 из round_06** с ранним неудачным RH-концептом R02
 из другого раунда. Аналогично **BF28** относится к BW, а **BHF28** — к одному
@@ -59,11 +189,28 @@ RH pirate elite использовался как выполненный кон�
 включая подходящие капшипные панели, разрешены. Обычная и пиратская роли
 BHF20/BHF29 остаются открытыми.
 
-В последнем запросе на пиратское семейство пользователь написал BW, но назвал
-`bh_pir_elite`; выполнены BHP01/BHP02 для **BH**, о трактовке сообщено в чате.
-Отдельного ответа на уточнение не было; это не означает согласия пользователя
-на переименование BW или замену выбранного B04. У пиратского BH fighter CMP
-отсутствует, поэтому младший концепт использует явно обозначенную обычную основу.
+**BH pirate, 25 ноября:** сохранять гладкость и округлость основных объёмов;
+перепридумывать пропорции и содержательные вырезы. Копировать весь исходный силуэт
+не требуется. Буквально рыбный образ пользователь отделил в сторону Бретонии;
+здесь более агрессивная инженерная пиранья без демонов. BHP01/BHP02 слишком
+отошли от округлости; новая серия BHP03–BHP07 показывает пять разных подходов.
+Все три класса показаны целиком спереди, сзади и сбоку. Выбора нет.
+Следующая оценка пользователя: «вышло с перебором. сделай среднее между исходными и этим».
+Текущая серия BHP08–BHP12 возвращает прямые борта и отдельные плавники, сочетая
+их с плавными носом/плечами и небольшими механическими нишами. BHP03–BHP07
+больше не считать целевым уровнем округлости. Сохранять родную кабину.
+Затем пользователю понравился **BHP12**, но не крылья. Следующая серия
+**BHP13–BHP32** сохраняет корпус и меняет консоли, плавники и расположение
+двигателей. Пиранья остаётся ориентиром; упоминание bw_fighter трактуется как
+bh_fighter в контексте этого семейства, о чём сообщено пользователю. Это не
+утверждение финальной модели и не замена выбранного BW B04.
+**Итог этого поиска:** пользователь выбрал **BHP13** и остановил дальнейшие
+эксперименты. Сохранены полный лист, точный рецепт и карточка передачи на интеграцию.
+BHP12 остаётся исторической основой корпуса; новые модели в этой задаче не создавались.
+
+Ранняя неоднозначность BW/BH снята последующими сообщениями про BH-истребители.
+Выбранный BW B04 не меняется. У пиратского BH fighter CMP отсутствует, поэтому
+младший концепт использует явно обозначенную обычную основу.
 
 ## Где сохранены точные задания и изображения
 

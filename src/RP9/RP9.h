@@ -391,7 +391,7 @@ class FDirectX9 final : public IRenderPipeline,
                         public IRPDrawEx,
                         public IRPSurfaceShader, public IRPSurfaceContext, public IRPRoomMaterials, public IRPRoomShadows, public IRPRoomMaterialCache, public IRPCharacterQuality,
                         public IRPLocalShadows, public IRPFrameQuality, public IRPColorGrade, public IRPWeaponGlints,
-                        public IRPPlanetAtmosphere, public IRPPlanetSurface, public IRPSceneCapture, public IRPCodeBeam, public IRPShipNormals, public IRPRockNormals, public IRPVolumeBeam, public IRPRenderWarmup
+                        public IRPPlanetAtmosphere, public IRPPlanetAtmosphereScene, public IRPPlanetSurface, public IRPSceneCapture, public IRPCodeBeam, public IRPShipNormals, public IRPRockNormals, public IRPVolumeBeam, public IRPRenderWarmup
 #ifdef FREELANCER_DLSS5
                         , public IRPBaseNeural
 #endif
@@ -596,6 +596,8 @@ public:
     GENRESULT DACOM_API DestroyExVertexBuffer(FRPExBuffer* Buffer) override;
     GENRESULT DACOM_API UpdateExVertexBuffer(FRPExBuffer* Buffer,unsigned long Offset,
         unsigned long Bytes,const void* Data) override;
+    GENRESULT DACOM_API CreateExIndexBuffer(unsigned long Count,const unsigned long* Indices,
+        FRPExBuffer** Out) override;
 
     // IRPDrawEx (RP9Ex.cpp).
     GENRESULT DACOM_API DrawFullscreenQuad() override;
@@ -606,6 +608,12 @@ public:
                                            unsigned long PrimitiveCount) override;
     GENRESULT DACOM_API DrawExMeshInstances(FRPExBuffer* Geometry, FRPExBuffer* Instances,
         unsigned long VertexCount, unsigned long FirstInstance, unsigned long InstanceCount) override;
+    GENRESULT DACOM_API DrawExIndexedMeshInstances(FRPExBuffer* Geometry, FRPExBuffer* Indices,
+        FRPExBuffer* Instances, unsigned long VertexCount, unsigned long IndexCount,
+        unsigned long FirstInstance, unsigned long InstanceCount) override;
+    GENRESULT DACOM_API DrawExIndexedVertexBuffer(FRPExBuffer* Geometry, FRPExBuffer* Indices,
+        unsigned long Fvf, unsigned long Stride, unsigned long VertexCount,
+        unsigned long FirstIndex, unsigned long IndexCount) override;
 
     // RP9 Ex hooks into the RP8-mirrored lifetime (RP9Ex.cpp). With no Ex object ever created
     // and no INTZ support they do nothing, so the RP8 behaviour is unchanged.
@@ -649,11 +657,21 @@ public:
     // Planet atmosphere shell around one draw (SetPlanetAtmosphere): Begin binds
     // planet_atmosphere.hlsl when the draw qualifies, End restores the fixed-function state.
     GENRESULT DACOM_API SetPlanetAtmosphere(const FRPPlanetAtmosphere* Desc) override;
+    GENRESULT DACOM_API BeginPlanetAtmosphereScene(float Near, float Far) override;
+    GENRESULT DACOM_API AddPlanetAtmosphereOccluder(const float* ViewSphere4) override;
+    GENRESULT DACOM_API CompositePlanetAtmospheres() override;
     bool ExAtmosphereBegin();
     void ExAtmosphereEnd();
+    void ExAtmosphereRead();
+    void ExPlanetRead();
+    void ExPlanetResetMaterials();
     // Planet surface (SetPlanetSurface): one-pass planet_surface.hlsl draw of a detail-map planet material.
     GENRESULT DACOM_API SetPlanetSurface(const FRPPlanetSurface* Desc) override;
     GENRESULT DACOM_API SetPlanetEclipse(const FRPPlanetEclipse* Desc) override;
+    GENRESULT DACOM_API SetPlanetSunHalos(const FRPPlanetSunHalos* Desc) override;
+    GENRESULT DACOM_API SetPlanetOpacity(float Opacity) override;
+    void ExPlanetSunHalosBegin();
+    void ExPlanetSunHalosEnd();
     // The eclipse constants (caster, sun in view space; range, strength, on) for a planet shader.
     void ExPlanetEclipseConstants(float* Out12);
     bool ExPlanetSurfaceBegin();

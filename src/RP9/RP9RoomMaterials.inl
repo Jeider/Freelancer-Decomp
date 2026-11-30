@@ -18,7 +18,6 @@ struct RoomFinishRule
 };
 
 static std::vector<RoomFinishRule> GRoomFinishRules;
-static std::map<std::string, FRp9ExState::RoomProfile*> GRoomByTexture;
 static bool GRoomFinishLoaded = false;
 
 static float RoomFinishKind(char const* Text)
@@ -140,12 +139,12 @@ GENRESULT DACOM_API FDirectX9::SetRoomBase(char const* Nickname)
     auto* E = Ex_;
     if (!E)
         return GR_GENERIC;
-    std::string Raw = Nickname != nullptr ? LowerString(Nickname) : std::string();
-    if (E->bRoomBaseRead && E->RoomBaseInput == Raw)
+    if (E->bRoomBaseRead && _stricmp(E->RoomBaseInput.c_str(), Nickname ? Nickname : "") == 0)
     {
         E->bRoomBrick = E->bRoomBaseBrick;
         return GR_OK;
     }
+    std::string Raw = Nickname != nullptr ? LowerString(Nickname) : std::string();
     E->bRoomBaseRead = true;
     E->RoomBaseInput = Raw;
     std::string RoomFile;
@@ -242,14 +241,15 @@ void FDirectX9::ExRoomMaterialRead()
             }
             fclose(File);
         }
-        GRoomByTexture.clear();
+        E->RoomSelections.clear();E->RoomLoadedMaps.clear();
+        E->RoomByTexture.clear();
         for (auto& Item : E->RoomProfiles)
         {
             size_t Bar = Item.first.rfind('|');
             if (Bar != std::string::npos)
             {
-                GRoomByTexture[Item.first.substr(0, Bar)] = &Item.second;
-                GRoomByTexture[Item.first.substr(Bar + 1)] = &Item.second;
+                E->RoomByTexture[Item.first.substr(0, Bar)] = &Item.second;
+                E->RoomByTexture[Item.first.substr(Bar + 1)] = &Item.second;
             }
         }
         ExLogf(kExFdumpNotice, "NOTICE", __LINE__, "room materials: %u profiles, %s; authored room lights and UVs retained",
@@ -263,6 +263,7 @@ void FDirectX9::ExRoomMaterialRead()
 
 GENRESULT DACOM_API FDirectX9::SetRoomMaterialFrame(unsigned long Enabled)
 {
+    G_RoomCpuProfile.Frame(Enabled!=0);
     auto* E = Ex_; if (!E) return GR_GENERIC;
     ExFlushSurfaceInstances(); ExSurfaceEnd(); ExSurfaceRelease();
     E->RoomCurrent = nullptr; E->bRoomFrame = Enabled != 0; if (!Enabled) E->bRoomProp = false;
@@ -277,26 +278,28 @@ GENRESULT DACOM_API FDirectX9::SetRoomMaterialFrame(unsigned long Enabled)
         if (E->RoomCacheOwners.empty() && (E->RoomFrame % 120) == 0)
             for (auto& Item : E->RoomProfiles)
                 if (Item.second.Texture && E->RoomFrame - Item.second.LastFrame > 120)
-                { Item.second.Texture->Release(); Item.second.Texture = nullptr; Item.second.Tried = false; }
+                { Item.second.Texture->Release(); Item.second.Texture = nullptr; Item.second.Tried = false; Item.second.SharedSource = nullptr; }
     }
     return GR_OK;
 }
 
-static float RoomDetailKind(std::string const& Detail)
+static float RoomDetailKind(const char* Detail)
 {
-    if (Detail.find("wood") != std::string::npos) return 4;
-    if (Detail.find("marble") != std::string::npos || Detail.find("granite") != std::string::npos ||
-        Detail.find("stone") != std::string::npos) return 1;
-    if (Detail.find("metal") != std::string::npos) return 3;
-    if (Detail.find("glass") != std::string::npos) return 2;
+    if (Rp9MaterialContains(Detail,"wood")) return 4;
+    if (Rp9MaterialContains(Detail,"marble") || Rp9MaterialContains(Detail,"granite") ||
+        Rp9MaterialContains(Detail,"stone")) return 1;
+    if (Rp9MaterialContains(Detail,"metal")) return 3;
+    if (Rp9MaterialContains(Detail,"glass")) return 2;
     return 0;
 }
 
 GENRESULT DACOM_API FDirectX9::SetRoomDetail(const char* Detail)
 {
     auto* E = Ex_; if (!E) return GR_GENERIC;
-    E->RoomDetail = Detail ? LowerString(Detail) : std::string();
-    float Kind = RoomDetailKind(E->RoomDetail);
+    // The text is diagnostic only; shader selection needs just the finish kind.
+    E->RoomDetail.clear();
+    if(E->bRoomFinishLog && Detail) E->RoomDetail=LowerString(Detail);
+    float Kind = RoomDetailKind(Detail);
     if (Kind != 0)
     {
         E->RoomFinish = Kind;
@@ -320,69 +323,78 @@ GENRESULT DACOM_API FDirectX9::SetRoomDetail(const char* Detail)
 static int BretonBarRelief(const char* Texture)
 {
     if (!Texture) return 0;
-    const std::string T=LowerString(Texture);
-    auto Match=[&](const char* Stem,const char* Stamp) {
-        return T.find(std::string(Stem)+".tga"+Stamp)==0;
+    // This selector runs for every room material, including non-Bretonian
+    // rooms and shadow passes. Reject foreign atlases by their export stamp
+    // before checking stems. Do not allocate ~100 temporary strings per draw.
+    // Authored stems contain no '.', and suffixes after the stamp remain legal.
+    const char* Dot=std::strchr(Texture,'.');
+    if (!Dot) return 0;
+    const char* Stem=Texture;
+    auto Match=[&](const char* S) {
+        const size_t N=std::strlen(S);
+        return size_t(Dot-Stem)==N && _strnicmp(Stem,S,N)==0;
     };
-    for (const char* S : {"main_floor-1","main_floor-2","main_floor-3","main_floor-4",
-                         "floor_rest","wall-1","wall-2","wall-3","wall-4","arcs+ccol"})
-        if(Match(S,"021211150031")) return 2;
-    for (const char* S : {"bar_stojka-1","barrels","chairs-1","column_mask","column_mask-1",
-                         "quad-table-1","f_place-1","f_place-2","f_place-3","br_bar_equip"})
-        if(Match(S,"021211150031")) return 1;
-    for (const char* S : {"03","04","05","06","10","11","12","13","14"})
-        if(Match((std::string("bret_bar#2_")+S).c_str(),"030103145139")) return 2;
-    for (const char* S : {"01","02","08","09","15","16","18","19","20","21","22","24"})
-        if(Match((std::string("bret_bar#2_")+S).c_str(),"030103145139")) return 1;
-    for (const char* S : {"02","10","19","20","21","22","23","28","29","30"})
-        if(Match((std::string("bret_bar#3-")+S).c_str(),"021124165307")) return 2;
-    for (const char* S : {"03","04","05","06","08","11","12","13","14","15","16","24","25","26","27"})
-        if(Match((std::string("bret_bar#3-")+S).c_str(),"021124165307")) return 1;
-    for (const char* S : {"1","2","3","4","5","6","7","10","11"})
-        if(Match((std::string("bsbar-")+S).c_str(),"021219125156")) return 2;
-    for (const char* S : {"8","9","12","14","15","16","17","18","19","20"})
-        if(Match((std::string("bsbar-")+S).c_str(),"021219125156")) return 1;
+    if (_strnicmp(Dot,".tga021211150031",16)==0)
+    {
+        for (const char* S : {"main_floor-1","main_floor-2","main_floor-3","main_floor-4",
+                             "floor_rest","wall-1","wall-2","wall-3","wall-4","arcs+ccol"})
+            if(Match(S)) return 2;
+        for (const char* S : {"bar_stojka-1","barrels","chairs-1","column_mask","column_mask-1",
+                             "quad-table-1","f_place-1","f_place-2","f_place-3","br_bar_equip"})
+            if(Match(S)) return 1;
+    }
+    else if (_strnicmp(Dot,".tga030103145139",16)==0 && _strnicmp(Texture,"bret_bar#2_",11)==0)
+    {
+        Stem+=11;
+        for (const char* S : {"03","04","05","06","10","11","12","13","14"})
+            if(Match(S)) return 2;
+        for (const char* S : {"01","02","08","09","15","16","18","19","20","21","22","24"})
+            if(Match(S)) return 1;
+    }
+    else if (_strnicmp(Dot,".tga021124165307",16)==0 && _strnicmp(Texture,"bret_bar#3-",11)==0)
+    {
+        Stem+=11;
+        for (const char* S : {"02","10","19","20","21","22","23","28","29","30"})
+            if(Match(S)) return 2;
+        for (const char* S : {"03","04","05","06","08","11","12","13","14","15","16","24","25","26","27"})
+            if(Match(S)) return 1;
+    }
+    else if (_strnicmp(Dot,".tga021219125156",16)==0 && _strnicmp(Texture,"bsbar-",6)==0)
+    {
+        Stem+=6;
+        for (const char* S : {"1","2","3","4","5","6","7","10","11"})
+            if(Match(S)) return 2;
+        for (const char* S : {"8","9","12","14","15","16","17","18","19","20"})
+            if(Match(S)) return 1;
+    }
     return 0;
 }
 
-GENRESULT DACOM_API FDirectX9::SetRoomMaterial(const char* Name, const char* Texture)
+static FRp9ExState::RoomSelection RoomSelectMaterial(FRp9ExState* E, const char* Name,
+                                                    const char* Texture, const std::string& Key)
 {
-    auto* E = Ex_; if (!E) return GR_GENERIC;
-    E->RoomCurrent = nullptr;
-    E->ShipNormalCurrent = nullptr;
-    E->RoomDetail.clear();
-    E->bRoomBrickDraw = false;
-    E->bRoomMasonry = false;
-    E->bRoomBretonRelief = false;
-    if (E->bShipNormalScope && !E->bRoomFrame && Name)
-    {
-        auto& Profiles=E->bSolarNormalScope ? E->SolarNormalProfiles : E->ShipNormalProfiles;
-        auto Found=Profiles.find(LowerString(std::string(Name)+"|"+(Texture?Texture:"")));
-        if(Found!=Profiles.end()) E->ShipNormalCurrent=Found->second;
-    }
-    if (!E->bRoomFrame || !E->bRoomEnabled || !Name) return GR_OK;
+    using Selection=FRp9ExState::RoomSelection;
+    Selection S;
     // N_CITY architecture on the user's Nomad test base; no shared terrain,
     // smoke or unrelated bases inherit this finish.
     if (E->RoomBase=="co_och_01_base" && Texture &&
         ((_stricmp(Name,"the_n_city")==0 && _stricmp(Texture,"the_n_city.tga")==0) ||
          (_stricmp(Name,"n_city2")==0 && _stricmp(Texture,"n_city2.tga")==0)))
     {
-        const std::string Key=LowerString(Name);
-        auto& City=E->RoomProfiles[Key+"|"+LowerString(Texture)];
-        if(City.Map.empty()){City.Map="nomad_city_"+Key+".png";City.Tried=false;}
+        auto& City=E->RoomProfiles[Key];
+        if(City.Map.empty()){City.Map="nomad_city_"+LowerString(Name)+".png";City.Tried=false;}
         City.Normal=.65f;City.Roughness=.36f;City.Specular=.85f;City.Skin=0;
-        E->RoomCurrent=&City;E->RoomFinish=7.f;return GR_OK;
+        S.Exact=&City;S.Finish=7.f;S.Route=Selection::City;return S;
     }
     if(_stricmp(Name,"the_n_city")==0 || _stricmp(Name,"n_city2")==0)
-    { E->RoomFinish=0;return GR_OK; }
+    { S.Route=Selection::Native;return S; }
     // This atlas belongs only to the integrated Nomad body, never human skin.
     if (Texture && _stricmp(Name,"alien_nomad_body")==0 && _stricmp(Texture,"alien_nomad_body.tga")==0)
     {
         auto& Alien=E->RoomProfiles["alien_nomad_body|alien_nomad_body.tga"];
         if (Alien.Map.empty()) { Alien.Map="alien_nomad_surface.png"; Alien.Tried=false; }
         Alien.Normal=.65f; Alien.Roughness=.36f; Alien.Specular=.85f; Alien.Skin=0;
-        E->RoomCurrent=&Alien; E->RoomFinish=6.f;
-        return GR_OK;
+        S.Exact=&Alien;S.Finish=6.f;S.Route=Selection::Alien;return S;
     }
     // Exact authored hair-only groups; never activate on a shared face atlas.
     if (Texture && (_strnicmp(Name,"short_hair_",11)==0 ||
@@ -392,62 +404,103 @@ GENRESULT DACOM_API FDirectX9::SetRoomMaterial(const char* Name, const char* Tex
     for (auto const& Entry : kFullHairMaterials)
     {
         if (_stricmp(Name,Entry.Name)!=0 || _stricmp(Texture,Entry.Texture)!=0) continue;
-        const float Quality=Rp9UserGraphics("character_hair",3);
-        if(Quality<.5f)return GR_OK;
-        auto& Hair=E->RoomProfiles[LowerString(std::string(Name)+"|"+Texture)];
+        auto& Hair=E->RoomProfiles[Key];
         if (Hair.Map.empty()) { Hair.Map=Entry.Map; Hair.Tried=false; }
-        Hair.Normal=(.36f+.14f*Quality)*1.08f;
-        Hair.Roughness=.50f;
-        Hair.Specular=.28f+.07f*Quality;
-        Hair.Skin=.25f;
-        E->RoomCurrent=&Hair; E->RoomFinish=5.4f;
-        return GR_OK;
+        S.Exact=&Hair;S.Finish=5.4f;S.Route=Selection::Hair;return S;
     }
     auto FacePart = [](const char* S) {
         if (!S || !S[0]) return false;
-        std::string L = LowerString(S);
-        return L.find("_head") != std::string::npos || L.find("head0") != std::string::npos ||
-               L.find("eyelid") != std::string::npos || L.find("eye") != std::string::npos ||
-               L.find("beard") != std::string::npos || L.find("teeth") != std::string::npos ||
-               L.find("hair") != std::string::npos || L.find("moust") != std::string::npos;
+        return Rp9MaterialContains(S,"_head") || Rp9MaterialContains(S,"head0") ||
+               Rp9MaterialContains(S,"eyelid") || Rp9MaterialContains(S,"eye") ||
+               Rp9MaterialContains(S,"beard") || Rp9MaterialContains(S,"teeth") ||
+               Rp9MaterialContains(S,"hair") || Rp9MaterialContains(S,"moust");
     };
     if (FacePart(Name) || FacePart(Texture))
-        return GR_OK;
-    std::string Key = LowerString(std::string(Name) + "|" + (Texture ? Texture : ""));
-    E->RoomFinish = RoomFinishMatch(E->RoomBase, Key);
+    { S.Route=Selection::Native;return S; }
+    S.Finish = RoomFinishMatch(E->RoomBase, Key);
     if (E->bRoomFinishLog && E->RoomFinishLogged.insert(Key).second)
         ExLogf(kExFdumpNotice, "NOTICE", __LINE__, "room finish: %s base %s -> %.0f",
-            Key.c_str(), E->RoomBase.c_str(), E->RoomFinish);
+            Key.c_str(), E->RoomBase.c_str(), S.Finish);
     auto Found = E->RoomProfiles.find(Key);
     if (Found != E->RoomProfiles.end())
-        E->RoomCurrent = &Found->second;
+        S.Exact = &Found->second;
     auto BrickText = [](const char* S) {
         if (!S || !S[0]) return false;
-        std::string L = LowerString(S);
-        return L.find("hispahic") != std::string::npos || L.find("ispahic") != std::string::npos;
+        return Rp9MaterialContains(S,"ispahic");
     };
     const int BretonRelief=BretonBarRelief(Texture);
-    E->bRoomBretonRelief=BretonRelief!=0;
-    const bool BrickNamed = BrickText(Name) || BrickText(Texture) || BretonRelief!=0;
-    if (BrickNamed)
-        E->bRoomBrick = true;
-    if (!E->RoomCurrent && (E->bRoomBrick || BrickNamed))
+    S.Breton=BretonRelief!=0;
+    S.Brick=BrickText(Name) || BrickText(Texture) || S.Breton;
+    if (!S.Exact)
     {
-        for (const char* S : {Texture, Name})
+        unsigned Index=0;
+        for (const char* Text : {Texture, Name})
         {
-            if (!S || !S[0]) continue;
-            std::string Tex = LowerString(S);
+            auto& Match=S.ByTexture[Index++];
+            if (!Text || !Text[0]) continue;
+            std::string Tex = LowerString(Text);
             auto Tga = Tex.find(".tga");
             if (Tga != std::string::npos)
                 Tex.resize(Tga + 4);
-            auto ByTex = GRoomByTexture.find(Tex);
-            if (ByTex != GRoomByTexture.end() && ByTex->second->Skin < -.5f)
-            {
-                E->RoomCurrent = ByTex->second;
-                break;
-            }
+            auto ByTex = E->RoomByTexture.find(Tex);
+            if (ByTex != E->RoomByTexture.end()) Match=ByTex->second;
         }
     }
+    S.Masonry=true;
+    if(S.Breton) S.Masonry=BretonRelief==2;
+    else if(Texture) {
+        const char* Number=nullptr;
+        if(_strnicmp(Texture,"hispahic_m_",11)==0) Number=Texture+11;
+        else if(_strnicmp(Texture,"ispahic_m_",10)==0) Number=Texture+10;
+        if(Number) for(const char* Wood : {"08.tga","15.tga","16.tga","17.tga","22.tga","24.tga","26.tga"})
+            if(_stricmp(Number,Wood)==0){S.Masonry=false;break;}
+    }
+    return S;
+}
+
+GENRESULT DACOM_API FDirectX9::SetRoomMaterial(const char* Name, const char* Texture)
+{
+    FRoomCpuScope Profile(ERoomCpuSection::MaterialSelect);
+    auto* E=Ex_;if(!E)return GR_GENERIC;
+    E->RoomCurrent=nullptr;E->ShipNormalCurrent=nullptr;E->RoomDetail.clear();
+    E->RoomFinish=0;
+    E->bRoomBrickDraw=E->bRoomMasonry=E->bRoomBretonRelief=false;
+    if(E->bShipNormalScope && !E->bRoomFrame && Name) {
+        auto& Profiles=E->bSolarNormalScope ? E->SolarNormalProfiles : E->ShipNormalProfiles;
+        auto Found=Profiles.find(FRp9MaterialKeyView(Name,Texture));
+        if(Found!=Profiles.end())E->ShipNormalCurrent=Found->second;
+    }
+    if(!E->bRoomFrame || !E->bRoomEnabled || !Name)return GR_OK;
+    // Cache only immutable classification. Prop/brick context, quality, texture
+    // residency and the active profile remain live; no D3D or caller-pointer keys.
+    if(E->RoomSelectionBase!=E->RoomBase || E->RoomSelectionProfiles!=E->RoomProfiles.size()) {
+        E->RoomSelections.clear();E->RoomSelectionBase=E->RoomBase;
+        E->RoomSelectionProfiles=E->RoomProfiles.size();
+    }
+    auto Found=E->RoomSelections.find(FRp9MaterialKeyView(Name,Texture));
+    if(Found==E->RoomSelections.end()) {
+        if(E->RoomSelections.size()>=32768)E->RoomSelections.clear();
+        std::string Key=LowerString(std::string(Name)+"|"+(Texture?Texture:""));
+        auto Selection=RoomSelectMaterial(E,Name,Texture,Key);
+        Found=E->RoomSelections.emplace(std::move(Key),Selection).first;
+        E->RoomSelectionProfiles=E->RoomProfiles.size();
+    }
+    const auto& S=Found->second;
+    E->RoomFinish=S.Finish;E->RoomCurrent=S.Exact;
+    using Selection=FRp9ExState::RoomSelection;
+    if(S.Route==Selection::Hair) {
+        const float Quality=Rp9UserGraphics("character_hair",3);
+        if(Quality<.5f){E->RoomCurrent=nullptr;E->RoomFinish=0;return GR_OK;}
+        auto& Hair=*E->RoomCurrent;
+        Hair.Normal=(.36f+.14f*Quality)*1.08f;Hair.Roughness=.50f;
+        Hair.Specular=.28f+.07f*Quality;Hair.Skin=.25f;
+    }
+    if(S.Route!=Selection::General)return GR_OK;
+    const bool BrickNamed=S.Brick;
+    E->bRoomBretonRelief=S.Breton;
+    if(BrickNamed)E->bRoomBrick=true;
+    if(!E->RoomCurrent && E->bRoomBrick)
+        for(auto* P:S.ByTexture)if(P && P->Skin<-.5f){E->RoomCurrent=P;break;}
     if (!E->RoomCurrent && E->RoomFinish != 0 && !BrickNamed)
     {
         E->PropFallback.Normal = 0;
@@ -474,20 +527,13 @@ GENRESULT DACOM_API FDirectX9::SetRoomMaterial(const char* Name, const char* Tex
                         E->RoomCurrent->Skin < -.5f;
     // Full relief across the Havana family, including mixed masonry atlases.
     // Only predominantly wooden panels/furniture retain the quarter treatment.
-    if (E->bRoomBrickDraw && Texture) {
-        E->bRoomMasonry=true;
-        const std::string Tex=LowerString(Texture);
-        for (const char* S : {"08","15","16","17","22","24","26"})
-            if (Tex==std::string("hispahic_m_")+S+".tga" || Tex==std::string("ispahic_m_")+S+".tga")
-                E->bRoomMasonry=false;
-        if(BretonRelief) E->bRoomMasonry=BretonRelief==2;
-    }
-    if (E->bRoomBrick) {
+    E->bRoomMasonry=E->bRoomBrickDraw && Texture && S.Masonry;
+    if (E->bRoomFinishLog && E->bRoomBrick) {
         static std::set<std::string> Seen;
-        if (Seen.size()<128 && Seen.insert(Key).second)
+        if (Seen.size()<128 && Seen.insert(Found->first).second)
             ExLogf(kExFdumpNotice,"NOTICE",__LINE__,
                 "room relief selection: %s prop=%d selected=%d profile=%s",
-                Key.c_str(),(int)E->bRoomProp,(int)E->bRoomBrickDraw,
+                Found->first.c_str(),(int)E->bRoomProp,(int)E->bRoomBrickDraw,
                 E->RoomCurrent ? E->RoomCurrent->Map.c_str() : "NONE");
     }
     return GR_OK;
@@ -496,17 +542,18 @@ GENRESULT DACOM_API FDirectX9::SetRoomMaterial(const char* Name, const char* Tex
 void FDirectX9::ExRoomMaterialRelease()
 {
     auto* E = Ex_; if (!E) return;
+    E->RoomSelections.clear();E->RoomLoadedMaps.clear();
     for (auto& Item : E->RoomProfiles)
     {
         if (Item.second.Texture) Item.second.Texture->Release();
-        Item.second.Texture = nullptr; Item.second.Tried = false;
+        Item.second.Texture = nullptr; Item.second.Tried = false; Item.second.SharedSource = nullptr;
     }
     if (E->RoomVs) E->RoomVs->Release(); E->RoomVs = nullptr;
     if (E->RoomSkinVs) E->RoomSkinVs->Release(); E->RoomSkinVs = nullptr;
     if (E->RoomPs) E->RoomPs->Release(); E->RoomPs = nullptr;
     if (E->RoomAoPs) E->RoomAoPs->Release(); E->RoomAoPs = nullptr;
     E->bRoomAoFailed = false;
-    E->RoomCurrent = nullptr; E->bRoomFrame = E->bRoomFailed = false;
+    E->RoomCurrent = nullptr; E->bRoomFrame = E->bRoomFailed = E->bRoomSkinFailed = false;
     E->RoomPreloadedMaterials.clear();
 }
 
@@ -523,11 +570,14 @@ GENRESULT DACOM_API FDirectX9::EndRoomMaterialCache(void* Owner)
 {
     auto* E = Ex_; if (!E) return GR_GENERIC;
     if (!E->RoomCacheOwners.erase(Owner) || !E->RoomCacheOwners.empty()) return GR_OK;
+    E->RoomCurrent=nullptr;
+    E->RoomSelections.clear();E->RoomLoadedMaps.clear();
+    E->RoomFinishLogged.clear();E->RoomLoggedMaps.clear();
     // Keep compiled shaders; release textures and failed-load entries for the next visit.
     for (auto& Item : E->RoomProfiles)
     {
         if (Item.second.Texture) Item.second.Texture->Release();
-        Item.second.Texture = nullptr; Item.second.Tried = false;
+        Item.second.Texture = nullptr; Item.second.Tried = false; Item.second.SharedSource = nullptr;
     }
     E->RoomPreloadedMaterials.clear();
     E->bRoomBaseRead = false;
@@ -537,7 +587,7 @@ GENRESULT DACOM_API FDirectX9::EndRoomMaterialCache(void* Owner)
 bool FDirectX9::ExRoomMaterialPrepare(bool Skin)
 {
     auto* E = Ex_;
-    if (!E || !Device_ || E->bRoomFailed) return false;
+    if (!E || !Device_ || E->bRoomFailed || (Skin && E->bRoomSkinFailed)) return false;
     if (!E->RoomVs || !E->RoomPs)
         if (!ExCompileShaderPair("room_material.hlsl", &E->RoomVs, &E->RoomPs, "VSMain", "PSMain"))
         { E->bRoomFailed = true; return false; }
@@ -546,7 +596,7 @@ bool FDirectX9::ExRoomMaterialPrepare(bool Skin)
         IDirect3DPixelShader9* Ps = nullptr;
         bool Ok = ExCompileShaderPair("room_material.hlsl", &E->RoomSkinVs, &Ps, "VSSkin", "PSMain");
         if (Ps) Ps->Release();
-        if (!Ok) return false;
+        if (!Ok) { E->bRoomSkinFailed=true;return false; }
     }
     return true;
 }
@@ -557,15 +607,23 @@ void FDirectX9::ExRoomMaterialLoad()
     if (!E || !Device_ || !E->RoomCurrent) return;
     auto& P = *E->RoomCurrent;
     P.LastFrame = E->RoomFrame;
-    if (P.Tried || P.Map.empty()) return;
+    if(P.Tried) {
+        // Keep the shared source resident while an alias is used, without a
+        // filename lookup on each draw. Profiles outlive their visit textures.
+        if(P.SharedSource)P.SharedSource->LastFrame=E->RoomFrame;
+        return;
+    }
+    if(P.Map.empty())return;
+    auto Loaded=E->RoomLoadedMaps.find(P.Map);
     // Different authored material names may use the same generated map.
-    for (auto& Item : E->RoomProfiles)
-        if (&Item.second != &P && Item.second.Tried && Item.second.Map == P.Map)
-        {
-            P.Tried = true; P.Texture = Item.second.Texture;
-            if (P.Texture) P.Texture->AddRef();
-            return;
-        }
+    if(Loaded!=E->RoomLoadedMaps.end() && Loaded->second!=&P && Loaded->second->Tried) {
+        P.Tried=true;P.Texture=Loaded->second->Texture;
+        P.SharedSource=Loaded->second;P.SharedSource->LastFrame=E->RoomFrame;
+        if(P.Texture)P.Texture->AddRef();
+        return;
+    }
+    E->RoomLoadedMaps[P.Map]=&P;
+    P.SharedSource=nullptr;
     RuntimeHitchScope Hitch("room_texture", P.Map.c_str());
     P.Tried = true;
     ++E->RoomTextureLoads;
@@ -624,6 +682,7 @@ float DACOM_API FDirectX9::SetCharacterQuality(float Strength)
 
 bool FDirectX9::ExRoomMaterialBegin()
 {
+    FRoomCpuScope Profile(ERoomCpuSection::MaterialBind);
     auto* E = Ex_;
     // Bounded diagnostics for the actual authored draw states, not just shader compilation.
     if (E && E->bRoomFrame && E->bRoomEnabled && E->bRoomFinishLog && E->bRoomBrick && Device_) {
@@ -779,6 +838,7 @@ bool FDirectX9::ExRoomMaterialBegin()
 
 GENRESULT DACOM_API FDirectX9::ApplyRoomContactShadows()
 {
+    FRoomCpuScope Profile(ERoomCpuSection::Contact);
     auto* E=Ex_;
     if(!Device_ || !E || !E->bRoomFrame || !E->bRoomEnabled || E->bRoomAoFailed ||
        E->bInPass || E->bShadowDrawing || !E->SceneDepth.Texture || !E->SceneDepth.Surface) return GR_OK;

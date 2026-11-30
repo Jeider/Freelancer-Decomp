@@ -1684,6 +1684,12 @@ void EqObj::apply_equip_entry(DamageList const& Damage, DamageEntry const& Entry
     Ev.ObjId = get_id();
     Ev.Cause = Damage.Cause;
     Ev.EquipType = Equip->Type;
+    if (auto* Pod = CECargoPod::cast(Equip))
+    {
+        auto const* Arch = static_cast<Archetype::CargoPod const*>(Pod->Arch);
+        Ev.bReputationCargoDestroyed = Arch->is_reputation_destruction(
+            Equip->GetHitPoints(), Entry.HitPts, Damage.bDestroyed);
+    }
     Ev.Damage = Equip->GetHitPoints() - Entry.HitPts;             // vt +0x3c
     float const Max = Equip->GetMaxHitPoints();                    // vt +0x38
     // TEST AH,0x44 / JNP: a zero max gives 0 for both ratios.
@@ -6319,8 +6325,10 @@ struct FSolarHitEvent
     unsigned int Zero18;       // +0x18
     unsigned int Zero1c;       // +0x1c
     float Scale;               // +0x20  1.0f
+    bool bReputationCargoDestroyed = false;
 };
-static_assert(sizeof(FSolarHitEvent) == 0x24, "Solar root-hit event is 0x24 bytes");
+static_assert(sizeof(FSolarHitEvent) == sizeof(FSubObjDamageEvent), "Both damage event producers share the port extension");
+static_assert(offsetof(FSolarHitEvent, bReputationCargoDestroyed) == 0x24, "Preserve the retail solar hit prefix");
 
 // +0x180 .text:06d02d90 (RET 8).
 //   .text:06d02d98 .. 06d02dba  CSolar +0x1a8 (bDestructible) set -> EqObj
