@@ -10,6 +10,8 @@ void Release(HUD_Maneuvers*);
 void Update(HUD_Maneuvers*,int behavior);
 bool HasButton(int behavior);
 bool HasEvacuationButton();
+bool TryBoard(unsigned target);
+unsigned OwnedTransports(unsigned* objects,unsigned capacity);
 void Layout(HUD_Maneuvers*,int behavior);
 bool IsApproaching();
 void CancelApproach();

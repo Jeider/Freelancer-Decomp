@@ -320,6 +320,7 @@ void CliAsteroidBeginVolumeFrame();
 void CliAsteroidDrawTransparentFields(FSpaceCamera* Cam);
 // Port-only [DynamicAsteroids] band_thickness of a manager (0 = none), cli_asteroid_dynamic.cpp.
 float CliDynamicAsteroidBandThickness(FCliDynamicAsteroid const* This);
+bool CliDynamicAsteroidUpright(FCliDynamicAsteroid const* This);
 
 // Port-only far rocks (far_rocks.cpp): what a field's other sections say, for the defaults of its
 // [FarRocks] look. Lengths in metres, colours 0..1.
@@ -358,6 +359,8 @@ struct FCliAsteroidFarInfo
     FCliDynamicAsteroidMesh const* DynMesh[4];
     char DynMeshTexture[4][64];
     float DynMeshTint[4][3];
+    bool DynMeshRockRelief[4]; // same model classification as the physical rock
+    bool DynMeshUpright[4]; // authored vertical axis, with yaw only before contact
 };
 bool CliAsteroidGetFarInfo(FCliAsteroid const* Field, FCliAsteroidFarInfo* Out);
 // Radius-aware, untruncated dynamic/billboard exclusions for decorative meshes.

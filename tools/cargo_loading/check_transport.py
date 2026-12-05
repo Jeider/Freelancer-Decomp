@@ -52,8 +52,22 @@ def main():
             result=subprocess.run(cmd,cwd=folder,env=env,capture_output=True)
             (OUT/(name+'.log')).write_bytes(result.stdout+result.stderr)
             if result.returncode:print((result.stdout+result.stderr).decode(errors='replace'));result.check_returncode()
+        source='#include "'+str(ROOT/'tools/cargo_loading/boarding_fixture.h').replace('\\','/')+'"\n'
+        transfer=(ROOT/'src/Server/player_ship_transfer.inl').read_text()
+        source+=function(transfer,'SpaceTransferBoardRange')
+        common=(ROOT/'src/Common/common_cargo_loading.cpp').read_text()
+        source+='namespace CargoLoading {\n'+function(common,'IsTransport')+'}\n'
+        behavior=(ROOT/'src/Common/common_behaviormanager.cpp').read_text()
+        source+=function(behavior,'IBehaviorManager::external_player_evaluate')
+        source+=function(behavior,'IBehaviorManager::set_current_directive')
+        source+=(ROOT/'tools/cargo_loading/test_boarding.cpp').read_text()
+        test.write_text(source)
+        for name,cmd in [('boarding_compile',command),('boarding_run',[str(Path(folder)/'transport.exe')])]:
+            result=subprocess.run(cmd,cwd=folder,env=env,capture_output=True)
+            (OUT/(name+'.log')).write_bytes(result.stdout+result.stderr)
+            if result.returncode:print((result.stdout+result.stderr).decode(errors='replace'));result.check_returncode()
     (OUT/'transfer_checked.json').write_text(json.dumps(dict(status='passed',scope='Production transfer, cargo/equipment merge, ownership, retry and travel restrictions; world/UI mocked'),indent=2)+'\n')
-    print('PASS: transport boarding/return, cargo merge, ownership, yard reuse, camera restrictions and docking rig selection')
+    print('PASS: transport transfer, cargo merge, autosave yard reuse, camera, boarding radius and F3/F4 guards')
 
 
 if __name__=='__main__':main()

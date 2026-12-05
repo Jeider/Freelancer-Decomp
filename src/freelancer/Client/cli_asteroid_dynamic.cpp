@@ -130,12 +130,23 @@ namespace
         auto const Found = DynamicBandThickness().find(This);
         return Found != DynamicBandThickness().end() ? Found->second : 0.0f;
     }
+
+    std::unordered_map<FCliDynamicAsteroid const*, bool>& DynamicUpright()
+    {
+        static auto* const Settings = new std::unordered_map<FCliDynamicAsteroid const*, bool>();
+        return *Settings;
+    }
 }
 
 // The field's billboards read the manager's band to lie in the same plane (asteroid_billboard.cpp).
 float CliDynamicAsteroidBandThickness(FCliDynamicAsteroid const* This)
 {
     return DynamicBandOf(This);
+}
+
+bool CliDynamicAsteroidUpright(FCliDynamicAsteroid const* This)
+{
+    return DynamicUpright().count(This) != 0;
 }
 #endif
 
@@ -407,6 +418,13 @@ void FCliDynamicAsteroidGameobj::Place(Vector const* Pos, float MaxVelocity,
     AngDelta.x = AngX - AngCurrent.x;
     AngDelta.y = AngY - AngCurrent.y;
     AngDelta.z = AngZ - AngCurrent.z;
+#ifdef FREELANCER_RP9
+    if (CliDynamicAsteroidUpright(GetOwner()))
+    {
+        AngDelta.x = -AngCurrent.x;
+        AngDelta.z = -AngCurrent.z;
+    }
+#endif
     PhySys::AddToAngularVelocityOS(Object, AngDelta);
     // 0x0052543a..0x00525462: GetAngularVelocityOS once more; the result is dropped.
     (void)PhySys::GetAngularVelocityOS(Object);
@@ -457,6 +475,7 @@ FCliDynamicAsteroid* CliDynamicAsteroidConstruct(FCliDynamicAsteroid* This,
     This->PlacementRadiusInner = 75.0f;
 #ifdef FREELANCER_RP9
     DynamicBandThickness().erase(This); // a reused address must not inherit a band
+    DynamicUpright().erase(This);
 #endif
     This->Arch = nullptr;
     This->SlotPtrs = nullptr;
@@ -490,6 +509,10 @@ void CliDynamicAsteroidReleaseSlots(FCliDynamicAsteroid* This)
 
 void CliDynamicAsteroidDestroy(FCliDynamicAsteroid* This)
 {
+#ifdef FREELANCER_RP9
+    DynamicBandThickness().erase(This);
+    DynamicUpright().erase(This);
+#endif
     // FUN_00525760. 0x00525764..0x0052576d: the archetype released (+8 is left as it is).
     if (This->Arch != nullptr)
         This->Arch->Release();
@@ -569,6 +592,13 @@ void CliDynamicAsteroidParseIni(FCliDynamicAsteroid* This, INI_Reader& Reader)
                     DynamicBandThickness()[This] = Band;
                 else
                     DynamicBandThickness().erase(This);
+            }
+            else if (Reader.is_value("upright"))
+            {
+                if (Reader.get_value_int(0) != 0)
+                    DynamicUpright()[This] = true;
+                else
+                    DynamicUpright().erase(This);
             }
 #endif
             else if (Reader.is_value("max_velocity"))

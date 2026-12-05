@@ -14,7 +14,7 @@ STUB = r'''
 #include <cstdio>
 #include <vector>
 #include <map>
-#include "asteroid_avoidance_math.h"
+#include "asteroid_avoidance_cases.h"
 #include "common_server_asteroid.h"
 struct CEqObj {
     unsigned TypeBits=0x10;
@@ -69,77 +69,7 @@ int main(){
     contact.CloakPercent=0;assert(!contact.is_targetable());
     puts("PASS: server asteroids untargetable, ordinary solar flags and cloak preserved");
 
-    using namespace AsteroidAvoidance;
-    assert(std::fabs(Contact({100,0,0},{-100,0,0},20,3)-.8)<1e-9);
-    assert(!std::isfinite(Contact({100,0,0},{100,0,0},20,3)));
-    assert(!std::isfinite(Contact({100,50,0},{-100,0,0},20,3)));
-    assert(!std::isfinite(Contact({5,0,0},{10,0,0},20,3))); // separating overlap
-    assert(Contact({0,0,0},{0,0,0},20,3)==0);
-    Vec p{0,0,0},v{0,0,-100},goal{0,0,-2000},right{1,0,0};
-    Rock rock{{0,0,-100},{0,0,0},20,77};Result result;Memory memory;
-    assert(!Choose(p,v,goal,right,10,&rock,1,result,&memory)); // outside 0.35 s
-    rock.position={0,0,-60};
-    assert(Choose(p,v,goal,right,10,&rock,1,result,&memory));
-    assert(std::fabs(result.direction.x)+std::fabs(result.direction.y)>.1);
-    assert(result.speedScale==1); // Never brake for a server asteroid.
-    assert(memory.engaged&&memory.rockId==77);
-    assert(!std::isfinite(Contact(Sub(rock.position,p),Sub(rock.velocity,Mul(result.direction,100)),30,.35)));
-    rock.position={200,0,-100};assert(!Choose(p,v,goal,right,10,&rock,1,result));
-    rock.position={0,0,100};assert(!Choose(p,v,goal,right,10,&rock,1,result));
-    rock.position={0,0,-100};rock.velocity={0,0,-200};assert(!Choose(p,v,goal,right,10,&rock,1,result));
-    rock.position={45,0,-45};rock.velocity={-100,0,0};assert(Choose(p,v,goal,right,10,&rock,1,result));
-    rock.position={0,0,-500};rock.velocity={0,0,0};
-    assert(!Choose(p,v,{0,0,-50},right,10,&rock,1,result)); // beyond arrival point
-    // Multiple nearby rocks still use full speed, with no extra clearance.
-    Rock obstacles[]={{{0,0,-60},{0,0,0},25},{{90,0,-200},{0,0,0},35}};
-    assert(Choose(p,v,goal,right,12,obstacles,2,result));
-    assert(result.speedScale==1);
-    for(auto const& r:obstacles)
-        assert(!std::isfinite(Contact(Sub(r.position,p),Sub(r.velocity,Mul(result.direction,100)),r.radius+12,.35)));
-    Rock enclosing{{0,0,0},{0,0,0},1000};
-    assert(Choose(p,v,goal,right,10,&enclosing,1,result)&&Finite(result.direction));
-    assert(Dot(result.direction,right)>.5); // Escape an actual physical overlap.
-    // Any correction is brief, full-speed and keeps its lateral side.
-    rock={{0,0,-60},{0,0,0},20,77};p={0,0,0};v={0,0,-100};memory=Memory{};
-    double sideSign=0;unsigned sideFlips=0,avoidTicks=0;
-    for(int tick=0;tick<600;++tick){
-        bool avoiding=Choose(p,v,goal,right,10,&rock,1,result,&memory);
-        if(avoiding){
-            ++avoidTicks;assert(result.speedScale==1);
-            if(std::fabs(result.direction.x)>.05){
-                double sign=result.direction.x>0?1:-1;
-                if(sideSign&&sign!=sideSign)++sideFlips;
-                sideSign=sign;
-            }
-        }
-        Vec target=avoiding?Mul(result.direction,100):Mul(Unit(Sub(goal,p),{0,0,-1}),100);
-        v=Add(v,Mul(Sub(target,v),.2));p=Add(p,Mul(v,.05));
-    }
-    assert(p.z<-1000 && avoidTicks>0 && avoidTicks<100 && sideFlips==0);
-    // Distant rocks, including cruise-speed and crossing rocks, are ignored.
-    Rock cruise{{0,0,-1800},{0,0,0},120,88};memory=Memory{};
-    assert(!Choose({0,0,0},{0,0,-300},{0,0,-8000},right,20,&cruise,1,result,&memory));
-    cruise.position={0,0,-650};
-    assert(!Choose({0,0,0},{0,0,-300},{0,0,-8000},right,20,&cruise,1,result,&memory));
-    cruise.position={0,0,-220};
-    assert(Choose({0,0,0},{0,0,-300},{0,0,-8000},right,20,&cruise,1,result,&memory));
-    assert(result.speedScale==1&&std::fabs(result.direction.x)+std::fabs(result.direction.y)>.2);
-    Rock crossing{{180,0,-700},{-35,0,0},50,99};
-    assert(!Choose({0,0,0},{0,0,-150},{0,0,-3000},right,12,&crossing,1,result));
-
-    // A dense field yields to the normal route instead of braking or reversing.
-    std::vector<Rock> dense;
-    for(double angle:{0.0,0.7})for(unsigned side=0;side<8;++side){
-        double phi=side*0.7853981633974483;
-        Vec lateral=Add(Mul(right,std::cos(phi)),Mul(Unit(Cross(right,{0,0,-1}),{0,1,0}),std::sin(phi)));
-        Vec direction=Add(Mul({0,0,-1},std::cos(angle)),Mul(lateral,std::sin(angle)));
-        dense.push_back({Mul(direction,425),{0,0,0},400,unsigned(dense.size()+1)});
-        if(angle==0)break;
-    }
-    memory=Memory{};
-    assert(!Choose({0,0,0},{0,0,-100},{0,0,-3000},right,10,dense.data(),unsigned(dense.size()),result,&memory));
-    assert(!memory.engaged);
-    puts("PASS: minimal last-instant steering, distant/dense fields ignored, no braking, persistent side and overlap escape");
+    CheckAsteroidAvoidance();
 
     // Real production observer notifier/destructor; separate player views.
     GameObject asteroid;CSolarCreateInfo info;
@@ -173,7 +103,6 @@ int main(){
 def main():
     avoidance = (ROOT / 'src/Common/common_asteroid_avoidance.cpp').read_text()
     obstacle = (ROOT / 'src/Common/common_obstacleavoidance.cpp').read_text()
-    assert 'double nearestSurface=200.0;' in avoidance
     assert 'bool const IgnoreServerAsteroids = Ship->is_player();' in obstacle
     assert '(IgnoreServerAsteroids && IsServerAsteroidType(HitType))' in obstacle
     assert 'bool const IgnoreServerAsteroids = PathfindOwnerObject(This->Owner)->is_player();' in obstacle
@@ -186,7 +115,7 @@ def main():
     vc=Path('C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231')
     sdk=Path('C:/Program Files (x86)/Windows Kits/10');version='10.0.26100.0'
     env=dict(os.environ)
-    env['INCLUDE']=';'.join(str(p) for p in [vc/'include',ROOT/'src/Common',ROOT/'src/include']+
+    env['INCLUDE']=';'.join(str(p) for p in [vc/'include',ROOT/'src/Common',ROOT/'src/include',ROOT/'tools/physics']+
                             [sdk/'Include'/version/x for x in ('ucrt','shared','um')])
     env['LIB']=';'.join(str(p) for p in [vc/'lib/x86']+[sdk/'Lib'/version/x/'x86' for x in ('ucrt','um')])
     subprocess.run([str(vc/'bin/Hostx64/x86/cl.exe'),'/nologo','/std:c++17','/W4','/WX','/EHsc',

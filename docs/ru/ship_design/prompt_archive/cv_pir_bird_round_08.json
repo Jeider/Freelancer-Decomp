@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "topic": "cv_family",
+  "branch": "ge_fighter4-6",
+  "focus": "ge_fighter6 / Eagle",
+  "round": "round_08",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "rejected_return_to_EP16_EP17",
+  "expected_count": 2,
+  "title": "Eagle EP18 / EP19 — усиление силовой формы",
+  "intro": "Сохранить форму Eagle; немного расширить корпус, усилить основания крыльев. Одиночный киль или парные верхние плоскости. EF05 — только принцип плеч в TOP, без масштаба грузовика.",
+  "user_direction": [
+    "EP16/EP17 уже лучше, но чрезмерно агрессивны и перегружены пушками/геометрическими углублениями.",
+    "Сохранить Eagle, сделать несколько конструктивных элементов тяжелее: корни основных крыльев, основание центрального крыла/киля, немного более широкий корпус.",
+    "EF05 полезен корпусом в TOP; это был чрезмерно крупный грузовик. Переносится идея, не размер.",
+    "Два новых концепта, возможно с парой верхних крыльев и соответствующими силовыми опорами."
+  ],
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+      "role": "Primary: true deployed Eagle identity, proportions, original materials, main-wing posture and stacked engines."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF05.png",
+      "role": "Secondary ONLY: fuller continuous shoulder mass as seen in TOP. Do not copy its freighter dimensions, elongated cargo body, scale or exact fins."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+      "role": "True Eagle wing perimeter, broad chord, unchanged swept-forward deployment, lower tail span and native mounts."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+      "role": "Invariant native glass surface and pilot scale; surrounding shell and frame can be adapted."
+    }
+  ],
+  "source_model": "D:/Games/FL_MOD/DATA/ships/civilian/cv_vheavy_fighter/civ_elite.cmp",
+  "source_sha256": "c4a564b359a636a18e1c7ab2c55aafe5c37d106a4274fe8e37eaeaab266075b6",
+  "structure_study": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/README.md",
+  "free_gib_before": 56.66,
+  "selected": false,
+  "gallery_note": "Пользователь полностью отклонил результат и потребовал вернуться к прежней агрессивной версии EP16/EP17. Продолжение: EP20/EP21, round_09.",
+  "generations": [
+    {
+      "id": "EP18",
+      "title": "Усиленное плечо и основание киля",
+      "idea": "Немного более широкий корпус переходит в толстые основания основных крыльев; один высокий киль стоит на развитой, но компактной силовой опоре.",
+      "motion": "Замысел: неподвижное плечо корпуса и короткий шарнир перед подвижной плоскостью; сохранить исходное направление складывания, проверить зазоры на модели.",
+      "geometry": "EP18 SPECIFIC STRUCTURE:\nKeep ONE tall swept dorsal fin in the original central location and with the Eagle's recognisable shape.\nMake each main-wing attachment visibly thicker at its body junction, approximately one-and-a-half times native root section depth, tapering back to native wing thickness before the outer blade. The top of the root forms a broad clean sloped saddle, integrated into the widened hull shoulder, with one modest angular step at the joint. On its underside retain one shallow dark radiator strip under a substantial lip, not a large gouged cavity.\nGive the central dorsal fin a new strong LONG LOW TAPERED ROOT: a closed chamfered wedge running over the aft roof, blending into the wing-root shoulders. A broad triangular fillet on each side supports the fin's lower leading section, then thins away. The fin blade above remains light and planar. The base is roughly the lower quarter of the fin's height, not a pedestal tower. It should visibly explain how the central fin is carried.\nFrom TOP, a gentle faceted widening behind the canopy flows outward to the main-wing roots and returns inward to the native stacked engines. Preserve the long calm centre roof strip, clear wing edge and narrow nose. A single continuous lower rim ties the cheek to the aft body; ordinary panel artwork covers broad remaining surfaces.\nMake this a substantial but graceful EAGLE, chiefly changed through these three connected masses, without added guns or elaborate relief.\nTitle: \"EP18 / EAGLE\".",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE restrained, beautifully engineered strengthened EAGLE heavy fighter from Freelancer (2003), ge_fighter6, used by independent pilots. The user liked the return to the original Eagle but rejected excessive aggression, added guns and deeply carved detailing. The new design must fully preserve the Eagle's identity and characteristic outline while making a FEW load-bearing structures more substantial. It should look like a credible heavier-built version of the same fighter. Its appeal comes from structural volumes, proportion and calm native panel artwork.\n\nREFERENCE ROLES:\nImage 1 is the actual original deployed Eagle: PRIMARY identity, posture, silhouette and normal olive-brown Civilian materials.\nImage 2 is EF05, an earlier oversized FREIGHTER. Borrow ONLY its TOP-view principle: a fuller continuous fuselage behind the cockpit, diagonal shoulder transitions that visually carry the wings, and a coherent roof surface. It is not the target ship or target scale. Do not copy its long cargo body, enlarged canopy, broad cargo belly or giant proportions.\nImage 3 is the native Eagle's true TOP and underside. Keep its wing outlines, broad triangular wing chord, forward-reaching tips, downward bent tips and substantial lower tailplanes.\nImage 4 isolates the native glass. Preserve this glass surface, outline and pilot scale: one sloping curved blue-grey pane, wide clipped upper corners, narrower lower edge, no central mullion. Refine the shell around it. Keep the pane entirely visible.\n\nPROPORTION AND ENGINE INVARIANTS:\nRetain original fighter length, wingspan and familiar three-level Eagle composition. Native deployed span roughly 18.9 versus overall length 17.4. Modestly broaden ONLY the central fuselage behind the canopy by about 10–15%, from native roughly 4.1 to about 4.6 in width, transitioning smoothly back into nose and stern. Central body stays around a quarter of overall wingspan. Do not lengthen or enlarge the whole craft, enlarge the glass, or add cargo length/depth. Side height stays close to the native fighter.\nPreserve the recognisable main-wing perimeter and position, broad chord, bent outer wing, and lower tailplane pair with about half the main wingspan. The long thin outer wing blade contrasts with a stronger inner attachment.\nExactly TWO modest engine cylinders, one directly ABOVE the other on the rear centreline. SIDE and REAR show the vertical pair. In orthographic TOP their X/Z footprints coincide: only ONE narrow centred top-visible engine housing. Never a lateral pair, four engines, or huge pods.\n\nSTRUCTURAL DESIGN LANGUAGE:\nDesign only a few integrated primary/secondary improvements: a fuller shoulder, substantial main-wing root saddle, structural support for the dorsal fin or fins, and a continuous modest rim at the lower hull. Thickening is local to these load paths and tapers into the existing surfaces. The roots have a closed chamfered section and broad bearing surface, firmly joined into the fuselage; no pasted-on block, open frame, cable or exposed pipe.\nKeep an identifiable short root joint seam so the main wings can fold later. Show all views in the SAME fully extended flight pose. This is a concept, not a cutaway or animation chart.\nKeep large broad surfaces with the original game's fine panel seams, printed diagonal stamp patterns and restrained vents. Most texture information remains FLAT. Only major assembly boundaries and a small number of radiator wells have depth. Do not extrude every triangular panel or border. Avoid stacked plate armour, deep honeycomb, many bevelled cavities, forests of bolts or greebles. Preserve enough panel artwork and joint information to feel like Freelancer rather than a smooth blank modern spaceship.\nNo installed guns, cannon barrels, missiles, weapon turrets, weapon racks or added protruding equipment. Show only a few small flush native mounting pads; do not make armament the visual subject.\nNormal Civilian olive-grey/brown muted metal, dark radiator surfaces, mild age. No new pirate paint, skulls, damage, spikes, fantasy demon horns, excessive aggression, cargo containers or militarised black-red styling.\n\nPRESENTATION:\nA detailed and attractive full spacecraft concept sheet, moderate geometric detail density, faithful to the game's material language. Four consistent COMPLETE views of the SAME ship: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, a clear TRUE TOP lower right. The top view must clearly show the modestly fuller fuselage and wing roots. Show whole ship in each view with every wing/fin tip inside generous margins. Rear view includes the entire ship. Landscape 3:2, neutral warm light background, readable soft studio lighting, no dramatic combat scene. Only title and short view labels. No other ships, exploded parts or annotation arrows.\n\nEP18 SPECIFIC STRUCTURE:\nKeep ONE tall swept dorsal fin in the original central location and with the Eagle's recognisable shape.\nMake each main-wing attachment visibly thicker at its body junction, approximately one-and-a-half times native root section depth, tapering back to native wing thickness before the outer blade. The top of the root forms a broad clean sloped saddle, integrated into the widened hull shoulder, with one modest angular step at the joint. On its underside retain one shallow dark radiator strip under a substantial lip, not a large gouged cavity.\nGive the central dorsal fin a new strong LONG LOW TAPERED ROOT: a closed chamfered wedge running over the aft roof, blending into the wing-root shoulders. A broad triangular fillet on each side supports the fin's lower leading section, then thins away. The fin blade above remains light and planar. The base is roughly the lower quarter of the fin's height, not a pedestal tower. It should visibly explain how the central fin is carried.\nFrom TOP, a gentle faceted widening behind the canopy flows outward to the main-wing roots and returns inward to the native stacked engines. Preserve the long calm centre roof strip, clear wing edge and narrow nose. A single continuous lower rim ties the cheek to the aft body; ordinary panel artwork covers broad remaining surfaces.\nMake this a substantial but graceful EAGLE, chiefly changed through these three connected masses, without added guns or elaborate relief.\nTitle: \"EP18 / EAGLE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF05.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-2c84b927-04c1-4147-a29c-5590a702998d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_08/EP18.png",
+        "sha256": "0c85dff7c733146c0632bb69683dd439e8bb91380a0f04a35ac42013855db1fc",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "disposition": "superseded_by_EP18_R1",
+      "user_note": "Первый проход: масса корпуса слишком близка к EF05; требуется уточнить масштаб и силовые основания.",
+      "review": "Полные четыре вида, без установленных пушек, более спокойные панели и вертикальная пара двигателей. Средний корпус слишком буквально повторяет грузовой EF05; основание одиночного киля слабо выражено. Требуется сузить середину, сохранить стекло и подчеркнуть ограниченное число силовых масс.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "sha256": "ad6032567c5b24b34abbfa92a7d4c402c47a57101ebae187bc25875dc280e4f4"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF05.png",
+          "sha256": "8e284e9794648c9822cdecaff5757df86bf7a42c4fb3913e13170c58e52d523a"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "sha256": "4abc3f94450514b35e17aed1cacf7cf82097fe4ef15b6ea1f491aa57839d732a"
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "sha256": "a39bc9216b4e372d510713e4953940a2b04576e0b3cd217c2fb3cd5a37bdf3fd"
+        }
+      ]
+    },
+    {
+      "id": "EP19",
+      "title": "Парные верхние плоскости",
+      "idea": "Пара верхних плоскостей на двух широких сходящихся опорах; небольшой прирост ширины корпуса связывает их с основаниями основных крыльев.",
+      "motion": "Замысел: основные крылья складываются у выделенных корней. Парные верхние плоскости пока фиксированы; на модели проверить, достаточно ли их зазора или нужен простой совместный поворот.",
+      "geometry": "EP19 SPECIFIC STRUCTURE:\nPreserve the native lower tailplane pair and the main wings; replace ONLY the original single dorsal fin with TWO matching upper swept planar fins, arranged LEFT AND RIGHT side by side symmetrically across the ship, never tandem fore-and-aft. Think of two upper Eagle wing blades carried by a stronger shoulder structure, not horns.\nEach upper fin has about 70% of the original fin chord and about 85% of its height. They lean outward slightly, about 12 degrees, keeping the silhouette close and restrained. Their roots stay on the upper fuselage shoulders, well inside the main-wing roots. Their total projected blade area is only modestly larger than the original single fin, not twice the visual mass. Planar clipped triangular outlines with native stamped metal panels.\nProvide a purposeful CLOSED load-bearing root beneath EACH upper fin: a broad tapering angular rib which grows out of the corresponding main-wing saddle, turns inward across the aft shoulder and continues into the fin's leading base. These two supports are full solid shaped volumes, low and well joined into the roof. Connect them through the intact modestly broadened roof; no hole through the fuselage, no open scaffolding and no high bridge.\nThe main-wing roots become short thicker swept shoulder cuffs with bevelled sides, ending at a clear hinge seam; keep the outer wing's original outline and light tapered section. TOP clearly shows the two upper fin footprints as a symmetric pair around a continuous centre roof strip, and shows the slightly fuller body profile inspired ONLY by EF05's shoulder integration. Main-wing span and fighter length remain native.\nKeep the stern compact around the two vertical engines. Use a quieter broad flank with ONE modest radiator field and native fine panel graphics. This variant's interest is the new paired support scheme, not additional small parts.\nTitle: \"EP19 / EAGLE\".",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate ONE restrained, beautifully engineered strengthened EAGLE heavy fighter from Freelancer (2003), ge_fighter6, used by independent pilots. The user liked the return to the original Eagle but rejected excessive aggression, added guns and deeply carved detailing. The new design must fully preserve the Eagle's identity and characteristic outline while making a FEW load-bearing structures more substantial. It should look like a credible heavier-built version of the same fighter. Its appeal comes from structural volumes, proportion and calm native panel artwork.\n\nREFERENCE ROLES:\nImage 1 is the actual original deployed Eagle: PRIMARY identity, posture, silhouette and normal olive-brown Civilian materials.\nImage 2 is EF05, an earlier oversized FREIGHTER. Borrow ONLY its TOP-view principle: a fuller continuous fuselage behind the cockpit, diagonal shoulder transitions that visually carry the wings, and a coherent roof surface. It is not the target ship or target scale. Do not copy its long cargo body, enlarged canopy, broad cargo belly or giant proportions.\nImage 3 is the native Eagle's true TOP and underside. Keep its wing outlines, broad triangular wing chord, forward-reaching tips, downward bent tips and substantial lower tailplanes.\nImage 4 isolates the native glass. Preserve this glass surface, outline and pilot scale: one sloping curved blue-grey pane, wide clipped upper corners, narrower lower edge, no central mullion. Refine the shell around it. Keep the pane entirely visible.\n\nPROPORTION AND ENGINE INVARIANTS:\nRetain original fighter length, wingspan and familiar three-level Eagle composition. Native deployed span roughly 18.9 versus overall length 17.4. Modestly broaden ONLY the central fuselage behind the canopy by about 10–15%, from native roughly 4.1 to about 4.6 in width, transitioning smoothly back into nose and stern. Central body stays around a quarter of overall wingspan. Do not lengthen or enlarge the whole craft, enlarge the glass, or add cargo length/depth. Side height stays close to the native fighter.\nPreserve the recognisable main-wing perimeter and position, broad chord, bent outer wing, and lower tailplane pair with about half the main wingspan. The long thin outer wing blade contrasts with a stronger inner attachment.\nExactly TWO modest engine cylinders, one directly ABOVE the other on the rear centreline. SIDE and REAR show the vertical pair. In orthographic TOP their X/Z footprints coincide: only ONE narrow centred top-visible engine housing. Never a lateral pair, four engines, or huge pods.\n\nSTRUCTURAL DESIGN LANGUAGE:\nDesign only a few integrated primary/secondary improvements: a fuller shoulder, substantial main-wing root saddle, structural support for the dorsal fin or fins, and a continuous modest rim at the lower hull. Thickening is local to these load paths and tapers into the existing surfaces. The roots have a closed chamfered section and broad bearing surface, firmly joined into the fuselage; no pasted-on block, open frame, cable or exposed pipe.\nKeep an identifiable short root joint seam so the main wings can fold later. Show all views in the SAME fully extended flight pose. This is a concept, not a cutaway or animation chart.\nKeep large broad surfaces with the original game's fine panel seams, printed diagonal stamp patterns and restrained vents. Most texture information remains FLAT. Only major assembly boundaries and a small number of radiator wells have depth. Do not extrude every triangular panel or border. Avoid stacked plate armour, deep honeycomb, many bevelled cavities, forests of bolts or greebles. Preserve enough panel artwork and joint information to feel like Freelancer rather than a smooth blank modern spaceship.\nNo installed guns, cannon barrels, missiles, weapon turrets, weapon racks or added protruding equipment. Show only a few small flush native mounting pads; do not make armament the visual subject.\nNormal Civilian olive-grey/brown muted metal, dark radiator surfaces, mild age. No new pirate paint, skulls, damage, spikes, fantasy demon horns, excessive aggression, cargo containers or militarised black-red styling.\n\nPRESENTATION:\nA detailed and attractive full spacecraft concept sheet, moderate geometric detail density, faithful to the game's material language. Four consistent COMPLETE views of the SAME ship: FRONT 3/4 upper left, REAR 3/4 upper right, SIDE lower left, a clear TRUE TOP lower right. The top view must clearly show the modestly fuller fuselage and wing roots. Show whole ship in each view with every wing/fin tip inside generous margins. Rear view includes the entire ship. Landscape 3:2, neutral warm light background, readable soft studio lighting, no dramatic combat scene. Only title and short view labels. No other ships, exploded parts or annotation arrows.\n\nEP19 SPECIFIC STRUCTURE:\nPreserve the native lower tailplane pair and the main wings; replace ONLY the original single dorsal fin with TWO matching upper swept planar fins, arranged LEFT AND RIGHT side by side symmetrically across the ship, never tandem fore-and-aft. Think of two upper Eagle wing blades carried by a stronger shoulder structure, not horns.\nEach upper fin has about 70% of the original fin chord and about 85% of its height. They lean outward slightly, about 12 degrees, keeping the silhouette close and restrained. Their roots stay on the upper fuselage shoulders, well inside the main-wing roots. Their total projected blade area is only modestly larger than the original single fin, not twice the visual mass. Planar clipped triangular outlines with native stamped metal panels.\nProvide a purposeful CLOSED load-bearing root beneath EACH upper fin: a broad tapering angular rib which grows out of the corresponding main-wing saddle, turns inward across the aft shoulder and continues into the fin's leading base. These two supports are full solid shaped volumes, low and well joined into the roof. Connect them through the intact modestly broadened roof; no hole through the fuselage, no open scaffolding and no high bridge.\nThe main-wing roots become short thicker swept shoulder cuffs with bevelled sides, ending at a clear hinge seam; keep the outer wing's original outline and light tapered section. TOP clearly shows the two upper fin footprints as a symmetric pair around a continuous centre roof strip, and shows the slightly fuller body profile inspired ONLY by EF05's shoulder integration. Main-wing span and fighter length remain native.\nKeep the stern compact around the two vertical engines. Use a quieter broad flank with ONE modest radiator field and native fine panel graphics. This variant's interest is the new paired support scheme, not additional small parts.\nTitle: \"EP19 / EAGLE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF05.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-bb722190-a621-4322-bb6c-6aa2aa2b8eac.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_08/EP19.png",
+        "sha256": "fe1890575691a593be0836a4f7455461c17baa775bb076de6c10d94003d815ef",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "disposition": "superseded_by_EP19_R1",
+      "user_note": "Первый проход: масса корпуса слишком близка к EF05; требуется уточнить масштаб и силовые основания.",
+      "review": "Полные четыре вида, без пушек, корпус чрезмерно близок к EF05. Два верхних киля выглядят продольно смещёнными на SIDE, TOP не подтверждает парные основания. Это не требуемая симметричная поперечная пара; нужна адресная коррекция.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "sha256": "ad6032567c5b24b34abbfa92a7d4c402c47a57101ebae187bc25875dc280e4f4"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/bird_freighter/concepts/round_01/EF05.png",
+          "sha256": "8e284e9794648c9822cdecaff5757df86bf7a42c4fb3913e13170c58e52d523a"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "sha256": "4abc3f94450514b35e17aed1cacf7cf82097fe4ef15b6ea1f491aa57839d732a"
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "sha256": "a39bc9216b4e372d510713e4953940a2b04576e0b3cd217c2fb3cd5a37bdf3fd"
+        }
+      ]
+    },
+    {
+      "id": "EP18_R1",
+      "display_id": "EP18",
+      "correction_of": "EP18",
+      "title": "Усиленное плечо и основание киля",
+      "idea": "Немного более широкий корпус переходит в толстые основания основных крыльев; один высокий киль стоит на развитой, но компактной силовой опоре.",
+      "motion": "Замысел: неподвижное плечо корпуса и короткий шарнир перед подвижной плоскостью; сохранить исходное направление складывания, проверить зазоры на модели.",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Refine the ship in image 1, the current EP concept sheet. Image 2 is the real original EAGLE for fighter proportions only. Keep the existing four-view layout, ordinary muted Civilian brown-olive textures, familiar Eagle main-wing outline with forward-reaching bent tips, lower tailplane pair, canopy glass surface and size, exactly two modest vertically stacked engines, no installed guns, and calm shallow surface artwork. Keep every view a complete whole ship in fully extended flight, with clear top and side views.\n\nTWO REQUIRED STRUCTURAL REFINEMENTS, consistently in all views:\n1. The current drawing copied too much of EF05's freighter girth. Reduce the width of the MID-FUSELAGE behind the glass by about 20% compared with image 1, tapering into the unchanged nose and stern. Do NOT shrink the glass, shorten or lengthen the craft, change the wing span or enlarge engines. Reduce the cargo-like depth of the belly slightly, about 10%, making a capable heavy FIGHTER. The result remains modestly fuller-bodied than the native image 2, especially just behind the canopy. In TOP the widest actual body excluding wing saddles should occupy about a QUARTER of the complete span, not a third.\n2. Strengthen the wing attachments with a SMALL number of real continuous structural shapes. Each main-wing root becomes a thick low angular shoulder cuff with a broad chamfered bearing surface. It grows out of the corresponding hull flank, has a short clear hinge boundary and tapers back to the original thin wing blade. The cuff must be legible as a shaped load-bearing mass in perspective and TOP, not merely a line or an applied square box. Add no carved panel forest, pipes or guns. Keep broad surfaces with flat stamped native motifs.\n\nPreserve vertically stacked engines; TOP shows only one centred top-visible engine cylinder footprint, SIDE and REAR show two. Preserve the same uninterrupted glass with no central mullion. Moderate native detail, no harsh aggressive styling. Do not copy the dimensions or gigantic belly of any freighter.\n\nEP18 has exactly ONE original tall central dorsal fin. Give it a clearly developed LOW LONG CLOSED BASE which is more substantial than the current thin fin-to-roof junction: a bevelled wedge at about the lower quarter of the fin's height, with two broad solid triangular side fillets. The base merges downward into the left and right main-wing shoulder cuffs, forming a single coherent supporting structure, and tapers into the aft roof above the upper engine. Keep the fin blade's upper outline, proportions and height. Do not make a tower, high pedestal, giant ribbed sculpture or double fin.\nMake these few strengthened body/wing/fin masses clearly visible while keeping the remaining panels shallow. Maintain title \"EP18 / EAGLE\" and all four view labels.",
+        "referenced_image_paths": [
+          "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-2c84b927-04c1-4147-a29c-5590a702998d.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-cbf16180-b29f-4296-8835-c2318d3b13a6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_08/EP18_R1.png",
+        "sha256": "104f95e3d0de5f61d1b5a12c9d98deba0dfa2caac5b1c38cec775c3f4ffd1d79",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "disposition": "rejected_return_to_EP16_EP17",
+      "user_note": "Пользователь полностью отклонил результат и потребовал вернуться к прежней агрессивной версии EP16/EP17.",
+      "review": "Все четыре полных вида просмотрены. Корпус в TOP уже первого прохода, корни основных крыльев оформлены объёмными закрытыми плечами. Одиночный киль имеет отчётливое длинное низкое основание. Установленных орудий нет, рельеф спокойнее EP16/EP17. Пара двигателей вертикальна; сверху виден один центральный след. Точные проценты изменения ширины/глубины, поверхность стекла и единое соответствие проекций по рисунку не подтверждены. Требуется пользовательская оценка.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-2c84b927-04c1-4147-a29c-5590a702998d.png",
+          "sha256": "0c85dff7c733146c0632bb69683dd439e8bb91380a0f04a35ac42013855db1fc"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "sha256": "ad6032567c5b24b34abbfa92a7d4c402c47a57101ebae187bc25875dc280e4f4"
+        }
+      ]
+    },
+    {
+      "id": "EP19_R1",
+      "display_id": "EP19",
+      "correction_of": "EP19",
+      "title": "Парные верхние плоскости",
+      "idea": "Пара верхних плоскостей на двух широких сходящихся опорах; небольшой прирост ширины корпуса связывает их с основаниями основных крыльев.",
+      "motion": "Замысел: основные крылья складываются у выделенных корней. Парные верхние плоскости пока фиксированы; на модели проверить, достаточно ли их зазора или нужен простой совместный поворот.",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Refine the ship in image 1, the current EP concept sheet. Image 2 is the real original EAGLE for fighter proportions only. Keep the existing four-view layout, ordinary muted Civilian brown-olive textures, familiar Eagle main-wing outline with forward-reaching bent tips, lower tailplane pair, canopy glass surface and size, exactly two modest vertically stacked engines, no installed guns, and calm shallow surface artwork. Keep every view a complete whole ship in fully extended flight, with clear top and side views.\n\nTWO REQUIRED STRUCTURAL REFINEMENTS, consistently in all views:\n1. The current drawing copied too much of EF05's freighter girth. Reduce the width of the MID-FUSELAGE behind the glass by about 20% compared with image 1, tapering into the unchanged nose and stern. Do NOT shrink the glass, shorten or lengthen the craft, change the wing span or enlarge engines. Reduce the cargo-like depth of the belly slightly, about 10%, making a capable heavy FIGHTER. The result remains modestly fuller-bodied than the native image 2, especially just behind the canopy. In TOP the widest actual body excluding wing saddles should occupy about a QUARTER of the complete span, not a third.\n2. Strengthen the wing attachments with a SMALL number of real continuous structural shapes. Each main-wing root becomes a thick low angular shoulder cuff with a broad chamfered bearing surface. It grows out of the corresponding hull flank, has a short clear hinge boundary and tapers back to the original thin wing blade. The cuff must be legible as a shaped load-bearing mass in perspective and TOP, not merely a line or an applied square box. Add no carved panel forest, pipes or guns. Keep broad surfaces with flat stamped native motifs.\n\nPreserve vertically stacked engines; TOP shows only one centred top-visible engine cylinder footprint, SIDE and REAR show two. Preserve the same uninterrupted glass with no central mullion. Moderate native detail, no harsh aggressive styling. Do not copy the dimensions or gigantic belly of any freighter.\n\nEP19 FIN PAIR — REQUIRED GEOMETRIC CORRECTION:\nReplace the current inconsistent fins with two matching upper swept planar fins mounted LEFT and RIGHT across the roof at EXACTLY THE SAME fore/aft station. They are a mirror-symmetric pair across the longitudinal centreline, never one ahead of the other. Each fin has a broad closed low tapered root connected outward/downward to its own main-wing shoulder cuff. Two distinct solid supports; intact roof between them; no open frame.\nIn true orthographic SIDE, the near fin completely occludes the far fin because their longitudinal station and height are identical: draw ONE overlapping fin profile, not two side-by-side longitudinal profiles. This is projection, there remain TWO fins in the actual ship. In TOP, show TWO narrow parallel root footprints side by side across the fuselage, at equal fore/aft coordinates and at equal distance left/right of the nose-tail axis. FRONT 3/4 and REAR 3/4 must show both fins, with their symmetric attachment and slight outward lean. Keep them modest swept triangles, not horns; current approximate individual fin size is suitable.\nGive each fin's base a real broad solid triangular fillet which grows from the corresponding wing-root shoulder. Eliminate the current tandem arrangement entirely. Maintain title \"EP19 / EAGLE\" and all four view labels.",
+        "referenced_image_paths": [
+          "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-bb722190-a621-4322-bb6c-6aa2aa2b8eac.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-c14a6ed8-02b1-4a88-a6d6-c853a5fe0b77.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_08/EP19_R1.png",
+        "sha256": "c9465f4b478c4f7c98b2108f08f681822b366db140ca29f7d332115d7bfbe301",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "disposition": "rejected_return_to_EP16_EP17",
+      "user_note": "Пользователь полностью отклонил результат и потребовал вернуться к прежней агрессивной версии EP16/EP17.",
+      "review": "Все четыре полных вида просмотрены. В перспективах две верхние плоскости на закрытых опорах; TOP показывает две продольные полосы оснований симметрично центру. В SIDE одна наложенная проекция, ошибка явного тандема первого прохода устранена. Более сильные корни основных крыльев, спокойные панельные поля, нет установленных пушек. Вертикальная пара двигателей сохранена. Точные размеры, стекло и согласование всех видов потребуют единой модели; иллюстрация не подтверждает кинематику.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-bb722190-a621-4322-bb6c-6aa2aa2b8eac.png",
+          "sha256": "fe1890575691a593be0836a4f7455461c17baa775bb076de6c10d94003d815ef"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "sha256": "ad6032567c5b24b34abbfa92a7d4c402c47a57101ebae187bc25875dc280e4f4"
+        }
+      ]
+    }
+  ],
+  "current_ids": [
+    "EP18_R1",
+    "EP19_R1"
+  ],
+  "review_status": "rejected_return_to_EP16_EP17",
+  "feedback_history": [
+    {
+      "date": "2026-12-04",
+      "feedback": "не не не. это полная ерунда. возвращайся к прошлой агрессивной версии. и улучшай её",
+      "current": true
+    }
+  ],
+  "user_feedback": "не не не. это полная ерунда. возвращайся к прошлой агрессивной версии. и улучшай её"
+}

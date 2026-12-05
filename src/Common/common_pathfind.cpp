@@ -224,6 +224,8 @@ void PathfindManager::SetCruiseLock(int Value, unsigned int Mask)
     if (Byte != 0)                                                  // 062dd40b CMP CL,BL / JNZ
         return;
 
+    ResetServerAsteroidAvoidance(this,PathfindOwnerObject(Owner));
+
     // 062dd413-062dd43d: bit 0 given and Field_214 bit 0 set -> FUN_062e8ce0 on the owner's
     // ThrustManager (IBehaviorManager+0x08 -> SystemManager, +0x18) with a zeroed stack Vector.
     if (Bit0 != 0 && (Field_214 & 1) != 0)
@@ -391,6 +393,7 @@ void PathfindManager::RefreshAvoidance()
     int Kind;
     if (SelectAvoidancePoint(&Field_22C, &Field_23C, &Kind) == 0)
     {
+        ResetServerAsteroidAvoidance(this,PathfindOwnerObject(Owner));
         // 062dd5ea-062dd651: a point record.
         Field_238 = Avoidance.HasContact;
         Watcher218.set(nullptr);
@@ -402,17 +405,27 @@ void PathfindManager::RefreshAvoidance()
     }
 
     // 062dd652-062dd67d: only owner types in 0x130000 look for an obstacle to nudge around.
-    if ((OwnerType & 0x130000) == 0)
-    {
-        return;
-    }
     IObjRW* Obstacle = nullptr;
     Vector Direction;
-    if (SelectObstacleDirection(&Direction, &Obstacle, static_cast<unsigned>(Field_064)) != 0)
+    if ((OwnerType & 0x130000) == 0 ||
+        SelectObstacleDirection(&Direction, &Obstacle, static_cast<unsigned>(Field_064)) != 0)
     {
+        // Server rocks may take control only after BOTH native obstacle paths
+        // are clear. A nearby rock must not suppress a gate/station maneuver.
+        bool BrakeCruise=false;
+        if (Flag245 != 0 && Field_254 != 0 && Reaction.State == 3 &&
+            FindServerAsteroidAvoidance(this,PathfindOwnerObject(Owner),Avoidance.PhysSystemId,
+                                       CachedTargetPosition,Field_22C,Field_23C,BrakeCruise))
+        {
+            Field_214=2;
+            Field_238=Avoidance.HasContact;
+            Field_240=BrakeCruise ? ServerAsteroidManeuver : ServerAsteroidStrafe;
+            Field_25C=Field_240;
+        }
         return;
     }
 
+    ResetServerAsteroidAvoidance(this,PathfindOwnerObject(Owner));
     // 062dd683-062dd6b3: watch the obstacle (its Watchable at +8, 0 for none); Field_240 = 4.
     Watcher218.set(Obstacle != nullptr ? static_cast<Watchable const*>(Obstacle) : nullptr);
     Field_240 = 4;
@@ -513,15 +526,6 @@ int PathfindManager::SelectAvoidancePoint(Vector* OutPoint, float* OutScale, int
         return 0;
     }
 
-    // Server-asteroid steering is deliberately reduced to a minimal last-instant
-    // correction. It must not take over the autopilot around distant rocks.
-    if (FindServerAsteroidAvoidance(this, Ship, Avoidance.PhysSystemId, CachedTargetPosition,
-                                    *OutPoint, *OutScale))
-    {
-        *OutKind = 1;
-        Field_25C = 1;
-        return 0;
-    }
     Vector Point;
     unsigned ObjectId;
     if (Avoidance.GetAvoidPoint(&Point, &ObjectId) && ObjectId != static_cast<unsigned>(Field_064))

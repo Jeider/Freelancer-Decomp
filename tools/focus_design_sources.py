@@ -101,6 +101,9 @@ def main():
         'У RH freighter дополнительная damage_lods сцена хранит геометрию разрушений/LOD, которой нет',
         'в последней сцене целого корпуса hold_repair. BW ELITE2 сохранён как финальный исходник',
         'bw_pir_vheavy_fighter с тремя LOD и разрушениями; установлен в DATA по отдельному запросу пользователя.',
+        'BW freighter BF28 CMP/07 принят и установлен 3 декабря: финальный Blender содержит три LOD',
+        'и пять повреждённых сборок. Все 59 пользовательских HP сохранены. Для новых LODranges и',
+        'CollisionGroup нужен обычный билд Pythonlancer; исходники уже обновлены, активный INI не менялся.',
         'Higa — неудачный эксперимент; результаты исключены, опыт сохранён.', '']
     (root/'docs/ru/ship_design/archive_blender_index.md').write_text('\n'.join(lines),encoding='utf8')
     print(f'Whitelist: {len(blends)} Blender files, {len(index)} unique generated artworks; all experience and prompt recipes.')

@@ -7,6 +7,7 @@
 #include "common_goods.h"
 #include "common_newchar.h"
 #include "server_cobject.h"
+#include "port_config.h"
 #include <map>
 #include <set>
 #include <vector>
@@ -33,6 +34,7 @@ namespace
     {
         if (Loaded) return;
         Loaded=true;
+        if (!PortConfigInt("RpgSpace", "enabled", 1)) return;
         INI_Reader Reader;
         if (!OpenContentDataIni("RPG\\space.ini", &Reader)) return;
         while (Reader.read_header())

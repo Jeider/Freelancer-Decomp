@@ -26,8 +26,10 @@
 #include "common_newchar.h"
 #include "common_pub.h"
 #include "common_pathfind.h" // PathfindManager -- IBehaviorManager+0x0C
+#include "common_asteroid_avoidance.h"
 #include "common_universe.h"
 #include "dacom.h"
+#include "cargo_loading.h"
 
 // UpdateAttackTargetOverride (FUN_062ed780, item 1896) is TargetManager::UpdateAttackTargetOverride
 // (common_targetmanager.cpp); FUN_062ecaf0 (item 1869) is
@@ -332,6 +334,8 @@ bool IBehaviorManager::enable_maneuver(int Maneuver, bool bEnable)
 
 EvaluateResult IBehaviorManager::external_player_evaluate(int PlayerIndex)
 {
+    if((PlayerIndex==7 || PlayerIndex==10) && Sys && Sys->SelfTarget.Iface &&
+       Sys->SelfTarget.Iface->is_player() && CargoLoading::IsTransport(Sys->SelfTarget.Iface->cobject()))return EvalSkip;
     // .text:062d3f40-062d3f82, RET 0x4. 062d3f42-062d3f56: LockManeuversByte (+0xbc) set and
     // PlayerIndex != CurrentBehaviorIndex (+0xc0) -> 2. 062d3f58-062d3f65: ManeuverMask
     // (+0xb8) & (2 << (PlayerIndex & 0x1f)) -> 2. 062d3f67-062d3f7a: tail-jump into
@@ -550,6 +554,9 @@ void IBehaviorManager::set_content_callback(pub::AI::ContentCallback* Callback)
 bool IBehaviorManager::set_current_directive(IDirectiveInfo const& Dir,
                                               pub::AI::BaseOp const* Op)
 {
+    int const* requested=reinterpret_cast<int const*>(&Dir);
+    if(requested[0]==1 && (requested[2]==7 || requested[2]==10) && Sys && Sys->SelfTarget.Iface &&
+       Sys->SelfTarget.Iface->is_player() && CargoLoading::IsTransport(Sys->SelfTarget.Iface->cobject()))return false;
     // .text:062d3d70-062d3e60 (Common.dll.txt 213539-213634), RET 8. Rewritten 2026-09-24
     // (claude-code:w4-behaviormgr-stubs): the earlier body skipped both FUN_062d3420 calls
     // and FUN_062ec970 ("BLOCKED"), and on every other directive returned true without
@@ -991,6 +998,7 @@ void IBehaviorManager::update_current_behavior_slide_strafe_burst(StrafeDir Dir)
     Behavior* const Current = BehaviorDispatchTable[CurrentBehaviorIndex];
     if (Current == nullptr)
         return;
+    SetServerAsteroidManualStrafe(Pathfind, ObjRwFromWatchable(WatchablePtr), Dir != StrafeNone);
     BehaviorDirty = 1;
     Current->slide_strafe_burst(Dir);
 }

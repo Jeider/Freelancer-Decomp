@@ -23,6 +23,9 @@ struct ShipCacheRecord {
     std::vector<unsigned> Groups;EquipDescList Equipment;
 };
 struct CEqObj {
+    unsigned OwnerPlayer=1;
+    struct Archetype {unsigned get_id() const{return 99;}} arch;
+    Archetype const* get_archetype() const{return &arch;}
     unsigned Id=0,PhysicsSystemId=1,DockingBaseId=15;float health=75,maximum=100;
     void* BodyPtr=this;std::vector<EquipDesc> equipment;std::vector<unsigned> groups;
     bool launch=false,jump=false,lane=false,cruise=false;
@@ -37,7 +40,7 @@ struct Watcher {CEqObj* value=nullptr;CEqObj* get() const{return value;}void wat
 struct Dwell {void reset(){}};
 namespace CargoLoading {
 struct MountPoint{std::string hardpoint;};
-struct CarrierSettings{std::vector<MountPoint> mounts;unsigned trailer=0;};
+struct CarrierSettings{std::vector<MountPoint> mounts;unsigned trailer=0,boardingSolar=0;};
 inline CarrierSettings settings{{{"HpCargo01"},{"HpCargo02"}}};
 inline CarrierSettings const& Settings(unsigned){return settings;}
 inline bool Pose(CEqObj* object,Transform& pose){pose.Translation.x=float(object->Id);return object->BodyPtr!=nullptr;}
@@ -75,7 +78,8 @@ inline int CanCouple(CShip*,CShip*,float*){return coupled?-2:1;}
 }
 inline CEqObj* carrier(State const& s){return s.carrier.get();}
 inline CShip* playerShip(unsigned){return current;}
-inline int PortConfigInt(char const*,char const*,int){return enabled;}
+inline bool legacyYardEnabled=false;
+inline int PortConfigInt(char const* section,char const*,int){return std::strcmp(section,"TrainYardTest")==0?legacyYardEnabled:enabled;}
 inline void vanish(Watcher& w){if(w.get())++destroyed;w.watch(nullptr);}
 inline bool parkTransport(State& s,CShip*){++parkedCount;if(parkWorks)s.parkingPending=false;return parkWorks;}
 inline int PlayerShipTransferBridge(PlayerShipTransfer::Packet* p){p->result=1;return 1;}
@@ -93,3 +97,9 @@ inline CShip* ship(unsigned id){
     return legacyTrailer.Id==id?&legacyTrailer:nullptr;
 }
 inline unsigned spawn(CShip*,unsigned){++spawnCount;legacyTrailer.Id=999;return legacyTrailer.Id;}
+inline bool routeActive=false;
+struct RouteRuntime {unsigned owner=1;};
+inline RouteRuntime testRoute;
+inline RouteRuntime& routeRuntime(){return testRoute;}
+inline bool routeOwnsYard(){return routeActive;}
+inline void routeTransferred(State&,bool){}

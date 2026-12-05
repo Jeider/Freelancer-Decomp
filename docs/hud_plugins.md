@@ -1058,3 +1058,36 @@ maneuver/camera checks and Release Win32 passed; live flight remains untested.
 Installed package: `src/obj/flight_actions_install/20261030_013300`.
 Backup: `BACKUP/codex_flight_actions_20261030_013318_784`.
 Seven payloads and four DLL dependencies verified; settings preserved byte for byte.
+
+F2 map-edit correction (2026-12-03): the user reproduced a route of three
+separate manual waypoints collapsing to the first point on F2, then restoring
+that old point after changing the route. Read-only PID 29852 capture
+`out/route_autopilot/waypoint_restart/live_01.json` contains one map point,
+the same active route/leg and saved goal, `haveGoal=1`, `missionRoute=0` and
+an empty mission snapshot. The snapshot is after the collapse; the preceding
+three-point transition was reproduced in the production-handler fixture.
+
+The saved best-path goal survived manual map additions/deletions while an F2
+route was active. `Start` called `Cancel`, which marked that stale goal for
+rebuilding; `rebuildRoute` requested it before copying the edited map list.
+The server response then replaced the manual points with that old trip. This
+depends on prior generated-route state, explaining why a fresh manual route
+does not always reproduce it. The mission NNPath snapshot is not the source.
+
+Successful manual addition, removal and clearing now invalidate `haveGoal`,
+`rebuildOnStart` and `pendingStart`. Addition has its own `WaypointAdded`
+notification after the capacity checks and record insertion. The route already
+being flown keeps its copied points until the next flight command; a new F2
+uses the current map. Internal consumption, refinement and server response
+insertion retain their existing guards. Mission snapshot ownership is unchanged.
+
+The regression fails before the fix and passes afterwards: three points survive
+F2 without another request, single/all deletion followed by a new point uses
+the new coordinates even when AutoId=1 is reused. Existing controls, mouse
+resume, generated-route resumption, NNPath/lane/jump and object-route geometry
+checks pass. The client and its current symbols were rebuilt and installed,
+with 71 exports preserved and 1070 imports checked. Installed hashes and guarded
+modules/settings passed; 513.6 MiB of temporary build/test binaries were removed.
+The receipt is `out/route_autopilot/waypoint_restart/installed.json`. Common and
+Server were unchanged by this installation. The user's repeat flight remains
+the final visual verification.

@@ -52,8 +52,11 @@ def ray_hits(hulls, origin, direction):
     return False
 
 
-def validate(path):
-    parts = build.read_cmp(path.with_suffix('.cmp'))
+def validate(path, parts=None, independent_parts=()):
+    # Animated callers supply CMP-readback parts. Moving hulls belong to their
+    # own surface and must not also be frozen into an ancestor's collision.
+    if parts is None:
+        parts = build.read_cmp(path.with_suffix('.cmp'))
     decoded = {pid: leaf_hulls(dict(chunks)[b'surf']) for pid, chunks in read_sur(path.read_bytes())}
     assert set(decoded) == {build.utf.crc(name) for name in parts}
     sample_count = 0
@@ -71,7 +74,7 @@ def validate(path):
                     coverage |= np.all(samples @ hull.equations[:, :3].T + hull.equations[:, 3] <= .002, axis=1)
             assert np.all(coverage), (name, ancestor.name, samples[~coverage][:3])
             sample_count += len(samples)
-            if ancestor.parent is None:
+            if ancestor.parent is None or ancestor.name in independent_parts:
                 break
             samples = samples @ ancestor.rotation + ancestor.translation
             ancestor = parts[ancestor.parent]

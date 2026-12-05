@@ -609,6 +609,7 @@ namespace
     // EndExPass's body (also run by DestroyGpuResources on a pass left open).
     void ExEndPassInternal(FDirectX9* Self)
     {
+        Self->BindObjectFadeTarget(false);
         FRp9ExState* Ex = Self->Ex_;
         IDirect3DDevice9* Device = Self->Device_;
         if (Device != nullptr)
@@ -865,6 +866,7 @@ void FDirectX9::ExReleaseDeviceResources()
     Ex->bColorGradeFailed=false;
     if (Ex->bInPass)
         ExEndPassInternal(this);
+    SetObjectFadeTarget(nullptr);
     // The device must not hold the surface being released (Reset requires every
     // D3DPOOL_DEFAULT resource gone).
     if (Device_ != nullptr && (Ex->SceneDepth.Surface != nullptr || Ex->FallbackDepth != nullptr))
@@ -1180,6 +1182,7 @@ GENRESULT DACOM_API FDirectX9::DestroyExTexture(FRPExTexture* Texture)
     {
         if (Ex->Textures[Index] != Texture)
             continue;
+        if (Ex->ObjectFadeTarget == Texture) SetObjectFadeTarget(nullptr);
         ReleaseExTextureGpu(Texture);
         Ex->Textures.erase(Ex->Textures.begin() + (std::ptrdiff_t)(Index));
         delete Texture;
@@ -1765,7 +1768,9 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             int const relief=(int)Rp9UserGraphics("space_relief_quality",3);
             int const highlights=(int)Rp9UserGraphics("space_highlight_quality",3);
             char key[80];sprintf_s(key,"%p/%d/%d",(void*)&shader,relief,highlights);
-            IDirect3DPixelShader9*& selected=relief==3 && highlights==3 ? shader : E->SurfaceQualityPs[key];
+            const bool paint=prefix.rfind("#define SURFACE_FOG_PAINT 1\n",0)==0;
+            if(paint)strcat_s(key,"/fogpaint");
+            IDirect3DPixelShader9*& selected=!paint && relief==3 && highlights==3 ? shader : E->SurfaceQualityPs[key];
             std::string quality=Rp9Startup::SurfaceQualityPrefix(relief,highlights);
             if(!selected) {
                 std::vector<unsigned char> code;
@@ -1776,6 +1781,16 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             }
             pairs.push_back({vs,selected,true});
             if(Rp9SurfaceFade::Variant(prefix)) {
+                char compositeKey[80];sprintf_s(compositeKey,"%s/fogcomposite",key);
+                auto*& composite=E->SurfaceQualityPs[compositeKey];
+                if(!composite) {
+                    std::vector<unsigned char> code;
+                    if(!CompileStage(Rp9SurfaceFade::Composite(quality+prefix+source),path,nullptr,"PSMain","ps_3_0",&code) ||
+                       FAILED(Device_->CreatePixelShader(reinterpret_cast<DWORD const*>(code.data()),&composite))) {
+                        prepared=false;return;
+                    }
+                }
+                pairs.push_back({vs,composite,true});
                 strcat_s(key,"/coverage");
                 auto*& fading=E->SurfaceQualityPs[key];
                 if(!fading) {
@@ -1794,6 +1809,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             std::string prefix=tier==2 ? "#define SURFACE_LOW_DETAIL 1\n" : tier==1 ? "#define SURFACE_NO_SHADOW 1\n" : "";
             if(cube)prefix+="#define SURFACE_ENV_CUBE 1\n";
             pixel(*standard[tier*2+cube],E->SurfaceVs,prefix);
+            if(tier==2)pixel(*standard[tier*2+cube],E->SurfaceVs,"#define SURFACE_FOG_PAINT 1\n"+prefix);
         }
         for(unsigned shadow=0;shadow<2;++shadow) for(unsigned cube=0;cube<2;++cube) {
             std::string suffix=shadow ? "#define SURFACE_NO_SHADOW 1\n" : "";
@@ -1801,6 +1817,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             unsigned i=shadow*2+cube;
             pixel(E->ShipNormalPs[i],E->SurfaceVs,"#define SURFACE_SHIP_NORMALS 1\n"+suffix);
             pixel(E->RockPs[i],E->NomadVs,"#define SURFACE_ROCK 1\n"+suffix);
+            pixel(E->RockPs[i],E->NomadVs,"#define SURFACE_FOG_PAINT 1\n#define SURFACE_ROCK 1\n"+suffix);
             pixel(E->GreenhousePs[i],E->SurfaceVs,"#define SURFACE_GREENHOUSE 1\n"+suffix);
         }
         for(unsigned light=0;light<3;++light) for(unsigned shadow=0;shadow<2;++shadow) {
@@ -3158,7 +3175,7 @@ GENRESULT DACOM_API FDirectX9::GetPlanetRingProfile(float* Out, unsigned long Co
 GENRESULT DACOM_API FDirectX9::SetSurfaceShader(unsigned long Shader, float Roughness,
                                                float EnvironmentStrength)
 {
-    if (Shader > RPSurfaceBeast || !std::isfinite(Roughness) || !std::isfinite(EnvironmentStrength))
+    if (Shader > RPSurfaceObsidian || !std::isfinite(Roughness) || !std::isfinite(EnvironmentStrength))
         return GR_INVALID_PARMS;
     Ex_->SurfaceShader = Shader;
     // Keep both field passes on the same transform path if menu warm-up completes
@@ -3238,10 +3255,13 @@ bool FDirectX9::ExSurfaceBeginImpl()
 {
     FRp9ExState* Ex = Ex_;
     const bool SpawnFade=Ex && Ex->SurfaceSpawnCoverage>=0;
+    const bool DetailedProceduralRock=Ex && Ex->bProceduralRockScope && Ex->RockClass==RPRockAsteroid &&
+        (Rp9UserGraphics("space_relief_quality",3)>=3 ||
+         Ex->SurfaceShader==RPSurfaceObsidian);
     const bool FogShape=Ex && Ex->bNebulaFogShape && !Ex->bRoomFrame &&
         RenderStates_.GetPending(kRsFogEnable) && !RenderStates_.GetPending(kRsAlphaBlendEnable);
-    bool NativeFogShape=(FogShape || SpawnFade) && (Ex->bNativeNebulaObject || Ex->SurfaceDistanceTier==2);
-    if (Ex && !Ex->bRoomFrame && Ex->bNativeNebulaObject && !FogShape && !SpawnFade) return false;
+    bool NativeFogShape=(FogShape || SpawnFade) && (Ex->bNativeNebulaObject || Ex->SurfaceDistanceTier==2) && !DetailedProceduralRock;
+    if (Ex && !Ex->bRoomFrame && Ex->bNativeNebulaObject && !FogShape && !SpawnFade && !DetailedProceduralRock) return false;
     // Keep room scope even with enhancements off, so fallback cannot select
     // the shared space/ship surface shader instead of the native material.
     if (Ex && Ex->bRoomFrame && Rp9UserGraphics("room_quality",3)<=0) return false;
@@ -3281,7 +3301,8 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // Rock: an object in an IRPRockNormals scope (asteroids, debris, mining asteroids), or any material
     // whose texture is an asteroid texture (SurfaceShader == RPSurfaceRock / RockDebris): the rock parts
     // of a station too. The scope's class wins over the material's.
-    const bool RockProfile=Ex->bRockEnabled && (Ex->SurfaceShader==RPSurfaceRock || Ex->SurfaceShader==RPSurfaceRockDebris);
+    const bool RockProfile=Ex->bRockEnabled && (Ex->SurfaceShader==RPSurfaceRock ||
+        Ex->SurfaceShader==RPSurfaceRockDebris || Ex->SurfaceShader==RPSurfaceObsidian);
     const unsigned RockClassNow=Ex->RockClass ? Ex->RockClass :
         (RockProfile ? (Ex->SurfaceShader==RPSurfaceRockDebris ? (unsigned)RPRockDebris : (unsigned)RPRockAsteroid) : 0u);
     if(Ex->SurfaceShader==RPSurfaceDyson && !Ex->bDysonShader) return false;
@@ -3421,8 +3442,10 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // Keep the normal distance tiers: far solars use cheap native lighting.
     // Near ordinary hulls retain their existing material under the same mask.
     const bool SolarCoverage=Ex->bNebulaFogSolar && !Cockpit && !Glass && !Ice && !Nomad;
-    const bool FogCoverage=FogShape && (SolarCoverage || (RockClassNow!=0 && (LowDetail || Rock)));
-    const bool CoverageProgram=SpawnFade || FogCoverage;
+    const bool FogPaint=FogShape && Ex->bNebulaFogPaint && RockClassNow==RPRockAsteroid;
+    const bool FogCoverage=FogShape && !FogPaint && (SolarCoverage || (RockClassNow!=0 && (LowDetail || Rock)));
+    const bool FogComposite=Ex->ObjectFadeTarget && FogShape && (FogPaint || FogCoverage);
+    const bool CoverageProgram=SpawnFade || FogCoverage || FogComposite;
     // rock_shadows = 0: asteroids and debris take no local shadows (no hard ship / hull shadow edge on a
     // rock seen close up); the sun still lights them and the planets' light is unchanged.
     // BEAST uses the inexpensive rock-style finish, without PCSS shadow sampling.
@@ -3438,8 +3461,9 @@ bool FDirectX9::ExSurfaceBeginImpl()
     const int ReliefQuality=Ex->bRoomFrame ? RoomQuality : (int)Rp9UserGraphics("space_relief_quality",3);
     const int HighlightQuality=Ex->bRoomFrame ? RoomQuality : (int)Rp9UserGraphics("space_highlight_quality",3);
     char QualityKey[80];sprintf_s(QualityKey,"%p/%d/%d",(void*)&FullSurfacePs,ReliefQuality,HighlightQuality);
-    if(CoverageProgram) strcat_s(QualityKey,"/coverage");
-    IDirect3DPixelShader9*& SurfacePs=!CoverageProgram && ReliefQuality==3 && HighlightQuality==3 ? FullSurfacePs : Ex->SurfaceQualityPs[QualityKey];
+    if(FogPaint)strcat_s(QualityKey,"/fogpaint");
+    if(CoverageProgram) strcat_s(QualityKey,FogComposite?"/fogcomposite":"/coverage");
+    IDirect3DPixelShader9*& SurfacePs=!FogPaint && !CoverageProgram && ReliefQuality==3 && HighlightQuality==3 ? FullSurfacePs : Ex->SurfaceQualityPs[QualityKey];
     IDirect3DVertexShader9*& SurfaceVs=(Nomad || Rock)?Ex->NomadVs:Ex->SurfaceVs;
     if (SurfaceVs == nullptr || SurfacePs == nullptr)
     {
@@ -3467,14 +3491,15 @@ bool FDirectX9::ExSurfaceBeginImpl()
         const char* Variant = LowDetail ? "#define SURFACE_LOW_DETAIL 1\n" :
             (ShadowReceiver ? "" : "#define SURFACE_NO_SHADOW 1\n");
         const std::string QualityPrefix=Rp9Startup::SurfaceQualityPrefix(ReliefQuality,HighlightQuality);
-        std::string PixelSource = QualityPrefix + std::string(ShipNormals ? "#define SURFACE_SHIP_NORMALS 1\n" : "") + std::string(Rock ? "#define SURFACE_ROCK 1\n" : "") + std::string(Nomad ? "#define SURFACE_NOMAD 1\n" : "") +
+        std::string PixelSource = QualityPrefix + (FogPaint ? "#define SURFACE_FOG_PAINT 1\n" : "") + std::string(ShipNormals ? "#define SURFACE_SHIP_NORMALS 1\n" : "") + std::string(Rock ? "#define SURFACE_ROCK 1\n" : "") + std::string(Nomad ? "#define SURFACE_NOMAD 1\n" : "") +
             (Dyson ? "#define SURFACE_NOMAD_LIGHT 1\n" : Beast ? "#define SURFACE_BEAST 1\n" : "") +
             std::string(Greenhouse ? "#define SURFACE_GREENHOUSE 1\n" : "") + std::string(Variant) +
             (IsCube ? "#define SURFACE_ENV_CUBE 1\n" : "") + Source;
-        if(CoverageProgram) PixelSource=Rp9SurfaceFade::Wrap(PixelSource);
+        if(CoverageProgram) PixelSource=FogComposite?Rp9SurfaceFade::Composite(PixelSource):Rp9SurfaceFade::Wrap(PixelSource);
         const std::string VertexSource=std::string((Nomad || Rock)?"#define SURFACE_NOMAD 1\n":"")+Source;
-        bool Ok = !Source.empty() && CompileStage(VertexSource, Path, nullptr, "VSMain", "vs_3_0", &Vs) &&
-            CompileStage(PixelSource, Path, nullptr, NomadDepth?"PSNomadDepth":"PSMain", "ps_3_0", &Ps);
+        FRp9ExShaderInclude Include(nullptr,DirectoryOf(Path));
+        bool Ok = !Source.empty() && CompileStage(VertexSource, Path, &Include, "VSMain", "vs_3_0", &Vs) &&
+            CompileStage(PixelSource, Path, &Include, NomadDepth?"PSNomadDepth":"PSMain", "ps_3_0", &Ps);
         RuntimeHitchScope DeviceHitch("shader_device", ShaderKind);
         if (Ok && SurfaceVs == nullptr)
             Ok = SUCCEEDED(Device_->CreateVertexShader((const DWORD*)Vs.data(), &SurfaceVs));
@@ -3558,7 +3583,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
             "organic nomad layers %s",Ex->NomadLayers?"loaded":"missing; native material retained");
     }
     if(Nomad && !Dyson && !Beast && !Ex->NomadLayers) return false;
-    float Ps[110 * 4] = {};
+    float Ps[113 * 4] = {};
     auto Set = [&](unsigned Reg, float X, float Y, float Z, float W) {
         float* D = Ps + Reg * 4; D[0] = X; D[1] = Y; D[2] = Z; D[3] = W;
     };
@@ -3645,7 +3670,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
 
     // Reuse the strongest directional light in view space. Fog transmission and
     // authored alpha stay unchanged; only the in-scatter colour receives shape.
-    Set(107,0,0,NativeFogShape?1.f:0.f,0);
+    Set(107,0,0,NativeFogShape?1.f:0.f,FogShape && FogMode ? (FogPaint?2.f:1.f) : 0.f);
     if(FogShape && FogMode) {
         int Key=-1;float Brightest=-1;
         for(unsigned I=0;I<Count;++I) if(Lights[I].Type==D3DLIGHT_DIRECTIONAL) {
@@ -3656,7 +3681,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
             static float const Strength=ReadShadowSetting("nebula_object_fog_shape_strength",.55f,0,1,false);
             static float const Rim=ReadShadowSetting("nebula_object_fog_shape_rim",.12f,0,.3f,false);
             const float* Direction=Ps+(13+Key*5)*4;
-            Set(107,Strength,Rim,NativeFogShape?1.f:0.f,0);
+            Set(107,Strength,Rim,NativeFogShape?1.f:0.f,FogPaint?2.f:1.f);
             Set(108,-Direction[0],-Direction[1],-Direction[2],0);
         }
     }
@@ -3725,37 +3750,13 @@ bool FDirectX9::ExSurfaceBeginImpl()
     }
     if(Rock)
     {
-        // Detail strength, fade range, tiling of the detail map over the object's UVs; then macro
-        // relief, class, radius and the share of the broad finish lobe kept.
-        // No radius (a rock texture on a station or any other object): the shader sizes the relief
-        // from the UV chart (metres per UV unit) and the tiling takes a middling value.
-        const float R=Ex->RockClass ? (std::max)(Ex->RockRadius,1.0f) : 0.0f;
-        const bool Scrap=RockClassNow==RPRockDebris;
-        // A big rock (an Arch chunk is thousands of metres across) keeps its relief quality from further
-        // away: the distance tiers grow with its radius (a boulder up to 250 m uses them as set).
-        const float LodScale=(std::min)(8.0f,(std::max)(1.0f,R/250.0f));
-        float Lod[5];
-        for(unsigned I=0;I<5;++I) Lod[I]=Ex->RockLod[I]*LodScale;
-        // Scrap has its own, much gentler strengths (rock_debris_relief / rock_debris_macro); the sign of
-        // the asteroid ones (rock_pits) carries over.
-        const float PitSign=Ex->RockDetailStrength<0 ? -1.0f : 1.0f;
-        Set(102,Scrap ? PitSign*Ex->RockDebrisRelief : Ex->RockDetailStrength,Lod[4],Lod[4]*1.3f,
-            // About one detail tile per 10 m of rock, so the lumps are the same size on a boulder and on
-            // a mountain; the map's mips average them away with distance.
-            R>0 ? (std::max)(2.0f,(std::min)(400.0f,R*0.1f)) : 6.0f);
-        // The share of the broad finish lobe kept: scrap 0.6; rock from 0.08 (dull) up with its gloss.
-        Set(103,Scrap ? PitSign*Ex->RockDebrisMacro : Ex->RockMacroStrength,Scrap ? 1.0f : 0.0f,R,
-            (Scrap ? 0.6f : 0.08f + 1.4f * Ex->RockAsteroidGloss)*Ex->ProceduralRockBlend);
-        Set(104,Ex->RockParallax,Ex->ProceduralRockBlend,0,0);
-        // High-quality physical asteroids retain each relief tier until the next
-        // existing boundary. Keep the outer fade, handoff and other rocks unchanged.
-        if(Ex->bProceduralRockScope && !Scrap && ReliefQuality>=3)
-        {
-            Lod[1]=Lod[2];
-            Lod[2]=Lod[3];
-            Lod[3]=Lod[4];
-        }
-        Set(105,Lod[0],Lod[1],Lod[2],Lod[3]);
+        const float Radius=Ex->RockClass ? (std::max)(Ex->RockRadius,1.0f) : 0.0f;
+        ExRockMaterialConstants(Ps+102*4,RockClassNow==RPRockDebris,Radius,
+            Ex->ProceduralRockBlend,Ex->bProceduralRockScope);
+        // High decorations already carry the same normals; creating physics must
+        // not reset them to zero and then grow them again. Finish keeps its ramp.
+        if(Ex->bProceduralRockScope && RockClassNow==RPRockAsteroid && ReliefQuality>=3)
+            Ps[104*4+1]=1.f;
     }
     if(NomadDetail) {
         Set(97,(float)DetailOp,(float)Tss(1,D3DTSS_TEXCOORDINDEX,0),(float)Tss(1,D3DTSS_TEXTURETRANSFORMFLAGS,0),1);
@@ -3875,6 +3876,15 @@ bool FDirectX9::ExSurfaceBeginImpl()
     Upload(12, 40);
     Upload(106, 1);
     Upload(107, 2);
+    if(FogPaint) {
+        const float* View=Transforms_.View.Values;
+        for(unsigned I=0;I<3;++I) {
+            const float* Row=View+I*4;
+            const float Eye=-(View[12]*Row[0]+View[13]*Row[1]+View[14]*Row[2]);
+            Set(110+I,Row[0]*.006f,Row[1]*.006f,Row[2]*.006f,Eye*.006f);
+        }
+        Upload(110,3);
+    }
     if(CoverageProgram) {Set(109,SpawnFade?Ex->SurfaceSpawnCoverage:1.f,FogCoverage?.55f:0.f,
         SpawnFade && Ex->bSurfaceSpawnAlpha?1.f:0.f,0);Upload(109,1);}
     if (!LowDetail)
@@ -3899,7 +3909,12 @@ bool FDirectX9::ExSurfaceBeginImpl()
         memset(Ex->SurfacePsMirrorValid, 0, sizeof(Ex->SurfacePsMirrorValid));
         return false;
     }
-    if(SpawnFade && Ex->bSurfaceSpawnAlpha){
+    if(FogComposite && BindObjectFadeTarget(true)!=GR_OK) {
+        ExSurfaceEnd();
+        ExSurfaceRelease();
+        return false;
+    }
+    if(SpawnFade && Ex->bSurfaceSpawnAlpha && !FogComposite){
         Rp9SetRenderState(Device_,D3DRS_ALPHABLENDENABLE,TRUE);
         Rp9SetRenderState(Device_,D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);
         Rp9SetRenderState(Device_,D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
@@ -3918,6 +3933,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
 
 void FDirectX9::ExSurfaceEnd()
 {
+    if(Ex_ && !Ex_->bInPass) BindObjectFadeTarget(false);
     // Shaders and samplers 8..12 stay bound for the next surface draw; ExSurfaceRelease
     // unbinds the shaders before a fixed-function draw.
     if(Ex_ && Ex_->bSurfaceSpawnAlphaActive){
@@ -3945,8 +3961,9 @@ bool FDirectX9::ExQueueSurfaceInstance(unsigned long Prim,unsigned int Min,unsig
                                       unsigned int Start,unsigned int Count)
 {
     auto* E=Ex_;
-    if (E->SurfaceSpawnCoverage>=0 || E->bRoomFrame || E->bShipNormalScope || E->RockClass ||
-        E->SurfaceShader==RPSurfaceRock || E->SurfaceShader==RPSurfaceRockDebris) return false;
+    if (E->ObjectFadeTarget || E->SurfaceSpawnCoverage>=0 || E->bRoomFrame || E->bShipNormalScope || E->RockClass ||
+        E->SurfaceShader==RPSurfaceRock || E->SurfaceShader==RPSurfaceRockDebris ||
+        E->SurfaceShader==RPSurfaceObsidian) return false;
     if(!E->bInstanceConfigRead)
     {
         E->bInstanceConfigRead=true;
@@ -4325,12 +4342,14 @@ GENRESULT DACOM_API FDirectX9::SetLocalShadowReceiver(unsigned long Enabled)
     float const RockBlend=(Enabled&4096u) ? float((Enabled>>24)&255u)/255.0f : 1.0f;
     if(!Scope || !Ex_->bInstanceScope || Ex_->bShadowReceiverIsShip!=((Enabled&2u)!=0) ||
         Ex_->bNativeNebulaObject!=((Enabled&256u)!=0) || Ex_->bNebulaFogShape!=((Enabled&512u)!=0) ||
+        Ex_->bNebulaFogPaint!=((Enabled&32768u)!=0) ||
         Ex_->bNebulaFogSolar!=((Enabled&2048u)!=0) || Ex_->bShadowReceiverCloseHull!=((Enabled&8192u)!=0) ||
         Ex_->SurfaceSpawnCoverage!=Coverage || Ex_->bSurfaceSpawnAlpha!=((Enabled&16384u)!=0) ||
         Ex_->ProceduralRockBlend!=RockBlend || Ex_->bProceduralRockScope!=((Enabled&4096u)!=0))
         ExFlushSurfaceInstances();
     Ex_->bNativeNebulaObject=(Enabled&256u)!=0;
     Ex_->bNebulaFogShape=(Enabled&512u)!=0;
+    Ex_->bNebulaFogPaint=(Enabled&32768u)!=0;
     Ex_->bNebulaFogSolar=(Enabled&2048u)!=0;
     Ex_->SurfaceSpawnCoverage=Coverage;
     Ex_->bSurfaceSpawnAlpha=(Enabled&16384u)!=0;
@@ -4768,6 +4787,38 @@ void FDirectX9::ExInitQualityConfig()
     ExLogf(kExFdumpNotice,"NOTICE",__LINE__,"frame quality: SMAA %s, AF %ux, FXAA %s, MSAA off; sampled depth %s",
         Ex_->QualitySmaaEnabled ? "1x High before UI" : "off", Ex_->QualityAnisotropy,Ex_->QualityFxaaMode==2 ? "full frame" : Ex_->QualityFxaaMode==1 ? "before HUD" : "off",
         Ex_->SceneDepth.Texture ? "available" : "unavailable");
+}
+
+GENRESULT DACOM_API FDirectX9::SetObjectFadeTarget(FRPExTexture* Target)
+{
+    if(!Device_ || !Ex_ || Ex_->bInPass) return GR_GENERIC;
+    ExFlushSurfaceInstances();
+    BindObjectFadeTarget(false);
+    Ex_->ObjectFadeTarget=nullptr;
+    if(!Target) return GR_OK;
+    if(std::find(Ex_->Textures.begin(),Ex_->Textures.end(),Target)==Ex_->Textures.end() ||
+       Target->Kind!=Rp9ExTextureRenderTarget || Target->Format!=RPExFormatG16R16F ||
+       !Target->Surface || Target->Width!=Ex_->SceneDepth.Width || Target->Height!=Ex_->SceneDepth.Height)
+        return GR_INVALID_PARMS;
+    D3DCAPS9 Caps={};
+    if(FAILED(Device_->GetDeviceCaps(&Caps)) || Caps.NumSimultaneousRTs<2 ||
+       !(Caps.PrimitiveMiscCaps&D3DPMISCCAPS_MRTPOSTPIXELSHADERBLENDING)) return GR_GENERIC;
+    // Validate before enabling native/decorative composite shader variants.
+    if(FAILED(Device_->SetRenderTarget(1,Target->Surface))) return GR_GENERIC;
+    Device_->SetRenderTarget(1,nullptr);
+    Ex_->ObjectFadeTarget=Target;
+    return GR_OK;
+}
+
+GENRESULT DACOM_API FDirectX9::BindObjectFadeTarget(bool Enabled)
+{
+    if(!Device_ || !Ex_) return GR_GENERIC;
+    if(Enabled && !Ex_->ObjectFadeTarget) return GR_GENERIC;
+    if(Enabled==Ex_->bObjectFadeBound) return GR_OK;
+    if(FAILED(Device_->SetRenderTarget(1,Enabled?Ex_->ObjectFadeTarget->Surface:nullptr))) return GR_GENERIC;
+    Ex_->bObjectFadeBound=Enabled;
+    if(Enabled) Rp9SetRenderState(Device_,D3DRS_COLORWRITEENABLE1,15);
+    return GR_OK;
 }
 
 GENRESULT DACOM_API FDirectX9::CaptureSceneColor(FRPExTexture* Destination)

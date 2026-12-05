@@ -146,7 +146,7 @@ bool Load(StarSystem& system,Universe::IZone const& zone,std::vector<Field> cons
         if(!arch->is_loaded()){arch->Release();return false;}
         PlayerField model;model.settings=recipe;model.settings.speed=model.settings.spin=0;
         model.loadedArch={arch,[](Archetype::Solar* a){a->Release();}};
-        model.modelRadius=ModelRadius(arch);model.zone=&zone;model.exclusions=exclusions;model.lootZones=loot;
+        model.modelRadius=ModelRadius(arch,&model.collisionPart);model.zone=&zone;model.exclusions=exclusions;model.lootZones=loot;
         model.rng.seed(recipe.seed^zone.GetId());models.push_back(std::move(model));
     }
     auto& f=Worlds[zone.GetSystem()][zone.GetId()];
@@ -160,7 +160,8 @@ bool Load(StarSystem& system,Universe::IZone const& zone,std::vector<Field> cons
     if(f.decorationsOnly)FDUMP(0x100004,"ProceduralAsteroids: decorations-only diagnostic, no physical bodies");
     return true;
 }
-State Make(P::Rock const& r) {
+State Make(P::Rock r,bool upright=false) {
+    if(upright)P::Upright(r.rotation);
     State s;s.model=r.model;s.body.pos=Vector{r.position[0],r.position[1],r.position[2]};
     s.body.orientation=Quaternion{r.rotation[3],r.rotation[0],r.rotation[1],r.rotation[2]};
     s.body.spin=Vector{0,P::SpinRate,0};return s;
@@ -189,9 +190,11 @@ void UpdateField(StarSystem& system,FieldCache& f,std::vector<Vector> const& pla
         // A refused collider must not leave an apparently solid proxy inside a
         // ship or another displaced rock. Restore the distant decoration once
         // the obstruction has gone; nearby records retry physical creation below.
-        if(s.blocked&&!NearPlayers(s.body.pos,players,radii)&&
-           ValidPlacement(*f.zone,f.models[s.model].exclusions,s.body.pos,f.models[s.model].modelRadius)){
-            s.blocked=false;s.published=Entry(item.first,s);changes.push_back(s.published);
+        if(s.blocked&&!NearPlayers(s.body.pos,players,radii)){
+            Advance(s,float(f.clock));auto const& model=f.models[s.model];
+            if(ValidPlacement(*f.zone,model.exclusions,s.body.pos,model.modelRadius,model.collisionPart,&s.body.orientation)){
+                s.blocked=false;s.published=Entry(item.first,s);changes.push_back(s.published);
+            }
         }
         if(!s.body.id)continue;
         --activeBudget;
@@ -217,7 +220,7 @@ void UpdateField(StarSystem& system,FieldCache& f,std::vector<Vector> const& pla
     }
     std::map<P::Key,State> candidates;
     for(auto const& r:f.candidates)if(f.states.find(r.key)==f.states.end()){
-        auto s=Make(r);if(NearPlayers(s.body.pos,players,radii)&&f.zone->GetImmersion(s.body.pos)>0.001)
+        auto s=Make(r,f.models[r.model].settings.upright);if(NearPlayers(s.body.pos,players,radii)&&f.zone->GetImmersion(s.body.pos)>0.001)
             candidates.emplace(r.key,std::move(s));
     }
     for(auto const& item:f.states)
@@ -232,17 +235,18 @@ void UpdateField(StarSystem& system,FieldCache& f,std::vector<Vector> const& pla
     for(auto const& next:order){
         if(budget<=0)break;
         State s=candidates.at(next.second);auto& model=f.models[s.model];
+        // Check the pose that will actually be spawned, including free spin.
+        Advance(s,float(f.clock));
         // Exclusion checks belong here too: render geometry can have a smaller
         // radius than the native archetype's extent. Silently filtering those
         // keys out of candidates would leave a permanent non-colliding proxy.
-        if(!ValidPlacement(*f.zone,model.exclusions,s.body.pos,model.modelRadius)){
+        if(!ValidPlacement(*f.zone,model.exclusions,s.body.pos,model.modelRadius,model.collisionPart,&s.body.orientation)){
             if(!s.blocked){
                 s.blocked=true;s.published=Entry(next.second,s);changes.push_back(s.published);
                 f.states[next.second]=std::move(s);
             }
             continue;
         }
-        Advance(s,float(f.clock));
         if(!CreateRock(system,model.loadedArch.get(),model.settings,s.body))continue;
         s.blocked=false;
         s.watch=std::make_shared<BaseWatcher>();s.watch->set(Server_LookupGameObject(s.body.id));

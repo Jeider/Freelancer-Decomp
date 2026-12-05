@@ -20,6 +20,7 @@ SOURCES=('src/Common/common_cargo_loading.cpp','src/Common/cargo_loading_math.h'
          'src/Server/server_cargo_loading.cpp','src/Server/server_loot.cpp',
          'src/Server/server_train_yard.cpp',
          'src/Server/server_cargo_loading.h','src/Server/cargo_transport.inl',
+         'src/Server/cargo_delivery.inl','tools/cargo_loading/delivery.ini',
          'src/Server/player_ship_transfer.inl','src/Server/ship_cache.cpp',
          'src/include/player_ship_transfer.h','src/include/cargo_loading_ids.h',
          'src/Content/TrainCourier.cpp','src/Content/DockQueues.cpp','src/freelancer/Client/player_train.cpp',
@@ -31,11 +32,22 @@ SOURCES=('src/Common/common_cargo_loading.cpp','src/Common/cargo_loading_math.h'
          'tools/cargo_loading/install.py','tools/cargo_loading/check_transport.py',
          'tools/cargo_loading/transport_fixture.h','tools/cargo_loading/test_transport.cpp')
 SOURCES+=('tools/cargo_loading/camera_fixture.h','tools/cargo_loading/test_camera.cpp')
+SOURCES+=('src/freelancer/Client/space_scene_obj_draw.cpp','tools/cargo_loading/check_surface.py',
+          'tools/cargo_loading/surface_fixture.h','tools/cargo_loading/test_surface.cpp')
+SOURCES+=('tools/cargo_loading/check_delivery.py','tools/cargo_loading/delivery_fixture.h',
+          'tools/cargo_loading/test_delivery.cpp','tools/cargo_loading/prepare_delivery.py')
+SOURCES+=('src/freelancer/Client/hud_target_panel.cpp','src/freelancer/Client/hud_cargo_actions.inl')
+SOURCES+=('src/freelancer/Client/hud_contact_list.cpp','src/freelancer/Client/player_train.h',
+          'src/Common/common_behaviormanager.cpp','src/Content/RpgSpace.cpp',
+          'tools/cargo_loading/boarding_fixture.h','tools/cargo_loading/test_boarding.cpp')
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
+    subprocess.run([sys.executable,'-B',str(ROOT/'tools/cargo_loading/check_delivery.py')],cwd=ROOT,check=True)
+    subprocess.run([sys.executable,'-B',str(ROOT/'tools/cargo_loading/check_surface.py')],cwd=ROOT,check=True)
     subprocess.run([sys.executable,'-B',str(ROOT/'tools/cargo_loading/check_transport.py')],cwd=ROOT,check=True)
     before={str(ROOT/p):hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in SOURCES}
+    before.update(json.loads((OUT/'delivery/checked.json').read_text())['inputs'])
     spec=importlib.util.spec_from_file_location('cargo_install_config',ROOT/'tools/cargo_loading/install.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     raw=b'[Other]\r\nmagnet_offset = 12, 34, -567\r\n'
@@ -45,6 +57,10 @@ def main():
     assert module.configuration(raw)==raw+b'\nenabled = 1\n'
     raw=b'[CargoLoadingTest]\nenabled = 0\ncontainer_mass = 350\n[Other]\nkeep=7\n'
     assert module.configuration(raw)==raw.replace(b'enabled = 0',b'enabled = 1')
+    delivery=module.configuration(raw,True)
+    assert module.configuration(delivery,True)==delivery and b'[CargoDeliveryTest]' in delivery
+    custom=delivery.replace(b'travel_seconds = 5',b'travel_seconds = 8')
+    assert module.configuration(custom,True)==custom
     print('PASS: isolated config update, custom settings, newline handling, idempotence',flush=True)
     compiler,env=compiler_env()
     flags=['WIN32','_MBCS','FREELANCER_RPG_WORLD','FREELANCER_PLAYER_FLIGHT_ACTIONS','FREELANCER_FLSHARP',

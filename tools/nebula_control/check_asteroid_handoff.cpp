@@ -3,6 +3,56 @@
 #include <chrono>
 #include <set>
 
+void CheckBadlandsPlacement(){
+    // Recorded transition on 3 December: key 1125749582987284 disappears
+    // into Blocked next to live body 826/key 1688699536408597, 287 m away.
+    PhyArch::Part part{{-10.035f,-151.082f,-31.938f},{53.421f,123.459f,30.842f}};
+    Vector proposed{20865.544922f,769.961365f,-34242.054688f};
+    Quaternion pose{-.935667515f,0,-.352882832f,0};
+    CObject neighbour;neighbour.pos={21135.955078f,762.392334f,-34338.132812f};
+    neighbour.bounds=true;neighbour.low=part.ExtentsMin;neighbour.high=part.ExtentsMax;
+    auto& zone=Universe::zone;zone.pos=proposed;zone.radius=50000;
+    PhySys::overlaps={&neighbour};
+    // Previous sphere-only placement refuses this broad-phase candidate.
+    assert(!ValidPlacement(zone,{},proposed,156.103f));
+    assert(ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    // Yaw does not make upright, separated pillars overlap.
+    for(float yaw:{0.f,.6f,1.3f}){
+        Quaternion q{std::cos(yaw*.5f),0,std::sin(yaw*.5f),0};
+        Server_QuatToMatrix(neighbour.Orientation,q);
+        assert(ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    }
+    neighbour.pos=proposed;
+    assert(!ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    neighbour.pos.x+=100;
+    assert(ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    Quaternion tilted{.70710678f,0,0,.70710678f};Server_QuatToMatrix(neighbour.Orientation,tilted);
+    assert(!ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    neighbour.bounds=false;
+    assert(!ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    neighbour.bounds=true;neighbour.pos.x+=1000;
+    CObject touching=neighbour;touching.pos=proposed;
+    PhySys::overlaps.assign(32,&neighbour);PhySys::overlaps.push_back(&touching);
+    assert(!ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    PhySys::overlaps.pop_back();assert(ValidPlacement(zone,{},proposed,156.103f,&part,&pose));
+    // Exercise archetype-bound lookup and the actual procedural promotion,
+    // not only the geometry helper. A previously blocked key can recover.
+    neighbour.pos={21135.955078f,762.392334f,-34338.132812f};neighbour.Orientation=Matrix{};
+    PhySys::overlaps={&neighbour};Archetype::arch.part=&part;
+    zone.system=CreateID("rh_mnh");zone.id=CreateID("Zone_rh_mnh_ast1_asteroids");
+    StarSystem system;system.SystemInfo->id=zone.system;Field recipe;recipe.archetype=CreateID("rock");
+    assert(Proc::Load(system,zone,{recipe},{},{}));
+    auto& field=Proc::Worlds.at(zone.system).at(zone.id);
+    assert(field.models[0].collisionPart==&part);
+    auto& state=field.states[1125749582987284ull];state.body.pos=proposed;state.body.orientation=pose;state.blocked=true;
+    Proc::Update(system,{proposed},.1f);
+    assert(state.body.id && !state.blocked && !state.body.dead);
+    assert(state.published.flags==ProceduralAsteroids::Active);
+    Proc::Unload(system);Proc::Worlds.clear();system.clear();Archetype::arch.part=nullptr;
+    PhySys::overlaps.clear();zone.pos={};
+    puts("PASS captured Badlands placement: separated pillars survive promotion; real/tilted overlaps, missing SUR and full query buffers stay blocked");
+}
+
 void Step(StarSystem& system,std::vector<Vector> const& players,float dt){
     for(auto* obj:system.objects)if(!obj->destroyed){
         auto& b=obj->raw;auto& q=b.Orientation.q;float xyzw[4]={q.x,q.y,q.z,q.w};
@@ -39,7 +89,38 @@ void CheckExcludedSeed(){
     Proc::Unload(system);Proc::Worlds.clear();system.clear();zone.pos={};
     puts("PASS captured Ku seed: exclusion radius mismatch hides proxy, authoritative clearance creates physical body");
 }
+void CheckUprightServer(){
+ using namespace ProceduralAsteroids;
+ // Exercise the actual field parser, then the procedural creation path.
+ files.clear();decorationsOnly=0;
+ auto& zone=Universe::zone;zone.system=CreateID("ku_tgk");zone.id=CreateID("Zone_ku_tgk_ast1_asteroids");
+ zone.pos={};zone.radius=10000;
+ StarSystem system;system.SystemInfo->id=zone.system;
+ files["system"]={{"Asteroids",{{"file","field"},{"zone","zone"}}}};
+ files["field"]={{"ServerDynamicAsteroids",{{"asteroid","rock"},{"count","20"},{"upright","1"}}}};
+ LoadServerAsteroidFields(system);
+ auto& field=Proc::Worlds.at(zone.system).at(zone.id);assert(field.models[0].settings.upright);
+ Step(system,{{0,0,0}},.1f);assert(!field.states.empty());
+ for(auto const& item:field.states){auto const& s=item.second;assert(s.body.orientation.x==0&&s.body.orientation.z==0);
+  auto rock=Generate(item.first,field.seed,1);Upright(rock.rotation);Spin(rock.rotation,float(field.clock));
+  auto const& q=s.body.orientation;float actual[4]={q.x,q.y,q.z,q.w};
+  for(int k=0;k<4;++k)assert(std::fabs(actual[k]-rock.rotation[k])<1e-6f);
+ }
+ for(unsigned i=0;i<1000;++i){auto rock=Generate(Id(int(i),-1,2,i%PerCell),801,3);
+  auto original=Proc::Make(rock),upright=Proc::Make(rock,true);
+  assert(original.body.orientation.x==rock.rotation[0]&&original.body.orientation.z==rock.rotation[2]);
+  Proc::Advance(upright,10000);auto const& q=upright.body.orientation;
+  assert(q.x==0&&q.z==0&&std::fabs(q.w*q.w+q.y*q.y-1)<1e-5f);
+ }
+ auto moved=Proc::Make(Generate(Id(0,0,0,0),801,1),true);
+ moved.body.spin={.1f,.2f,.3f};Proc::Advance(moved,2);
+ assert(std::fabs(moved.body.orientation.x)+std::fabs(moved.body.orientation.z)>.1f);
+ float singular[4]={1,0,0,0};Upright(singular);assert(singular[0]==0&&singular[3]==1);
+ Proc::Unload(system);Proc::Worlds.clear();system.clear();files.clear();zone=Universe::IZone{};
+ puts("PASS upright server: INI parsing, authoritative spawn, matching client yaw, long spin and physical tilt");
+}
 int main(){
+    CheckUprightServer();
     LegacyMain();
     using namespace ProceduralAsteroids;
     auto start=std::chrono::steady_clock::now();
@@ -222,6 +303,7 @@ int main(){
     Proc::Unload(system);Proc::Worlds.clear();system.clear();decorationsOnly=0;
     CheckMultipleServerFields();
     CheckExcludedSeed();
+    CheckBadlandsPlacement();
     // Every audited Pythonlancer field reaches the same production lifecycle.
     // Names are real; engine/physics I/O remains controlled by this fixture.
     struct ScopedField {unsigned system,zone;};auto id=CreateID;

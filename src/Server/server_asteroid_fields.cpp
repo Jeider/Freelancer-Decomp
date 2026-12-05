@@ -13,6 +13,7 @@
 #include "../include/common_ini.h"
 #include "../include/common_universe.h"
 #include "../include/common_physys.h"
+#include "../include/common_phyarch.h"
 #include "../include/common_server_asteroid.h"
 #include "../include/common_casteroid.h"
 #include "../include/common_misc.h"
@@ -39,6 +40,7 @@ struct Field {
     float radius = 3000.0f;
     float speed = 10.0f;
     float spin = 0.1f;
+    bool upright = false;
     float bandThickness = 0.0f;
     bool fromPlayer = false;
     bool forwardFormation = false;
@@ -62,6 +64,7 @@ struct PlayerField {
     std::mt19937 rng;
     bool errorReported = false;
     float modelRadius = 0.0f;
+    PhyArch::Part const* collisionPart = nullptr;
     std::shared_ptr<Archetype::Solar> loadedArch;
     struct FormationAnchor { Vector position{}; bool pending = true; };
     std::map<unsigned, FormationAnchor> anchors;
@@ -133,25 +136,90 @@ bool CreateRock(StarSystem& system, Archetype::Solar* arch, Field const& field, 
     return true;
 }
 
-float ModelRadius(Archetype::Solar* arch) {
+float ModelRadius(Archetype::Solar* arch, PhyArch::Part const** collisionPart = nullptr) {
     float radius = 10.0f;
     Vector centre{};
     long instance = arch->create_instance(nullptr);
     if (instance != -1) {
         DALib::Engine->GetInstanceExtent(reinterpret_cast<void*>(instance), 0, &radius, &centre.x);
+        if (collisionPart) {
+            FEngineName name{};
+            DALib::Engine->GetInstanceName(&name,reinterpret_cast<void*>(instance));
+            *collisionPart=arch->get_phy_part(name.Crc);
+        }
         DALib::Engine->DestroyInstance(reinterpret_cast<void*>(instance));
     }
     radius += std::sqrt(DistanceSquared(centre, Vector{}));
     return std::isfinite(radius) && radius >= 1.0f ? radius : 10.0f;
 }
 
+// Placement uses the same oriented SUR bounds as the physical body. The
+// broad query sphere is only a candidate search, not proof of an overlap.
+struct PlacementBox {
+    float centre[3], half[3], axes[3][3];
+};
+bool PlacementBounds(Vector const& low,Vector const& high,Vector const& position,
+                     Matrix const& rotation,PlacementBox& box) {
+    for(unsigned a=0;a<3;++a) {
+        if(!std::isfinite((&low.x)[a]) || !std::isfinite((&high.x)[a]) || (&high.x)[a]<=(&low.x)[a])return false;
+        box.half[a]=((&high.x)[a]-(&low.x)[a])*.5f;
+        box.centre[a]=(&position.x)[a];
+        for(unsigned b=0;b<3;++b)box.axes[a][b]=rotation.E[b][a];
+    }
+    for(unsigned a=0;a<3;++a)for(unsigned b=0;b<3;++b)
+        box.centre[b]+=box.axes[a][b]*((&low.x)[a]+(&high.x)[a])*.5f;
+    return true;
+}
+bool PlacementOverlap(PlacementBox const& a,PlacementBox const& b) {
+    auto separated=[&](float const* axis) {
+        float distance=0,radius=0,length=0;
+        for(unsigned k=0;k<3;++k){distance+=(b.centre[k]-a.centre[k])*axis[k];length+=axis[k]*axis[k];}
+        if(length<1e-10f)return false;
+        for(unsigned i=0;i<3;++i){float pa=0,pb=0;
+            for(unsigned k=0;k<3;++k){pa+=a.axes[i][k]*axis[k];pb+=b.axes[i][k]*axis[k];}
+            radius+=a.half[i]*std::fabs(pa)+b.half[i]*std::fabs(pb);
+        }
+        return std::fabs(distance)>radius+.0001f*std::sqrt(length);
+    };
+    for(unsigned i=0;i<3;++i){
+        if(separated(a.axes[i])||separated(b.axes[i]))return false;
+        for(unsigned j=0;j<3;++j){float axis[3];
+            for(unsigned k=0;k<3;++k)
+                axis[k]=a.axes[i][(k+1)%3]*b.axes[j][(k+2)%3]-a.axes[i][(k+2)%3]*b.axes[j][(k+1)%3];
+            if(separated(axis))return false;
+        }
+    }
+    return true;
+}
 bool ValidPlacement(Universe::IZone const& zone,
                     std::vector<Universe::IZone const*> const& exclusions,
-                    Vector const& pos, float radius) {
+                    Vector const& pos, float radius,PhyArch::Part const* part=nullptr,
+                    Quaternion const* orientation=nullptr) {
     if (zone.GetImmersion(pos) <= 0.001) return false;
     for (auto* exclusion : exclusions) if (exclusion->InZone(pos, radius)) return false;
-    CObject* overlaps[1];
-    return PhySys::FindSphereCollisions(zone.GetSystem(), pos, radius*1.5f, overlaps, 1) == 0;
+    PlacementBox proposed;Matrix rotation;
+    if(orientation)Server_QuatToMatrix(rotation,*orientation);
+    if(!part || !orientation || !PlacementBounds(part->ExtentsMin,part->ExtentsMax,pos,rotation,proposed)) {
+        CObject* overlaps[1];
+        return PhySys::FindSphereCollisions(zone.GetSystem(),pos,radius*1.5f,overlaps,1)==0;
+    }
+    float reach=0;
+    for(unsigned k=0;k<3;++k){float extent=(std::max)(std::fabs((&part->ExtentsMin.x)[k]),std::fabs((&part->ExtentsMax.x)[k]));reach+=extent*extent;}
+    reach=(std::max)(radius*1.5f,std::sqrt(reach));
+    std::vector<CObject*> overlaps(32);int count;
+    for(;;){
+        count=PhySys::FindSphereCollisions(zone.GetSystem(),pos,reach,overlaps.data(),int(overlaps.size()));
+        if(count<int(overlaps.size()))break;
+        if(overlaps.size()>=2048)return false;
+        overlaps.resize(overlaps.size()*2);
+    }
+    for(int i=0;i<count;++i){
+        auto* object=overlaps[i];Vector low{},high{};PlacementBox other;
+        if(!object || !object->get_surface_extents(low,high) ||
+           !PlacementBounds(low,high,object->get_position(),object->get_orientation(),other) ||
+           PlacementOverlap(proposed,other))return false;
+    }
+    return true;
 }
 
 Vector RandomVector(std::mt19937& rng) {
@@ -241,6 +309,7 @@ void Populate(StarSystem& system, Universe::IZone const& zone, Field const& fiel
         system.remove_from_list_d4(created);
         system.add_to_list_d4(created);
         Vector velocity = vector(), spin = vector();
+        if (field.upright) spin.x = spin.z = 0;
         // max_velocity / max_angular_velocity are vector magnitude limits.
         auto scale = [](Vector v, float limit) {
             float length = std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
@@ -404,6 +473,7 @@ void UpdatePlayerFields(StarSystem& system, std::vector<Vector> const& players, 
                 state.velocity = RandomVelocity(field.rng, f.speed);
                 if (f.bandThickness > 0.0f) ProjectToBand(state.velocity, BandNormal(*field.zone), 0.0f);
                 state.spin = RandomVelocity(field.rng, f.spin);
+                if (f.upright) state.spin.x = state.spin.z = 0;
                 if (!CreateRock(system, arch, f, state)) break;
                 field.rocks.push_back(state);
                 if (field.rocks.size() == 1)
@@ -440,6 +510,7 @@ void LoadField(StarSystem& system, char const* file, Universe::IZone const& zone
                 else if (reader.is_value("placement_radius")) f.radius = Bounded(reader, 3000, 10, 100000);
                 else if (reader.is_value("max_velocity")) f.speed = Bounded(reader, 10, 0, 500);
                 else if (reader.is_value("max_angular_velocity")) f.spin = Bounded(reader, 0.1f, 0, 10);
+                else if (reader.is_value("upright")) f.upright = reader.get_value_int(0) != 0;
                 else if (reader.is_value("band_thickness")) f.bandThickness = Bounded(reader, 0, 0, 100000);
                 else if (reader.is_value("seed")) f.seed = static_cast<unsigned>(reader.get_value_int(0));
                 else if (reader.is_value("spawn_mode")) {

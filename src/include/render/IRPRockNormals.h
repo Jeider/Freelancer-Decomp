@@ -17,6 +17,9 @@ enum ERPRockClass : unsigned long
 struct IRPRockNormals : IDAComponent
 {
     virtual GENRESULT DACOM_API SetRockNormalScope(unsigned long Class, float Radius) = 0;
+    // Inside an Ex pass: shared detail texture and unscaled rock constants for
+    // instanced decorations. Disabled/special materials keep the cheap path.
+    virtual GENRESULT DACOM_API BindRockDecorationMaterial(bool Enabled) = 0;
 };
 
 // Solars that are asteroids in all but their archetype class: the mining asteroids, the large Arch

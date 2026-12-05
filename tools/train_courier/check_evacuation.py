@@ -128,30 +128,29 @@ int main(){
     rep.EventRates[FactionEventTrainDeliveryLate]=-.01f;rep.EventRates[FactionEventTrainCargoLoss]=-.1f;
     rep.EventRates[FactionEventTrainLocomotiveLoss]=-.2f;
     auto near=[](float a,float b){return std::fabs(a-b)<.00001f;};
-    // Opening/cancelling never evacuates or starts a timer. Duplicate prompts are rejected.
+    // A voluntary exit starts directly, without the obsolete penalty dialog.
     {auto m=fresh();Status s;assert(m.evacuationCommand(Command::Confirm,&s)==1);
-     assert(m.evacuationCommand(Command::Confirm,&s)==0);m.answerEvacuation(2);
-     assert(m.evac.phase==Phase::Onboard && !m.evac.remaining && reputation.empty());
-     assert(m.speech.empty());
-     assert(m.evacuationCommand(Command::Confirm,&s));m.answerEvacuation(1);assert(m.evac.phase==Phase::Leaving);}
+     assert(m.evacuationCommand(Command::Confirm,&s)==0);
+     assert(m.evac.phase==Phase::Leaving && !m.evac.remaining && reputation.empty());
+     assert(!m.evacConfirm && m.speech.empty());}
     // Voluntary return preserves hull damage, order, and employer; no penalties.
-    {auto m=fresh();leave(m);assert(!m.swapped && m.evac.remaining==60 && solarAlive);
+    {auto m=fresh();leave(m);assert(!m.swapped && m.evac.remaining==0 && solarAlive);
      assert(m.canReboard(33) && !m.canReboard(0) && !m.canReboard(34));
      currentSystem=88;assert(!m.canReboard(33));currentSystem=77;
      m.bPendingDestroy=true;assert(!m.canReboard(33));m.bPendingDestroy=false;
      solarHealth=.05f;assert(!m.canReboard(33));solarHealth=.6f;
-     m.tickEvacuation(31);assert(m.evac.remaining==29 && m.evac.warned30);
+     m.tickEvacuation(31);assert(m.evac.remaining==0 && !m.evac.warned30 && m.speech.empty());
      PlayerShipTransfer::Packet p;p.anchor=33;assert(m.evacuationTransfer(&p,0));
      assert(p.purpose==PlayerShipTransfer::Purpose::Reboard && near(p.locomotiveHealth,.6f));
      currentShip=3;assert(m.evacuationTransfer(&p,1));assert(m.swapped && m.evac.phase==Phase::Onboard);
      assert(reputation.empty() && m.state.stage==Stage::Pickup && m.objectiveObject==20);}
-    // Exact boundary: a prepared return cannot commit at or after sixty seconds.
+    // A long absence cannot lock the parked train, fail the order or charge reputation.
     {auto m=fresh();leave(m);PlayerShipTransfer::Packet p;p.anchor=33;assert(m.evacuationTransfer(&p,0));
-     m.tickEvacuation(60);assert(m.evac.phase==Phase::Closed && failures==1 && !destructions);
-     assert(!m.canReboard(33));
-     assert(!m.evacuationTransfer(&p,0));assert(near(reputation[5],-.3f)&&near(reputation[6],-.3f));
-     assert(near(reputation[7],-.075f)&&near(reputation[8],.15f));
-     m.loseLocomotive(true);assert(failures==1 && near(reputation[5],-.3f) && retired==1 && releaseCount==1);}
+     m.evac.remaining=1; // Legacy countdown must not restart on the next tick.
+     for(unsigned i=0;i<3600;++i)m.tickEvacuation(1);
+     assert(m.evac.phase==Phase::Away && !failures && !destructions);
+     assert(!m.evac.remaining && m.canReboard(33) && m.evac.canReturn());
+     assert(m.evacuationTransfer(&p,0) && reputation.empty() && m.speech.empty());}
     // Empty locomotive, emergency escape, repeated damage, and a lethal hit.
     for(bool cargo:{false,true}){auto m=fresh(cargo);leave(m,true);
      assert(m.evac.phase==Phase::Closed && !m.swapped && destructions==1 && failures==1);
@@ -169,17 +168,21 @@ int main(){
      spawnOk=true;m.tickEvacuation(.1f);assert(failures==1 && destructions==1);}
     // One late event, one cargo event, one equipment event; original empathy and clamps.
     {auto m=fresh();assert(m.applyCourierReputation(Late));assert(!m.applyCourierReputation(Late));
-     leave(m);m.tickEvacuation(60);assert(near(reputation[5],-.31f)&&near(reputation[6],-.31f));}
+     leave(m,true);assert(near(reputation[5],-.31f)&&near(reputation[6],-.31f));}
     {auto m=fresh();reputation[5]=reputation[6]=-.85f;m.applyCourierReputation(LocomotiveLost);
      assert(near(reputation[5],-.9f)&&near(reputation[6],-.9f));}
     {auto m=fresh();rep.EventRates[FactionEventTrainLocomotiveLoss]=-.07f;m.applyCourierReputation(LocomotiveLost);
      assert(near(reputation[5],-.07f));rep.EventRates[FactionEventTrainLocomotiveLoss]=0;
      m=fresh();m.applyCourierReputation(LocomotiveLost);assert(reputation.empty());}
-    puts("PASS: production evacuation confirm/cancel, return, exact timeout, failure rollback, damage, deferred destruction, reputation once, empathy and configurable zero");
+    puts("PASS: direct voluntary exit, unlimited return, no timeout speech or penalty, rollback, battle damage, deferred destruction, reputation once and empathy");
 }
 '''
 
 def main():
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runtime-only',action='store_true',help='Test production code without a generated courier package')
+    args=parser.parse_args()
     source=(ROOT/'src/Content/FactionProps.cpp').read_text(encoding='utf-8')
     # Use the actual retail reputation clamp and propagation code.
     methods='\n'.join(function(source,s) for s in ('float ClampFactionReputation(',
@@ -193,6 +196,8 @@ def main():
         '/Fo'+str(out/'evacuation.obj'),'/Fe'+str(out/'evacuation.exe')],cwd=out,env=env,check=True)
     subprocess.run([str(out/'evacuation.exe')],cwd=out,check=True)
     damage_test(compiler,env,out)
+    subprocess.run([sys.executable,'-B',str(Path(__file__).with_name('check_order_state.py'))],cwd=ROOT,check=True)
+    if args.runtime_only:return
     from export import sections,one
     points=[s for k,s in sections(PACKAGE/'DATA/MISSIONS/TrainCourier/catalog.ini') if k=='courierpoint']
     assert points and all(one(p,'employer')==EMPLOYERS[one(p,'faction')] for p in points)
@@ -229,6 +234,7 @@ struct CShip:CObject{unsigned OwnerPlayer=1,Id=12;float hp=1000,maximum=1000;
  float get_hit_pts(){return hp;}float get_max_hit_pts(){return maximum;}auto* get_archetype(){return &arch;}
 };
 namespace CmnTrain{bool IsLocomotive(CObject* o){return o->train;}}
+bool CargoRouteProtectHull(CShip*,float&){return false;} // This harness covers legacy courier damage.
 int protect(unsigned player,TrainEvacuation::Command command,TrainEvacuation::Status* p){
  assert(player==1 && command==TrainEvacuation::Command::Critical && p->ship==12);
  if(!managed)return 0;++rescued;return 1;

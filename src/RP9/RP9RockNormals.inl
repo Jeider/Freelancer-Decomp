@@ -48,6 +48,71 @@ namespace
     }
 }
 
+void FDirectX9::ExRockMaterialConstants(float* Values, bool Scrap, float Radius, float Blend, bool Promote)
+{
+    auto* Ex=Ex_;
+    auto Set=[&](unsigned Index,float X,float Y,float Z,float W) {
+        float* V=Values+Index*4;V[0]=X;V[1]=Y;V[2]=Z;V[3]=W;
+    };
+    // Detail strength, fade range, tiling of the detail map over the object's UVs; then macro
+    // relief, class, radius and the share of the broad finish lobe kept.
+    // No radius (a rock texture on a station or any other object): the shader sizes the relief
+    // from the UV chart (metres per UV unit) and the tiling takes a middling value.
+    const float R=Radius;
+    // A big rock (an Arch chunk is thousands of metres across) keeps its relief quality from further
+    // away: the distance tiers grow with its radius (a boulder up to 250 m uses them as set).
+    const float LodScale=(std::min)(8.0f,(std::max)(1.0f,R/250.0f));
+    float Lod[5];
+    for(unsigned I=0;I<5;++I) Lod[I]=Ex->RockLod[I]*LodScale;
+    // Scrap has its own, much gentler strengths (rock_debris_relief / rock_debris_macro); the sign of
+    // the asteroid ones (rock_pits) carries over.
+    const float PitSign=Ex->RockDetailStrength<0 ? -1.0f : 1.0f;
+    Set(0,Scrap ? PitSign*Ex->RockDebrisRelief : Ex->RockDetailStrength,Lod[4],Lod[4]*1.3f,
+        // About one detail tile per 10 m of rock, so the lumps are the same size on a boulder and on
+        // a mountain; the map's mips average them away with distance.
+        R>0 ? (std::max)(2.0f,(std::min)(400.0f,R*0.1f)) : 6.0f);
+    // The share of the broad finish lobe kept: scrap 0.6; rock from 0.08 (dull) up with its gloss.
+    Set(1,Scrap ? PitSign*Ex->RockDebrisMacro : Ex->RockMacroStrength,Scrap ? 1.0f : 0.0f,R,
+        (Scrap ? 0.6f : 0.08f + 1.4f * Ex->RockAsteroidGloss)*Blend);
+    Set(2,Ex->RockParallax,Blend,0,0);
+    // High-quality asteroids retain each relief tier until the next
+    // existing boundary. Keep the outer fade, handoff and other rocks unchanged.
+    if(Promote && !Scrap && Rp9UserGraphics("space_relief_quality",3)>=3)
+    {
+        Lod[1]=Lod[2];
+        Lod[2]=Lod[3];
+        Lod[3]=Lod[4];
+    }
+    Set(3,Lod[0],Lod[1],Lod[2],Lod[3]);
+    if(Ex->SurfaceShader==RPSurfaceObsidian)
+    {
+        // Same opaque glass finish for a native material and its mesh decoration.
+        // This profile uses authored fractures, not the shared crumbly stone noise.
+        Values[5]=2;
+        Values[7]=Rp9UserGraphics("space_highlight_quality",3);
+        static const float Highlights=ReadShadowSetting("surface_highlights",1.35f,0,4,false);
+        Values[8]=Highlights;
+        Values[9]=1;
+    }
+}
+
+GENRESULT DACOM_API FDirectX9::BindRockDecorationMaterial(bool Enabled)
+{
+    if(!Device_ || !Ex_ || !Ex_->bInPass) return GR_GENERIC;
+    const bool Detail=Enabled && Ex_->bRockEnabled && Ex_->RockDetail &&
+        Rp9UserGraphics("space_relief_quality",3)>=3;
+    float Values[16]={};
+    ExRockMaterialConstants(Values,false,0,1,true);
+    if(!Enabled || !Ex_->bRockEnabled) Values[5]=0;
+    if(!Detail) Values[0]=0;
+    Values[10]=Detail ? 1.f : 0.f;
+    Values[11]=Rp9UserGraphics("space_relief_quality",3);
+    GENRESULT Result=SetExPixelConstants(102,Values,4);
+    if(Result!=GR_OK) return Result;
+    const FRPExSamplerState Sampler={RPExFilterLinear,RPExMipLinear,RPExAddressWrap,RPExAddressWrap,RPExAddressWrap};
+    return ExBindSampler(this,13,Detail ? Ex_->RockDetail : nullptr,&Sampler,false);
+}
+
 GENRESULT DACOM_API FDirectX9::SetRockNormalScope(unsigned long Class, float Radius)
 {
     auto* E = Ex_;

@@ -2,6 +2,9 @@
 #include "train_courier_bridge.h"
 #include "server_train_courier.h"
 #include "server_cargo_loading.h"
+#include "cargo_loading.h"
+#include "cargo_loading_ids.h"
+#include "port_config.h"
 #include "train_courier_state.h"
 #include "train_evacuation.h"
 #include "server_cobject.h"
@@ -135,7 +138,7 @@ unsigned spawn(CShip* loco,unsigned player) {
     request.Position.z+=loco->Orientation.E[2][2]*offset;
     Server_MatrixToQuat(request.Orientation,loco->Orientation);
     request.Velocity=loco->get_velocity();
-    FmtStr name,empty;name.begin_mad_lib(237055);name.end_mad_lib();
+    FmtStr name,empty;name.begin_mad_lib(CargoLoadingIds::Wagons);name.end_mad_lib();
     int reputation=-1;
     if(pub::Reputation::Alloc(reputation,empty,name)!=0)return 0;
     pub::Reputation::SetAttitude(reputation,loco->VibeId,1.f);
@@ -215,7 +218,8 @@ extern "C" __declspec(dllexport) int __cdecl TrainYardBridge(TrainYard::Packet* 
     } else if(yard.revision!=p->revision || yard.locomotive!=id) {
         yard={};yard.revision=p->revision;yard.locomotive=id;
     }
-    if(p->operation==1 && !yard.spawned) {
+    if(p->operation==1 && !yard.spawned && PortConfigInt("TrainYardTest","enabled",0) &&
+       !CargoLoading::Settings(loco->get_archetype()->get_id()).boardingSolar) {
         yard.trailer=spawn(loco,p->player);
         yard.spawned=yard.trailer!=0;
     }
@@ -335,7 +339,7 @@ extern "C" __declspec(dllexport) int __cdecl TrainCourierBridge(TrainCourier::Pa
             if(g.id>65535 || !std::isfinite(g.health) || g.health<0 || g.health>1)return 1;
             req.CollisionGroups.push_back({static_cast<unsigned short>(g.id),0,g.health});
         }
-        FmtStr name,empty;name.begin_mad_lib(237055);name.end_mad_lib();
+        FmtStr name,empty;name.begin_mad_lib(CargoLoadingIds::Wagons);name.end_mad_lib();
         if(pub::Reputation::Alloc(req.VibeGroupId,empty,name)!=0)return 1;
         if(loco){pub::Reputation::SetAttitude(req.VibeGroupId,loco->VibeId,1.f);pub::Reputation::SetAttitude(loco->VibeId,req.VibeGroupId,1.f);}
         auto* created=world->create_ship(req);
@@ -406,6 +410,7 @@ bool TrainCourierProtectHull(CObject* object,float& hitpoints) {
     float maximum=loco->get_max_hit_pts();
     if(!loco->OwnerPlayer || !std::isfinite(hitpoints) || !std::isfinite(maximum) ||
        maximum<=0 || hitpoints>maximum*.05f)return false;
+    if(CargoRouteProtectHull(loco,hitpoints))return true;
     auto module=GetModuleHandleA("Content.dll");
     auto bridge=module?reinterpret_cast<TrainEvacuation::Bridge>(GetProcAddress(module,TrainEvacuation::Export)):nullptr;
     TrainEvacuation::Status status;status.ship=loco->Id;

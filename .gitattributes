@@ -1,4 +1,2 @@
-# Permanent design sources are real project assets, including their version history.
-# Payloads are ordinary Git objects. LATEST records the manifest byte hash.
-assets/design/snapshots/** text eol=lf
-assets/design/LATEST.json text eol=lf
+# Final editable ships are binary source assets.
+assets/design/**/*.blend binary

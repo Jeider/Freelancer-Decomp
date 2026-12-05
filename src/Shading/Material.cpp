@@ -2458,10 +2458,15 @@ struct MaterialAlphaTestScope
 
 bool AuthoredAlphaMask(const FMaterial& Material)
 {
-    // The material names explicitly distinguish cut-out structural textures
-    // from glass/translucency. A DXT5 container does not change that intent.
-    return Material.BindKind == BindDcDt && Material.InstanceName &&
-        std::strncmp(Material.InstanceName, "alpha_mask_", 11) == 0;
+    if (Material.BindKind != BindDcDt)
+        return false;
+    if (Material.InstanceName && std::strncmp(Material.InstanceName, "alpha_mask_", 11) == 0)
+        return true;
+    // The shared X-brace texture is solid metal with holes, also when a material
+    // such as TLR_mat5 has no alpha_mask_ name. Its DXT5 edge samples are coverage,
+    // not glass: use the same depth-writing route as the named structural masks.
+    const char* Texture = Material.TexCount > 0 && Material.TexBlocks ? Material.TexBlocks[0].Name : nullptr;
+    return Texture && _stricmp(Texture, "x_pnl_a.tga") == 0;
 }
 }
 
@@ -2502,6 +2507,7 @@ GENRESULT DACOM_API FMaterial::Submit(void* Context, unsigned long PrimType, uns
                 for(;Texture[Length] && Length+1<sizeof(Lower);++Length) Lower[Length]=(char)tolower((unsigned char)Texture[Length]);
                 Lower[Length]=0;
                 Profile=strstr(Lower,"debris") ? RPSurfaceRockDebris : RPSurfaceRock;
+                if(IsObsidianTexture(Texture)) Profile=RPSurfaceObsidian;
             }
             if(IsDysonSurfaceMaterial(Name,Texture)) Profile=RPSurfaceDyson;
             if(Pipeline && Profile!=RPSurfaceAuto)

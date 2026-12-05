@@ -13,7 +13,7 @@ inline char const* eventName(unsigned event) {
 }
 struct State {
     Phase phase=Phase::Onboard;
-    float remaining=0;
+    float remaining=0; // Legacy save slot; voluntary exits have no return deadline.
     unsigned orderEvents=0;
     bool locomotiveLost=false, warned30=false, warned10=false;
     bool valid() const {
@@ -31,12 +31,8 @@ struct State {
         if(event==Late && (orderEvents&(1u<<CargoLost)))return false;
         orderEvents|=bit;return true;
     }
-    void left() {phase=Phase::Away;remaining=60;warned30=warned10=false;}
-    bool tick(float dt) {
-        if((phase!=Phase::Away && phase!=Phase::Returning) || !std::isfinite(dt) || dt<=0)return false;
-        remaining=remaining>dt?remaining-dt:0;return remaining==0;
-    }
-    bool canReturn() const {return phase==Phase::Away && remaining>0 && !locomotiveLost;}
+    void left() {phase=Phase::Away;remaining=0;warned30=warned10=false;}
+    bool canReturn() const {return phase==Phase::Away && !locomotiveLost;}
 };
 struct Status {
     unsigned size=sizeof(Status),version=1;

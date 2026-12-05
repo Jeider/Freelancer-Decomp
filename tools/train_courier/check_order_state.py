@@ -109,20 +109,20 @@ Mission fresh(unsigned wagons=2){
 void save(Mission& m){FILE* f=std::fopen("state.ini","wb");assert(f);m.save(f);std::fclose(f);}
 Mission blank(){Mission m=fresh();m.savedCargo={};m.remaining=-1;m.expectedSeconds=0;m.state={};m.proseIds=m.lostPods=0;m.quotedReward=m.lossCharge=0;return m;}
 int main(){
-    // The production serializer must preserve the remaining grace period,
-    // employer, damage and once-only penalty markers. Reload cannot restart it.
+    // Old return countdowns are discarded, preserving the parked train,
+    // employer, damage and once-only penalty markers.
     {
-        Mission m=fresh();m.employer=12345;m.evac.left();m.evac.tick(37.25f);
+        Mission m=fresh();m.employer=12345;m.evac.left();m.evac.remaining=22.75f;
         m.evac.once(TrainEvacuation::Late);m.evac.warned30=true;
         m.evacSystem=777;m.evacHealth=.41f;m.savedCargo.coupled=1;m.swapped=false;
         save(m);INI_Reader input("state.ini");Mission restored=blank();
         assert(restored.readSave(input));
-        assert(restored.employer==12345 && restored.evac.remaining==22.75f && restored.evacRestore);
+        assert(restored.employer==12345 && restored.evac.remaining==0 && restored.evacRestore);
         assert(restored.evacHealth==.41f && !restored.swapped && restored.evac.warned30);
         assert(!restored.evac.once(TrainEvacuation::Late) && !restored.savedCargo.coupled);
         assert(restored.savedCargo.system==1); // abandoned freight stays in its original system
-        TrainCourierHud hud;assert(restored.hud(&hud) && hud.returnCaption && hud.caption);
-        assert(hud.returnRemaining==22.75f);
+        TrainCourierHud hud;assert(restored.hud(&hud) && !hud.returnCaption && hud.caption);
+        assert(hud.returnRemaining==0 && restored.evac.canReturn());
     }
     for(Stage stage:{Stage::Boarding,Stage::TransferIn}) {
         Mission m=fresh();m.state.stage=stage;m.state.pickedUp=false;m.commodity.clear();

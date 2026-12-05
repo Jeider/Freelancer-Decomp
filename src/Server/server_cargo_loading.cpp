@@ -1,5 +1,6 @@
 #include "cargo_loading_bridge.h"
 #include "cargo_loading.h"
+#include "cargo_loading_ids.h"
 #include "server_cargo_loading.h"
 #include "player_ship_transfer.h"
 #include "common_universe.h"
@@ -14,10 +15,17 @@
 #include "common_physys.h"
 #include "tractor_magnet.h"
 #include "port_config.h"
+#include "cargo_route_bridge.h"
+#include "cargo_route_config.h"
+#include "cargo_route_save.h"
+#include "train_courier_bridge.h"
+#include "readfile.h"
 #include <algorithm>
 #include <memory>
 #include <vector>
 #include <array>
+#include <map>
+#include <cstdio>
 
 extern "C" int __cdecl PlayerShipTransferBridge(PlayerShipTransfer::Packet* packet);
 
@@ -25,15 +33,15 @@ namespace {
 using namespace CargoLoadingMath;
 using CargoLoadingTest::Status;
 struct Rules {
-    float height=3,mass=100,maxSpeed=2,dwell=.3f,align=1.2f,descend=.6f;
+    float height=3,mass=100,align=1.2f,descend=.6f,returnClearance=10;
     void read() {
         auto get=[](char const* key,float fallback,float lo,float hi) {
             float x=PortConfigFloat("CargoLoadingTest",key,fallback);
             return std::isfinite(x)?float(clamp(x,lo,hi)):fallback;
         };
         height=get("rim_clearance",3,2.5f,20);mass=get("container_mass",100,1,10000);
-        maxSpeed=get("capture_speed",2,.1f,10);dwell=get("capture_dwell",.3f,.1f,3);
         align=get("align_seconds",1.2f,.5f,10);descend=get("snap_seconds",.6f,.2f,3);
+        returnClearance=get("return_clearance",10,0,1000);
     }
 };
 struct State {
@@ -43,7 +51,7 @@ struct State {
     std::vector<FSimpleWatcher> loose;
     std::vector<CargoLoading::Pod> detached;
     Rules rules;
-    Dwell dwell, releaseDwell;
+    Dwell releaseDwell;
     unsigned slot=0;
     float elapsed=0;
     bool collision=true;
@@ -64,6 +72,16 @@ struct Yard {
     Transform origin;
 };
 Yard& yard() {static auto* value=new Yard;return *value;}
+void resetDelivery();
+bool seedDelivery(State& s, SubObjectID::EquipIdMaker& ids);
+bool canReleaseCargo(unsigned player,CEqObj* source,CargoLoading::Pod const& pod);
+void releasedCargo(unsigned player,CEqObj* source);
+bool routeOwnsYard();
+bool routeCanRelease(CEqObj* source,CargoLoading::Pod const& pod);
+void routeReleased(CEqObj* source,CargoLoading::Pod const& pod,CLoot* cargo);
+bool routeStartMount(CLoot* cargo,unsigned slot);
+void routeMounted(CLoot* cargo,unsigned slot);
+void routeCancelled(CLoot* cargo);
 CShip* ship(FSimpleWatcher const& w) {
     auto* o=w.get();return o&&o->ObjectClass==CObject::ClassShip?static_cast<CShip*>(o):nullptr;
 }
@@ -101,14 +119,15 @@ void cancel(State& s) {
         // The last clear approach remains usable if the wagon was destroyed or
         // the slot became occupied during seating. Never re-enable inside it.
         if(c->BodyPtr) {
-            PhySys::BeamR(c,s.returnPose.Translation,s.returnPose.Rotation,false);
+            CargoLoading::MoveInstalling(c,s.returnPose);
             velocity(c,s.returnVelocity);
             PhySys::SetCollisionState(c,s.collision);
         }
         CargoLoading::SetInstalling(c,false);
+        if(routeOwnsYard())routeCancelled(c);
         s.status=Status::Cancelled;++s.event;
     }
-    s.active.watch(nullptr);s.slot=0;s.elapsed=0;s.dwell.reset();
+    s.active.watch(nullptr);s.slot=0;s.elapsed=0;
 }
 void cleanup(State& s,bool restore) {
     cancel(s);
@@ -126,6 +145,7 @@ void cleanup(State& s,bool restore) {
     s.leaving=false;s.parkingPending=false;s.vehicle=ShipCacheRecord();
 }
 void clearYard() {
+    resetDelivery();
     auto& y=yard();bool restore=true;
     for(auto& s:y.vehicles)restore&=s.onboard==0;
     // Remove all destination copies before restoring any source pods.
@@ -177,13 +197,13 @@ CLoot* spawnCargo(State& s, StarSystem* world, FLootRecord& request)
     }
     return object;
 }
-CShip* spawnShip(StarSystem* world,CShip* player,unsigned playerId,unsigned nickname,T const& pose) {
+CShip* spawnShip(StarSystem* world,CShip* player,unsigned playerId,unsigned nickname,T const& pose,unsigned nameIds=0) {
     auto* arch=Archetype::GetShip(nickname);if(!arch)return nullptr;
     FShipCreateRequest r;r.EquipStateData=nullptr;r.MarkPlayerId=playerId;
     r.ObjId=CFLIDMaker::GetInstance()->AllocateObjectID();r.ArchetypeNickname=arch->Nickname.Id;
     Transform p=native(pose);r.Position=p.Translation;Server_MatrixToQuat(r.Orientation,p.Rotation);
     r.Velocity={0,0,0};r.HitPts=-1;
-    FmtStr name,empty;name.begin_mad_lib(237055);name.end_mad_lib();int rep=-1;
+    FmtStr name,empty;name.begin_mad_lib(nameIds?nameIds:arch->IdsName);name.end_mad_lib();int rep=-1;
     if(pub::Reputation::Alloc(rep,empty,name)!=0)return nullptr;
     pub::Reputation::SetAttitude(rep,player->VibeId,1);pub::Reputation::SetAttitude(player->VibeId,rep,1);
     r.VibeGroupId=rep;arch->get_undamaged_collision_group_list(r.CollisionGroups);
@@ -244,7 +264,7 @@ bool spawn(State& s,CShip* player,unsigned playerId,char const* vehicle,float si
         auto* loco=spawnShip(world,player,playerId,CreateID("ge_train_loco_player"),head);
         s.locomotive.watch(loco);if(!loco)return false;
         tail.p=tail.point({0,0,25.37048});
-        auto* wagons=spawnShip(world,player,playerId,CreateID("ge_train_wagons"),tail);
+        auto* wagons=spawnShip(world,player,playerId,CreateID("ge_train_wagons"),tail,CargoLoadingIds::Wagons);
         s.carrier.watch(wagons);if(!wagons)return false;
         if(CmnTrain::Couple(loco,wagons)!=1)return false;
     }
@@ -264,9 +284,9 @@ bool spawn(State& s,CShip* player,unsigned playerId,char const* vehicle,float si
 }
 void releaseCargo(State& s, CShip* player, CargoLoadingTest::Packet& packet)
 {
-    auto* source = static_cast<CEqObj*>(s.source.get());
+    CEqObj* source = nullptr;
     auto* tractor = CETractor::cast(player->EquipManager.FindByID(packet.magnet));
-    if (!source || source->PhysicsSystemId != player->PhysicsSystemId || !tractor ||
+    if (!tractor ||
         TractorMagnet::CanUse(*tractor) != TractorMagnet::Result::Ready || TractorMagnet::GetTarget(*tractor))
     {
         s.releaseDwell.reset();
@@ -276,14 +296,28 @@ void releaseCargo(State& s, CShip* player, CargoLoadingTest::Packet& packet)
     auto const& settings = TractorMagnet::GetSettings(*tractor->TractorArch());
     CargoLoading::Pod pod;
     Vector point = TractorMagnet::GetPoint(*tractor, true).Translation;
-    if (!CargoLoading::FindPod(source, point, settings.captureRadius, pod))
+    double nearest = 1e30;
+    auto consider = [&](CEqObj* candidate) {
+        CargoLoading::Pod found;
+        if (!candidate || candidate->OwnerPlayer || candidate->PhysicsSystemId != player->PhysicsSystemId ||
+            !CargoLoading::FindPod(candidate, point, settings.captureRadius, found) ||
+            !canReleaseCargo(packet.player,candidate,found)) return;
+        V local = frame(found.pose).inverse().point(v(point));
+        V closest{clamp(local.x,found.minimum.x,found.maximum.x),
+                  clamp(local.y,found.minimum.y,found.maximum.y),
+                  clamp(local.z,found.minimum.z,found.maximum.z)};
+        double distance = (local-closest).length();
+        if (distance < nearest) { nearest=distance;source=candidate;pod=found; }
+    };
+    consider(static_cast<CEqObj*>(s.source.get()));
+    for (auto const& vehicle : yard().vehicles) consider(carrier(vehicle));
+    if (!source)
     {
         s.releaseDwell.reset();
         if (s.status == Status::Releasing) s.status = Status::Idle;
         return;
     }
-    // Permission is granted for this prototype source. No selected target,
-    // ordinary tractor command, damage or depot destruction is involved.
+    // Permission was checked before the dwell; no selected target is needed.
     packet.cargo = source->Id;
     packet.cargoPose = pod.pose;
     packet.cargoMin = pod.minimum;
@@ -301,7 +335,8 @@ void releaseCargo(State& s, CShip* player, CargoLoadingTest::Packet& packet)
     r.Position = pod.pose.Translation;r.Orientation = pod.pose.Rotation;r.Velocity = pod.velocity;
     auto* cargo = spawnCargo(s, world, r);
     if (!cargo) return;
-    if (TractorMagnet::Start(*tractor, cargo) != TractorMagnet::Result::Ready ||
+    if (!canReleaseCargo(packet.player,source,pod) ||
+        TractorMagnet::Start(*tractor, cargo) != TractorMagnet::Result::Ready ||
         !CargoLoading::ReleasePod(source, pod, cargo))
     {
         TractorMagnet::Stop(*tractor);
@@ -309,7 +344,11 @@ void releaseCargo(State& s, CShip* player, CargoLoadingTest::Packet& packet)
         CargoLoading::Forget(r.Id);
         return;
     }
-    s.detached.push_back(pod);
+    releasedCargo(packet.player,source);
+    if(routeOwnsYard())routeReleased(source,pod,cargo);
+    // Only the persistent miner is restored when the transient stand is reset.
+    // Test transports and their remaining equipment are removed as a whole.
+    if (!routeOwnsYard() && source == s.source.get()) s.detached.push_back(pod);
     s.loose.emplace_back(cargo);
     packet.cargo = cargo->Id;
     s.status = Status::Released;++s.event;
@@ -339,6 +378,7 @@ void describeCargo(CargoLoadingTest::Packet& packet, CLoot* cargo, Transform con
     packet.cargo = cargo->Id;
     packet.cargoPose = pose;
 }
+#include "cargo_delivery.inl"
 void tick(State& s,CShip* player,CargoLoadingTest::Packet& p) {
     float dt=p.dt;
     bool usable=player&&!p.suspended&&player==s.player.get()&&player->PhysicsSystemId==s.system&&
@@ -358,8 +398,8 @@ void tick(State& s,CShip* player,CargoLoadingTest::Packet& p) {
         } else {
             pose=blend(entry,frame(slot.seated),(s.elapsed-s.rules.align)/s.rules.descend);s.status=Status::Seating;
         }
-        Transform result=native(pose);velocity(c,{0,0,0});
-        PhySys::BeamR(c,result.Translation,result.Rotation,false);
+        Transform result=native(pose);
+        if(!CargoLoading::MoveInstalling(c,result)){cancel(s);return;}
         describeCargo(p, c, result);
         zone(p,s.slot,slot,0,true);
         if(s.elapsed<s.rules.align+s.rules.descend)return;
@@ -372,17 +412,18 @@ void tick(State& s,CShip* player,CargoLoadingTest::Packet& p) {
             }
         if(!contentsId){cancel(s);return;}
         if(!CargoLoading::Mount(carrier,s.slot,c,podId,contentsId)) {cancel(s);return;}
+        if(routeOwnsYard())routeMounted(c,s.slot);
         // Removal is silent, only after the two native equipment entries exist.
         unsigned id=c->Id;pub::SpaceObj::Destroy(id,DESTROY_NORMAL);CargoLoading::Forget(id);
-        s.active.watch(nullptr);s.slot=0;s.elapsed=0;s.dwell.reset();
+        s.active.watch(nullptr);s.slot=0;s.elapsed=0;
         ++s.mounted;++s.event;s.status=Status::Mounted;p.zoneCount=0;p.cargo=0;
         FDUMP(0x100002,"CARGO_LOADING mounted carrier=%u pod=%hu contents=%hu total=%u",carrier->Id,podId,contentsId,s.mounted);
         return;
     }
     // A deleted watched cargo releases its reservation on the next update.
-    if(s.slot){s.slot=0;s.elapsed=0;s.dwell.reset();s.status=Status::Cancelled;++s.event;}
+    if(s.slot){s.slot=0;s.elapsed=0;s.status=Status::Cancelled;++s.event;}
     CLoot* cargo=nullptr;auto* tractor=holding(player,cargo);
-    if(!tractor){s.dwell.reset();releaseCargo(s,player,p);return;}
+    if(!tractor){releaseCargo(s,player,p);return;}
     s.releaseDwell.reset();
     s.status=Status::Carry;
     Transform pose;if(!CargoLoading::Pose(cargo,pose))return;
@@ -395,29 +436,50 @@ void tick(State& s,CShip* player,CargoLoadingTest::Packet& p) {
         if(distance<250)candidates.push_back({i,slot,distance});
     }
     std::sort(candidates.begin(),candidates.end(),[](Candidate const& a,Candidate const& b){return a.distance<b.distance;});
-    if(candidates.empty()){s.dwell.reset();return;}
+    if(candidates.empty())return;
     auto const& best=candidates.front();
-    bool in=inside(frame(best.slot.entry),v(pose.Translation),v(best.slot.halfExtents));
-    bool slow=(v(PhySys::GetVelocity(cargo))-v(best.slot.velocity)).length()<=s.rules.maxSpeed&&
-        v(PhySys::GetAngularVelocityOS(cargo)).length()<=.35;
-    s.status=in?(slow?Status::Accepting:Status::SlowDown):Status::Carry;
-    for(auto const& c:candidates)zone(p,c.index,c.slot,c.distance,in&&slow&&c.index==best.index);
-    if(!s.dwell.update(cargo->Id,best.index,in&&slow,dt,s.rules.dwell))return;
+    bool ready=inside(frame(best.slot.entry),v(pose.Translation),v(best.slot.halfExtents));
+    s.status=ready?Status::Accepting:Status::Carry;
+    for(auto const& c:candidates)zone(p,c.index,c.slot,c.distance,ready&&c.index==best.index);
+    if(!ready)return;
+    if(routeOwnsYard() && !routeStartMount(cargo,best.index))return;
     s.startRelative=frame(best.slot.entry).inverse()*frame(pose);s.slot=best.index;
     s.elapsed=0;s.collision=PhySys::GetCollisionState(cargo);
     s.returnPose=best.slot.entry;s.returnVelocity=best.slot.velocity;
     TractorMagnet::Stop(*tractor);CargoLoading::SetInstalling(cargo,true);
-    s.active.watch(cargo);PhySys::SetCollisionState(cargo,false);velocity(cargo,{0,0,0});
+    s.active.watch(cargo);PhySys::SetCollisionState(cargo,false);
+    CargoLoading::MoveInstalling(cargo,pose);
     s.status=Status::Aligning;++s.event;
 }
+#include "cargo_route_runtime.inl"
+}
+
+extern "C" __declspec(dllexport) int __cdecl CargoRouteBridge(CargoRoute::Packet* p) {
+    if(!p || p->size!=sizeof(*p) || p->version!=4 || !SinglePlayer())return 0;
+    return routeDispatch(*p);
 }
 
 extern "C" __declspec(dllexport) int __cdecl CargoLoadingTestBridge(CargoLoadingTest::Packet* p) {
-    if(!p||p->size!=sizeof(*p)||p->version!=4||!SinglePlayer())return 0;
+    if(!p||p->size!=sizeof(*p)||p->version!=8||!SinglePlayer())return 0;
+    if(p->command==CargoLoadingTest::Command::Contacts) {
+        p->contactCount=0;
+        auto* player=playerShip(p->player);if(!player)return 1;
+        for(auto const& s:yard().vehicles) {
+            auto* parked=boarding(s);
+            if(s.owner==p->player && parked && parked->get_hit_pts()>0 &&
+               parked->PhysicsSystemId==player->PhysicsSystemId)
+                p->contacts[p->contactCount++]=parked->Id;
+        }
+        return 1;
+    }
+    if(routeOwnsYard())return routeCargoTick(*p);
     auto& y=yard();p->zoneCount=0;p->cargo=0;
     if(p->reset){clearYard();return 1;}
     if(!PortConfigInt("CargoLoadingTest","enabled",0))return 0;
     auto* player=playerShip(p->player);if(!player||!player->PhysicsSystemId)return 0;
+    if (p->command==CargoLoadingTest::Command::ServiceQuery ||
+        p->command==CargoLoadingTest::Command::RequestLoading || p->command==CargoLoadingTest::Command::RequestUnloading)
+        return queryCargoService(player,*p)?1:0;
     State* aboard=nullptr;
     for(auto& s:y.vehicles)if(s.owner==p->player && s.onboard==player->Id)aboard=&s;
     p->onboard=aboard!=nullptr;p->canLeave=aboard && canLeaveTransport(*aboard,player);
@@ -455,6 +517,7 @@ extern "C" __declspec(dllexport) int __cdecl CargoLoadingTestBridge(CargoLoading
         }
     }
     if(!y.count)return 0;
+    advanceDeliveries(player,*p);
     aboard=nullptr;
     for(auto& s:y.vehicles)if(s.onboard==player->Id)aboard=&s;
     if(aboard) {
@@ -464,6 +527,10 @@ extern "C" __declspec(dllexport) int __cdecl CargoLoadingTestBridge(CargoLoading
     }
     if(player->PhysicsSystemId!=y.vehicles[y.selected].system){clearYard();return 0;}
     for(auto& s:y.vehicles)if(s.parkingPending)parkTransport(s,player);
+    auto& selected=y.vehicles[y.selected];
+    CargoLoading::UpdateReturnBlocks(selected.rules.height,selected.rules.returnClearance);
+    p->carrier=selected.carrier.get()?selected.carrier.get()->Id:0;
+    if (tickDelivery(player,*p)) return 1;
     // One source/one cargo transaction per frame. Choose the destination by its
     // actual free mount, not the centre of a long train or a selected target.
     unsigned chosen=y.selected;bool installing=false;
@@ -481,7 +548,7 @@ extern "C" __declspec(dllexport) int __cdecl CargoLoadingTestBridge(CargoLoading
             }
         }
     }
-    for(unsigned i=0;i<y.count;++i)if(i!=chosen){y.vehicles[i].dwell.reset();y.vehicles[i].releaseDwell.reset();}
+    for(unsigned i=0;i<y.count;++i)if(i!=chosen)y.vehicles[i].releaseDwell.reset();
     y.selected=chosen;auto& s=y.vehicles[chosen];
     tick(s,player,*p);
     p->locomotive=s.locomotive.get()?s.locomotive.get()->Id:0;p->carrier=s.carrier.get()?s.carrier.get()->Id:0;
@@ -491,6 +558,7 @@ extern "C" __declspec(dllexport) int __cdecl CargoLoadingTestBridge(CargoLoading
         for(auto const& w:other.loose)if(w.get()&&w.get()->get_hit_pts()>0)++p->loose;
     }
     p->status=s.status;p->source=s.source.get()?s.source.get()->Id:0;p->total=s.total;
+    p->event+=delivery().event;p->delivered=delivery().received;
     return 1;
 }
 
@@ -509,13 +577,32 @@ State* transferVehicle(PlayerShipTransfer::Packet const& p) {
 }
 bool CargoLoadingTrailer(CShip const* locomotive, unsigned& trailer) {
     if (!locomotive) return false;
+    trailer=0;
     for (auto const& s : yard().vehicles) {
         if (s.onboard != locomotive->Id || !CargoLoading::Settings(s.vehicleArch).trailer) continue;
         auto* wagons = ship(s.carrier);
         trailer = wagons ? wagons->Id : 0;
         return true;
     }
-    return false;
+    // Reserve ownership before routeRestoreVehicles has recreated the wagons.
+    // The HUD may query between loading the save and the first mission tick.
+    return routeOwnsYard() && locomotive->OwnerPlayer==routeRuntime().owner;
+}
+bool CargoRouteProtectHull(CShip* locomotive,float& hitpoints) {
+    auto& r=routeRuntime();auto& s=yard().vehicles[0];
+    if(!r.owner || !locomotive || s.onboard!=locomotive->Id || locomotive->OwnerPlayer!=r.owner ||
+        (r.saved.outcome!=CargoRoute::Outcome::Active && !r.critical))return false;
+    r.critical=true;r.saved.locomotiveLost=true;
+    hitpoints=locomotive->get_max_hit_pts()*.05f;return true;
+}
+bool CargoRoutePrepareSave(unsigned player) {
+    auto& r=routeRuntime();if(r.owner!=player)return true;
+    routeCapture();r.snapshot.clear();
+    if(!CargoRoute::save(r.saved,r.snapshot) || r.snapshot.size()>=262144) {
+        FDUMP(0x100001,"CargoRoute: save refused before opening file, player=%u stage=%u",player,r.saved.stage);
+        r.snapshot.clear();return false;
+    }
+    return true;
 }
 int CargoLoadingShipTransfer(PlayerShipTransfer::Packet* p,int phase) {
     using PlayerShipTransfer::Purpose;
@@ -523,7 +610,7 @@ int CargoLoadingShipTransfer(PlayerShipTransfer::Packet* p,int phase) {
     if(!selected)return PlayerShipTransfer::CargoTransfer(p->purpose)?0:-1;
     auto& s=*selected;auto* parked=boarding(s);
     bool boarding=parked && !p->returning;
-    if(!PortConfigInt("CargoLoadingTest","enabled",0) || p->player!=s.owner || !s.vehicleArch)return 0;
+    if((!routeOwnsYard() && !PortConfigInt("CargoLoadingTest","enabled",0)) || p->player!=s.owner || !s.vehicleArch)return 0;
     auto* player=playerShip(p->player);
     if(!player)return 0;
     if(phase==2){s.leaving=false;return 1;}
@@ -557,6 +644,7 @@ int CargoLoadingShipTransfer(PlayerShipTransfer::Packet* p,int phase) {
         if(CargoLoading::Settings(s.vehicleArch).trailer)
             if(auto* wagons=ship(s.carrier))CmnTrain::Couple(player,wagons);
     }
-    s.dwell.reset();s.releaseDwell.reset();
+    s.releaseDwell.reset();
+    if(routeOwnsYard())routeTransferred(s,p->returning);
     return 1;
 }

@@ -133,10 +133,11 @@ namespace
         { "GenericMission", &CreateGenericMission },
         { "ScriptMission", &CreateScriptMission },
         { "TrainCourier", &CreateTrainCourier },
+        { "CargoRoute", &CreateCargoRoute },
     };
 
     int const G_FactoryCount = sizeof(G_Factories) / sizeof(G_Factories[0]);
-    static_assert(G_FactoryCount == 27, "retail 23 names plus port missions and campaign startup");
+    static_assert(G_FactoryCount == 28, "retail 23 names plus port missions and campaign startup");
 }
 
 IDLL* __cdecl CreateInstance(unsigned int ControllerId, char const* Name, void const* Parms)

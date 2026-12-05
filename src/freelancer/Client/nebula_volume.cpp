@@ -34,7 +34,7 @@
 // Compiled only with FREELANCER_RP9 (src/Directory.Build.props).
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"
-#include "nebula_source_policy.h"
+#include "nebula_fog_shape.h"
 #include "graphics_settings.h"
 #include "port_config.h"
 #include "globals.h" // GetClientElapsedTime (vein pulse)
@@ -60,9 +60,13 @@
 #include "graphics_settings.h"
 #include "render/IRenderPipeline.h"
 #include "render/IRenderPipelineEx.h"
+#include "render/IRPObjectFade.h"
+#include "render/IRPSceneCapture.h"
+#include "dacom_iids.h"
 
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -225,6 +229,7 @@ namespace
         float CloudBillow; // rounded Worley lobes added to the base shape (0 = original)
         float IceCrystal; // separate frozen-fold shader; opt-in per nebula style
         float FacetedClouds; // walker-like layered clouds with piecewise-planar density
+        float BadlandsClouds; // baked Lines density, shared by view/shadow/lightning samples
         float FibreClouds; // edge: cloud detail as fine fibres along the flow (nebula_edge_fibre.hlsl)
         float AlienVeins; // glowing vein filaments through the gas (nebula_alien.hlsl); strength, 0 = off
         float AlienVeinColour[3];
@@ -234,6 +239,8 @@ namespace
         float AlienVeinPulseRate;
         float AlienVeinDensity; // 0 .. 1: fraction of space that holds veins
         float FogColour[3]; // optional volume/horizon colour, -1 = authored nebula colour
+        float CloudColourA[3]; // optional volume albedo; -1 retains the authored puff colour
+        float CloudColourB[3];
         float LayerStretch;
         float DetailScale;
         float Erosion;
@@ -265,6 +272,8 @@ namespace
         float VeinPulse;
         float VeinPulseRate;
         float SunNebulaHalo;
+        float SunHaloOpacity;
+        float SunShaftStrength;
         float ShipHazeAura;
         float ShipHazeAuraSize;
         float UseSunBurnthrough;
@@ -415,6 +424,7 @@ namespace
         {"puff_texture_density", &FNebulaVolumeSettings::PuffTextureDensity},
         {"ice_crystal", &FNebulaVolumeSettings::IceCrystal},
         {"faceted_clouds", &FNebulaVolumeSettings::FacetedClouds},
+        {"badlands_clouds", &FNebulaVolumeSettings::BadlandsClouds},
         {"fibre_clouds", &FNebulaVolumeSettings::FibreClouds},
         {"alien_veins", &FNebulaVolumeSettings::AlienVeins},
         {"alien_vein_scale_m", &FNebulaVolumeSettings::AlienVeinScale},
@@ -444,6 +454,8 @@ namespace
         {"vein_pulse", &FNebulaVolumeSettings::VeinPulse},
         {"vein_pulse_rate", &FNebulaVolumeSettings::VeinPulseRate},
         {"sun_nebula_halo", &FNebulaVolumeSettings::SunNebulaHalo},
+        {"sun_halo_opacity", &FNebulaVolumeSettings::SunHaloOpacity},
+        {"sun_shaft_strength", &FNebulaVolumeSettings::SunShaftStrength},
         {"ship_haze_aura", &FNebulaVolumeSettings::ShipHazeAura},
         {"ship_haze_aura_size", &FNebulaVolumeSettings::ShipHazeAuraSize},
         {"use_sun_burnthrough", &FNebulaVolumeSettings::UseSunBurnthrough},
@@ -544,6 +556,8 @@ namespace
 
     const FSettingVectorKey kSettingVectorKeys[] = {
         {"fog_colour", &FNebulaVolumeSettings::FogColour},
+        {"cloud_colour_a", &FNebulaVolumeSettings::CloudColourA},
+        {"cloud_colour_b", &FNebulaVolumeSettings::CloudColourB},
         {"key_light_dir", &FNebulaVolumeSettings::KeyLightDir},
         {"key_light_colour", &FNebulaVolumeSettings::KeyLightColour},
         {"lightning_colour", &FNebulaVolumeSettings::LightningColour},
@@ -579,6 +593,7 @@ namespace
         S.CloudBillow = 0.0f;
         S.IceCrystal = 0.0f;
         S.FacetedClouds = 0.0f;
+        S.BadlandsClouds = 0.0f;
         S.FibreClouds = 0.0f;
         S.AlienVeins = 0.0f;
         S.AlienVeinColour[0] = 0.3f;
@@ -590,6 +605,8 @@ namespace
         S.AlienVeinPulseRate = 0.1f;
         S.AlienVeinDensity = 1.0f;
         S.FogColour[0] = S.FogColour[1] = S.FogColour[2] = -1.0f;
+        S.CloudColourA[0] = S.CloudColourA[1] = S.CloudColourA[2] = -1.0f;
+        S.CloudColourB[0] = S.CloudColourB[1] = S.CloudColourB[2] = -1.0f;
         S.LayerStretch = 1.6f;
         S.DetailScale = 4.0f;
         S.Erosion = 0.5f;
@@ -618,6 +635,8 @@ namespace
         S.VeinPulse = 0.0f;
         S.VeinPulseRate = 0.25f;
         S.SunNebulaHalo = -1.0f;
+        S.SunHaloOpacity = 1.0f;
+        S.SunShaftStrength = 0.0f;
         S.ShipHazeAura = -1.0f;
         S.ShipHazeAuraSize = -1.0f;
         S.UseSunBurnthrough = 0.0f;
@@ -744,7 +763,6 @@ namespace
         bool Volumetric; // authored permission in system INI [Nebula], not a visual override
         bool CameraExcluded; // refreshed before selection; also gates volume-dependent lighting
         bool Shadows; // source nebula INI [NebulaLight] shadows; independent of volumetric
-        bool MaterialFog; // reserved Pythonlancer source, cached at registration
         // Lightning scheduler (UpdateLightning): the time (SecondsNow) of the next strike, < 0 =
         // not armed yet; strikes left in the current burst and where the burst happens.
         double NextStrike;
@@ -773,6 +791,14 @@ namespace
     FRPExProgram* GFacetedProgram = nullptr;
     bool GbFacetedProgramCreated = false;
     bool GbFacetedProgramFailed = false;
+    FRPExProgram* GBadlandsProgram = nullptr;
+    bool GbBadlandsProgramCreated = false;
+    bool GbBadlandsProgramFailed = false;
+    FRPExTexture* GBadlandsVolume = nullptr;
+    bool GbBadlandsVolumeFailed = false;
+    const unsigned long kBadlandsSize = 128;
+    std::vector<unsigned long> GBadlandsTexels;
+    unsigned long GBadlandsHistogram[256];
     FRPExProgram* GFibreProgram = nullptr;
     bool GbFibreProgramCreated = false;
     bool GbFibreProgramFailed = false;
@@ -1340,7 +1366,8 @@ namespace
     // Coverage (the fraction of space inside clouds, before erosion) -> the base value where the
     // cloud starts (OutLow) and 1 / the width of its soft ramp: Softness of the cloud volume is
     // the ramp, the rest is full density.
-    void CoverageRemap(float Coverage, float Softness, float* OutLow, float* OutInvWidth, bool Faceted)
+    void CoverageRemap(float Coverage, float Softness, float* OutLow, float* OutInvWidth,
+                       bool Faceted, bool Badlands)
     {
         Coverage = Clamp(Coverage, 0.0f, 1.0f);
         Softness = Clamp(Softness, 0.02f, 1.0f);
@@ -1355,8 +1382,11 @@ namespace
         if (GbBaseHistogramValid)
         {
             const bool UseFaceted = Faceted && GbFacetedHistogramValid;
-            const unsigned long* Histogram = UseFaceted ? GFacetedBaseHistogram : GBaseHistogram;
-            const double Size = UseFaceted ? NebulaFacetedNoise::Size : kNoiseSize;
+            const bool UseBadlands = Badlands && !GBadlandsTexels.empty();
+            const unsigned long* Histogram = UseBadlands ? GBadlandsHistogram :
+                                            UseFaceted ? GFacetedBaseHistogram : GBaseHistogram;
+            const double Size = UseBadlands ? kBadlandsSize :
+                                UseFaceted ? NebulaFacetedNoise::Size : kNoiseSize;
             const double Total = Size * Size * Size;
             const double LowTarget = (double)(Coverage) * Total;
             const double HighTarget = (double)(Coverage) * (1.0 - (double)(Softness)) * Total;
@@ -1388,6 +1418,76 @@ namespace
     }
 
     // ---- resources ------------------------------------------------------------------------
+
+    bool LoadBadlandsField(char const* Path, std::vector<unsigned long>* Texels)
+    {
+        FILE* File = fopen(Path, "rb");
+        if (File == nullptr)
+        {
+            std::vector<unsigned long>().swap(*Texels);
+            return false;
+        }
+        // BLD1, width, height, depth; tightly packed little-endian A8R8G8B8 texels.
+        unsigned long Header[4] = {};
+        bool Valid = fread(Header, sizeof(Header), 1, File) == 1 &&
+                     Header[0] == 0x31444c42 && Header[1] == kBadlandsSize &&
+                     Header[2] == kBadlandsSize && Header[3] == kBadlandsSize;
+        if (Valid)
+        {
+            Texels->resize((size_t)(kBadlandsSize) * kBadlandsSize * kBadlandsSize);
+            Valid = fread(Texels->data(), sizeof(unsigned long), Texels->size(), File) == Texels->size();
+            Valid = Valid && fgetc(File) == EOF && ferror(File) == 0;
+        }
+        fclose(File);
+        if (!Valid)
+            std::vector<unsigned long>().swap(*Texels);
+        return Valid;
+    }
+
+    bool EnsureBadlandsResources(IRenderPipelineEx* Ex)
+    {
+        if (GbBadlandsProgramFailed || GbBadlandsVolumeFailed)
+            return false;
+        if (!GbBadlandsProgramCreated)
+        {
+            GbBadlandsProgramCreated = true;
+            GbBadlandsProgramFailed = Ex->CreateExProgram(RenderEx::GetExtraData(),
+                "SHADERS\\nebula_badlands.hlsl", "VSMain", "PSRaymarch", &GBadlandsProgram) != GR_OK;
+        }
+        if (GbBadlandsProgramFailed || GBadlandsProgram == nullptr)
+            return false;
+        if (GBadlandsVolume != nullptr)
+            return true;
+
+        char Path[MAX_PATH] = {};
+        GetFileSysPath(Path, "VOLUMETRIC\\badlands_lines.bin", RenderEx::GetExtraData());
+        if (!LoadBadlandsField(Path, &GBadlandsTexels))
+        {
+            GbBadlandsVolumeFailed = true;
+            FDUMP(0x100002, "%s(%d) : WARNING:General:Badlands density missing or invalid; "
+                  "standard volume used until reload", kNebulaVolumeSource, __LINE__);
+            return false;
+        }
+        memset(GBadlandsHistogram, 0, sizeof(GBadlandsHistogram));
+        for (auto Texel : GBadlandsTexels)
+            ++GBadlandsHistogram[(Texel >> 16) & 255];
+        const GENRESULT Result = Ex->CreateExVolumeTexture(kBadlandsSize, kBadlandsSize,
+            kBadlandsSize, RPExFormatA8R8G8B8, GBadlandsTexels.data(), &GBadlandsVolume);
+        if (Result != GR_OK || GBadlandsVolume == nullptr)
+        {
+            if (GBadlandsVolume != nullptr)
+                Ex->DestroyExTexture(GBadlandsVolume);
+            GBadlandsVolume = nullptr;
+            GbBadlandsVolumeFailed = true;
+            std::vector<unsigned long>().swap(GBadlandsTexels);
+            FDUMP(0x100002, "%s(%d) : WARNING:General:Badlands density upload failed; "
+                  "standard volume used until reload", kNebulaVolumeSource, __LINE__);
+            return false;
+        }
+        FDUMP(0x100003, "%s(%d) : NOTICE:General:Badlands Lines density loaded, %lu^3",
+              kNebulaVolumeSource, __LINE__, kBadlandsSize);
+        return true;
+    }
 
     bool CreateVolumeTarget(IRenderPipelineEx* Ex, float Scale)
     {
@@ -1932,6 +2032,7 @@ namespace
         float Billow; // 0..1, rounded cellular lobes
         float RemapLow;       // coverage threshold of the base value
         float RemapInvWidth;  // 1 / its ramp width
+        bool Badlands;       // CPU lightning samples the same field as the shader
     };
 
     void ComputeNoiseFrame(FNebulaEffect const* Nebula, FNebulaVolumeSettings const& S,
@@ -1991,7 +2092,9 @@ namespace
         Out->WarpAmplitude = CloudScale * (S.Warp > 0.0f ? (double)(S.Warp) : 0.0);
         Out->RemapLow = 0.6f;
         Out->RemapInvWidth = 5.0f;
-        CoverageRemap(S.Coverage, S.CloudSoftness, &Out->RemapLow, &Out->RemapInvWidth, S.FacetedClouds > 0.5f);
+        Out->Badlands = S.BadlandsClouds > 0.5f;
+        CoverageRemap(S.Coverage, S.CloudSoftness, &Out->RemapLow, &Out->RemapInvWidth,
+                      S.FacetedClouds > 0.5f, Out->Badlands);
     }
 
     // The tile coordinate (0..1, wrapped) of lookup Lookup (0 base, 1 detail, 2 warp) for an
@@ -2006,14 +2109,15 @@ namespace
 
     // The noise volume sampled like the GPU does (linear, wrap, texel centres at (i + 0.5) / 64):
     // OutRgba 0..1.
-    void SampleNoiseVolume(double U, double V, double W, float* OutRgba)
+    void SampleNoiseVolume(double U, double V, double W, float* OutRgba, bool Badlands = false)
     {
         OutRgba[0] = 0.5f;
         OutRgba[1] = 0.5f;
         OutRgba[2] = 0.5f;
         OutRgba[3] = 0.5f;
-        const int Size = (int)(kNoiseSize);
-        if (GNoiseTexels.size() != (size_t)(Size) * Size * Size)
+        const int Size = (int)(Badlands ? kBadlandsSize : kNoiseSize);
+        const std::vector<unsigned long>& Texels = Badlands ? GBadlandsTexels : GNoiseTexels;
+        if (Texels.size() != (size_t)(Size) * Size * Size)
             return;
         const double Coord[3] = {U * (double)(Size) - 0.5, V * (double)(Size) - 0.5,
                                  W * (double)(Size) - 0.5};
@@ -2037,7 +2141,7 @@ namespace
             const size_t Index = ((size_t)(Wrap(Base[2] + Dz, Size)) * Size +
                                   (size_t)(Wrap(Base[1] + Dy, Size))) * Size +
                                  (size_t)(Wrap(Base[0] + Dx, Size));
-            const unsigned long Texel = GNoiseTexels[Index];
+            const unsigned long Texel = Texels[Index];
             // A8R8G8B8 (GenerateNoise): R bits 16, G 8, B 0, A 24.
             Sum[0] += Weight * (double)((Texel >> 16) & 0xffu);
             Sum[1] += Weight * (double)((Texel >> 8) & 0xffu);
@@ -2067,7 +2171,7 @@ namespace
         float Base[4];
         SampleNoiseVolume(NoiseTileCoordinate(Frame, 0, 0, Warped[0]),
                           NoiseTileCoordinate(Frame, 0, 1, Warped[1]),
-                          NoiseTileCoordinate(Frame, 0, 2, Warped[2]), Base);
+                          NoiseTileCoordinate(Frame, 0, 2, Warped[2]), Base, Frame.Badlands);
         Base[0] = Clamp(Base[0] + (Base[1] - 0.5f) * Frame.Billow, 0.0f, 1.0f);
         const float Low = Frame.RemapLow + Rise * (1.0f - Frame.RemapLow);
         return Clamp((Base[0] - Low) * Frame.RemapInvWidth, 0.0f, 1.0f);
@@ -2647,6 +2751,13 @@ namespace
         Set4(RaymarchRegister(22), Clouds.ColourB[0] * S.CloudBrightness,
              Clouds.ColourB[1] * S.CloudBrightness, Clouds.ColourB[2] * S.CloudBrightness,
              1.0f / FadeWidth);
+        for (int I = 0; I < 3; ++I)
+        {
+            if (S.CloudColourA[I] >= 0.0f)
+                RaymarchRegister(21)[I] = Clamp(S.CloudColourA[I], 0.0f, 1.0f) * S.CloudBrightness;
+            if (S.CloudColourB[I] >= 0.0f)
+                RaymarchRegister(22)[I] = Clamp(S.CloudColourB[I], 0.0f, 1.0f) * S.CloudBrightness;
+        }
         if (S.IceCrystal > 0.5f)
         {
             // Deep blue cavities and pearl/cyan frost, independently of retail's white puffs.
@@ -3183,15 +3294,18 @@ namespace
         if (Ex->BeginExPass(&Pass) != GR_OK)
         { LogVolumeOnce(128,"BeginExPass failed"); return false; }
         const bool bIce = Entry.Settings.IceCrystal > 0.5f;
+        const bool bBadlands = Entry.Settings.BadlandsClouds > 0.5f;
         const bool bFaceted = Entry.Settings.FacetedClouds > 0.5f;
         const bool bFibre = Entry.Settings.FibreClouds > 0.5f && !bFaceted;
         const bool bAlien = Entry.Settings.AlienVeins > 0.0f && !bFaceted && !bFibre;
-        bool bOk = Ex->BindExProgram(bFaceted ? GFacetedProgram : bFibre ? GFibreProgram :
+        bool bOk = Ex->BindExProgram(bBadlands ? GBadlandsProgram :
+                                     bFaceted ? GFacetedProgram : bFibre ? GFibreProgram :
                                      bAlien ? GAlienProgram :
                                      bIce ? GIceRaymarchProgram : GRaymarchProgram) == GR_OK;
         if (!bOk)
         {
-            if (bFaceted) GbFacetedProgramFailed = true;
+            if (bBadlands) GbBadlandsProgramFailed = true;
+            else if (bFaceted) GbFacetedProgramFailed = true;
             else if (bFibre) GbFibreProgramFailed = true;
             else if (bAlien) GbAlienProgramFailed = true;
             else if (bIce) GbIceProgramFailed = true;
@@ -3208,7 +3322,9 @@ namespace
             if (Ex->BindExPipelineTexture(2, GPuffTextureHandle, &PuffSampler) != GR_OK)
                 Set4(RaymarchRegister(kRegPuffTexture), 0.0f, 0.0f, 0.0f, 0.0f);
         }
-        if (bOk && bFaceted)
+        if (bOk && bBadlands)
+            bOk = Ex->BindExTexture(3, GBadlandsVolume, &LinearWrap) == GR_OK;
+        else if (bOk && bFaceted)
             bOk = Ex->BindExTexture(3, GFacetedNoiseVolume, &LinearWrap) == GR_OK;
         if (bOk)
         {
@@ -3259,6 +3375,8 @@ namespace
         if (!bOk && Entry.Nebula == GController)
             GbRealBackground = false;
     }
+
+    #include "nebula_object_fade.inl"
 
     // ---- lightning: strikes and the ship light ---------------------------------------------
 
@@ -3949,7 +4067,6 @@ void NebulaVolume::RegisterNebula(FNebulaEffect* Nebula, char const* File, bool 
     Entry.Volumetric = Volumetric;
     Entry.CameraExcluded = false;
     Entry.Shadows = ReadNebulaShadows(File);
-    Entry.MaterialFog = PythonlancerNebulaFile(File);
     DetectNebulaStyle(Entry.Style, sizeof(Entry.Style), File);
     BaseName(Entry.File, sizeof(Entry.File), File);
     Entry.NextStrike = -1.0;
@@ -3972,8 +4089,14 @@ bool NebulaVolume::UsesMaterialFog(FNebulaEffect const* Nebula)
 {
     if(!Nebula) return false;
     for(auto const& Entry:GNebulae)
-        if(Entry.Nebula==Nebula) return Entry.MaterialFog && !Entry.RingOwner;
+        if(Entry.Nebula==Nebula) return !Entry.RingOwner;
     return false;
+}
+
+bool NebulaVolume::UsesPaintedAsteroidFog(FNebulaEffect const* Nebula)
+{
+    static const bool Enabled=PortConfigInt("Render","nebula_asteroid_fog_paint_test",1)!=0;
+    return Enabled && UsesMaterialFog(Nebula);
 }
 
 bool NebulaVolume::SimplifyObjectsAt(float const* Position, bool PreviouslySimplified)
@@ -4175,12 +4298,15 @@ void NebulaVolume::OnProgramsReloaded()
     GbProgramFailed = false;
     GbIceProgramFailed = false;
     GbFacetedProgramFailed = false;
+    GbBadlandsProgramFailed = false;
+    GbBadlandsVolumeFailed = false;
     GbFibreProgramFailed = false;
     GbAlienProgramFailed = false;
 }
 
 void NebulaVolume::Shutdown()
 {
+    ShutdownObjectFade();
     GDiagnosticMask = 0;
     GFrameLightingCount = 0;
     IRenderPipelineEx* const Ex = RenderEx::GetPipelineEx();
@@ -4192,6 +4318,8 @@ void NebulaVolume::Shutdown()
             Ex->DestroyExProgram(GIceRaymarchProgram);
         if (GFacetedProgram != nullptr)
             Ex->DestroyExProgram(GFacetedProgram);
+        if (GBadlandsProgram != nullptr)
+            Ex->DestroyExProgram(GBadlandsProgram);
         if (GFibreProgram != nullptr)
             Ex->DestroyExProgram(GFibreProgram);
         if (GAlienProgram != nullptr)
@@ -4202,6 +4330,8 @@ void NebulaVolume::Shutdown()
             Ex->DestroyExTexture(GNoiseVolume);
         if (GFacetedNoiseVolume != nullptr)
             Ex->DestroyExTexture(GFacetedNoiseVolume);
+        if (GBadlandsVolume != nullptr)
+            Ex->DestroyExTexture(GBadlandsVolume);
         if (GVolumeTarget != nullptr)
             Ex->DestroyExTexture(GVolumeTarget);
     }
@@ -4210,6 +4340,12 @@ void NebulaVolume::Shutdown()
     GbIceProgramCreated = false;
     GbIceProgramFailed = false;
     GFacetedProgram = nullptr;
+    GBadlandsProgram = nullptr;
+    GbBadlandsProgramCreated = false;
+    GbBadlandsProgramFailed = false;
+    GBadlandsVolume = nullptr;
+    GbBadlandsVolumeFailed = false;
+    std::vector<unsigned long>().swap(GBadlandsTexels);
     GbFacetedProgramCreated = false;
     GbFacetedProgramFailed = false;
     GFibreProgram = nullptr;
@@ -4430,6 +4566,10 @@ namespace
         for (int Index = 0; Index < GEntryCount; ++Index)
         {
             FVolumeEntry& Entry = GEntries[Index];
+            // A second visible nebula can be Badlands even when the nearest one is not.
+            // A failed load is latched; keep the standard volume for this entry only.
+            if (Entry.Settings.BadlandsClouds > 0.5f && !EnsureBadlandsResources(Ex))
+                Entry.Settings.BadlandsClouds = 0.0f;
             FMediumParams Medium;
             ComputeMedium(Entry.Nebula, Entry.Settings, &Medium);
             Entry.MarchCap = Medium.MarchCap;
@@ -4471,6 +4611,8 @@ namespace
 void NebulaVolume::BeginFrame(ICamera* Camera, FNebulaEffect* Controller, int Enclosure,
                               bool bNebulaOption, float SceneFar)
 {
+    GObjectFadeActive=false;
+    if(GObjectFade) GObjectFade->SetObjectFadeTarget(nullptr);
     SelectFrameEntries(Camera, Controller, Enclosure, bNebulaOption, SceneFar);
     GFrameLightingCount = GEntryCount;
     // Lightning: strikes of the drawn nebulae, the ship light (with no entry -- RP8, the
@@ -4624,6 +4766,38 @@ float NebulaVolume::SunNebulaHalo(float Default)
         if (GEntries[Index].bInside && GEntries[Index].Settings.SunNebulaHalo >= 0.0f)
             Strength = GEntries[Index].Settings.SunNebulaHalo > Strength ? GEntries[Index].Settings.SunNebulaHalo : Strength;
     return Strength >= 0.0f ? Clamp(Strength, 0.0f, 1.0f) : Default;
+}
+
+float NebulaVolume::SunShaftStrength()
+{
+    if (!RenderEx::IsAvailable() || GbProgramFailed || !(GSettings.Enabled > 0.5f))
+        return 0.0f;
+    float Strength = 0.0f;
+    for (int Index = 0; Index < GFrameLightingCount; ++Index)
+    {
+        FVolumeEntry const& Entry = GEntries[Index];
+        if (Entry.bInside)
+            Strength = std::fmax(Strength, Entry.Settings.SunShaftStrength * Entry.Strength);
+    }
+    return Clamp(Strength, 0.0f, 2.0f);
+}
+
+float NebulaVolume::SunHaloOpacity()
+{
+    if (!RenderEx::IsAvailable() || GbProgramFailed || !(GSettings.Enabled > 0.5f))
+        return 1.0f;
+    float Opacity = 1.0f;
+    for (int Index = 0; Index < GFrameLightingCount; ++Index)
+    {
+        FVolumeEntry const& Entry = GEntries[Index];
+        if (Entry.bInside)
+        {
+            const float Weight = Clamp(Entry.Strength, 0.0f, 1.0f);
+            const float Local = Clamp(Entry.Settings.SunHaloOpacity, 0.0f, 1.0f);
+            Opacity = std::fmin(Opacity, 1.0f + (Local - 1.0f) * Weight);
+        }
+    }
+    return Opacity;
 }
 
 bool NebulaVolume::IsFrameActive()
@@ -5144,8 +5318,60 @@ void NebulaVolume::DrawBackdrop(ICamera* Camera)
     }
 }
 
+void NebulaVolume::BeginObjectFade(ICamera* Camera,float Far,bool SunHalo)
+{
+    GObjectFadeActive=false;
+    if(!Camera || !NebulaFogShapeScope(GController) || !UsesPaintedAsteroidFog(GController) ||
+       PortConfigInt("Render","nebula_object_composite_test",1)==0) return;
+    bool Local=false;
+    for(int I=0;I<GEntryCount;++I)
+        if(GEntries[I].Nebula==GController && GEntries[I].bInside && !GEntries[I].bDrawn) Local=true;
+    if(!Local || !PrepareObjectFade()) return;
+    auto* Ex=RenderEx::GetPipelineEx();
+    // Nothing temporary touches scene depth. The snapshot retains previously drawn
+    // celestial geometry; only the following local opaque objects are absent.
+    if(GObjectCapture->CaptureSceneColor(GObjectSky)!=GR_OK) return;
+    bool Ok=true;
+    for(int I=GEntryCount-1;I>=0 && Ok;--I)
+        if(!GEntries[I].bDrawn) Ok=DrawEntry(GEntries[I],Camera,Camera->GetZNear(),Far,false);
+    if(Ok && SunHalo) {
+        // Match the late halo's frame state without registering its glow a second time.
+        const int Count=GEntryCount;GEntryCount=0;
+        StarSphereDrawNebulaHalo(Camera,Far);
+        GEntryCount=Count;
+    }
+    if(Ok) Ok=GObjectCapture->CaptureSceneColor(GObjectBackground)==GR_OK;
+    const bool Restored=DrawObjectFade(GObjectSky,false);
+    if(!Ok || !Restored) return;
+    FRPExPassDesc Clear={GObjectVisibility,RPExPassClearColor,0xffff0000}; // visibility=1, invalid depth=0
+    if(Ex->BeginExPass(&Clear)!=GR_OK) return;
+    if(Ex->EndExPass()!=GR_OK || GObjectFade->SetObjectFadeTarget(GObjectVisibility)!=GR_OK) return;
+    const float Near=Camera->GetZNear();
+    Set4(GObjectProjection,Far/(Far-Near),-Far*Near/(Far-Near),0,1);
+    GObjectFadeActive=true;
+}
+
+bool NebulaVolume::ObjectFadeActive() {return GObjectFadeActive;}
+FRPExTexture* NebulaVolume::ObjectFadeVisibility(float* Projection)
+{
+    if(!GObjectFadeActive) return nullptr;
+    std::memcpy(Projection,GObjectProjection,sizeof(GObjectProjection));
+    Projection[2]=1;
+    return GObjectVisibility;
+}
+bool NebulaVolume::BindObjectFade(bool Enabled)
+{
+    return GObjectFade && GObjectFade->BindObjectFadeTarget(Enabled)==GR_OK;
+}
+void NebulaVolume::CompositeObjectFade()
+{
+    if(GObjectFadeActive) DrawObjectFade(GObjectBackground,true);
+    GObjectFadeActive=false;
+}
+
 void NebulaVolume::Draw(ICamera* Camera, float Near, float Far)
 {
+    if(GObjectFade) GObjectFade->SetObjectFadeTarget(nullptr);
     if (GEntryCount == 0)
         return;
     // Farthest first (the entries are nearest first), each over what is behind it; an entry

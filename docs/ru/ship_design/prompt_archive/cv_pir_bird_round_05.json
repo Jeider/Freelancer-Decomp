@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "topic": "cv_family",
+  "branch": "ge_fighter4-6",
+  "focus": "ge_fighter6 / Eagle",
+  "round": "round_05",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "too_far_for_eagle_EP13_retained_for_star_lineage",
+  "review_status": "too_far_for_eagle_EP13_retained_for_star_lineage",
+  "user_feedback": "теперь ушел слишком далеко. возвращайся немного обратно и пробуй дальше",
+  "later_assignment": "EP13 сохрани в  ge_fighter1-3",
+  "expected_count": 2,
+  "title": "Eagle EP12 / EP13 — новая компоновка корпуса",
+  "intro": "Продолжение после замечания: EP10/EP11 слишком близки к оригиналу. Меняем распределение объёма и место выхода крыла, сохраняя стекло, материалы и вертикальные двигатели.",
+  "user_direction": [
+    "теперь ты наоборот снова вернулся слишком близко к исходной форме"
+  ],
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+      "role": "Invariant native glass only. All surrounding cockpit structure is free to redesign."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+      "role": "Normal Civilian panel art, riveted borders and diagonally reinforced fields. Use olive-brown native finish, no new yellow livery; equipment swatches are not hull motifs."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+      "role": "Native family construction and material language only: thin bent metal planes, clearly articulated roots, faceted solids. Do not duplicate its long-body/high-wing/tall-single-fin arrangement."
+    }
+  ],
+  "source_model": "D:/Games/FL_MOD/DATA/ships/civilian/cv_vheavy_fighter/civ_elite.cmp",
+  "source_sha256": "c4a564b359a636a18e1c7ab2c55aafe5c37d106a4274fe8e37eaeaab266075b6",
+  "free_gib_before": 56.49,
+  "generations": [
+    {
+      "id": "EP12",
+      "user_note": "Для Eagle изменения признаны слишком далёкими; следующий раунд возвращает часть исходных пропорций.",
+      "disposition": "too_far_for_eagle",
+      "title": "Широкий перед, узкая корма",
+      "idea": "Короткий гранёный передний объём со стеклом между плечами сужается к высокой корме; основные тонкие крылья вынесены назад и направлены назад.",
+      "motion": "Замысел: складывание крыльев у кормовых боковых корней. Проверить зазоры с плечами и небольшими килями на единой модели.",
+      "geometry": "EP12 / TAPERED SHOULDERS:\nOrganize the mass as a SHORT, broad-shouldered forward hull narrowing decisively toward a TALL SLENDER aft engine keel. The main body is a chamfered hexagon in TOP, widest just behind the glass and only about half as wide at the rear. It is not a constant-width cabin tube. The body itself occupies roughly the central third of total wingspan. Keep its curved faceted upper section and upright side depth.\nSet the unchanged native glass into the central sloping face of this short new forebody. Two solid bevelled cheek shoulders flank it and blend back into the broadest midbody section. A short lower lip closes the face. The nose ends shortly in front of the glass, without the source's long forward cabin or an extended pointed beak.\nFrom that broad front half, two shallow longitudinal side ridges taper rearward along the closed hull sides, framing dark backed service recesses. They converge visually toward the narrow vertical engine support. The central roof is low between the ridges but CLOSED, with no arbitrary through-cut or cargo canyon.\nMove the thin main wing attachments to the NARROW AFT HALF, just ahead of the engine stack, below roof height. Each wing is a long clipped trapezoidal blade swept BACK from its root, with one strong downward outer crank and an angular step near the trailing root. The full span reaches far beyond the relatively broad forebody; wings stay thin and clearly separate from the body. Do NOT grow a fat lifting-body mantle or a delta sheet between the nose and wing.\nOmit the source's tall central fin and its large lower tailplane pair. Instead use two modest canted stabilizer plates rising from the aft ends of the tapering side ridges, one beside each side of the upper engine; compact and subordinate to the wings. All major volume sits forward of a visually light but vertically deep stern.\nThis forebody-heavy / aft-wing / narrow-engine-keel composition must look new as a whole, not an Eagle with altered tail accessories.\nTitle: \"EP12 / EAGLE — TAPERED SHOULDERS\".",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign ONE genuinely alternate Eagle heavy fighter for Freelancer (2003), normal Civilian ge_fighter4-6 lineage. A working alternate production design used by independent pilots and moderate pirates. We need a different STRUCTURAL ARRANGEMENT of the whole ship in the same game's art language. The previous long bus-like body with slightly altered high wings and one/two tail fins was rejected as too close to the source. Earlier sleek flattened blended-wing wedges were also rejected.\n\nREFERENCE ROLES:\n1. ONLY invariant cockpit part: the exact native blue-grey GLASS surface by itself. Preserve its broad clipped upper corners, narrow lower edge, convex sloping pane, uninterrupted windshield without middle bars, and pilot scale. Reposition this same glass in a newly designed forebody. Frame, nose, cheeks, chin, roof and all surrounding mass must be redesigned together with the whole ship.\n2. Actual ordinary Civilian material artwork. Use muted olive-brown grey painted metal; broad stamped diagonal reinforcements, calm panel fields, rivet belts, shallow seams, dark backed grilles. Those X/Y reinforcements are embossed/painted closed panel fields, not open metal cages. Do not transfer the yellow hazard swatch onto the hull, wings or tail. No new faction colours, no rusty scrap look.\n3. Native Hawk/Falcon/Eagle lineage. Learn the formed-metal construction, THIN cranked wing panels, solid functional joints, the mixture of soft convex sections and crisp chamfered planes. This is a STYLE reference, not a component layout to trace. Do not copy its complete long forebody, original nose module, standard high shoulder mounting, forward-swept triangular wings or tall single dorsal tail. Build the NEW specific layout below.\n\nFAMILY INVARIANTS:\nExactly TWO cylindrical engines VERTICALLY STACKED on the aft CENTERLINE. They remain on top of each other, not side by side or on lateral pods. Rear and side show TWO; TOP shows ONE overlapping cylinder footprint because the lower one is hidden beneath the upper one. Keep engine size comparable to the source.\nThin structural wing blades with a clear bend and believable compact solid folding roots. All wings fully DEPLOYED for flight in all four views. A small secondary closed underside cargo hatch; not a giant central cut or half the ship.\nCompact heavy fighter with cockpit-to-ship scale and overall envelope comparable to native Eagle. Bilateral symmetry. Preserve substantial body DEPTH, but change WHERE its volume is concentrated as specified below. No pancake, racing needle, giant truck, bulky bomber or huge wing-root volumes.\nModerate functional detail; the structural shape and well-placed panel boundaries do the work. No open pipe forests, lattice frames, spiky armour, feather arrays, demonic shapes, broken panels or fantasy ornaments. No extra engine pairs. No modern smooth stealth-jet body.\nRead as a plausible different ship from the same Freelancer civilian shipyard. The change must be obvious in plain silhouette and side profile, even without textures.\n\nSHEET:\nPolished industrial painted spacecraft concept, crisp planar volumes, late-1990s/early-2000s Freelancer art direction, native-scale rivets and stamped metal fields. Avoid sleek glossy modern sci-fi. Neutral pale backdrop, clear studio lighting. One landscape 3:2 sheet, four well-separated views of the SAME ship: whole FRONT 3/4 upper left, whole REAR 3/4 upper right, SIDE lower left, TOP lower right. Generous margins around every tip. Rear shows the entire ship. Same body masses, wing roots, glass and engine arrangement in each view. Label those views and the specified title only. No source ships, alternate variants, family lineup or reference inset.\n\nEP12 / TAPERED SHOULDERS:\nOrganize the mass as a SHORT, broad-shouldered forward hull narrowing decisively toward a TALL SLENDER aft engine keel. The main body is a chamfered hexagon in TOP, widest just behind the glass and only about half as wide at the rear. It is not a constant-width cabin tube. The body itself occupies roughly the central third of total wingspan. Keep its curved faceted upper section and upright side depth.\nSet the unchanged native glass into the central sloping face of this short new forebody. Two solid bevelled cheek shoulders flank it and blend back into the broadest midbody section. A short lower lip closes the face. The nose ends shortly in front of the glass, without the source's long forward cabin or an extended pointed beak.\nFrom that broad front half, two shallow longitudinal side ridges taper rearward along the closed hull sides, framing dark backed service recesses. They converge visually toward the narrow vertical engine support. The central roof is low between the ridges but CLOSED, with no arbitrary through-cut or cargo canyon.\nMove the thin main wing attachments to the NARROW AFT HALF, just ahead of the engine stack, below roof height. Each wing is a long clipped trapezoidal blade swept BACK from its root, with one strong downward outer crank and an angular step near the trailing root. The full span reaches far beyond the relatively broad forebody; wings stay thin and clearly separate from the body. Do NOT grow a fat lifting-body mantle or a delta sheet between the nose and wing.\nOmit the source's tall central fin and its large lower tailplane pair. Instead use two modest canted stabilizer plates rising from the aft ends of the tapering side ridges, one beside each side of the upper engine; compact and subordinate to the wings. All major volume sits forward of a visually light but vertically deep stern.\nThis forebody-heavy / aft-wing / narrow-engine-keel composition must look new as a whole, not an Eagle with altered tail accessories.\nTitle: \"EP12 / EAGLE — TAPERED SHOULDERS\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-21427ab0-a117-4a0d-9587-805de0b1ffce.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_05/EP12.png",
+        "sha256": "8e8e61642c1723e55ea9f44c780256198854d28c5e48f87c4f27f2ff39801495",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Короткий широкий перед сужается к двигателям; основные крылья вынесены назад, большого центрального киля нет. Два двигателя вертикальны на SIDE/REAR и перекрываются в TOP. Все четыре вида показывают целый корабль. Стекло узнаваемо, но точное совпадение исходной формы и масштаба не доказано.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "sha256": "a39bc9216b4e372d510713e4953940a2b04576e0b3cd217c2fb3cd5a37bdf3fd"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+        }
+      ]
+    },
+    {
+      "id": "EP13",
+      "user_note": "Сохранён пользователем как дополнительный прототип ge_fighter1–3. Для Eagle направление слишком далёкое; EP03 остаётся отдельным прототипом первой тройки.",
+      "prototype_for": "ge_fighter1-3",
+      "disposition": "retained_prototype_for_ge_fighter1-3",
+      "title": "Высокий корпус, нижнее крыло",
+      "idea": "Компактный высокий перед и вертикальный двигательный узел соединены пониженным закрытым корпусом; крылья выходят из нижней части и поднимают наружные секции.",
+      "motion": "Замысел: один шарнир в нижнем корне каждого крыла, подъём для базового положения. Полный ход и пересечения пока не рассчитаны.",
+      "geometry": "EP13 / LOW ROOTS:\nCreate a compact HIGH-BODIED fighter with its main wings mounted on the LOWER keel, a fundamentally different vertical composition from the source's suspended body under high shoulders. Change the central silhouette into THREE legible connected volumes: a short high rounded/faceted forebody, a LOWER closed waist immediately behind it, and the vertical aft propulsion block. The roof drops clearly behind the cockpit then rises toward the upper engine. Keep a continuous load-bearing belly and enclosed waist; this is not a hollow cage or disconnected pods.\nEmbed the unchanged native glass in the upper-front sloped face of the short high forebody. Its sides roll into chamfered cheeks and descend to a compact undercut chin. Do not reuse the original full Eagle bus cabin or stretch the nose. Make the cockpit volume part of this new compact tall front shape.\nThe main wing roots emerge from the LOW central waist, visibly below the lower edge of the cockpit glass, around midlength. Each has a short nearly horizontal solid root plate, then a long straight-edged outer panel that slopes UP and OUT from a pronounced elbow. The root outline sweeps modestly BACK, the broad clipped outer tip reaches slightly FORWARD, forming a clean bent blade rather than the source's large triangular high wing. TOP must clearly show a different broad dog-leg outline; FRONT must show the raised body above the low roots and ascending outer panels. Keep thin actual panel sections and readable one-axis folding joints.\nThe aft vertical engine pair rises from the rear keel in separate shallow collars. Above them is only a short stepped centre spine, not a large dorsal sail. Two small fixed aft stabilizing plates project out-and-down from the LOWER engine support; they remain far smaller than the main wings and leave the exhausts clear.\nThe visual idea is a high compact forebody and tall stern connected by a dropped waist, with a low-set rising wing span. Make the relationships deliberate, mechanically plausible and consistent across views. Do not draw the original long high-wing fuselage with low wings simply pasted onto it.\nTitle: \"EP13 / EAGLE — LOW ROOTS\".",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign ONE genuinely alternate Eagle heavy fighter for Freelancer (2003), normal Civilian ge_fighter4-6 lineage. A working alternate production design used by independent pilots and moderate pirates. We need a different STRUCTURAL ARRANGEMENT of the whole ship in the same game's art language. The previous long bus-like body with slightly altered high wings and one/two tail fins was rejected as too close to the source. Earlier sleek flattened blended-wing wedges were also rejected.\n\nREFERENCE ROLES:\n1. ONLY invariant cockpit part: the exact native blue-grey GLASS surface by itself. Preserve its broad clipped upper corners, narrow lower edge, convex sloping pane, uninterrupted windshield without middle bars, and pilot scale. Reposition this same glass in a newly designed forebody. Frame, nose, cheeks, chin, roof and all surrounding mass must be redesigned together with the whole ship.\n2. Actual ordinary Civilian material artwork. Use muted olive-brown grey painted metal; broad stamped diagonal reinforcements, calm panel fields, rivet belts, shallow seams, dark backed grilles. Those X/Y reinforcements are embossed/painted closed panel fields, not open metal cages. Do not transfer the yellow hazard swatch onto the hull, wings or tail. No new faction colours, no rusty scrap look.\n3. Native Hawk/Falcon/Eagle lineage. Learn the formed-metal construction, THIN cranked wing panels, solid functional joints, the mixture of soft convex sections and crisp chamfered planes. This is a STYLE reference, not a component layout to trace. Do not copy its complete long forebody, original nose module, standard high shoulder mounting, forward-swept triangular wings or tall single dorsal tail. Build the NEW specific layout below.\n\nFAMILY INVARIANTS:\nExactly TWO cylindrical engines VERTICALLY STACKED on the aft CENTERLINE. They remain on top of each other, not side by side or on lateral pods. Rear and side show TWO; TOP shows ONE overlapping cylinder footprint because the lower one is hidden beneath the upper one. Keep engine size comparable to the source.\nThin structural wing blades with a clear bend and believable compact solid folding roots. All wings fully DEPLOYED for flight in all four views. A small secondary closed underside cargo hatch; not a giant central cut or half the ship.\nCompact heavy fighter with cockpit-to-ship scale and overall envelope comparable to native Eagle. Bilateral symmetry. Preserve substantial body DEPTH, but change WHERE its volume is concentrated as specified below. No pancake, racing needle, giant truck, bulky bomber or huge wing-root volumes.\nModerate functional detail; the structural shape and well-placed panel boundaries do the work. No open pipe forests, lattice frames, spiky armour, feather arrays, demonic shapes, broken panels or fantasy ornaments. No extra engine pairs. No modern smooth stealth-jet body.\nRead as a plausible different ship from the same Freelancer civilian shipyard. The change must be obvious in plain silhouette and side profile, even without textures.\n\nSHEET:\nPolished industrial painted spacecraft concept, crisp planar volumes, late-1990s/early-2000s Freelancer art direction, native-scale rivets and stamped metal fields. Avoid sleek glossy modern sci-fi. Neutral pale backdrop, clear studio lighting. One landscape 3:2 sheet, four well-separated views of the SAME ship: whole FRONT 3/4 upper left, whole REAR 3/4 upper right, SIDE lower left, TOP lower right. Generous margins around every tip. Rear shows the entire ship. Same body masses, wing roots, glass and engine arrangement in each view. Label those views and the specified title only. No source ships, alternate variants, family lineup or reference inset.\n\nEP13 / LOW ROOTS:\nCreate a compact HIGH-BODIED fighter with its main wings mounted on the LOWER keel, a fundamentally different vertical composition from the source's suspended body under high shoulders. Change the central silhouette into THREE legible connected volumes: a short high rounded/faceted forebody, a LOWER closed waist immediately behind it, and the vertical aft propulsion block. The roof drops clearly behind the cockpit then rises toward the upper engine. Keep a continuous load-bearing belly and enclosed waist; this is not a hollow cage or disconnected pods.\nEmbed the unchanged native glass in the upper-front sloped face of the short high forebody. Its sides roll into chamfered cheeks and descend to a compact undercut chin. Do not reuse the original full Eagle bus cabin or stretch the nose. Make the cockpit volume part of this new compact tall front shape.\nThe main wing roots emerge from the LOW central waist, visibly below the lower edge of the cockpit glass, around midlength. Each has a short nearly horizontal solid root plate, then a long straight-edged outer panel that slopes UP and OUT from a pronounced elbow. The root outline sweeps modestly BACK, the broad clipped outer tip reaches slightly FORWARD, forming a clean bent blade rather than the source's large triangular high wing. TOP must clearly show a different broad dog-leg outline; FRONT must show the raised body above the low roots and ascending outer panels. Keep thin actual panel sections and readable one-axis folding joints.\nThe aft vertical engine pair rises from the rear keel in separate shallow collars. Above them is only a short stepped centre spine, not a large dorsal sail. Two small fixed aft stabilizing plates project out-and-down from the LOWER engine support; they remain far smaller than the main wings and leave the exhausts clear.\nThe visual idea is a high compact forebody and tall stern connected by a dropped waist, with a low-set rising wing span. Make the relationships deliberate, mechanically plausible and consistent across views. Do not draw the original long high-wing fuselage with low wings simply pasted onto it.\nTitle: \"EP13 / EAGLE — LOW ROOTS\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-40fdf423-6095-4447-81a9-d1c862d403fc.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_05/EP13.png",
+        "sha256": "515df43c768a84235599cf317ff8fb33069f2bcc6c63dbecb1202813e061c2fb",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Получен высокий компактный перед, пониженная середина и высокая корма. Основное крыло имеет нижние корни и поднимающиеся наружные секции. Корпус заметно более короткий и вертикальный, чем у оригинала. Двигатели сохраняют вертикальную пару и один след сверху. Все виды целые; точная геометрия стекла и кинематика не проверены.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "sha256": "a39bc9216b4e372d510713e4953940a2b04576e0b3cd217c2fb3cd5a37bdf3fd"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/normal_textures.jpg",
+          "sha256": "db46190d7b0380f35f9c93c35ffe24d474c0b67143bb436b0525f92d5c806b8b"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/bird_series.jpg",
+          "sha256": "5a257a2a1a0e0eaa2084732f3b717b772484b74c151b809153bbee0741cded58"
+        }
+      ]
+    }
+  ],
+  "selected": false,
+  "gallery_note": "Последующий отзыв: для Eagle изменения слишком далёкие, нужно немного вернуться. EP13 отдельно сохранён пользователем для ge_fighter1–3 рядом с EP03. Это прототипы для дальнейшего развития, окончательный выбор не объявлен.",
+  "current_ids": [
+    "EP12",
+    "EP13"
+  ]
+}

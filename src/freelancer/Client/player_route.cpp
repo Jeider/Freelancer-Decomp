@@ -8,7 +8,6 @@
 #include "character_select_equip.h"
 #include "hud_maneuvers.h"
 #include "hud_waypoint.h"
-#include "hud_target.h"
 #include "client_objdb.h"
 #include "common_gotobehavior.h"
 #include "common_server.h"
@@ -285,7 +284,8 @@ void Cancel(bool freeFlight) {
         Guard guard;
         PlayerFlightActions::Cancel();
         auto b=manager(); auto s=ship();
-        if(b && s && !s->is_using_tradelane() && !s->is_launching() && !b->LockManeuversByte) {
+        if(b && s && !s->is_using_tradelane() && !s->is_launching() &&
+           !b->LockManeuversByte) {
             b->set_current_directive(directive(0x13),nullptr);
             b->update_current_behavior_cruise(false);
             b->update_current_behavior_throttle(0);
@@ -342,6 +342,9 @@ void SetCruiseRequested(bool enabled) {
 void Landed() { Cancel(); missionSnapshot.clear(); haveGoal=rebuildOnStart=false; RoutePlanner::Invalidate(); }
 void RouteChanged() {
     if(internal || refining || receivingPath) return;
+    // Map edits supersede the saved best-path destination, but do not change
+    // the copied route already in flight. The next F2 reads the edited list.
+    haveGoal=rebuildOnStart=pendingStart=false;
     if(missionRoute) return; // Live NNPath/map changes do not own the F2 snapshot.
     // Clearing/replacing map markers is not a flight command. The active route
     // owns its point copies; restore only its native directive if the selected
@@ -354,10 +357,15 @@ void RouteChanged() {
 }
 void WaypointRemoved() {
     if(internal || refining || receivingPath) return;
+    haveGoal=rebuildOnStart=pendingStart=false;
     if(missionRoute) return; // Its coordinate directive does not target HUD solars.
     // The deleted HUD target can make native Go To drop to Freeflight. Reissue
     // only the current point directive on the next route tick, without replanning.
     if(state==State::Flying) reissueAfterRemoval=true;
+}
+void WaypointAdded() {
+    if(internal || refining || receivingPath) return;
+    haveGoal=rebuildOnStart=pendingStart=false;
 }
 void PathRequested() {
     if(internal) return;
@@ -412,7 +420,6 @@ bool Start(HUD_Maneuvers*,bool rebuilt) {
 
 void Tick(float dt,bool docking) {
     if(!Active()) return;
-    // Finish the current native maneuver if automation is disabled in settings.
     if(!NavigationSettings::Get(NavigationSettings::Autopilot)) {Cancel();return;}
     if(!std::isfinite(dt) || dt<=0) return;
     auto p=player(); auto s=ship(); auto b=manager();

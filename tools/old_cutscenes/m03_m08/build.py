@@ -469,7 +469,7 @@ def build(name, clock='auto', working_scripts=False):
         if line['lip_events']:
             alias = f', voice_actor=actors.{line["actor"]}' if actor_for[line['character']] != line['actor'] else ''
             lines.append(f'        {objects[line["character"]]}.facial(group={group}, index={line["index"]}, '
-                         f'auto_lip=True, extra_delay=0' + (', append=False' if not append else '') + prop + alias + ')')
+                         f'auto_lip=True' + (', append=False' if not append else '') + prop + alias + ')')
         else:
             lines.append(f'        line_sound = self.lookup_single_sound({line["index"]}{prop})')
             lines.append(f'        SoundEvent(root=self, group={group}, sound_name=line_sound.get_nickname())')

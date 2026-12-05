@@ -1,6 +1,6 @@
 """High-quality physical asteroid tier promotion: hidden RP9 checks and install."""
 from pathlib import Path
-import argparse,json,shutil,struct,sys
+import argparse,json,shutil,struct,subprocess,sys
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'tools/base_interiors'),str(ROOT/'tools/graphics_settings'),str(Path(__file__).parent)]
@@ -11,6 +11,7 @@ OUT=ROOT/'out/graphics_settings/nebula_asteroid_mesh/handoff/material_transition
 BUILD,PROBE=OUT/'build',OUT/'probe'
 perf.OUT,perf.BUILD,perf.PROBE=OUT,BUILD,PROBE
 hidden.OUT=OUT
+SHADERS=('surface_material.hlsl','solar_halo_visibility.hlsli','rock_relief.hlsli','rock_fog.hlsli','asteroid_simple.hlsl')
 perf.SOURCES+=('src/include/graphics_policy.h','src/include/graphics_settings.h',
  'src/include/render/IRPRockNormals.h','src/freelancer/Client/procedural_asteroid_material.h',
  'DATA_EXTRA/SHADERS/surface_material.hlsl','tools/nebula_control/asteroid_relief_range.py',
@@ -22,12 +23,13 @@ def hashes():return {n:perf.base.digest(ROOT/n) for n in perf.SOURCES}
 def build():
     before=hashes();perf.build();assert hashes()==before,'Sources changed during build'
 
-def check():
+def check(shaders_installed=True,cases='asteroid_relief_range_cases.inl',gpu_timeout=180):
     built=perf.read('build.json');assert built['sources']==hashes()
     (PROBE/'bin').mkdir(parents=True,exist_ok=True)
     shaders=PROBE/'DATA_EXTRA/SHADERS';shaders.mkdir(parents=True,exist_ok=True)
-    for name in ('surface_material.hlsl','solar_halo_visibility.hlsli'):
-        assert perf.base.digest(ROOT/'DATA_EXTRA/SHADERS'/name)==perf.base.digest(perf.GAME/'DATA_EXTRA/SHADERS'/name)
+    for name in SHADERS:
+        if shaders_installed:
+            assert perf.base.digest(ROOT/'DATA_EXTRA/SHADERS'/name)==perf.base.digest(perf.GAME/'DATA_EXTRA/SHADERS'/name)
         shutil.copy2(ROOT/'DATA_EXTRA/SHADERS'/name,shaders/name)
     shutil.copy2(perf.GAME/'bin/port.ini',PROBE/'bin/port.ini')
     assets={};mat=mesh.DATA/'SOLAR/ASTEROIDS_MOD/ku_tgk/ast_ku_tgk.mat';assets[str(mat)]=mesh.digest(mat)
@@ -53,16 +55,21 @@ def check():
         '/Fe'+str(PROBE/'bin/Common.dll'),'/link','/EXPORT:PortGraphicsRenderValue',
         '/EXPORT:SetReliefQuality'],env)
     source=(ROOT/'tools/nebula_control/check_object_fog.cpp').read_text()
-    prefix='#include <fstream>\n#include <string>\n#include "procedural_asteroid_material.h"\n'
+    prefix='#include <fstream>\n#include <string>\n#include "procedural_asteroid_material.h"\n#include "RP9ShaderManifest.h"\n'
+    prefix+=f'#define SHADER_ROOT "{(ROOT/"DATA_EXTRA/SHADERS").as_posix()}/"\n'
     prefix+=f'#define MESH_DIR "{PROBE.as_posix()}/"\n#define QUALITY_BRIDGE "{PROBE.as_posix()}/bin/Common.dll"\n'
-    (PROBE/'route.cpp').write_text(prefix+source[:source.index(' for(float keep:')]+'\n#include "asteroid_relief_range_cases.inl"\n}\n')
+    (PROBE/'route.cpp').write_text(prefix+source[:source.index(' for(float keep:')]+f'\n#include "{cases}"\n}}\n')
     perf.run('probe_compile',[compiler/'cl.exe',*flags,'/DRP_DIRECT3D9','/DFREELANCER_DLSS5','/DASTEROID_SPAWN_CHECK',
         *['/I'+str(ROOT/n) for n in ('src/RP9','src/include','src/freelancer/Client','tools/nebula_control')],
         PROBE/'route.cpp','/Fo'+str(PROBE/'route.obj'),'/Fe'+str(PROBE/'bin/route.exe'),
         *[BUILD/'obj/RP9'/(n+'.obj') for n in ('RP9','RP9Ex','Mgsdb')],
         '/link','/LTCG','/LIBPATH:'+str(ROOT/'bin'),'d3d9.lib','user32.lib','gdi32.lib','dacom.lib','ddraw.lib','version.lib',
         'C:/DXSDK_Jun10/Lib/x86/d3dx9.lib','C:/DXSDK_Jun10/Lib/x86/DxErr.lib','legacy_stdio_definitions.lib'],env)
-    perf.run('gpu',[PROBE/'bin/route.exe',OUT/'comparison.png'],env)
+    with (OUT/'gpu.log').open('wb') as log:
+        subprocess.run([str(PROBE/'bin/route.exe'),str(OUT/'comparison.png')],cwd=PROBE,
+            env=env,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW,
+            timeout=gpu_timeout,check=True)
+    print((OUT/'gpu.log').read_text(errors='replace')[-3500:],flush=True)
     assert built['sources']==hashes()
     perf.base.BUILD=BUILD;deps,count=perf.base.verify_imports(('RP9.dll',))
     perf.save('checks.json',dict(passed=True,build=perf.base.digest(OUT/'build.json'),sources=hashes(),

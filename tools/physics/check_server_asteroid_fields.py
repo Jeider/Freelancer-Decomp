@@ -23,6 +23,13 @@ struct RuntimeHitchScope { RuntimeHitchScope(char const*, char const*) {} };
 struct Vector {float x=0,y=0,z=0;};
 struct Quaternion {float w=1,x=0,y=0,z=0;};
 struct Matrix {float E[3][3]={{1,0,0},{0,1,0},{0,0,1}};};
+void Server_QuatToMatrix(Matrix& m,Quaternion const& q){
+    m.E[0][0]=1-2*(q.y*q.y+q.z*q.z);m.E[0][1]=2*(q.x*q.y-q.w*q.z);m.E[0][2]=2*(q.x*q.z+q.w*q.y);
+    m.E[1][0]=2*(q.x*q.y+q.w*q.z);m.E[1][1]=1-2*(q.x*q.x+q.z*q.z);m.E[1][2]=2*(q.y*q.z-q.w*q.x);
+    m.E[2][0]=2*(q.x*q.z-q.w*q.y);m.E[2][1]=2*(q.y*q.z+q.w*q.x);m.E[2][2]=1-2*(q.x*q.x+q.y*q.y);
+}
+namespace PhyArch {struct Part {Vector ExtentsMin,ExtentsMax;};}
+struct FEngineName {char const* Text=nullptr;unsigned Crc=0;};
 void Server_MatrixToQuat(Quaternion&, Matrix const&){}
 float length(Vector v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);}
 unsigned CreateID(char const* s){unsigned h=0;while(*s)h=h*31+static_cast<unsigned char>(*s++);return h;}
@@ -63,6 +70,7 @@ void get_filename(char* out,char const* file){strcpy(out,file);}
 }
 namespace DALib {
 struct EngineStub {
+    void GetInstanceName(FEngineName* name,void*){name->Crc=0;}
     void GetInstanceExtent(void*,int,float* radius,float*){*radius=50;}
     void DestroyInstance(void*){}
 } engine;
@@ -71,6 +79,8 @@ EngineStub* Engine=&engine;void* Data=nullptr;
 void GetFileSysPath(char* out,char const* file,void*){strcpy(out,file);}
 namespace Archetype {
 struct Solar {
+    PhyArch::Part const* part=nullptr;
+    PhyArch::Part const* get_phy_part(unsigned)const{return part;}
     unsigned ObjectType=SERVER_ASTEROID_TYPE;bool loaded=true,fail=false;int refs=0;
     struct {unsigned Id=0;} Loadout;
     bool load(){++refs;if(loaded || fail)return false;loaded=true;return true;}
@@ -87,8 +97,10 @@ struct CSolarCreateInfo {
     Vector Position;Quaternion Orientation;
     int HitPts=0,Field_0xac=0,Field_0xad=0,CollisionGroups=0;
 };
-struct CObject {Vector pos,velocity,spin;unsigned PhysicsSystemId=1;};
-struct CSolar:CObject {Matrix Orientation;float hp=4000;Vector get_velocity(){return velocity;}float get_hit_pts(){return hp;}};
+struct CObject {Vector pos,velocity,spin,low,high;Matrix Orientation;bool bounds=false;unsigned PhysicsSystemId=1;
+    bool get_surface_extents(Vector& a,Vector& b)const{a=low;b=high;return bounds;}
+    Vector const& get_position()const{return pos;}Matrix const& get_orientation()const{return Orientation;}};
+struct CSolar:CObject {float hp=4000;Vector get_velocity(){return velocity;}float get_hit_pts(){return hp;}};
 struct GameObject {
     unsigned id=0;bool destroyed=false;CSolar raw;
     CObject* cobj(){return &raw;}bool is_destroyed(){return destroyed;}
@@ -120,7 +132,11 @@ public:
 };
 namespace PhySys {
 bool blocked=false;
-int FindSphereCollisions(unsigned,Vector,float,CObject**,int){return blocked?1:0;}
+std::vector<CObject*> overlaps;
+int FindSphereCollisions(unsigned,Vector,float,CObject** out,int capacity){
+    if(blocked){out[0]=nullptr;return 1;}
+    int count=(std::min)(capacity,int(overlaps.size()));for(int i=0;i<count;++i)out[i]=overlaps[i];return count;
+}
 void AddToVelocity(CObject* o,Vector v){o->velocity=v;}
 void AddToAngularVelocityOS(CObject* o,Vector v){o->spin=v;}
 Vector GetAngularVelocityOS(CObject const* o){return o->spin;}
@@ -243,6 +259,14 @@ int main(){
     }
     auto& distant=Populations.at(&system).fields[0];
     for(auto const& r:distant.rocks){assert(length(r.pos)>=2600&&length(r.pos)<=3000&&r.pos.x>0);}
+    // rh_mnh uses this forward population. Passing a physical rock at 200 m
+    // must not suspend, destroy or recreate it on either side of the player.
+    unsigned const closeId=distant.rocks.front().id;
+    for(float distance : {600.f,200.f,50.f,-50.f,-200.f}) {
+        objectsById[closeId]->raw.pos={distance,0,0};
+        UpdatePlayerFields(system,players,.1f,velocities,ids);
+        assert(distant.rocks.front().id==closeId && !distant.rocks.front().dead);
+    }
     // Nearby second player, reordered network IDs and changed view cannot duplicate the field.
     UpdatePlayerFields(system,{{0,0,0},{0,0,0}},.1f,{{100,0,0},{100,0,0}},{77,41});
     assert(system.objects.size()==24);

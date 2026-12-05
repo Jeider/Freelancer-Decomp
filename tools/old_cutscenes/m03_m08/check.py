@@ -36,7 +36,7 @@ def load(name, path):
 if not args.installed and not args.working_ru:
     load('story.cutscenes.content', api / 'story/cutscenes/content.py')
     load('story.cutscenes.scene', api / 'story/cutscenes/scene.py')
-from story.cutscenes import scene
+from story.cutscenes import scene, content
 from story import script
 from tools.audio_watcher import AudioWatcher
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -130,7 +130,18 @@ def check(name):
                                                           dict(MISSION_INDEX=mission, ALIAS=name[4:]))
     props = props_cls(SimpleNamespace(MISSION_INDEX=mission))
     scene.DUMPS_PATH = PL.parent / 'SCENES/DUMPS' if args.installed or args.working_ru else folder
-    with patch.object(AudioWatcher, 'watch_cutscene_audio_duration', measure):
+    facial_advances = {}
+    original_facial = content.Character.facial
+
+    def facial(character, group, index, **kwargs):
+        clock = character.root.get_group(group)
+        start = clock.get_time()
+        original_facial(character, group, index, **kwargs)
+        sound = character.root.lookup_single_sound(index, props=kwargs.get('props'))
+        facial_advances[sound.get_nickname()] = clock.get_time() - start
+
+    with patch.object(AudioWatcher, 'watch_cutscene_audio_duration', measure), \
+            patch.object(content.Character, 'facial', facial):
         instance = getattr(module, spec['scene_class'])(templates, props, russian=True)
         rendered = instance.get_content()
     read_source.SOURCE = SimpleNamespace(read_text=lambda **kw: rendered)
@@ -141,6 +152,10 @@ def check(name):
     assert [e[2][0] for e in voices] == [line['sound'] for line in spec['dialogue']], (name, voices)
     starts = {line['event']: e[0] for line, e in zip(spec['dialogue'], voices)}
     durations = {line['event']: measure(None, line['prefix'][:3], line['sound'][3:] + '.wav') for line in spec['dialogue']}
+    # Facial owns its pause independently of the source choreography. Use the
+    # actual clock advance, including defaults or explicit per-call options.
+    clock_durations = {line['event']: facial_advances.get(line['sound'], durations[line['event']])
+                       for line in spec['dialogue']}
     timing = spec.get('relative_timing')
     cursor = spec['dialogue'][0]['start'] if timing else None
     timeline = []
@@ -154,7 +169,7 @@ def check(name):
                 if block.get('gate_dialogue', True) and block['start'] < line['start'] <= block['end']:
                     cursor = max(cursor, starts[block['line']] + line['start'] - block['start'])
             assert equal(event[0], cursor), (line, cursor, event[0])
-            cursor += (durations[line['event']] + line['gap'] if line['window'] is not None
+            cursor += (clock_durations[line['event']] + line['gap'] if line['window'] is not None
                        else max(durations[line['event']], line['gap']))
             cursor = max(cursor, event[0] + timing.get('timed_lines', {}).get(str(line['event']), 0))
             if i == len(voices) - 1:
@@ -165,10 +180,12 @@ def check(name):
         elif spec['absolute']:
             assert equal(event[0], line['start'])
         elif line['window'] is not None:
-            assert equal(next_start - end, line['gap']), (line, end, next_start)
+            clock_end = event[0] + clock_durations[line['event']]
+            assert equal(next_start - clock_end, line['gap']), (line, clock_end, next_start)
         else:
             assert equal(next_start - event[0], line['gap'])
         timeline.append(dict(sound=line['sound'], start=event[0], end=end,
+                             facial_advance=facial_advances.get(line['sound']),
                              source_window=line['window'], source_gap=line['source_gap'], pause=next_start - end))
     source_entities = {e['entity_name']: e for e in source['entities']}
 
@@ -188,7 +205,7 @@ def check(name):
                 return time  # Constructor-owned initial camera attachments.
             if anchor['anchor'] == 'opening':
                 return anchor['delay']
-            return starts[anchor['line']] + anchor['delay'] + (durations[anchor['line']] if anchor['anchor'] == 'end' else 0)
+            return starts[anchor['line']] + anchor['delay'] + (clock_durations[anchor['line']] if anchor['anchor'] == 'end' else 0)
         if spec['absolute']:
             return time
         preceding = [line for line in spec['dialogue'] if line['start'] <= time]
@@ -197,7 +214,7 @@ def check(name):
         line = preceding[-1]
         offset = time - line['start']
         if line['window'] is not None and offset >= line['window'] - .000001:
-            offset += durations[line['event']] - line['window']
+            offset += clock_durations[line['event']] - line['window']
         return starts[line['event']] + offset
 
     matched = set()

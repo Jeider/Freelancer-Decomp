@@ -7,9 +7,7 @@ import copy
 
 
 REMOVED_LINES = {
-    'm07_battleship': {('m07_battleship', 60)},
     'm07_offer': {('m06_freeport', 60)},
-    'm07_reward': {('m07_reward', 30), ('m07_reward', 40)},
     # Two FX versions of the SAME sentence, at exactly the same source time.
     # The cockpit version 35 owns the facial; do not play 30 a second time.
     'm07_omega13': {('m07_omega13', 30)},
@@ -19,15 +17,13 @@ RENUMBERED_LINES = {'m07_offer': {('m06_freeport', 90): 80, ('m06_freeport', 100
 # Remove complete gesture sequences belonging to deleted dialogue. Never
 # silently discard an unsupported event or half of a physical sequence.
 RETIRED_ACTIONS = {
-    'm07_battleship': {49, 50, 51, 52},
     'm07_offer': {65, 66, 67, 68, 75, 76, 77, 78},
-    'm07_reward': {66},
 }
 NOTES = {
     'm07_battleship': [
-        'REVIEW M07: реплика 60 удалена из VOICE_LINES. Её отдельная связка жестов',
-        'Дерси (поднять руку / жестикулировать / опустить руку) убрана целиком;',
-        'между текущими 50 и 70 нет пустого окна от удалённой реплики.',
+        'REVIEW M07, 03.12.2026: реплика 60 восстановлена в VOICE_LINES.',
+        'Её жесты Дерси (поднять руку / жестикулировать / опустить руку)',
+        'возвращены в исходное окно; все 18 реплик используют текущий текст.',
     ],
     'm07_offer': [
         'REVIEW M07: в части m06_freeport реплика 60 удалена, её смысл включён в 50.',
@@ -44,9 +40,9 @@ NOTES = {
         'Нужны текущие RU WAV из Assets/AUDIO_CUTSCENE_RU, с суффиксом enemy1.',
     ],
     'm07_reward': [
-        'REVIEW M07: реплики 30 и 40 удалены из VOICE_LINES; пустые окна не оставлены.',
-        'Камера удалённого ответа 40 убрана, его переход Трента в idle перенесён',
-        'к сохранившемуся ответу 60. Реплика 50 использует текущий текст о бонусе.',
+        'REVIEW M07, 03.12.2026: восстановлены реплики 30 и 40 — награда и ответ про артефакт.',
+        'Камера ответа 40 и переход Трента в idle возвращены к исходным репликам.',
+        'Все шесть реплик используют текущий текст; 50 снова отвечает на шутку Трента.',
     ],
     'm07_omega13': [
         'REVIEW M07: 30 и 35 — варианты одной фразы для разных FX, а не две реплики.',
@@ -125,10 +121,6 @@ def review_actions(name, actions):
     retired = RETIRED_ACTIONS.get(name, set())
     removed = [(i, e) for i, e, *_ in actions if i in retired]
     assert len(removed) == len(retired)
-    assert all(e[1] == 'START_MOTION' or name == 'm07_reward' and i == 66 and e[1] == 'SET_CAMERA'
-               for i, e in removed), (name, removed)
+    assert all(e[1] == 'START_MOTION' for i, e in removed), (name, removed)
     result = [a for a in actions if a[0] not in retired]
-    overrides = {}
-    if name == 'm07_reward':
-        overrides['69'] = dict(anchor='start', line=81, delay=0, reason='review_deleted_reply_idle')
-    return result, overrides
+    return result, {}

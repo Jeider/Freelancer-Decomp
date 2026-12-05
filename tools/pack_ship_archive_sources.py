@@ -32,6 +32,7 @@ def geometry_signature():
         if ob.type == 'MESH':
             mesh = ob.data
             data.update(vertices=[list(v.co) for v in mesh.vertices],
+                        edges=[list(e.vertices) for e in mesh.edges],
                         faces=[list(p.vertices) for p in mesh.polygons],
                         materials=[m.name if m else None for m in mesh.materials],
                         face_materials=[p.material_index for p in mesh.polygons],
@@ -137,9 +138,13 @@ for model, source_record, name in jobs:
         source=source_record['path'],source_sha256=before_sha,
         path=target.relative_to(ROOT).as_posix(),sha256=digest(target),bytes=target.stat().st_size,
         geometry_uv_normals_weights_rig_unchanged=True,animation_keys_unchanged=True,
+        mesh_edges_unchanged=True,
         image_pixels_unchanged=True,image_file_bytes_unchanged=raw_image_bytes_unchanged,
         packed_images=len(images),external_image_dependencies=0,
         controls_sha256=model['hardpoint_source']['sha256'],original_unchanged=True))
+    results[-1]['scene_triangles'] = {
+        scene.name: sum(len(face.vertices)-2 for ob in scene.objects if ob.type == 'MESH'
+                        for face in ob.data.polygons) for scene in bpy.data.scenes}
     print('PACKED_AND_REOPENED',name,results[-1]['bytes'],flush=True)
 atomic_json(store/('packed_ship_probe.json' if probe else 'packed_ship_sources.json'),
             dict(scenes=results,originals_unchanged=True))

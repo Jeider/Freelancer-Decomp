@@ -70,6 +70,8 @@ struct FmtStr {void begin_mad_lib(unsigned){} void end_mad_lib(){};};
 enum DestroyType {DESTROY_NORMAL};
 unsigned NextShip=100, NextRep=1, Creates=0, Destroys=0;
 bool HaveLoadout=true, HavePilot=true, FailCreate=false;
+bool SpaceEnabled=true;
+int PortConfigInt(char const*,char const*,int){return SpaceEnabled?1:0;}
 std::map<unsigned,unsigned> Players;
 unsigned PlayerSystem=0;
 std::map<unsigned,int> Objects;
@@ -139,5 +141,9 @@ auto& Config=Files["RPG\\space.ini"];Config.replace(Config.find("respawn_seconds
 RpgSpaceClear();RpgSpaceTrackPlayer(1);RpgSpaceTick(1,1);assert(Creates==5);
 Objects.clear();RpgSpaceTick(1,1);RpgSpaceTrackPlayer(1);RpgSpaceTick(1,120);assert(Creates==5);
 RpgSpaceClear();RpgSpaceTrackPlayer(1);RpgSpaceTick(1,1);assert(Creates==6);RpgSpaceClear();
+// Retiring the test NPC preserves its definition but stops all automatic spawning.
+SpaceEnabled=false;RpgSpaceTrackPlayer(1);RpgSpaceTick(1,1);RpgSpaceTick(1,120);
+assert(Creates==6 && Objects.empty() && Reps.empty());RpgSpaceClear();
+SpaceEnabled=true;RpgSpaceTrackPlayer(1);RpgSpaceTick(1,1);assert(Creates==7);RpgSpaceClear();
 puts("PASS: space save readiness, system arrival, shared NPC, logout, delayed/disabled respawn, world reset, retry and creation rollback");
 }

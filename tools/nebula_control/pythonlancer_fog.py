@@ -1,19 +1,21 @@
-"""Audit/build/install the accepted object fog for Pythonlancer nebula sources."""
+"""Audit/build/install object fog for all nebula sources, including Pythonlancer."""
 from pathlib import Path
-import argparse, json, os, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys
 import audit_native_asteroid_world as inventory
 from native_asteroid_lods import sections
 
 ROOT=Path(__file__).resolve().parents[2]
 GAME=Path('D:/Games/FL_MOD');PL=GAME/'Assets/Pythonlancer'
-OUT=ROOT/'out/graphics_settings/nebula_object_fog/pythonlancer';BUILD=OUT/'build';PROBE=OUT/'probe'
+OUT=ROOT/'out/graphics_settings/nebula_object_fog/all_nebulae';BUILD=OUT/'build';PROBE=OUT/'probe'
 sys.path.insert(0,str(ROOT/'tools/shader_startup'))
 import install_animation as base
 base.OUT,base.BUILD=OUT,BUILD
 FILES=('freelancer.exe','freelancer.pdb')
-SOURCES=tuple('src/freelancer/Client/'+n for n in (
-    'nebula_source_policy.h','nebula_fog_shape.h','nebula_volume.h','nebula_volume.cpp',
-    'space_scene_obj_draw.cpp','cli_asteroid_dynamic.cpp','far_rocks.cpp'))
+SOURCES=tuple(sorted({p.relative_to(ROOT).as_posix()
+    for folder in ('src/freelancer','src/include') for p in (ROOT/folder).rglob('*')
+    if p.suffix.lower() in ('.h','.cpp','.inl','.rc','.vcxproj')
+} | {'tools/nebula_control/pythonlancer_fog.py','tools/nebula_control/pythonlancer_fog_cases.inl',
+     'tools/nebula_control/all_nebula_fade_cases.inl'}))
 
 def hashes():return {n:base.digest(ROOT/n) for n in SOURCES}
 def norm(value):return value.replace('\\','/').lower()
@@ -42,7 +44,9 @@ def audit():
             if file.startswith('solar/nebula_mod/generated/gen_'):
                 assert name in declared,('Generated nebula outside Pythonlancer registry',name,file)
                 used.setdefault(file,[]).append({'system':name,'zone':v.get('zone',[''])[0]})
-            else:other.append({'system':name,'file':file})
+            else:
+                raw=parse(nebula)
+                other.append({'system':name,'file':file,'fog':next((v for k,v,_ in raw if k=='fog'),{})})
     for path in sorted((GAME/'DATA/SOLAR/NEBULA_MOD/GENERATED').glob('*.ini')):
         raw=parse(path);fog=next((v for k,v,_ in raw if k=='fog'),{})
         file=norm(str(path.relative_to(GAME/'DATA')))
@@ -56,11 +60,14 @@ def audit():
         'systems':sorted({v['system'] for entries in used.values() for v in entries}),
         'other_nebulae':other,'inputs':inputs,'tool':base.digest(Path(__file__))}
     (OUT/'audit.json').write_text(json.dumps(result,indent=2))
-    print(f'Audit: {len(generated)} generated files, {len(used)} referenced in {len(result["systems"])} systems; {len(other)} other nebula instances excluded',flush=True)
+    print(f'Audit: {len(generated)} generated files, {len(used)} referenced in {len(result["systems"])} systems; {len(other)} other nebula instances also included',flush=True)
     print('Systems:',', '.join(result['systems']),flush=True)
     return result
 
 def build():
+    free=shutil.disk_usage(ROOT).free
+    print(f'Free disk space: {free/1024**3:.1f} GiB',flush=True)
+    assert free>4*1024**3,'Insufficient free disk space'
     audit();sources=hashes()
     import build_asteroid_tooltip as client
     client.OUT,client.BUILD=OUT,BUILD
@@ -79,19 +86,27 @@ def check():
     stub=queue.STUB.replace('unsigned NebulaFogShapeScope(FNebulaEffect const* = nullptr){return trial?512:0;}','')
     stub=stub.replace('unsigned DrawStateA=','unsigned get_id(){return 0;} unsigned DrawStateA=')
     stub+='''
-int quality=3;bool fogEnabled=true;
+int quality=3;bool fogEnabled=true,paintEnabled=true,compositeEnabled=true;
 namespace GraphicsSettings {enum {Nebulae};int Get(int){return quality;}}
-int PortConfigInt(char const*,char const* key,int value){return !strcmp(key,"nebula_object_fog_shape_test")?int(fogEnabled):value;}
+int PortConfigInt(char const*,char const* key,int value){
+ if(!strcmp(key,"nebula_object_fog_shape_test"))return int(fogEnabled);
+ if(!strcmp(key,"nebula_asteroid_fog_paint_test"))return int(paintEnabled);
+ if(!strcmp(key,"nebula_object_composite_test"))return int(compositeEnabled);
+ return value;}
 bool IsPlayerShipId(unsigned){return false;}bool G_SimplifyNebulaObjects=true;
-struct Entry {FNebulaEffect const* Nebula;bool MaterialFog;void const* RingOwner=nullptr;};
+struct Entry {FNebulaEffect const* Nebula;void const* RingOwner=nullptr;};
 std::vector<Entry> GNebulae;
-namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);}
+namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);bool UsesPaintedAsteroidFog(FNebulaEffect const*);}
 '''
     policy='src/freelancer/Client/nebula_fog_shape.h';target='src/freelancer/Client/space_scene_obj_draw.cpp'
     code='#include <vector>\n#include <initializer_list>\n#include "nebula_source_policy.h"\n'+stub
     code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesMaterialFog(')
+    code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesPaintedAsteroidFog(')
     code+=function(policy,'inline unsigned NebulaFogShapeScope(')+function(policy,'inline bool NebulaFogSolarHull(')
     for signature in ('void GameobjUpdateDrawLighting(','void EnqueueObject(','bool NativeNebulaObject('):code+=function(target,signature)
+    fade=(ROOT/'tools/nebula_control/all_nebula_fade_cases.inl').read_text()
+    stub,cases=fade.split('// PRODUCTION_BEGIN_OBJECT_FADE\n')
+    code+=stub+function('src/freelancer/Client/nebula_volume.cpp','void NebulaVolume::BeginObjectFade(')+cases
     paths=list(data['generated']);negative=sorted({v['file'] for v in data['other_nebulae']})
     code+='\nconst char* Generated[]={'+','.join(json.dumps(n) for n in paths)+'};\n'
     code+='const char* Other[]={'+','.join(json.dumps(n) for n in negative)+'};\n'
@@ -101,7 +116,8 @@ namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);}
     command=[str(compiler/'cl.exe'),'/nologo','/EHsc','/MD','/O2','/std:c++17','/DFREELANCER_RP9',
         '/I'+str(ROOT/'src/include'),'/I'+str(ROOT/'src/freelancer/Client'),str(source),
         '/Fo'+str(PROBE/'policy.obj'),'/Fe'+str(exe)]
-    for name,cmd in [('compile',command),('enabled',[str(exe)]),('disabled',[str(exe),'disabled'])]:
+    for name,cmd in [('compile',command),('enabled',[str(exe)]),('disabled',[str(exe),'disabled']),
+                     ('paint_disabled',[str(exe),'paint_disabled']),('composite_disabled',[str(exe),'composite_disabled'])]:
         log=OUT/(name+'.log')
         with log.open('wb') as f:r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
         print(log.read_text(errors='replace')[-2200:],flush=True);r.check_returncode()
@@ -111,8 +127,8 @@ namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);}
     checks={**built,'passed':True,'audit_sha256':base.digest(OUT/'audit.json'),
         'tools':{str(p.relative_to(ROOT)):base.digest(p) for p in (Path(__file__),ROOT/'tools/nebula_control/pythonlancer_fog_cases.inl',
             ROOT/'tools/nebula_control/check_physical_asteroid_fog.py',ROOT/'tools/physics/check_gravity.py')},
-        'logs':{n:base.digest(OUT/(n+'.log')) for n in ('enabled','disabled')}}
-    (OUT/'checks.json').write_text(json.dumps(checks,indent=2));print('PASS source permissions, medium/high gates, fog range, queue order and unchanged DATA/cloud shaders')
+        'logs':{n:base.digest(OUT/(n+'.log')) for n in ('enabled','disabled','paint_disabled','composite_disabled')}}
+    (OUT/'checks.json').write_text(json.dumps(checks,indent=2));print('PASS all nebula sources, medium/high gates, composite/fallback routes, fog range, queue order and unchanged DATA/cloud shaders')
 
 def prepare():
     checks=json.loads((OUT/'checks.json').read_text());assert checks['passed'] and checks['sources']==hashes()
@@ -162,8 +178,12 @@ def install():
         base.safe(p,OUT);s=p.stat();assert (s.st_size,s.st_mtime_ns)==(size,mtime),p
         p.unlink();total+=size
     plan['cleaned_bytes']=total;(OUT/'install.json').write_text(json.dumps(plan,indent=2))
-    print(f'Installed/hash-verified Pythonlancer object fog; cleaned {total/1024**2:.1f} MiB; no game launch')
+    print(f'Installed/hash-verified object fog for all nebulae; cleaned {total/1024**2:.1f} MiB; no game launch')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('action',choices=('audit','build','check','prepare','install'))
-    args=parser.parse_args();globals()[args.action]()
+    args=parser.parse_args()
+    sys.path.insert(0,str(ROOT/'tools/graphics_settings'))
+    import audit_render as hidden
+    hidden.OUT=OUT;hidden.run_hidden(args.action,__file__)
+    globals()[args.action]()

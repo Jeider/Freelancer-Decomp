@@ -26,6 +26,9 @@ bool UpdateLocalMeshes(FCliAsteroid const* Field,FFarField& F,double const* Came
     bool changed=full;
     auto dirty=[&](int model,size_t index){F.Meshes[model].DirtySlots.push_back(index);changed=true;};
     auto apply=[&](P::Rock rock){
+        // Only the untouched recipe is upright. Resolve below restores the
+        // authoritative pose, including any tilt caused by a collision.
+        if(F.Meshes[rock.model].Upright)P::Upright(rock.rotation);
         auto old=F.LocalSlots.find(rock.key);
         bool exists=old!=F.LocalSlots.end()&&old->second.revision==F.LocalCellRevision;
         if(ProceduralAsteroidClientNativeVisual(F.ZoneId,rock.key)||!ProceduralAsteroidClientResolve(F.ZoneId,rock)){

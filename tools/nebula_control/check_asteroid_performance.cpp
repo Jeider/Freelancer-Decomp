@@ -50,7 +50,7 @@ struct FZItemGameObject {IObjInspect* Object;unsigned LodWord=0;void Draw(FSpace
 #include "native_submit.inl"
 using Buffer=std::vector<unsigned char>;
 struct FMeshInstance {float CentreRadius[4]={},Rotation[4]={};unsigned Colour=0;};
-struct Mesh {float SourceRadius=40;std::vector<FMeshInstance> Instances;std::vector<unsigned> RockIndices;
+struct Mesh {float SourceRadius=40;bool Upright=false;std::vector<FMeshInstance> Instances;std::vector<unsigned> RockIndices;
  std::vector<FMeshInstance> DrawInstances;
  std::vector<size_t> DrawIndices,DrawSlots,DirtySlots,DirtyDraws;
  size_t PlacementCapacity=0;Buffer* Placement=nullptr;};
@@ -111,7 +111,36 @@ void CheckPlacementMutations(){
  pipeline.failUpdate=true;m.DirtySlots.push_back(0);assert(!UpdateAsteroidPlacements(m,&pipeline,false));pipeline.failUpdate=false;
  delete m.Placement;puts("PASS dense slot churn, duplicate edits, growth, empty/restore, allocation and update failures");
 }
+void CheckUprightClient(){
+ namespace P=ProceduralAsteroids;
+ ProceduralAsteroidClientEnter(15);auto& state=Fields[25].State;state.token=1;
+ P::Packet packet;auto& h=packet.header;h.kind=P::Begin;h.system=15;h.zone=25;h.seed=802;h.models=3;h.epoch=1;h.token=1;
+ auto send=[&](){assert(ProceduralAsteroidClientReceive(P::Channel,P::Bytes(packet),&packet));};
+ send();h.kind=P::End;send();
+ FCliAsteroid field;FFarField cache;cache.Meshes[1].Upright=true;double eye[3]={};
+ assert(UpdateLocalMeshes(&field,cache,eye));unsigned counts[3]={};P::Key picked=0;
+ for(auto const& entry:cache.LocalSlots){auto const& slot=entry.second;
+  auto seed=P::Generate(entry.first,h.seed,3);auto const& instance=cache.Meshes[slot.model].Instances[slot.index];
+  assert(!memcmp(seed.position,slot.position,12));++counts[slot.model];
+  if(slot.model==1){picked=entry.first;P::Upright(seed.rotation);assert(instance.Rotation[0]==0&&instance.Rotation[2]==0);}
+  assert(!memcmp(seed.rotation,instance.Rotation,16));
+ }
+ assert(counts[0]>100&&counts[1]>100&&counts[2]>100);
+ // Physical contact can tilt an upright rock. Both patch and full rebuild
+ // must keep its authoritative pose, not force it back to the recipe's yaw.
+ h.kind=P::Delta;h.count=1;++h.revision;auto& e=packet.entries[0];e.key=picked;
+ auto seed=P::Generate(picked,h.seed,3);memcpy(e.position,seed.position,12);memcpy(e.rotation,seed.rotation,16);
+ e.spin[0]=e.spin[1]=e.spin[2]=0;e.stamp=float(Fields[25].Clock);send();
+ for(bool full:{false,true}){cache.bLocalCellValid=!full;assert(UpdateLocalMeshes(&field,cache,eye));
+  auto slot=cache.LocalSlots.at(picked);auto const& instance=cache.Meshes[slot.model].Instances[slot.index];
+  assert(!memcmp(instance.Rotation,e.rotation,16));
+ }
+ for(auto& mesh:cache.Meshes)delete mesh.Placement;
+ ProceduralAsteroidClientEnter(0);pipeline={};fullBuilds=0;
+ puts("PASS upright client: per-model yaw, unchanged seeds, collision tilt survives updates and cell rebuild");
+}
 int main(){
+ CheckUprightClient();
  namespace P=ProceduralAsteroids;
  ProceduralAsteroidClientEnter(15);auto& State=Fields[25].State;auto& Clock=Fields[25].Clock;State.token=1;
  P::Packet packet;auto& h=packet.header;h.kind=P::Begin;h.system=15;h.zone=25;h.seed=802;h.models=3;h.epoch=1;h.token=1;

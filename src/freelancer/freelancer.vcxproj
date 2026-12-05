@@ -625,6 +625,7 @@
     <ClCompile Include="Client\client_base_market.cpp" />
     <ClCompile Include="Client\swapped_material.cpp" />
     <ClCompile Include="Client\nn_mission_vendor.cpp" />
+    <ClCompile Include="Client\nn_cargo_contract.cpp" />
     <ClCompile Include="Client\nn_news.cpp" />
     <ClCompile Include="Client\nn_navmap.cpp" />
     <ClCompile Include="Client\nn_navmap_panels.cpp" />

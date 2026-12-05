@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "topic": "cv_family",
+  "branch": "ge_fighter4-6",
+  "focus": "ge_fighter6 / Eagle",
+  "round": "round_07",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "restored_as_development_base",
+  "expected_count": 2,
+  "title": "Eagle EP16 / EP17 — усиление исходного боевого корабля",
+  "intro": "После подробного разбора native геометрии: широкое основное крыло, высокий киль, нижнее оперение половинного размаха и связанные функциональные детали. Усиливаем Eagle, не меняем семейство.",
+  "user_direction": [
+    "мне не нравится. ты как будто совсем не понял идею, которую я хочу. тебе нужно гораздо дательней проанализировать исходного орла. и придумать в таком стиле геометрическую форму, полную деталей",
+    "нужно взять орла и не просто сделать его другим, а сделать более восхитительным и боевым",
+    "продолжи"
+  ],
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+      "role": "Primary identity: actual deployed Eagle whole form, original materials, wings and layered stern."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+      "role": "Native broad main-wing chord, forward-reaching tips, lower tail span and underside structure."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/construction.jpg",
+      "role": "Native separate assemblies, textured versus actual geometry. Reinforce these forms with functional geometric details."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/hull_detail.jpg",
+      "role": "Original hull sections and recurring rim/radiator/panel relationships. Wire distinguishes modeled shape from painted detail."
+    },
+    {
+      "order": 5,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+      "role": "Exact native glass surface only; pilot scale and uninterrupted pane are invariant, surrounding nose may be refined."
+    }
+  ],
+  "source_model": "D:/Games/FL_MOD/DATA/ships/civilian/cv_vheavy_fighter/civ_elite.cmp",
+  "source_sha256": "c4a564b359a636a18e1c7ab2c55aafe5c37d106a4274fe8e37eaeaab266075b6",
+  "structure_study": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/README.md",
+  "free_gib_before": 56.25,
+  "generations": [
+    {
+      "id": "EP16",
+      "title": "Усиленные плечи",
+      "idea": "Боевой Eagle с широкой несущей частью крыла, защитой его корней, оформленными основаниями вооружения и многослойной кормой.",
+      "motion": "Замысел: разделить неподвижную защиту корня и подвижное широкое крыло. Проверить зазоры оружия и брони при складывании на общей модели.",
+      "geometry": "EP16 / ARMOURED EAGLE:\nEmphasise the native EAGLE'S SHOULDERS AND PROTECTED WEAPON SUPPORTS.\nBuild each existing inner wing into a compact strong bevelled saddle, following its original forward/downward slant. Give the underside a deep BACKED radiator well with three or four substantial vent blades. A shaped armour cap sits over the root hinge and ends before the broad moving wing, clearly separating fixed and moving structures.\nRetain the broad native triangular wing plan, but give its leading edge a narrow raised box-section reinforcement with a stepped profile near the gun stations. Form three large recessed panel fields across each wing blade with chamfered borders following the original diagonal reinforcement rhythm. The outer third stays thinner, tapering to a firm clipped tip with the native downward bend. Make the wing powerful through cross-section and purposeful relief, not by adding bulk everywhere.\nRebuild the nose's lower encircling rim as a two-tier protective chin with bevelled cheek armour tied directly into the two nose gun pads. Above the unchanged glass, a restrained brow and two converging roof strips lead into the shoulder structure. Glass remains fully visible.\nOn each fuselage flank, the original upper radiator and lower equipment field become two different-depth framed recesses separated by an oblique solid plate. The lower belt continues cleanly around the nose and into a stepped stern support.\nThe tall dorsal fin retains the Eagle's swept posture but has a reinforced leading strip, two shallow inset faces and a modest stepped trailing edge. Its long base is supported by a sculpted closed ridge above the upper engine. Keep broad lower tailplanes, with armoured roots and thinner outer blades. Both engine cylinders have distinct stepped collars and dark internal grille depth, supported by a compact common stern structure.\nMake this a beautifully resolved tougher Eagle with cohesive medium-scale shapes throughout, not a stock ship with a few cubes glued to it.\nTitle: \"EP16 / EAGLE — ARMOURED\".",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign ONE enhanced combat EAGLE heavy fighter from Freelancer (2003), ge_fighter6, using the actual original Eagle in the five input images. The user's clarified goal is: take the Eagle itself and make it MORE MAGNIFICENT, compelling, richly constructed and combat-capable. This is NOT a different species of spacecraft, not a random alternate wing layout, and not a plain ship with many drawn lines. Create a beautiful serious fighting machine with purposeful three-dimensional detail, immediately recognisable as an upgraded Eagle.\n\nREFERENCE PRIORITY:\n1: Full deployed native Eagle front/rear; primary identity and normal material colours.\n2: Native top and underside; preserve the BROAD main-wing plan area and significant lower tail span.\n3: Isolated native hull, main wing and stern, paired textured/clay views. These show where real mass, bends, roots and equipment belong.\n4: Native hull close-ups and wire. Develop its faceted oval sections, continuous rim belts, upper/lower flanks and framed radiator fields into richer real geometry.\n5: The ONLY absolutely fixed cockpit shape: native blue-grey glazing. Keep its curved sloping surface, clipped broad upper corners, narrower lower edge, one uninterrupted pane without a central mullion, native pilot scale. Preserve the glass itself. Refine the armour, frame, brow, cheeks and chin AROUND it without obscuring it.\n\nRESTORE THE ORIGINAL EAGLE'S POWERFUL PROPORTIONS:\nThe complete flight envelope is about 18.9 wide by 17.4 long, height 8.4 INCLUDING THE TALL FIN. The central hull is much narrower, roughly 4.1 wide; it is not the whole ship's main visual area. Keep approximately this overall native scale. The broad triangular wings contribute strong mass and presence in TOP and perspective. Do not shrink them to thin boomerang strips beside an elongated bus.\nKeep a broad structural inner wing, an expansive tapering main blade reaching FORWARD, and one decisive downward outer bend. Thin section at the outer blade, substantial engineered root. The main wing must carry several meaningful planar regions across its chord.\nKeep a prominent swept dorsal fin: its height above its base is comparable to the central hull's own depth. Its base must tie into the aft spine. Keep two broad lower tailplanes reaching aft, with TOTAL SPAN about HALF the main wingspan. They are substantial separate planes, not tiny tabs. Preserve the recognisable three-level rear silhouette.\nExactly TWO engine cylinders on the aft centreline, STACKED ONE ABOVE THE OTHER. REAR and SIDE show two, TOP only one overlapping footprint. Native diameter and modest projection; no giant propulsion drums or lateral engines.\nThe central hull has changing faceted sections: the upper body rises behind the nose; side armour crosses diagonally toward the lower nose belt; the rear has a distinct lower volume. Do not turn it into a constant rectangular beam or a bulging front capsule.\n\nRICH GEOMETRIC DETAIL, IN THE GAME'S LANGUAGE:\nCompose the primary volumes first, then integrate roughly two dozen visible medium-scale secondary forms into them: bevelled overlapping armour fields, thick lips framing backed radiator wells, stepped cheek guards, shaped hinge housings, weapon foundations, divided engine collar rings, a supported fin root, ribbed wing leading structures, protected lower service shelves. These are coherent structural families with changing depth and real shadow gaps, not dozens of unrelated micro-greebles.\nThe native X/Y stamped diagonal motifs can become shallow closed-panel relief in selected areas, never an open lattice. Native rivet belts and calm plate interiors remain readable between the stronger parts. Vary panel depths and profiles deliberately. Details should reinforce the flow nose -> wing shoulders -> fin and engines.\nUse six compact readable weapon mounting positions as a combat cue: two on lower nose cheeks and two on each main wing. Show short plausible removable gun assemblies at a few of these stations, proportionate to the source hardpoint pads; no enormous exposed cannons, missile forests or guns replacing wing tips. Weapon foundations should integrate with the armour/root structure. The ship must look powerful even without those guns.\nMain wings remain articulated at clear solid root joints; all four views in fully DEPLOYED FLIGHT. Keep the movement split legible. Small closed belly hatch, not a huge opening. Do not add pipes, scaffolding, spikes, fantasy demon faces, giant arbitrary holes or many decorative fins.\nUse ORDINARY native Civilian olive/brown-grey metal, darker radiator backs and modest pale bevel highlights. No new pirate paint scheme, red/black livery, skulls, broad yellow stripes, extreme rust or damage. It is an alternate combat-built Eagle used by independent pilots, not theatrical pirate scrap.\n\nPRESENTATION:\nA richly resolved, attractive professional hard-surface spacecraft concept sheet grounded in Freelancer's specific design language. Sharp machined/stamped geometry and carefully lit depth, not shiny modern stealth styling. Four consistent COMPLETE views of the SAME ship on a high-detail landscape 3:2 sheet: large FRONT 3/4 upper left, large REAR 3/4 upper right, SIDE lower left, TOP lower right. Every wing/tail tip visible with generous margins. Rear depicts the whole design. Same weapons, armour, roots, glass and engine count in all views. Soft bright studio lighting, neutral pale background. Labels and specified title only. No source inset, other variants, cutaway, callout text or detached assemblies.\n\nEP16 / ARMOURED EAGLE:\nEmphasise the native EAGLE'S SHOULDERS AND PROTECTED WEAPON SUPPORTS.\nBuild each existing inner wing into a compact strong bevelled saddle, following its original forward/downward slant. Give the underside a deep BACKED radiator well with three or four substantial vent blades. A shaped armour cap sits over the root hinge and ends before the broad moving wing, clearly separating fixed and moving structures.\nRetain the broad native triangular wing plan, but give its leading edge a narrow raised box-section reinforcement with a stepped profile near the gun stations. Form three large recessed panel fields across each wing blade with chamfered borders following the original diagonal reinforcement rhythm. The outer third stays thinner, tapering to a firm clipped tip with the native downward bend. Make the wing powerful through cross-section and purposeful relief, not by adding bulk everywhere.\nRebuild the nose's lower encircling rim as a two-tier protective chin with bevelled cheek armour tied directly into the two nose gun pads. Above the unchanged glass, a restrained brow and two converging roof strips lead into the shoulder structure. Glass remains fully visible.\nOn each fuselage flank, the original upper radiator and lower equipment field become two different-depth framed recesses separated by an oblique solid plate. The lower belt continues cleanly around the nose and into a stepped stern support.\nThe tall dorsal fin retains the Eagle's swept posture but has a reinforced leading strip, two shallow inset faces and a modest stepped trailing edge. Its long base is supported by a sculpted closed ridge above the upper engine. Keep broad lower tailplanes, with armoured roots and thinner outer blades. Both engine cylinders have distinct stepped collars and dark internal grille depth, supported by a compact common stern structure.\nMake this a beautifully resolved tougher Eagle with cohesive medium-scale shapes throughout, not a stock ship with a few cubes glued to it.\nTitle: \"EP16 / EAGLE — ARMOURED\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/construction.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/hull_detail.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-9f61c13f-1243-4ffd-92c4-a2649fecb7de.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_07/EP16.png",
+        "sha256": "07b79d93c015421702da78684a05d2dacd581876a20d025d74efa906b0b89888",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Полный Eagle в четырёх видах: широкое основное крыло, высокий киль, нижние плоскости и развитая геометрия корней. В двух перспективах и SIDE пара двигателей вертикальна. Ошибка TOP: сопла стоят поперёк вместо совпадающего следа по X/Z; требуется локальная коррекция. Точная поверхность стекла и единая геометрия проекций не проверены.",
+      "disposition": "superseded_by_EP16_R1",
+      "user_note": "Исходный лист сохранён как история ошибки вида сверху; исправление EP16_R1.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "sha256": "ad6032567c5b24b34abbfa92a7d4c402c47a57101ebae187bc25875dc280e4f4"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "sha256": "4abc3f94450514b35e17aed1cacf7cf82097fe4ef15b6ea1f491aa57839d732a"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/construction.jpg",
+          "sha256": "dc10ebec2b2c7afff65690f1f5a3e41bbefe76279112b67637d97604b64fff30"
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/hull_detail.jpg",
+          "sha256": "cd5f8b0b43664a1222fdf75411e16fa5b5553a3973e659be85b63bd48663c058"
+        },
+        {
+          "order": 5,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "sha256": "a39bc9216b4e372d510713e4953940a2b04576e0b3cd217c2fb3cd5a37bdf3fd"
+        }
+      ]
+    },
+    {
+      "id": "EP17",
+      "title": "Гранёная боевая форма",
+      "idea": "Боевой Eagle с более острыми связанными гранями носа, крыла и спинного узла; глубокие служебные ниши подчёркивают силовые панели.",
+      "motion": "Замысел: широкий подвижный наружный блок крыла на компактном корне; надвижные броневые кромки не должны пересекать шарнир. Кинематика ещё не рассчитана.",
+      "geometry": "EP17 / STRIKE EAGLE:\nA second enhanced Eagle, more sculpted and sharp in its armour transitions while retaining the same authentic broad-wing, tall-fin and lower-tail identity.\nUse the native faceted oval central body as a flowing foundation, but reorganise its side plates into three connected angular levels: a slightly proud upper shoulder plate, a deep narrow BACKED radiator trench below it, and a bevelled lower cheek/keel guard. These levels rise toward the wing root and step back down into the rear engine support. The transitions should create a beautiful continuous mechanical rhythm without flattening the body into a wedge.\nAround the unchanged original glass, form crisp swept-back cheek wedges and a short pointed lower lip that projects only a little beyond the source nose. The cheeks integrate the nose gun foundations and curve into the lower belt; no separate oversized cabin pod and no long spear nose. Two roof armour facets meet a slim central recess behind the cockpit, then lead into the fin root.\nPreserve the LARGE wing chord. At the inner/middle span, add one raised polygonal gun-platform fairing that merges into a shaped diagonal reinforcement. Continue this into a thickened leading edge near the root, tapering away before the thin outer wing. Its trailing edge has one purposeful stepped clearance next to the root, while the outside remains a broad tapered plate reaching FORWARD with a downward tip bend. Layered panel lips and backed vent pockets provide real depth; the rest of the skin remains calm.\nThe tall swept dorsal fin is faceted into a thicker triangular base and a thin blade above, with a crisp clipped top and a short stepped trailing corner. Keep its height comparable to the source's fin. The lower pair remains roughly half the main wingspan, with broad triangular roots that frame the lower engine and crisp thin tips reaching aft.\nGive the two vertical engine mounts an angular outer support shaped around two circular collars, with recesses between the collars and the upper/lower structural levels. It must remain a small readable stern, not a giant shield slab. Preserve all body/wing proportions and cockpit scale.\nMake the result elegant, predatory in its stance and visibly combat engineered, without demons, horns or decorative spikes. Structural elegance and abundant shaped secondary geometry are the focus.\nTitle: \"EP17 / EAGLE — STRIKE\".",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign ONE enhanced combat EAGLE heavy fighter from Freelancer (2003), ge_fighter6, using the actual original Eagle in the five input images. The user's clarified goal is: take the Eagle itself and make it MORE MAGNIFICENT, compelling, richly constructed and combat-capable. This is NOT a different species of spacecraft, not a random alternate wing layout, and not a plain ship with many drawn lines. Create a beautiful serious fighting machine with purposeful three-dimensional detail, immediately recognisable as an upgraded Eagle.\n\nREFERENCE PRIORITY:\n1: Full deployed native Eagle front/rear; primary identity and normal material colours.\n2: Native top and underside; preserve the BROAD main-wing plan area and significant lower tail span.\n3: Isolated native hull, main wing and stern, paired textured/clay views. These show where real mass, bends, roots and equipment belong.\n4: Native hull close-ups and wire. Develop its faceted oval sections, continuous rim belts, upper/lower flanks and framed radiator fields into richer real geometry.\n5: The ONLY absolutely fixed cockpit shape: native blue-grey glazing. Keep its curved sloping surface, clipped broad upper corners, narrower lower edge, one uninterrupted pane without a central mullion, native pilot scale. Preserve the glass itself. Refine the armour, frame, brow, cheeks and chin AROUND it without obscuring it.\n\nRESTORE THE ORIGINAL EAGLE'S POWERFUL PROPORTIONS:\nThe complete flight envelope is about 18.9 wide by 17.4 long, height 8.4 INCLUDING THE TALL FIN. The central hull is much narrower, roughly 4.1 wide; it is not the whole ship's main visual area. Keep approximately this overall native scale. The broad triangular wings contribute strong mass and presence in TOP and perspective. Do not shrink them to thin boomerang strips beside an elongated bus.\nKeep a broad structural inner wing, an expansive tapering main blade reaching FORWARD, and one decisive downward outer bend. Thin section at the outer blade, substantial engineered root. The main wing must carry several meaningful planar regions across its chord.\nKeep a prominent swept dorsal fin: its height above its base is comparable to the central hull's own depth. Its base must tie into the aft spine. Keep two broad lower tailplanes reaching aft, with TOTAL SPAN about HALF the main wingspan. They are substantial separate planes, not tiny tabs. Preserve the recognisable three-level rear silhouette.\nExactly TWO engine cylinders on the aft centreline, STACKED ONE ABOVE THE OTHER. REAR and SIDE show two, TOP only one overlapping footprint. Native diameter and modest projection; no giant propulsion drums or lateral engines.\nThe central hull has changing faceted sections: the upper body rises behind the nose; side armour crosses diagonally toward the lower nose belt; the rear has a distinct lower volume. Do not turn it into a constant rectangular beam or a bulging front capsule.\n\nRICH GEOMETRIC DETAIL, IN THE GAME'S LANGUAGE:\nCompose the primary volumes first, then integrate roughly two dozen visible medium-scale secondary forms into them: bevelled overlapping armour fields, thick lips framing backed radiator wells, stepped cheek guards, shaped hinge housings, weapon foundations, divided engine collar rings, a supported fin root, ribbed wing leading structures, protected lower service shelves. These are coherent structural families with changing depth and real shadow gaps, not dozens of unrelated micro-greebles.\nThe native X/Y stamped diagonal motifs can become shallow closed-panel relief in selected areas, never an open lattice. Native rivet belts and calm plate interiors remain readable between the stronger parts. Vary panel depths and profiles deliberately. Details should reinforce the flow nose -> wing shoulders -> fin and engines.\nUse six compact readable weapon mounting positions as a combat cue: two on lower nose cheeks and two on each main wing. Show short plausible removable gun assemblies at a few of these stations, proportionate to the source hardpoint pads; no enormous exposed cannons, missile forests or guns replacing wing tips. Weapon foundations should integrate with the armour/root structure. The ship must look powerful even without those guns.\nMain wings remain articulated at clear solid root joints; all four views in fully DEPLOYED FLIGHT. Keep the movement split legible. Small closed belly hatch, not a huge opening. Do not add pipes, scaffolding, spikes, fantasy demon faces, giant arbitrary holes or many decorative fins.\nUse ORDINARY native Civilian olive/brown-grey metal, darker radiator backs and modest pale bevel highlights. No new pirate paint scheme, red/black livery, skulls, broad yellow stripes, extreme rust or damage. It is an alternate combat-built Eagle used by independent pilots, not theatrical pirate scrap.\n\nPRESENTATION:\nA richly resolved, attractive professional hard-surface spacecraft concept sheet grounded in Freelancer's specific design language. Sharp machined/stamped geometry and carefully lit depth, not shiny modern stealth styling. Four consistent COMPLETE views of the SAME ship on a high-detail landscape 3:2 sheet: large FRONT 3/4 upper left, large REAR 3/4 upper right, SIDE lower left, TOP lower right. Every wing/tail tip visible with generous margins. Rear depicts the whole design. Same weapons, armour, roots, glass and engine count in all views. Soft bright studio lighting, neutral pale background. Labels and specified title only. No source inset, other variants, cutaway, callout text or detached assemblies.\n\nEP17 / STRIKE EAGLE:\nA second enhanced Eagle, more sculpted and sharp in its armour transitions while retaining the same authentic broad-wing, tall-fin and lower-tail identity.\nUse the native faceted oval central body as a flowing foundation, but reorganise its side plates into three connected angular levels: a slightly proud upper shoulder plate, a deep narrow BACKED radiator trench below it, and a bevelled lower cheek/keel guard. These levels rise toward the wing root and step back down into the rear engine support. The transitions should create a beautiful continuous mechanical rhythm without flattening the body into a wedge.\nAround the unchanged original glass, form crisp swept-back cheek wedges and a short pointed lower lip that projects only a little beyond the source nose. The cheeks integrate the nose gun foundations and curve into the lower belt; no separate oversized cabin pod and no long spear nose. Two roof armour facets meet a slim central recess behind the cockpit, then lead into the fin root.\nPreserve the LARGE wing chord. At the inner/middle span, add one raised polygonal gun-platform fairing that merges into a shaped diagonal reinforcement. Continue this into a thickened leading edge near the root, tapering away before the thin outer wing. Its trailing edge has one purposeful stepped clearance next to the root, while the outside remains a broad tapered plate reaching FORWARD with a downward tip bend. Layered panel lips and backed vent pockets provide real depth; the rest of the skin remains calm.\nThe tall swept dorsal fin is faceted into a thicker triangular base and a thin blade above, with a crisp clipped top and a short stepped trailing corner. Keep its height comparable to the source's fin. The lower pair remains roughly half the main wingspan, with broad triangular roots that frame the lower engine and crisp thin tips reaching aft.\nGive the two vertical engine mounts an angular outer support shaped around two circular collars, with recesses between the collars and the upper/lower structural levels. It must remain a small readable stern, not a giant shield slab. Preserve all body/wing proportions and cockpit scale.\nMake the result elegant, predatory in its stance and visibly combat engineered, without demons, horns or decorative spikes. Structural elegance and abundant shaped secondary geometry are the focus.\nTitle: \"EP17 / EAGLE — STRIKE\".",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/construction.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/hull_detail.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-ba75974f-3e96-4b5e-a002-8c9324222a73.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_07/EP17.png",
+        "sha256": "fb407e38d7f9f4fce438704baf95874a6259f5745c56bbba5e78124283b97950",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Просмотрены все четыре ракурса целого корабля. Широкая хорда крыла, высокий киль и заметное нижнее оперение соответствуют новой постановке. Боковые ниши и наклонные броневые пояса читаются крупнее швов. Пара двигателей вертикальна в перспективах и SIDE; на TOP виден один совмещённый след. Родной тип стекла узнаётся, точная поверхность не подтверждена. TOP содержит условные дополнительные основания, поэтому количество оборудования и согласованность всех проекций потребуют проверки на модели. Художественного выбора нет.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/native_perspectives.jpg",
+          "sha256": "ad6032567c5b24b34abbfa92a7d4c402c47a57101ebae187bc25875dc280e4f4"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/plan_and_belly.jpg",
+          "sha256": "4abc3f94450514b35e17aed1cacf7cf82097fe4ef15b6ea1f491aa57839d732a"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/construction.jpg",
+          "sha256": "dc10ebec2b2c7afff65690f1f5a3e41bbefe76279112b67637d97604b64fff30"
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/hull_detail.jpg",
+          "sha256": "cd5f8b0b43664a1222fdf75411e16fa5b5553a3973e659be85b63bd48663c058"
+        },
+        {
+          "order": 5,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/glazing_only/native_glass.jpg",
+          "sha256": "a39bc9216b4e372d510713e4953940a2b04576e0b3cd217c2fb3cd5a37bdf3fd"
+        }
+      ],
+      "disposition": "restored_as_development_base",
+      "user_note": "Пользователь вернулся к этой агрессивной версии как к основе дальнейшего развития после отказа от EP18/EP19. Это не выбор окончательной модели."
+    },
+    {
+      "id": "EP16_R1",
+      "display_id": "EP16",
+      "correction_of": "EP16",
+      "title": "Усиленные плечи",
+      "idea": "Боевой Eagle с широкой несущей частью крыла, защитой его корней, оформленными основаниями вооружения и многослойной кормой.",
+      "motion": "Замысел: разделить неподвижную защиту корня и подвижное широкое крыло. Проверить зазоры оружия и брони при складывании на общей модели.",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Edit the attached EP16 EAGLE ARMOURED concept sheet. Make ONE local correction confined to the engine area in the lower-right TOP view. This ship has exactly two engines mounted VERTICALLY, one directly ABOVE the other on the ship centerline, as correctly shown in the REAR 3/4 and SIDE views on this SAME sheet. In a true orthographic TOP view those two engines overlap completely and have ONE centered narrow footprint, only the upper cylinder visible. The current TOP view wrongly shows two engines side by side across the width of the ship: replace that paired lateral footprint with ONE centered top-visible cylindrical engine housing behind the fin and fuselage, aligned with the nose-tail axis. Do not remove the lower engine from any other view. Preserve the entire FRONT 3/4, REAR 3/4 and SIDE views, all text and layout, the whole TOP ship silhouette, wings, lower tail planes, fin, weapons, canopy, armor, materials and details. Keep original proportions and ordinary brown-olive Civilian finish. Do not add or remove any other equipment or redesign anything. Keep the four-view sheet at the same aspect ratio and full framing.",
+        "referenced_image_paths": [
+          "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-9f61c13f-1243-4ffd-92c4-a2649fecb7de.png"
+        ],
+        "transparent_background": false
+      },
+      "status": "generated",
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-95476f9d-29c5-427c-bb39-bbd598e54b71.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_07/EP16_R1.png",
+        "sha256": "0b5db27d8426d4e7eb02f36daec0e60e2ae16ca08d361ea0ff6d06844246ffa4",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Исправленный лист просмотрен целиком. На TOP теперь один центральный след верхнего двигателя; вертикальная пара сохранена на REAR 3/4 и SIDE. Полный широкий силуэт, высокий киль и нижнее оперение сохранились. Правка локальна по замыслу, но пиксельная неизменность остальных видов не заявляется. Родной тип стекла узнаётся; точная геометрия, оборудование и совместимость проекций требуют проверки при моделировании. Художественного выбора нет.",
+      "disposition": "restored_as_development_base",
+      "user_note": "Пользователь вернулся к этой агрессивной версии как к основе дальнейшего развития после отказа от EP18/EP19. Это не выбор окончательной модели.",
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-9f61c13f-1243-4ffd-92c4-a2649fecb7de.png",
+          "sha256": "07b79d93c015421702da78684a05d2dacd581876a20d025d74efa906b0b89888"
+        }
+      ]
+    }
+  ],
+  "selected": false,
+  "gallery_note": "Пользователь вернулся к этой агрессивной версии как к основе дальнейшего развития после отказа от EP18/EP19. Это не выбор окончательной модели. Продолжение: EP20/EP21, round_09.",
+  "current_ids": [
+    "EP16_R1",
+    "EP17"
+  ],
+  "review_status": "restored_as_development_base",
+  "user_feedback": "не не не. это полная ерунда. возвращайся к прошлой агрессивной версии. и улучшай её",
+  "feedback_history": [
+    {
+      "date": "2026-12-04",
+      "feedback": "Уже лучше, но чрезмерно агрессивно: лишние пушки и слишком много выдолбленных деталей. Сохранить форму Eagle, усилить отдельные несущие элементы, немного расширить корпус. EF05 полезен корпусом в TOP, но его гигантский грузовой масштаб не переносить. Попробовать пару верхних крыльев с соответствующими усилителями.",
+      "historical": true
+    },
+    {
+      "date": "2026-12-04",
+      "feedback": "не не не. это полная ерунда. возвращайся к прошлой агрессивной версии. и улучшай её",
+      "current": true
+    }
+  ]
+}

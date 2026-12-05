@@ -1,0 +1,472 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "topic": "depot_terminal",
+  "round": "round_04",
+  "title": "DT07–DT11 — гибрид DT06 и depot без корабельного дока",
+  "description": "Пять вариантов от понравившегося DT06: 6+6 глубоких ячеек, круглая глухая доминанта, цельные скосы и служебные ниши в стиле depot.",
+  "function_note": "Корабельный док и цифра 1 отменены. Круглый узел остаётся статичным и нестыкуемым; контейнеры опускаются и уходят под закрытый корпус. На каждом борту две группы по три места.",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "DT06_primary_DT10_alternative",
+  "expected_count": 6,
+  "design_count": 5,
+  "user_direction": [
+    "DT06 понравился; развить пять гибридов с depot.",
+    "Круглую доминанту сохранить как нестыкуемый узел, цифру заменить обычной текстурой.",
+    "Больше цельных скошенных форм и вырезов, металлических окантовок и технических отсеков; не просто сегментированная футуристичная коробка."
+  ],
+  "assumptions": [
+    "DT06 означает исправленный полный лист DT06_R1, показанный пользователю.",
+    "18 м и габариты прошлого расчёта — предварительные ориентиры; новый точный размерный макет не создаётся.",
+    "Металл в служебных нишах — визуальный мотив наружных материалов depot; это не назначение запрещённого для экстерьера texture family metal."
+  ],
+  "base_reference": {
+    "id": "DT06_R1",
+    "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+    "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde",
+    "status": "preferred_direction_for_development"
+  },
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+      "role": "Одобренное направление DT06: базовая компоновка и глубина; док и цифра отменены новым указанием."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+      "role": "Родные скосы, круглая доминанта и треугольные технические поля внутри красного контура; разметку и зачёркнутые стойки не переносить."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+      "role": "Родные наружные панели depot, фаски, технические углубления и металлические рамки; цифры atlas stanums не использовать."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+      "role": "Родной длинный контейнер примерно 3:1, масштаб и пропорции грузовых ячеек."
+    },
+    {
+      "order": 5,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT08.png",
+      "role": "DT08 — цель единственной коррекции количества ячеек; исходный ошибочный лист сохраняется."
+    }
+  ],
+  "generations": [
+    {
+      "id": "DT07",
+      "title": "Скулы depot",
+      "idea": "Круглый узел связан с краями двумя широкими скошенными скулами; треугольные утопленные отсеки с металлическими рамками.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDevelop a new design variation of DT06, the Freelancer trading cargo terminal in reference 1. This is the SAME TYPE OF STATION and the same successful cargo arrangement. The user prefers DT06 but wants a stronger hybrid with the actual native DEPOT, less generic futuristic block segmentation.\n\nREFERENCE ROLES:\n1 is the base layout. 2 shows the original depot END PROFILE: use ONLY the center enclosed by the red outline, its broad tapered cheeks, circular center and framed triangular technical recesses. Do not copy red marks, old vertical stalks or the numeral. 3 supplies native exterior material and geometric panel language: pale worn grey and olive plates, diagonal chamfers, blue-grey recessed metal machinery and substantial bevelled borders. Do not copy the numeral atlas. 4 is the real long cargo shell.\n\nLOCK THE FUNCTIONAL LAYOUT:\nWide, compact deep station. Exactly SIX reception mouths on one side and SIX dispatch seats on the other. EACH flank is THREE long rectangular slots, a broad closed service strip, then THREE more slots: 3+3 PER SIDE, 12 total. In BOTH the large perspective and top view all six on each side must be countable. Six empty deep wells on the intake flank, six long native containers on dispatch. Mouths fit each container closely, 3:1 long rectangles, long axes sideways toward the core. Thin local lips, horizontal mouths, free approach above. Deep enclosed lower body retains the previous roughly 18 m receiving depth; cargo lowers fully below the deck, moves horizontally under an opaque roof on a continuous floor and is hidden inside. Never turn these into shallow exposed trays. Keep a single modest outpost upper tower over the middle central spine.\n\nCIRCULAR CENTER, NO SHIP DOCK:\nRetain ONE front central circular/faceted DOMINANT roughly the size of the old dock. It is now a STATIC SOLID MECHANICAL SERVICE FACE, not a berth. Remove the red 1 completely. Replace the numbered door texture with native unnumbered grey/olive metal panels and inset mechanical fields. Close the center completely, no ship-sized hole, split docking doors, yellow docking triangles, ship approach, readable number or emblem. Keep its useful circular rim integrated into the body. It is not a glowing engine, iris or turbine. No other docking entrances.\n\nSTYLE AND FORM CHANGE:\nThe large mass should be a deliberate coherent geometric solid: a few long oblique surfaces, properly resolved bevels and sloping shoulders tied to the circular center. Do not build the outline by merely stacking rectangular blocks or drawing panel seams on the same plain box.\nCarve genuine trapezoid/triangle/polygon service recesses into the cheeks and outer flanks, with broad bevelled metal frames and darker metallic equipment inside, inspired directly by depot reference 2. Metal is visible WITHIN framed inset service fields, not free pipes or skeleton structures. Use native panel motifs from reference 3. Large simple surfaces alternate with focused detailed recesses. Restrained native pale grey/olive, cool darker metal inside, a few small cream work lights; modest wear, working industrial equipment.\nNo futuristic black-glass station, spacecraft engines, wings, neon lines, vast roof antenna clutter, floating greeble cages or removal of the deep cargo body.\n\nSHEET:\nPale neutral studio background. Large full FRONT 3/4 showing the entire station and the new circular service face; smaller full REAR 3/4 and clear TOP plan. Three consistent complete views of this ONE variant. Put only the variant ID and short view labels outside the object. No large dimension table, lore, long lists or labels on the hull. Prioritize readable form, native depot identity, true service recesses and six-plus-six counting.\n\nDT07 — DEPOT CHEEKS. Start closest to the outlined native depot end in reference 2. The closed round front hub sits within a low broad diamond/trapezoid profile: two uninterrupted diagonal upper cheeks slope from the ring shoulders toward the outer edges, with matching lower bevels. Each cheek contains one large triangular metal service recess bounded by a wide pale bevelled frame; small native cream lights sit inside. Continue these oblique facets into the terminal side bodies so the station reads as one wedge-shouldered depot core, not two rectangular pontoon boxes. The two 3-slot groups still lie horizontally above this body. Give the front circular face a modest inset rectangular unnumbered equipment panel and ring segments, not a door seam. Keep the DT06 tower. Show actual shape changes in the silhouette, not only new paint.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-5d0e2280-6a48-4d23-913e-3413ddcf810a.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT07.png",
+        "sha256": "0f5756dc14d2a921f9278ff22bccb907ed42b9781c06533a46826ae494391fdd",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT07.png",
+          "sha256": "0f5756dc14d2a921f9278ff22bccb907ed42b9781c06533a46826ae494391fdd"
+        }
+      },
+      "review": "Главный вид и план: 6+6 в группах 3+3, глухой круглый узел без цифры. Лучше выражены деповские треугольные скулы, тёмные металлические поля и широкие рамки. Силуэт сохраняет компоновку DT06. Малый задний вид иллюстративен; размерность и внутренняя механика моделью не проверены.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "role": "Одобренное направление DT06: базовая компоновка и глубина; док и цифра отменены новым указанием.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/01_DT06_R1.png",
+            "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "Родные скосы, круглая доминанта и треугольные технические поля внутри красного контура; разметку и зачёркнутые стойки не переносить.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "role": "Родные наружные панели depot, фаски, технические углубления и металлические рамки; цифры atlas stanums не использовать.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/03_depot_materials.jpg",
+            "sha256": "93812653b1ac987f3c98df06f47a08fa94046fea41947263fe62d2dfb33f64d2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Родной длинный контейнер примерно 3:1, масштаб и пропорции грузовых ячеек.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT08",
+      "title": "Цельный восьмиугольник",
+      "idea": "Широкий восьмиугольный корпус с непрерывным скошенным поясом и длинными трапециевидными служебными нишами.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDevelop a new design variation of DT06, the Freelancer trading cargo terminal in reference 1. This is the SAME TYPE OF STATION and the same successful cargo arrangement. The user prefers DT06 but wants a stronger hybrid with the actual native DEPOT, less generic futuristic block segmentation.\n\nREFERENCE ROLES:\n1 is the base layout. 2 shows the original depot END PROFILE: use ONLY the center enclosed by the red outline, its broad tapered cheeks, circular center and framed triangular technical recesses. Do not copy red marks, old vertical stalks or the numeral. 3 supplies native exterior material and geometric panel language: pale worn grey and olive plates, diagonal chamfers, blue-grey recessed metal machinery and substantial bevelled borders. Do not copy the numeral atlas. 4 is the real long cargo shell.\n\nLOCK THE FUNCTIONAL LAYOUT:\nWide, compact deep station. Exactly SIX reception mouths on one side and SIX dispatch seats on the other. EACH flank is THREE long rectangular slots, a broad closed service strip, then THREE more slots: 3+3 PER SIDE, 12 total. In BOTH the large perspective and top view all six on each side must be countable. Six empty deep wells on the intake flank, six long native containers on dispatch. Mouths fit each container closely, 3:1 long rectangles, long axes sideways toward the core. Thin local lips, horizontal mouths, free approach above. Deep enclosed lower body retains the previous roughly 18 m receiving depth; cargo lowers fully below the deck, moves horizontally under an opaque roof on a continuous floor and is hidden inside. Never turn these into shallow exposed trays. Keep a single modest outpost upper tower over the middle central spine.\n\nCIRCULAR CENTER, NO SHIP DOCK:\nRetain ONE front central circular/faceted DOMINANT roughly the size of the old dock. It is now a STATIC SOLID MECHANICAL SERVICE FACE, not a berth. Remove the red 1 completely. Replace the numbered door texture with native unnumbered grey/olive metal panels and inset mechanical fields. Close the center completely, no ship-sized hole, split docking doors, yellow docking triangles, ship approach, readable number or emblem. Keep its useful circular rim integrated into the body. It is not a glowing engine, iris or turbine. No other docking entrances.\n\nSTYLE AND FORM CHANGE:\nThe large mass should be a deliberate coherent geometric solid: a few long oblique surfaces, properly resolved bevels and sloping shoulders tied to the circular center. Do not build the outline by merely stacking rectangular blocks or drawing panel seams on the same plain box.\nCarve genuine trapezoid/triangle/polygon service recesses into the cheeks and outer flanks, with broad bevelled metal frames and darker metallic equipment inside, inspired directly by depot reference 2. Metal is visible WITHIN framed inset service fields, not free pipes or skeleton structures. Use native panel motifs from reference 3. Large simple surfaces alternate with focused detailed recesses. Restrained native pale grey/olive, cool darker metal inside, a few small cream work lights; modest wear, working industrial equipment.\nNo futuristic black-glass station, spacecraft engines, wings, neon lines, vast roof antenna clutter, floating greeble cages or removal of the deep cargo body.\n\nSHEET:\nPale neutral studio background. Large full FRONT 3/4 showing the entire station and the new circular service face; smaller full REAR 3/4 and clear TOP plan. Three consistent complete views of this ONE variant. Put only the variant ID and short view labels outside the object. No large dimension table, lore, long lists or labels on the hull. Prioritize readable form, native depot identity, true service recesses and six-plus-six counting.\n\nDT08 — OCTAGONAL BODY. Rebuild the DT06 outline as a broad, coherent eight-sided plan: long bevelled front and rear corners, straight central side lengths, a continuous sloping perimeter wall and a single lower return bevel. No little rectangular steps around every bay. Embed the closed circular service face partly inside the front center with broad diagonal shoulders flowing away from it. Put one long trapezoidal recessed machinery field in each outer side and paired smaller angular pockets beside the round face; each has a substantial metal bezel, dark blue-grey native machinery and pale edge caps. A single continuous structural belt wraps the whole octagon and passes behind the circle. Keep the cargo mouths horizontal and the 3+3 gap on each side; count six. Preserve the modest outpost tower, not a giant block pedestal. This is a geometric station, not an armored vehicle.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-fd6d78c9-7c71-4c82-ac4f-c89228cb18c5.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT08.png",
+        "sha256": "dc4ae59066c2491ccd51ae3fdee66805da28e86bef455c6f7149712819819d2a",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT08.png",
+          "sha256": "dc4ae59066c2491ccd51ae3fdee66805da28e86bef455c6f7149712819819d2a"
+        }
+      },
+      "superseded_by": "DT08_R1",
+      "review": "Круглая вставка глухая, цифра удалена, восьмиугольный корпус и служебные ниши получены. На основном виде пять мест вместо шести на борт, на плане шесть. Разделение 3+3 почти отсутствует. Требуется DT08_R1.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "role": "Одобренное направление DT06: базовая компоновка и глубина; док и цифра отменены новым указанием.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/01_DT06_R1.png",
+            "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "Родные скосы, круглая доминанта и треугольные технические поля внутри красного контура; разметку и зачёркнутые стойки не переносить.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "role": "Родные наружные панели depot, фаски, технические углубления и металлические рамки; цифры atlas stanums не использовать.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/03_depot_materials.jpg",
+            "sha256": "93812653b1ac987f3c98df06f47a08fa94046fea41947263fe62d2dfb33f64d2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Родной длинный контейнер примерно 3:1, масштаб и пропорции грузовых ячеек.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT09",
+      "title": "Барабан внутри корпуса",
+      "idea": "Низкое округлое центральное ядро утоплено между грузовыми зонами; грани боковин продолжают кривизну обода.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDevelop a new design variation of DT06, the Freelancer trading cargo terminal in reference 1. This is the SAME TYPE OF STATION and the same successful cargo arrangement. The user prefers DT06 but wants a stronger hybrid with the actual native DEPOT, less generic futuristic block segmentation.\n\nREFERENCE ROLES:\n1 is the base layout. 2 shows the original depot END PROFILE: use ONLY the center enclosed by the red outline, its broad tapered cheeks, circular center and framed triangular technical recesses. Do not copy red marks, old vertical stalks or the numeral. 3 supplies native exterior material and geometric panel language: pale worn grey and olive plates, diagonal chamfers, blue-grey recessed metal machinery and substantial bevelled borders. Do not copy the numeral atlas. 4 is the real long cargo shell.\n\nLOCK THE FUNCTIONAL LAYOUT:\nWide, compact deep station. Exactly SIX reception mouths on one side and SIX dispatch seats on the other. EACH flank is THREE long rectangular slots, a broad closed service strip, then THREE more slots: 3+3 PER SIDE, 12 total. In BOTH the large perspective and top view all six on each side must be countable. Six empty deep wells on the intake flank, six long native containers on dispatch. Mouths fit each container closely, 3:1 long rectangles, long axes sideways toward the core. Thin local lips, horizontal mouths, free approach above. Deep enclosed lower body retains the previous roughly 18 m receiving depth; cargo lowers fully below the deck, moves horizontally under an opaque roof on a continuous floor and is hidden inside. Never turn these into shallow exposed trays. Keep a single modest outpost upper tower over the middle central spine.\n\nCIRCULAR CENTER, NO SHIP DOCK:\nRetain ONE front central circular/faceted DOMINANT roughly the size of the old dock. It is now a STATIC SOLID MECHANICAL SERVICE FACE, not a berth. Remove the red 1 completely. Replace the numbered door texture with native unnumbered grey/olive metal panels and inset mechanical fields. Close the center completely, no ship-sized hole, split docking doors, yellow docking triangles, ship approach, readable number or emblem. Keep its useful circular rim integrated into the body. It is not a glowing engine, iris or turbine. No other docking entrances.\n\nSTYLE AND FORM CHANGE:\nThe large mass should be a deliberate coherent geometric solid: a few long oblique surfaces, properly resolved bevels and sloping shoulders tied to the circular center. Do not build the outline by merely stacking rectangular blocks or drawing panel seams on the same plain box.\nCarve genuine trapezoid/triangle/polygon service recesses into the cheeks and outer flanks, with broad bevelled metal frames and darker metallic equipment inside, inspired directly by depot reference 2. Metal is visible WITHIN framed inset service fields, not free pipes or skeleton structures. Use native panel motifs from reference 3. Large simple surfaces alternate with focused detailed recesses. Restrained native pale grey/olive, cool darker metal inside, a few small cream work lights; modest wear, working industrial equipment.\nNo futuristic black-glass station, spacecraft engines, wings, neon lines, vast roof antenna clutter, floating greeble cages or removal of the deep cargo body.\n\nSHEET:\nPale neutral studio background. Large full FRONT 3/4 showing the entire station and the new circular service face; smaller full REAR 3/4 and clear TOP plan. Three consistent complete views of this ONE variant. Put only the variant ID and short view labels outside the object. No large dimension table, lore, long lists or labels on the hull. Prioritize readable form, native depot identity, true service recesses and six-plus-six counting.\n\nDT09 — EMBEDDED DEPOT DRUM. Recover more of depot's curved core: a LOW faceted half-cylinder runs fore-aft through the central spine, with its closed circular front end the single dominant. It is embedded in the broad station, not a long barrel sticking out and not an extra side dock. The flanks join through long tapered diagonal cheeks, ending in continuous sloped lower planes. The modest outpost tower grows out of the spine near its middle. Deep triangular shoulder cutouts reveal dark metallic equipment framed by broad curved-to-angular bevelled rims, and small recessed polygon service panels repeat at a quieter scale on the outer sides. Front circle has a solid unnumbered native panel mosaic with a small rectangular maintenance panel; no iris or engine. Both complete banks remain 3+3 horizontal cargo mouths, empty intake and six real long boxes opposite. Main contrast is a rounded central load-bearing core inside angular depot-derived cheeks.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-5a956f3b-ff70-4eb8-b1fa-10d7366b2fa8.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT09.png",
+        "sha256": "29e2d52e5c16a3dde68bcefd2dd3ff6bc1a5049062a838a2514e72edf937d152",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT09.png",
+          "sha256": "29e2d52e5c16a3dde68bcefd2dd3ff6bc1a5049062a838a2514e72edf937d152"
+        }
+      },
+      "review": "Главный вид и план показывают 6+6. Округлое низкое ядро действительно встроено в центральную часть, а не приставлено отдельным боковым доком. Есть металлические технические поля и цельные скосы. Круглый торец закрыт и без номера. Анимационный путь и глубина остаются заданием, не проверенной сеткой.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "role": "Одобренное направление DT06: базовая компоновка и глубина; док и цифра отменены новым указанием.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/01_DT06_R1.png",
+            "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "Родные скосы, круглая доминанта и треугольные технические поля внутри красного контура; разметку и зачёркнутые стойки не переносить.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "role": "Родные наружные панели depot, фаски, технические углубления и металлические рамки; цифры atlas stanums не использовать.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/03_depot_materials.jpg",
+            "sha256": "93812653b1ac987f3c98df06f47a08fa94046fea41947263fe62d2dfb33f64d2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Родной длинный контейнер примерно 3:1, масштаб и пропорции грузовых ячеек.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT10",
+      "title": "Гранёная линза",
+      "idea": "Собранный ромбовидный профиль с длинными наклонными плоскостями и V-образным обрамлением технических отсеков.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDevelop a new design variation of DT06, the Freelancer trading cargo terminal in reference 1. This is the SAME TYPE OF STATION and the same successful cargo arrangement. The user prefers DT06 but wants a stronger hybrid with the actual native DEPOT, less generic futuristic block segmentation.\n\nREFERENCE ROLES:\n1 is the base layout. 2 shows the original depot END PROFILE: use ONLY the center enclosed by the red outline, its broad tapered cheeks, circular center and framed triangular technical recesses. Do not copy red marks, old vertical stalks or the numeral. 3 supplies native exterior material and geometric panel language: pale worn grey and olive plates, diagonal chamfers, blue-grey recessed metal machinery and substantial bevelled borders. Do not copy the numeral atlas. 4 is the real long cargo shell.\n\nLOCK THE FUNCTIONAL LAYOUT:\nWide, compact deep station. Exactly SIX reception mouths on one side and SIX dispatch seats on the other. EACH flank is THREE long rectangular slots, a broad closed service strip, then THREE more slots: 3+3 PER SIDE, 12 total. In BOTH the large perspective and top view all six on each side must be countable. Six empty deep wells on the intake flank, six long native containers on dispatch. Mouths fit each container closely, 3:1 long rectangles, long axes sideways toward the core. Thin local lips, horizontal mouths, free approach above. Deep enclosed lower body retains the previous roughly 18 m receiving depth; cargo lowers fully below the deck, moves horizontally under an opaque roof on a continuous floor and is hidden inside. Never turn these into shallow exposed trays. Keep a single modest outpost upper tower over the middle central spine.\n\nCIRCULAR CENTER, NO SHIP DOCK:\nRetain ONE front central circular/faceted DOMINANT roughly the size of the old dock. It is now a STATIC SOLID MECHANICAL SERVICE FACE, not a berth. Remove the red 1 completely. Replace the numbered door texture with native unnumbered grey/olive metal panels and inset mechanical fields. Close the center completely, no ship-sized hole, split docking doors, yellow docking triangles, ship approach, readable number or emblem. Keep its useful circular rim integrated into the body. It is not a glowing engine, iris or turbine. No other docking entrances.\n\nSTYLE AND FORM CHANGE:\nThe large mass should be a deliberate coherent geometric solid: a few long oblique surfaces, properly resolved bevels and sloping shoulders tied to the circular center. Do not build the outline by merely stacking rectangular blocks or drawing panel seams on the same plain box.\nCarve genuine trapezoid/triangle/polygon service recesses into the cheeks and outer flanks, with broad bevelled metal frames and darker metallic equipment inside, inspired directly by depot reference 2. Metal is visible WITHIN framed inset service fields, not free pipes or skeleton structures. Use native panel motifs from reference 3. Large simple surfaces alternate with focused detailed recesses. Restrained native pale grey/olive, cool darker metal inside, a few small cream work lights; modest wear, working industrial equipment.\nNo futuristic black-glass station, spacecraft engines, wings, neon lines, vast roof antenna clutter, floating greeble cages or removal of the deep cargo body.\n\nSHEET:\nPale neutral studio background. Large full FRONT 3/4 showing the entire station and the new circular service face; smaller full REAR 3/4 and clear TOP plan. Three consistent complete views of this ONE variant. Put only the variant ID and short view labels outside the object. No large dimension table, lore, long lists or labels on the hull. Prioritize readable form, native depot identity, true service recesses and six-plus-six counting.\n\nDT10 — FACETED LENS. Keep the width, depth and cargo layout of DT06 but resolve the hull side elevation as one shallow elongated hexagonal lens: a continuous upper shoulder facet, broad recessed middle service band and uninterrupted lower bevel. In front view use a low diamond profile around the circular solid service face, with long diagonal planes instead of stairs. The contour may narrow slightly at the center service strip but stays one joined load-bearing body. Two diagonal metal-framed recesses form a restrained V beside the round face, revealing native blue-grey machinery; this is structural, not an emblem. Carry the diagonal angle consistently into the rear shoulders and the base of the outpost tower. Cargo mouths remain level and deep, exactly three then three on each flank; do not make protruding wings or a thin wafer. Unnumbered solid front circle, no berth.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-b796fbb3-886b-41a1-aa29-63576b99f40c.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT10.png",
+        "sha256": "2e9dff3b020e53e6c4f903505cb94b09b6ec0cde5d27db5fa874f30ef6538548",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT10.png",
+          "sha256": "2e9dff3b020e53e6c4f903505cb94b09b6ec0cde5d27db5fa874f30ef6538548"
+        }
+      },
+      "review": "Главный вид и план: 6+6; круглая лицевая вставка закрыта, номер удалён. Продольные и нижние скосы связаны, ниши ограничены диагональными широкими рамками. Эти перемычки находятся на закрытой стенке, а не являются открытым каркасом. Детальные совпадения малых проекций не доказаны.",
+      "user_selection": {
+        "date": "2026-12-02",
+        "status": "alternative_after_return_to_DT06",
+        "previous": "selected_for_work_then_superseded"
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "role": "Одобренное направление DT06: базовая компоновка и глубина; док и цифра отменены новым указанием.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/01_DT06_R1.png",
+            "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "Родные скосы, круглая доминанта и треугольные технические поля внутри красного контура; разметку и зачёркнутые стойки не переносить.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "role": "Родные наружные панели depot, фаски, технические углубления и металлические рамки; цифры atlas stanums не использовать.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/03_depot_materials.jpg",
+            "sha256": "93812653b1ac987f3c98df06f47a08fa94046fea41947263fe62d2dfb33f64d2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Родной длинный контейнер примерно 3:1, масштаб и пропорции грузовых ячеек.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT11",
+      "title": "Обратный скос",
+      "idea": "Приёмная палуба образует единое плечо над наклонённым внутрь бортом; глубокие многоугольные ниши подчёркивают нижний объём.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDevelop a new design variation of DT06, the Freelancer trading cargo terminal in reference 1. This is the SAME TYPE OF STATION and the same successful cargo arrangement. The user prefers DT06 but wants a stronger hybrid with the actual native DEPOT, less generic futuristic block segmentation.\n\nREFERENCE ROLES:\n1 is the base layout. 2 shows the original depot END PROFILE: use ONLY the center enclosed by the red outline, its broad tapered cheeks, circular center and framed triangular technical recesses. Do not copy red marks, old vertical stalks or the numeral. 3 supplies native exterior material and geometric panel language: pale worn grey and olive plates, diagonal chamfers, blue-grey recessed metal machinery and substantial bevelled borders. Do not copy the numeral atlas. 4 is the real long cargo shell.\n\nLOCK THE FUNCTIONAL LAYOUT:\nWide, compact deep station. Exactly SIX reception mouths on one side and SIX dispatch seats on the other. EACH flank is THREE long rectangular slots, a broad closed service strip, then THREE more slots: 3+3 PER SIDE, 12 total. In BOTH the large perspective and top view all six on each side must be countable. Six empty deep wells on the intake flank, six long native containers on dispatch. Mouths fit each container closely, 3:1 long rectangles, long axes sideways toward the core. Thin local lips, horizontal mouths, free approach above. Deep enclosed lower body retains the previous roughly 18 m receiving depth; cargo lowers fully below the deck, moves horizontally under an opaque roof on a continuous floor and is hidden inside. Never turn these into shallow exposed trays. Keep a single modest outpost upper tower over the middle central spine.\n\nCIRCULAR CENTER, NO SHIP DOCK:\nRetain ONE front central circular/faceted DOMINANT roughly the size of the old dock. It is now a STATIC SOLID MECHANICAL SERVICE FACE, not a berth. Remove the red 1 completely. Replace the numbered door texture with native unnumbered grey/olive metal panels and inset mechanical fields. Close the center completely, no ship-sized hole, split docking doors, yellow docking triangles, ship approach, readable number or emblem. Keep its useful circular rim integrated into the body. It is not a glowing engine, iris or turbine. No other docking entrances.\n\nSTYLE AND FORM CHANGE:\nThe large mass should be a deliberate coherent geometric solid: a few long oblique surfaces, properly resolved bevels and sloping shoulders tied to the circular center. Do not build the outline by merely stacking rectangular blocks or drawing panel seams on the same plain box.\nCarve genuine trapezoid/triangle/polygon service recesses into the cheeks and outer flanks, with broad bevelled metal frames and darker metallic equipment inside, inspired directly by depot reference 2. Metal is visible WITHIN framed inset service fields, not free pipes or skeleton structures. Use native panel motifs from reference 3. Large simple surfaces alternate with focused detailed recesses. Restrained native pale grey/olive, cool darker metal inside, a few small cream work lights; modest wear, working industrial equipment.\nNo futuristic black-glass station, spacecraft engines, wings, neon lines, vast roof antenna clutter, floating greeble cages or removal of the deep cargo body.\n\nSHEET:\nPale neutral studio background. Large full FRONT 3/4 showing the entire station and the new circular service face; smaller full REAR 3/4 and clear TOP plan. Three consistent complete views of this ONE variant. Put only the variant ID and short view labels outside the object. No large dimension table, lore, long lists or labels on the hull. Prioritize readable form, native depot identity, true service recesses and six-plus-six counting.\n\nDT11 — INWARD-CANTED FLANKS. Make DT06 a broad integrated trapezoidal prism with a calm upper cargo deck and long INWARD-CANTED outer side walls: the hull narrows smoothly toward the bottom through one large sloping surface, not a staircase of box segments. The central depot circle is held within an angular front cradle whose diagonal cheeks merge into those canted sides. At mid-height carve two large irregular hexagonal service recesses per outer flank, each with a wide bevelled pale-metal border, dark steel interior and a few small native equipment panels. Connect front ring base to the lower keel by a modest flat chamfer, avoiding a massive pedestal. Keep all recessed equipment behind the outside silhouette. The 3+3 cargo groups on each side remain clearly counted and have their full deep volume below. Tower modest and centered. Completely sealed, unnumbered circular front service face; no docking door. A stronger inclined-body silhouette than DT06 without turning it into a generic spaceship.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-3f31c982-73c2-4ff7-8133-5808406d549d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT11.png",
+        "sha256": "739a78645f1f42653eb65d9fa780152d35485d7a29c11aa4e420001df27693d4",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT11.png",
+          "sha256": "739a78645f1f42653eb65d9fa780152d35485d7a29c11aa4e420001df27693d4"
+        }
+      },
+      "review": "Главный вид и план: по две тройки на борт. Нижняя часть заметно сужается, корпус получил цельные наклонённые стенки и многоугольные технические поля. Круглый узел глухой и без цифры. Виды сзади остаются концептуальными; функционального дока, новой геометрии, HP и анимации не создавалось.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "role": "Одобренное направление DT06: базовая компоновка и глубина; док и цифра отменены новым указанием.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/01_DT06_R1.png",
+            "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "Родные скосы, круглая доминанта и треугольные технические поля внутри красного контура; разметку и зачёркнутые стойки не переносить.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_materials.jpg",
+          "role": "Родные наружные панели depot, фаски, технические углубления и металлические рамки; цифры atlas stanums не использовать.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/03_depot_materials.jpg",
+            "sha256": "93812653b1ac987f3c98df06f47a08fa94046fea41947263fe62d2dfb33f64d2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Родной длинный контейнер примерно 3:1, масштаб и пропорции грузовых ячеек.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT08_R1",
+      "title": "DT08 — исправленные 3+3 места на каждом борту",
+      "idea": "Тот же цельный восьмиугольный корпус; исправление числа ячеек в перспективе и разделения на две тройки.",
+      "status": "generated",
+      "corrects": "DT08",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Make ONE targeted layout correction to the supplied DT08 Freelancer station concept sheet. KEEP the octagonal body silhouette, continuous sloping sides, all native pale-grey/olive material, triangular recessed metallic service fields and their wide bezels, modest upper tower, large CLOSED UNNUMBERED circular service face, camera composition and full three-view sheet. This round hub is NOT a ship dock. Do not redesign any of those features.\n\nCorrect the cargo seats in ALL THREE views: there must be exactly SIX long reception slots on one flank and exactly SIX dispatch seats on the opposite flank. In the previous large front 3/4 there were only five on each side, while the top had six.\nArrange EACH SIDE as THREE long rectangular mouths, a broad closed service strip, then THREE more mouths. The service strip between groups is about one slot-width; the narrow ordinary dividers inside each group are much thinner. Exactly twelve slots total. Intake slots are all empty deep wells. Dispatch has six native long brown cargo containers, one in each slot. All boxes and mouths remain visibly about 3:1 rectangular, long axis sideways toward center. Keep dark deep receiving volume below the small lips and all existing deck proportions as much as possible.\nMatch 3+3 left and 3+3 right in the large FRONT 3/4 and TOP. On the REAR 3/4 make both groups visibly countable too; if necessary raise that small view's camera very slightly without changing the model.\nKeep all other geometry and style untouched. No numbers, docking panels or yellow signs on the circular front face. Sheet title remains DT08, with only view labels. This is the same DT08 design with corrected cargo count, not a sixth design.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT08.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-6ea4a245-975f-4215-9d73-904de0156f26.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT08_R1.png",
+        "sha256": "e038a62a8817e152d8123757c356daaf22dc41d0bbae46867bed06c4eb384a82",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT08_R1.png",
+          "sha256": "e038a62a8817e152d8123757c356daaf22dc41d0bbae46867bed06c4eb384a82"
+        }
+      },
+      "review": "Главный вид и план исправлены на две группы по три места с каждой стороны. Сохранены восьмиугольный контур, непрерывные скосы, широкое обрамление ниш и глухая круглая вставка без цифры. Малый rear по-прежнему упрощает число/видимость ячеек; использовать для общей формы, не как точный чертёж. Это исправление DT08, а не шестой дизайн.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT08.png",
+          "role": "DT08 — цель единственной коррекции количества ячеек; исходный ошибочный лист сохраняется.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_04/references/05_DT08.png",
+            "sha256": "dc4ae59066c2491ccd51ae3fdee66805da28e86bef455c6f7149712819819d2a"
+          }
+        }
+      ]
+    }
+  ],
+  "review_status": "DT06_primary_DT10_alternative",
+  "user_decision": {
+    "date": "2026-12-02",
+    "status": "external_primary_reference",
+    "primary_id": "DT06_R1",
+    "alternative_id": "DT10",
+    "quote": "хотя мне в итоге DT06 нравится таки больше",
+    "summary": "Основной ориентир снова DT06 (DT06_R1). Кратковременный выбор DT10 заменён последующим решением пользователя; DT10 сохранён как альтернатива. Круглый центр должен остаться глухим, без цифры и стыковки.",
+    "selection_document": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/SELECTED_CONCEPT.md"
+  },
+  "decision_history": [
+    {
+      "status": "selected_for_work",
+      "id": "DT10",
+      "date": "2026-12-02",
+      "quote": "сохрани DT-10 как вариант, коорый мы возьмём в работу",
+      "summary": "Пользователь выбрал DT10: БЕРЁМ В РАБОТУ. Полный дизайн DT10 — основной художественный источник; DT06 остаётся предшествующей компоновочной основой. Остальные варианты и исправления сохранены как история.",
+      "image_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/DT10.png",
+      "sha256": "2e9dff3b020e53e6c4f903505cb94b09b6ec0cde5d27db5fa874f30ef6538548",
+      "selection_document": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/SELECTED_CONCEPT.md"
+    },
+    {
+      "date": "2026-12-02",
+      "quote": "хотя мне в итоге DT06 нравится таки больше",
+      "status": "DT06_restored_as_primary_reference",
+      "summary": "Последняя правка пользователя заменяет кратковременный выбор DT10: основной ориентир снова DT06; DT10 остаётся альтернативой. Условие глухого нестыкуемого круга без цифры сохраняется."
+    }
+  ]
+}

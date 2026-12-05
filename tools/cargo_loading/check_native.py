@@ -51,7 +51,9 @@ def main():
         text=(result.stdout+result.stderr).decode('utf-8',errors='replace');print(text,flush=True)
         result.check_returncode()
     inputs=[build/'bin/Common.dll',ROOT/'tools/cargo_loading/test_native.cpp',Path(__file__),data/'EQUIPMENT/comm_equip.ini',
-            data/'SOLAR/loadouts.ini',data/'SOLAR/solararch.ini',data/'UNIVERSE/SYSTEMS_MOD/KU_TAGAKI/ku_tgk.ini']
+            data/'SOLAR/loadouts.ini',data/'SOLAR/solararch.ini',data/'UNIVERSE/SYSTEMS_MOD/KU_TAGAKI/ku_tgk.ini',
+            data/'EQUIPMENT/GENERATED/comm_equip.ini']
+    inputs += [ROOT/'src/include/cargo_route_state.h', ROOT/'src/include/cargo_route_save.h']
     inputs.extend(p for p in (transport_data/'SHIPS/UTILITY/CARGO_TRANSPORTS').iterdir() if p.suffix in ('.cmp','.sur'))
     for prefix in ('SHIPS/UTILITY/FREIGHT_TRAIN/train_wagons','SHIPS/UTILITY/FREIGHT_TRAIN/train_locomotive',
                    'SOLAR/asteroids_mod/ku_tgk/ku_tgk_xast_gen','Equipment/models/commodities/crates_old/pod_rawmats',

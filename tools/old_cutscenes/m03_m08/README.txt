@@ -121,3 +121,25 @@ native rendering in memory proves that all non-facial events and clocks match
 the user's snapshot. --apply writes only the two reviewed source files and
 preserves all other metadata records. No THN or DATA writes.
 Review: D:/work/Freelancer-Decomp/out/story_cutscenes/m03_m08/m06_briefing/facial_meta/README.txt
+
+M07 battleship refresh, 3 December 2026
+-------------------------------------
+The current script restores line 60. Its obsolete removal rule and four retired
+gesture events are removed from mission7_review.py. Regenerating only battleship
+with --clock relative --working-scripts now emits all 18 current dialogue lines.
+The emitter leaves the facial pause at its native default instead of injecting
+extra_delay=0. The checker uses actual facial clock advances separately from WAV
+duration, so native defaults and explicit per-call pauses remain independent.
+The other scene files and audio metadata are unchanged.
+Review: D:/work/Freelancer-Decomp/out/story_cutscenes/m03_m08/m07_battleship/scenario_refresh/README.txt
+
+M07 reward refresh, 3 December 2026
+---------------------------------
+The current script restores lines 30/40 and the original joke in line 50.
+Their obsolete deletion rules are removed. Camera 66 is restored; idle 69
+returns from reply 60 to its original interval (-0.8 from line 30's facial).
+All six current lines and 97 action/attachment events pass the native RU check.
+The 22 timing tests now replay the complete reward source window too.
+Only this scene and its six English script strings are updated; battleship,
+other scenes and metadata remain unchanged. No final THN/audio generation.
+Review: D:/work/Freelancer-Decomp/out/story_cutscenes/m03_m08/m07_reward/scenario_refresh/README.txt

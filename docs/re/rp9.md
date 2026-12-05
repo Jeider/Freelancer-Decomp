@@ -2165,3 +2165,279 @@ Runner: `tools/graphics_settings/planet_performance.py` with `build`, `check`,
 `prepare`, `install`, `verify`. Evidence and authoritative installation status:
 `out/graphics_settings/space_depth/performance/`; the baseline source snapshots
 and outputs are retained separately from disposable build/probe binaries.
+
+## Badlands Lines shape study — 3 December 2026
+
+The rh_mnh_03 reference is `exclusion_lines_new.3db`, not an additional Generic
+cloud texture. Its opaque RGB images must not be used as sprite-alpha masks.
+An offline experiment converts their luminance to a periodic 128³ density field
+before rendering. View, AO and shadow probes share this field; one volume fetch
+replaces the macro noise lookup. Direct two-plane texture projection in every
+probe exceeded the existing ps_3_0 temporary-register budget. Do not remove
+unrelated lighting features to make that approach compile.
+
+The prototype has not been installed or visually accepted. Its finer folds are
+still too soft, particularly against the light. Equal ray-step budgets and shader
+byte sizes do not prove equal GPU time. See `docs/ru/re/badlands_nebula.md` for
+the source hashes, rejected attempts, render limitations and integration plan;
+`out/graphics_settings/nebula_badlands/index.html` contains the offline comparison.
+
+Later on 3 December the user requested installation. The separate
+`badlands_clouds` shader/profile is now integrated, with lazy validated BLD1
+loading, one shared density field for GPU shadows and CPU lightning placement,
+histogram coverage, and a standard-field fallback with latched failures.
+`cloud_colour_a/b` allow a profile to override volume albedo without altering
+authored nebula INIs. Only the two rh_mnh profiles select it; low quality retains
+retail drawing. Client/RP9, symbols, shaders, field and the scoped settings block
+were installed and hash-verified; task build copies were then cleaned. Native
+loader/cache tests and all 14 nebula shader stages passed on D3D9. Actual gameplay
+appearance remains for the user's review; see the dated Russian journal and
+`out/graphics_settings/nebula_badlands/installed.json` for the installed state.
+
+The subsequent pixelation report exposed the inherited 0.25 profile resolution:
+High preserves authored per-style quality; it does not raise a style to the
+global default. Badlands now matches the installed Walker budget (0.35, 56 ray
+steps, 4 shadow probes). MinimumQuality=2 still disables its volume at Low/off.
+Medium's common caps exceed this budget and therefore currently match High.
+An isolated RTX 5080 test at 1360x768 measured 0.265–0.381 ms for the new
+Badlands pass pair versus 0.314–0.520 ms for Walker, across two synthetic camera
+positions and three depth planes. Different media and omitted game layers make
+these comparative pass timings, not whole-game performance guarantees. Only
+the marked config block was updated and hash-verified; shaders/binaries were
+unchanged. See the Russian journal and `nebula_badlands/quality/measurement.json`.
+
+A later quality pass uses the remaining measured Walker budget: Badlands now
+uses 0.42 resolution, 76 steps, 4 shadow probes and 1.15 upsample blur. Medium
+caps this at 64 steps; Low/off stays retail. The final probe's worst median was
+0.506 ms against Walker's 0.525 ms (p95 peaks 0.514 / 0.531 ms). Half resolution
+with 64 steps exceeded the budget and was rejected. Budget the actual pass pair,
+not pixel counts alone; shader/media differences and GPU occupancy matter.
+Historical measurement JSONs remain available; the config installer requires
+the measured candidate peak to stay below the Walker reference before writing.
+
+Badlands solar scattering, 3 December 2026: tint the existing late fog halo and
+draw one compact copy of its authored glow. Preserve the wide footprint and the
+accepted depth/planet-mask/boundary paths. Keep style strength zero by default;
+Low/off does not gather this minimum_quality=2 profile. Reuse the native shape
+AND its alpha classification. Native sun.txm/glow2 has nearly white RGB with the
+radial light in alpha: forcing screen blend exposes a square. Alpha sprites must
+fade alpha rather than merely their RGB, which would otherwise darken the background.
+The first incorrect prototype was rejected in the standalone GPU test before
+deployment. A matching harness must modulate texture alpha by vertex alpha.
+This trial changes halo styling and the volume's CPU key-light tint, not asteroid
+materials or physical refraction. Its native function checks and foreground-depth
+test are in tools/nebula_control/badlands_scatter.*. The isolated added glow cost was
+about 0.000314 ms; the volume's worst median was 0.507 ms vs Walker 0.527 ms at
+1360x768 on RTX 5080. These separate tests are not a whole-game timing guarantee.
+
+4 December 2026 correction: the requested Badlands reference was about shafts cut
+by asteroids, not recolouring the sun. The previous tint/core helper and its CPU
+key-light tint were removed. Preserve the actual star's texture, radius and RGB;
+reduce only the opt-in late halo opacity to 0.6. nebula_sun_rays.hlsl integrates
+foreground scene-depth silhouettes radially, then composites at full resolution
+with an opaque-pixel gate. Behind-sun geometry must not cast a streak. Fade the
+extra contribution to zero at the centre, letting the real star supply its core.
+High uses a 0.33 target and 48 probes; Medium 0.25/32; Low/off creates nothing.
+Allocation failures are latched by selected scale, programs participate in normal
+hot reload, handles follow Ex Reset semantics and Shutdown frees resources.
+Actual-code lifecycle checks and standalone GPU silhouette tests are in
+tools/nebula_control/badlands_shafts*. No extra rays in profiles without the opt-in.
+This is a screen-space approximation: off-screen and depthless transparent meshes
+cannot cast independent shafts. It does not modify asteroid texture/material work.
+
+4 December, dither interaction correction: radial point samples of scene depth
+alias an ordered asteroid fade into large moire. Solid-mask tests missed this.
+Average a complete Bayer 8x8 window once into a 1/8 coverage target, then integrate
+bilinear coverage for the rays. Keep the final full-resolution opaque-pixel gate.
+Center the window on the actual depth dimensions, including non-multiple-of-eight
+viewports. Skip mask sampling outside the shaft footprint plus a filter border.
+The new PSMask must be in the startup manifest and deployed with the three-pass
+client; shader-only hot reload into the old two-pass client is not compatible.
+Check phased Bayer coverage, moving silhouettes, rear planets and cockpit depth.
+Budget the full allowed source-radius range, not only one small test sun.
+At 1360x768 the three-pass peak median is 0.02649 ms (High), 0.02028 ms (Medium).
+Badlands uses 74 rather than 76 march steps to accommodate it: combined estimate
+0.52080 ms vs Walker 0.52570 ms. Resolution, appearance settings and native solar
+colour/radius remain unchanged. These are isolated RTX 5080 median timings;
+observed p95 spikes and other resolutions/hardware are not covered by that limit.
+
+4 December, motion follow-up: a spatial dither fix alone did not stabilize shaft
+brightness. The exp2(-24 * mean occlusion) curve amplified moving thin silhouettes;
+CoreFade also created a visible annular hole. Use a bounded fourth-power mean
+visibility curve and a continuous diffuse envelope. Preserve native star sprites,
+source colour/radius, full-resolution depth gating and the Bayer prefilter.
+Test motion against the retained old HLSL, not just stationary masks: 41 frames of
+a one-pixel-moving narrow blocker lowered the High background-region peak frame
+change from 6.38% to 1.67% of unobstructed light. This is a fixture measurement,
+not a blanket guarantee for flight. Check brightness ordering near the source to
+reject annular holes. Put contrast probes above the few-code-value RGBA8 tail.
+The shader-only installer checks compiled-source compatibility and installed
+hashes, then atomically replaces HLSL and records shader_updates; it never deploys
+a changed pass interface to an old client. Runtime adoption still needs a reload
+log or user observation; a successful file write alone does not prove it.
+
+4 December, softer occlusion: use two scattering components from the same filtered
+visibility V, `0.45 + 0.15*V + 0.4*V^4`, before the continuous envelope. This keeps
+diffuse background light while successive silhouettes deepen the directional streak;
+the full-resolution foreground depth gate still rejects solid hull pixels. This is
+not multi-layer depth tracing. No new passes/resources; High peak median 0.02960 ms
+in the last fixture run. Test two blockers as well as a moving one. Do not interpret
+stable solar brightness as a fix for actual asteroid population changes.
+The current rh_mnh Badlands file has no Band; its reported distant popping therefore
+needs near procedural placement/coverage capture, not a global Band-budget change.
+
+4 December, opaque painted asteroid fog trial: use native fog colour/range and a
+small world-anchored density variation shared by physical and instanced rocks.
+Keep depth opaque and authored alpha cuts; do not treat screen-door coverage as
+part of this mode. It is an approximation to in-scattering, not a sample of the
+nebula volume, so fog-coloured distant silhouettes are a known visual limitation.
+Use the existing quality-program cache with a `/fogpaint` key and matching startup
+and driver warmup variants. A runtime branch added to the already dense SM3 rock
+shader triggered X4014 during offline compilation, even after removing independent
+normal-detail attenuation. Compile-time selection keeps ordinary paths free of
+the experimental field. Never accept only the no-shadow version without checking
+the startup variants and native/decoration coverage as well.
+
+Trial validation passed 20 startup variants, three actual Ku meshes at three fog
+ranges, simplified native shading, scope reset and view-to-world constants checked
+against D3DX inverse under rotation/translation. Native/decor mean channel delta
+was below 7.44/255, with no fog coverage holes. Runtime GPU cost and Badlands visual
+acceptance are not established by these checks. Installation preserved the latest
+cargo modules, kept 25 verified cache entries and cleaned task binaries.
+
+Cloud-reveal follow-up (4 December): removing dithering while retaining only RGB
+fog mixing left distance/field/size fades unable to hide an opaque silhouette.
+Always exercise the entire appearance interval, not merely its opaque endpoints.
+The trial now shares a continuous world-space noise threshold between the native
+coverage wrapper and instanced rocks, including the same view-to-world constants.
+This changes fragment coverage and depth together; authored alpha holes still
+apply. Native coverage is also scoped to ordinary ship/station/gate hulls in
+generated nebulae. Planets retain their independently accepted alpha path.
+Keep procedural body handoff free of a fresh birth fade. Population admission
+outside the fade interval is a separate issue, not solved by a material mask.
+
+Validation: 20 rock/paint + 10 ordinary hull startup variants compile and create
+on D3D9. Three actual Ku meshes pass 21 paired reveal steps per fog mode, exact
+zero/full endpoints, repeated frames and identical native/decor fog coverage.
+The camera crossing keeps the rock fixed in world coordinates (the old fixture
+moved the rock through the field instead). Across 1001 -> 999 m it changes only
+47/102/67 pixels. Ordinary hulls pass normal/reflection/shadow tier continuity,
+fog-range extinction, authored alpha holes and late-background depth checks.
+No live visual acceptance or GPU timing claim follows from these fixtures.
+
+Cloud reveal is now installed. The pending package was rebuilt after detecting
+newer cargo modules/headers; cached GPU checks and current dependency/ABI checks
+passed before deployment. Both cloud-reveal and parent Badlands receipts verify.
+29 shader cache entries added, 7 retained, 555.1 MiB of staging binaries removed.
+
+REJECTED after live Badlands review: smooth spatial noise plus binary clip still
+tears the thin rock silhouettes into scraps. Passing coverage/depth/handoff tests
+does not validate the visual design; the offline Ku preview already showed bites.
+Do not treat this as insufficient resolution or fix it by shrinking into another
+screen-door pattern. Restoring the exact previous painted-fog source removes the
+rejected cuts but does not solve its appearance pop. A proposed scene-background
+blend also needs real render-order/depth design: the local volume is drawn AFTER
+opaque models, so the colour target at their draw is not the final nebula backdrop.
+
+Rejected cutouts rolled back and installed after user closed the game. Previous
+painted-fog shader/source bytes were verified exactly, rebuilt against current
+cargo, checked with the original 20-variant/three-mesh fixture and hash-verified
+after installation. 554.1 MiB of task intermediates cleaned. Appearance popping
+is still open; rollback is not evidence that the underlying transition is solved.
+
+4 December, whole-silhouette Badlands composite trial: an optional versioned
+IRPObjectFade interface scopes a full-size G16R16F MRT for visibility and linear
+buffer depth. Native material and instanced decoration paths share the position-
+based fog visibility function. Native surface batching is disabled only while
+this target is scoped; existing decoration buffers remain in use. Authored alpha
+tests remain, with no added fragment clipping. Ex/native draw end unbinds MRT1;
+reset/destruction clears the scope. Capability or allocation failure falls back.
+
+The client saves the pre-local-object scene, renders the current volume and late
+wide sun halo into a complete background, then restores the original scene.
+After ordinary opaque objects, volume and late halo, depth-matched compositing
+fades the model image into that background. Planets are not in the mask. Only
+active local Badlands on Medium/High enables this trial. It is an extra volume
+pass, not a free sample of a background already available at opaque-object time.
+The isolated added volume component is about 0.47 ms on RTX 5080 at 1360x768;
+copies/MRT/resolve and live-frame cost remain unmeasured.
+
+The full-shadow SM3 variant needs material evaluation before the mask arithmetic,
+separated by an explicit uniform branch to stay under 32 temporary registers.
+Offline fixtures use the user's actual Badlands LOD0/LOD2 and current texture,
+check monotonic disappearance, identical repeated frames, native/decor silhouette
+agreement, remapped distant depth and protection of a nearer unscoped surface.
+The intact-shape preview is separate from live artistic acceptance. Opaque depth
+still affects later transparent passes, the background omits occluded farther
+local models, and deferred atmosphere needs live review. Population popping is
+a separate unresolved problem. See the Badlands journal and object_composite/.
+
+Trial installed after all 20 new SM3 variants and offline GPU checks passed.
+Client/RP9/current symbols and six shader/include files were hash-verified with
+current cargo ABI and guarded modules preserved. Added 25 verified cache entries,
+kept one existing, cleared no cache. Removed 565.7 MiB of task build/probe binaries.
+Live Badlands review and complete frame-cost measurements remain pending.
+
+X-brace follow-up: the user accepts the asteroid direction but reports structural
+alpha parts. TLR_mat5 uses x_pnl_a.tga (DXT5, almost entirely binary alpha) without
+the alpha_mask_ material prefix. It therefore bypassed the opaque fade/depth route.
+Shading's existing explicit cutout policy now also recognizes this exact shared
+structural texture for BindDcDt, independently of the material alias. Explicit
+Opacity<1 and unrelated translucent textures keep blending. No RP9 shader change.
+The standalone fixture exercises production classification and the current MRT
+composite with the actual TLR DDS: holes/depth, complete extinction, repeated
+frames and glass/opacity fallback pass. The old blend route retains 37983 samples
+where the corrected grating fully disappears. Shading.dll/PDB were installed after
+user closure, with installed hashes and all guarded files verified. The parent
+Badlands receipt also verifies. Removed 407.5 MiB of task build/probe binaries;
+live visual review remains pending.
+
+5 December distant-decoration follow-up: the late nebula shafts now sample the
+active object visibility target when building their occlusion mask. Opaque depth
+alone previously cast a full streak even for a fog-hidden decoration. Visibility
+is depth-matched and scoped to the current composite; no additional targets or
+passes are allocated. Keep the wide halo and authored fog/range settings intact.
+The shared depth match compares device depth with half-float mask depth projected
+back to the same space, including 24-bit/interpolation rounding tolerance. This
+fixes far false negatives reproduced with a small near plane. Real Badlands
+LOD0/LOD2 distance sweeps, native/decor, stale nearer geometry, 21 monotonic shaft
+visibility steps and client binding lifetime pass. See object_composite/edge/.
+The client and three shader/include files are installed and hash-verified;
+RP9/Shading and guarded modules/assets stayed intact. Removed 563.2 MiB of task
+binaries. Live reproduction is still required. The receipt explicitly reuses the
+passing GPU/lifetime run after a two-line asset-manifest-only Python edit: all
+production and C++ test source hashes match. A later GPU retry failed to create
+the device; it is recorded separately and is not reported as a successful run.
+
+2026-12-05: Badlands obsidian is an opaque material profile selected by the exact
+`bad_obsidian` diffuse identity. Shading and instanced decoration batches select
+the same profile; no COM vtable changes. Authored texture fractures replace stone
+grit, with filtered dielectric solar highlights shared by both draw paths. Existing
+relief/highlight quality settings remain effective. No extra pass, texture or RT.
+The shader derivatives must remain outside forced SM3 branches (X3528 otherwise).
+Offline real-asset LOD0/LOD2 tests passed for 20 composite variants, three sun
+directions, all four quality levels and whole-silhouette nebula fade. Native/decor
+mean colour delta <=0.001 with matching filtering; no silhouette mismatches.
+Installed RP9/Shading/client and three shader sources were hash-verified; 582.2 MiB
+of task binaries removed. Receipt: `out/graphics_settings/nebula_badlands/obsidian/installation.json`.
+No assets/INI/settings edits or game launch; in-game artistic acceptance remains open.
+
+2026-12-05: whole-silhouette object fog now applies to every registered ordinary
+nebula. Removed the Pythonlancer filename permission and the Badlands cloud-style
+gate; ring companions remain excluded. Medium/high quality uses each nebula's own
+fog colour, near/far range and exclusion range. The existing opaque solar/asteroid
+receiver classification is unchanged; planets retain their separate fade.
+The composite also respects the object-fog feature switch before capturing the
+background. Low/off quality, unavailable volume/depth/MRT resources and disabled
+volume entries retain the existing fallback. This does not force volumetric=false
+instances to render a volume or replace native cloud puffs.
+
+The source audit covered 56 generated files (53 referenced in 26 systems), plus
+46 other source paths used by 57 nebula instances. Extracted production routing
+tests passed for all four quality levels, feature switches, mixed sources, camera
+fog/exclusions, solar types, ring/exterior exclusions and resource failures.
+Client build passed with 71 installed export ordinals preserved and 1045 imports
+verified. Installed only freelancer.exe/PDB; hash verification passed and 513.2 MiB
+of this task's intermediates were cleaned. Cloud/solar shaders, nebula DATA and
+settings were guarded and unchanged. No game launch or new live visual/performance
+measurement. Receipt: out/graphics_settings/nebula_object_fog/all_nebulae/install.json.

@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "hud_contact_list.h"
+#include "player_train.h"
 
 #include "best_path.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
 #include "character_select_equip.h"  // GetPlayerStarSystemIdRetail (FUN_004c4830), character name
@@ -1691,6 +1692,20 @@ void HUD_ContactList::RebuildContacts()
                     Contacts.push_back(FHudContactEntry(3, nullptr, 0.0f, 0, Point));
                 }
             }
+        }
+    }
+
+    // Parked player transports are team contacts even though their stationary
+    // representation is a solar. Keep them visible without scanner/hostility gates.
+    if(PanelMode==2 || FilterMode==0 || FilterMode==1 || FilterMode==4) {
+        unsigned transports[3];
+        unsigned count=PlayerTrain::OwnedTransports(transports,3);
+        for(unsigned i=0;i<count;++i) {
+            auto* object=ClientObjDb_FindObject(transports[i],0);
+            if(!object || object->is_dying())continue;
+            bool listed=false;
+            for(auto const& entry:Contacts)if(entry.Object()==object){listed=true;break;}
+            if(!listed)Contacts.push_back(FHudContactEntry(5,object,0.f,0,0));
         }
     }
 

@@ -55,6 +55,9 @@
 #ifndef NEBULA_VEINS
 #define NEBULA_VEINS 0
 #endif
+#ifndef NEBULA_BADLANDS
+#define NEBULA_BADLANDS 0
+#endif
 
 #define NEBULA_MAX_STEPS 128
 // The key-light shadow ray: fixed steps; volumetric.ini shadow_steps (0..6) gives the trailing
@@ -226,9 +229,21 @@ float2 NebulaIceField(float3 Pn, float4 Base)
 }
 #endif
 
+#if NEBULA_BADLANDS
+// Lines RGB baked once into a periodic density field. View and shadow probes share
+// one volume lookup; the original painted image is never drawn over the scene.
+sampler3D LinesVolume : register(s3);
+float4 NebulaLinesField(float3 Pn)
+{
+    return tex3Dlod(LinesVolume, float4(Pn * BaseNoise.w + BaseNoise.xyz, 0.0));
+}
+#endif
+
 float NebulaBaseCloud(float3 Pn)
 {
-#if NEBULA_ICE
+#if NEBULA_BADLANDS
+    return NebulaCloudFromBase(NebulaLinesField(Pn).x, Shape.xy);
+#elif NEBULA_ICE
     float4 Base = tex3Dlod(Noise, float4(Pn * BaseNoise.w + BaseNoise.xyz, 0.0));
     return NebulaCloudFromBase(NebulaIceField(Pn, Base).x, Shape.xy);
 #elif NEBULA_FACETED
@@ -396,6 +411,8 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
     Warped = Pn + Warp * ShapeMore.x;
 #if NEBULA_FACETED
     float4 Base = NebulaFacetedNoise(Warped * BaseNoise.w + BaseNoise.xyz);
+#elif NEBULA_BADLANDS
+    float4 Base = NebulaLinesField(Warped);
 #else
     float4 Base = tex3Dlod(Noise, float4(Warped * BaseNoise.w + BaseNoise.xyz, 0.0));
 #endif

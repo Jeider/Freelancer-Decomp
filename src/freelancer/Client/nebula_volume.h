@@ -24,6 +24,7 @@
 
 struct FNebulaEffect;
 struct ICamera;
+struct FRPExTexture;
 
 namespace Universe
 {
@@ -42,9 +43,10 @@ namespace NebulaVolume
     // anywhere inside that zone, independently of volume/exclusion rendering.
     bool ShadowsDisabledAt(float const* Position);
     bool SimplifyObjectsAt(float const* Position, bool PreviouslySimplified);
-    // Per-source permission for the accepted object-material fog, independent
-    // of cloud rendering/volume settings. Ordinary Pythonlancer nebulae only.
+    // Object-material fog for every registered nebula, independent of its source
+    // file and cloud style. Planet-ring companions retain their separate path.
     bool UsesMaterialFog(FNebulaEffect const* Nebula);
+    bool UsesPaintedAsteroidFog(FNebulaEffect const* Nebula);
 
     // Optional [Volumetric] file= in a planet-ring INI. This companion is rendered only
     // by RP9: it never enters the retail field-controller list and leaves ring puffs alone.
@@ -87,6 +89,8 @@ namespace NebulaVolume
     float SunLightScale(float const* WorldPos); // -1 = retail, otherwise per-object sun multiplier
     float SunEdgeHaloStrength(); // optional partial-occlusion halo, zero preserves retail
     float SunNebulaHalo(float Default); // the sun halo kept inside a nebula (style sun_nebula_halo)
+    float SunHaloOpacity(); // authored halo dimmer; one outside opted-in volume profiles
+    float SunShaftStrength(); // scene-depth shafts through an opted-in nebula
     // True from BeginFrame until the next one, also after Draw ended the frame: the late passes
     // (the sun halo and the ship haze aura, after the composite) ask whether the volume drew.
     bool IsFrameActive();
@@ -103,6 +107,11 @@ namespace NebulaVolume
                       float DefaultStrength, float DefaultSize);
     void DimBackground(ICamera* Camera); // sky only, before world geometry
     void DrawBackdrop(ICamera* Camera); // finite system shell, behind all local nebulae/objects
+    void BeginObjectFade(ICamera* Camera,float Far,bool SunHalo);
+    bool ObjectFadeActive();
+    FRPExTexture* ObjectFadeVisibility(float* Projection);
+    bool BindObjectFade(bool Enabled);
+    void CompositeObjectFade();
     float ExteriorOpacity(FNebulaEffect const* Nebula, bool FillSheet);
     bool IsHybridCloudPass();
     float HybridPuffOpacity();

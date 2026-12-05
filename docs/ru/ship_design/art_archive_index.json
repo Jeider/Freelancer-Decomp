@@ -2,8 +2,8 @@
   "schema": 1,
   "purpose": "Unique generated concept artwork; SHA256 resolves previous aliases.",
   "source_snapshot": {
-    "manifest": "snapshots/20261129T141411_047013Z.json",
-    "sha256": "36a08bd64b16ed492f98f73ac9ed2a023e4731934abfd8b2310da942a8c3d19d"
+    "manifest": "snapshots/20261202T230807_134368Z.json",
+    "sha256": "c933ab1ffcf9f706b272b6b1de59bf72fa6f1cf8600e31267f99927053f6a379"
   },
   "art": [
     {
@@ -152,6 +152,16 @@
       "aliases": [
         "out/ship_design/bw_family/concepts/round_03/bw_family_B03_sheet.png",
         "out/ship_design/prompt_archive/assets/0960a3dee748d3d4558aabddea2264b8d34085bc94fd81f05f29d4d50ce940e4.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_01/DT02.png",
+      "sha256": "097f7d6fc51d5fecbe9a95e381b2e81201d260928969eda7e6de97af4ad213be",
+      "bytes": 2646707,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_01/DT02.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_01/outputs/DT02.png"
       ],
       "historical": false
     },
@@ -308,6 +318,16 @@
       "aliases": [
         "out/ship_design/bh_family/pirate/concepts/round_04/bh_pirate_BHP20_family.png",
         "out/ship_design/prompt_archive/assets/0f025466890f3a01560c465fac088d612b502b7f0db4d978b6543b76e5aa56cc.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_04/DT07.png",
+      "sha256": "0f5756dc14d2a921f9278ff22bccb907ed42b9781c06533a46826ae494391fdd",
+      "bytes": 2549845,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_04/DT07.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT07.png"
       ],
       "historical": false
     },
@@ -529,6 +549,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_02/DT04.png",
+      "sha256": "1f3da617f35a0a021cde5791b05dd7c6bebbc850a8aad2bb9acc9e97600e97d1",
+      "bytes": 2568791,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_02/DT04.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_02/outputs/DT04.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/li_elite/concepts/round_22/li_elite_L66_E07_sheet_corrected.png",
       "sha256": "1fcd482e5e37391c0b938b28986844e5f4076f0a50aeb60b86feaf0ba6813a40",
       "bytes": 2047184,
@@ -564,6 +594,16 @@
       "aliases": [
         "out/ship_design/li_elite/concepts/round_22/li_elite_L66_E05_sheet.png",
         "out/ship_design/prompt_archive/assets/1ffecacfaa18b7fa4d3cd68442969a244d5e87614207733c8dfaf323152abee4.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_08/DT15_R1.png",
+      "sha256": "2072f07c5dbaa9c0268d209a59ec139b64b29e1053416ac15b8d9c355e76dcd2",
+      "bytes": 2088569,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_08/DT15_R1.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_08/outputs/DT15_R1.png"
       ],
       "historical": false
     },
@@ -707,6 +747,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_09/DT16.png",
+      "sha256": "264b3155f346b1eba483b35707d51e8d7588678c268d602f25ad05862d8906de",
+      "bytes": 2180493,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_09/DT16.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_09/outputs/DT16.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/pi_family/freighter/concepts/round_03/TF19.png",
       "sha256": "26e43aa230770d94f51bcb000c30c4df959940beb3f04de5cdcf500062d6289c",
       "bytes": 2374756,
@@ -811,6 +861,16 @@
       "aliases": [
         "out/ship_design/pi_family/freighter/concepts/round_07/TF35.png",
         "out/ship_design/prompt_archive/pi_family/freighter/round_07/outputs/TF35.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_04/DT09.png",
+      "sha256": "29e2d52e5c16a3dde68bcefd2dd3ff6bc1a5049062a838a2514e72edf937d152",
+      "bytes": 2516514,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_04/DT09.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT09.png"
       ],
       "historical": false
     },
@@ -952,6 +1012,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_04/DT10.png",
+      "sha256": "2e9dff3b020e53e6c4f903505cb94b09b6ec0cde5d27db5fa874f30ef6538548",
+      "bytes": 2478252,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_04/DT10.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT10.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/cv_family/bird_freighter/concepts/round_02/EF06.png",
       "sha256": "2fcb280fb20fc6bc1a0e07698145b07a0c56bad3e71c10126e6404a10357eba1",
       "bytes": 2354717,
@@ -1077,6 +1147,16 @@
       "aliases": [
         "out/ship_design/rh_freighter/concepts/round_06/shape/rh_freighter_S05_form.png",
         "out/ship_design/prompt_archive/assets/3811e52d757977f1ae9a6442c3f8d7add5a8d1e1921dcfafc36a744d578a7300.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_08/DT15.png",
+      "sha256": "381cac13865091dfa4e9195fb33607db26dbe51705d4c459e37cfecdcb33c316",
+      "bytes": 2138992,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_08/DT15.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_08/outputs/DT15.png"
       ],
       "historical": false
     },
@@ -1826,6 +1906,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_03/DT05.png",
+      "sha256": "5dc6503223300d39d4efc2563e3a507d4e5dbe62dbc3e544eeb4c751a36144f2",
+      "bytes": 2751964,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_03/DT05.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT05.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/li_elite/concepts/round_18/li_elite_L72_sheet.png",
       "sha256": "5e63374952804bdae74be16947e4ddec4205aed88c0b2df502fab99ab88dbe7e",
       "bytes": 2269604,
@@ -2173,6 +2263,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_06/DT13_R1.png",
+      "sha256": "6d7d4146189fb2b2c5cc0ac875225eeee40d9b5bb317e99d99a59d0866880bff",
+      "bytes": 2294057,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_06/DT13_R1.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_06/outputs/DT13_R1.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/rh_freighter/concepts/round_08/rh_freighter_M05_sheet.png",
       "sha256": "6edd47f8e4943cd594cdc033c0044f18c33e0194893e2eb28bed926cd872c5b4",
       "bytes": 2305320,
@@ -2211,6 +2311,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_04/DT11.png",
+      "sha256": "739a78645f1f42653eb65d9fa780152d35485d7a29c11aa4e420001df27693d4",
+      "bytes": 2491441,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_04/DT11.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT11.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/rh_freighter/concepts/round_03/rh_freighter_C3_sheet.png",
       "sha256": "73b32e6e9d74f080280d30e883239c0429b8f105b7a1d9019ac3a33cb50ba565",
       "bytes": 2813139,
@@ -2241,6 +2351,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_06/DT13.png",
+      "sha256": "74d76e92410d214087dc1805eca075290ca0a5e782e01313f4dce6ee4a6f5b5c",
+      "bytes": 2441588,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_06/DT13.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_06/outputs/DT13.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/li_elite/concepts/round_18/li_elite_L70_sheet_corrected.png",
       "sha256": "750ea8025c09b7e50cd26d40795d9a6f8261a48aa51109944c7de2621faf338d",
       "bytes": 2085610,
@@ -2257,6 +2377,16 @@
       "aliases": [
         "out/ship_design/cv_family/bird_freighter/concepts/round_04/EF32.png",
         "out/ship_design/prompt_archive/cv_family/bird_freighter/round_04/outputs/EF32.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+      "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde",
+      "bytes": 2579513,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT06_R1.png"
       ],
       "historical": false
     },
@@ -2301,6 +2431,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_03/DT05_R1.png",
+      "sha256": "778aa8e8316faa09db1cc40ec2b955a3821c5d4038a91974646b0e0718cdfbce",
+      "bytes": 2801243,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_03/DT05_R1.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT05_R1.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/bh_family/concepts/round_03/bh_freighter_BHF27_sheet.png",
       "sha256": "78282395a652eed179a162fce4864d6a089f9e95696341f8bc4d2251aa68a705",
       "bytes": 1841486,
@@ -2337,6 +2477,16 @@
       "aliases": [
         "out/ship_design/li_elite/concepts/round_12/li_elite_L53_sheet.png",
         "out/ship_design/prompt_archive/assets/79a9b2af8e9fd7d25f7b8238599f5abc6e639da8e271ac2b9b520ca0a1a9ffb1.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_01/DT01.png",
+      "sha256": "7a841d55cd8198585a6edc198c2c31b499671304d83679173d3f6c26e4c3c0ba",
+      "bytes": 2593914,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_01/DT01.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_01/outputs/DT01.png"
       ],
       "historical": false
     },
@@ -3285,6 +3435,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_05/DT12.png",
+      "sha256": "9f4b444acf7d736298f967525d17d5c4dcd60dbf29f9b47692705d909a086c76",
+      "bytes": 2483055,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_05/DT12.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_05/outputs/DT12.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/bh_family/concepts/round_02/bh_freighter_BHF09_C01_sheet.png",
       "sha256": "9f503fbd6a8666f699b27d6a3ef497f1e9a10bfa6ca4cf33a716b76b59a0677d",
       "bytes": 2013393,
@@ -4197,6 +4357,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_02/DT03.png",
+      "sha256": "d2970d1583cd9934515bd92f5102c61888861b1ea0ff3692e8ee7497e5e05ea3",
+      "bytes": 2360911,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_02/DT03.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_02/outputs/DT03.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/pi_family/freighter/concepts/round_07/TF33.png",
       "sha256": "d2eb002c8881048450899bba3ff28bf6fe005f69588c8223d8d9d91d7fa3e9fd",
       "bytes": 2431985,
@@ -4394,6 +4564,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_04/DT08.png",
+      "sha256": "dc4ae59066c2491ccd51ae3fdee66805da28e86bef455c6f7149712819819d2a",
+      "bytes": 2502260,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_04/DT08.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT08.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/pi_family/blood/concepts/round_03/BT26.png",
       "sha256": "dc9805a343db62f52fe3d10ec0c9262e51020f37bdffed608a80d14d5a051187",
       "bytes": 2154940,
@@ -4517,6 +4697,16 @@
       "aliases": [
         "out/ship_design/bh_family/concepts/round_03/bh_freighter_BHF19_sheet.png",
         "out/ship_design/prompt_archive/assets/dff5bed3418d81a775ed8b5cfbf070c2528b9ecc40fba04fede7656818898308.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_04/DT08_R1.png",
+      "sha256": "e038a62a8817e152d8123757c356daaf22dc41d0bbae46867bed06c4eb384a82",
+      "bytes": 2385566,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_04/DT08_R1.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_04/outputs/DT08_R1.png"
       ],
       "historical": false
     },
@@ -4976,6 +5166,16 @@
       "historical": false
     },
     {
+      "path": "out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+      "sha256": "f933a76b4cd5cf1df0c2692eec0a5783d3fb4023538b9ecf07a3ec1466850e40",
+      "bytes": 2181128,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_07/outputs/DT14.png"
+      ],
+      "historical": false
+    },
+    {
       "path": "out/ship_design/bw_family/concepts/round_04/bw_family_B04_VIEWS_B_sheet.png",
       "sha256": "f94d8135ee8d930b375d8756732a080b19dca15c50bd98d6e05e39cf67aaa851",
       "bytes": 2628302,
@@ -5002,6 +5202,16 @@
       "aliases": [
         "out/ship_design/cv_family/bird_freighter/concepts/round_02/EF10.png",
         "out/ship_design/prompt_archive/cv_family/bird_freighter/round_02/outputs/EF10.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/depot_terminal/concepts/round_03/DT06.png",
+      "sha256": "fa52300a3e09ca57b618465904b3fbdc5b679d111b33b7b48993c8afc0795659",
+      "bytes": 2734323,
+      "aliases": [
+        "out/ship_design/depot_terminal/concepts/round_03/DT06.png",
+        "out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT06.png"
       ],
       "historical": false
     },

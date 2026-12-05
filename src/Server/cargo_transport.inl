@@ -51,7 +51,7 @@ bool parkTransport(State& s, CShip* player)
     return s.boarding.get() != nullptr;
 }
 
-bool prepareTransport(State& s, CShip* player, T const& pose)
+bool prepareTransport(State& s, CShip* player, T const& pose, unsigned trailerOverride=0, bool supplies=true)
 {
     auto* arch = Archetype::GetShip(s.vehicleArch);
     auto const& settings = CargoLoading::Settings(s.vehicleArch);
@@ -66,14 +66,16 @@ bool prepareTransport(State& s, CShip* player, T const& pose)
         EquipDesc copy(*item);copy.set_id(ids.CreateEquipID());
         s.vehicle.Equipment.Items.push_back(copy);
     }
+    if (supplies && !seedDelivery(s,ids)) return false;
     arch->get_undamaged_collision_group_list(s.vehicle.Groups);
     s.parkedPose = native(pose);
     if(settings.trailer) {
-        auto* trailerArch=Archetype::GetShip(settings.trailer);
+        unsigned trailer=trailerOverride?trailerOverride:settings.trailer;
+        auto* trailerArch=Archetype::GetShip(trailer);
         if(!trailerArch)return false;
         T tail=pose;tail.p=tail.point({0,0,25.37048});
         auto* world=SysDB_LookupSystem(player->PhysicsSystemId);
-        auto* wagons=spawnShip(world,player,s.owner,settings.trailer,tail);
+        auto* wagons=spawnShip(world,player,s.owner,trailer,tail,CargoLoadingIds::Wagons);
         s.carrier.watch(wagons);
         if(!wagons)return false;
     }

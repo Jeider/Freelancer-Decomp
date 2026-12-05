@@ -139,6 +139,7 @@
     <ClCompile Include="StoryLauncher.cpp" />
     <ClCompile Include="StoryMissions.cpp" />
     <ClCompile Include="TrainCourier.cpp" />
+    <ClCompile Include="CargoRoute.cpp" />
     <ClCompile Include="MissionObject.cpp" />
     <ClCompile Include="MissionScript.cpp" />
     <ClCompile Include="MissionCnd.cpp" />

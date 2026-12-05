@@ -457,6 +457,7 @@ class CourierMission final : public FMissionScript {
         restoreObjective=true;
         evacRestore=evac.phase==TrainEvacuation::Phase::Away || evac.phase==TrainEvacuation::Phase::Returning;
         if(evacRestore){evac.phase=TrainEvacuation::Phase::Away;savedCargo.coupled=0;}
+        evac.remaining=0;
         started=true;pause=1;state.popup=false;
         return request(Operation::Register);
     }
@@ -1302,7 +1303,7 @@ public:
         if(!activeOrder() && !away)return false;
         out->remaining=remaining;out->caption=remaining>0?config.timerIds:config.overdueIds;
         if(!activeOrder())out->caption=0;
-        if(away){out->returnRemaining=evac.remaining;out->returnCaption=TrainEvacuation::ReturnTimer;}
+        out->returnRemaining=0;out->returnCaption=0;
         out->x=config.timerX;out->y=config.timerY;return true;
     }
     bool BuildPathObjectives(FSystemInfo* systemInfo,std::list<FNnPathLeg>* legs,

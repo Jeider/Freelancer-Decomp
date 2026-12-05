@@ -1,4 +1,5 @@
-// Opaque procedural decorations: native albedo, vertex Lambert lighting.
+// Instanced asteroid decorations. High shares native relief; other presets
+// retain vertex lighting. Object fog must agree with the physical replacement.
 // Nebula rocks use coverage; open-space rocks fade with ordinary alpha blending.
 float4 CamRel : register(c0);
 float4 ViewRow[3] : register(c1);
@@ -7,6 +8,7 @@ float4 Remap : register(c5);
 float4 Lod : register(c6);
 float4 Range : register(c7);
 float4 RockPass : register(c8); // x: 0 opaque/coverage, 1 alpha fade
+float4 FogCull : register(c9);
 float4 MeshSpin : register(c10);
 float4 Ambient : register(c11);
 float4 Sun : register(c12);
@@ -26,6 +28,10 @@ struct Interp {
     float2 Uv : TEXCOORD0;
     float3 Light : TEXCOORD1;
     float4 Coverage : TEXCOORD2; // opacity, complementary mask, nebula, solid pass
+    float3 ViewPosition : TEXCOORD3;
+    float3 Normal : TEXCOORD4;
+    float2 RadiusJitter : TEXCOORD5;
+    float4 BufferDepth : TEXCOORD6; // clip z/w, projection A/B
 };
 float3 Rotate(float3 v,float4 q) { return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 Interp VSLite(Vertex In)
@@ -44,25 +50,41 @@ Interp VSLite(Vertex In)
     else if(Transition.z<1.5)fade=nearWeight*In.Colour.g;
     else if(Transition.z<2.5)fade*=1-nearWeight;
     fade*=smoothstep(0,Lod.z,In.CentreRadius.w*Lod.y/max(distance,1));
-    bool dither=In.Colour.a>.5;
-    bool solid=dither || fade>=.999;
+    bool paint=FogCull.z>2.5;
+    bool dither=!paint && (In.Colour.a>.5 || FogCull.z>1.5);
+    bool solid=paint || dither || fade>=.999;
     Out.Coverage=float4(fade,Transition.z>1.5?1:0,dither?1:0,solid?1:0);
     float3 rel=centre+Rotate(In.Position*In.CentreRadius.w,Q);
     float3 v=float3(dot(rel,ViewRow[0].xyz),dot(rel,ViewRow[1].xyz),dot(rel,ViewRow[2].xyz));
     float depth=-v.z;
+    Out.ViewPosition=v;
     Out.Position=float4(v.xy*Proj.xy,Proj.z*depth+Proj.w,depth);
     if(depth>Lod.x)Out.Position.z=depth*Lod.w;
+    // Perspective interpolation of clip z/w reconstructs the actual stored depth,
+    // including the distant layer's remap beyond the scene's ordinary far plane.
+    Out.BufferDepth=float4(Out.Position.z,depth,Proj.zw);
     Out.Position.xy=Out.Position.xy*Remap.xy+Remap.zw*depth;
     if(-dot(centre,ViewRow[2].xyz)+In.CentreRadius.w<1 || fade<1.0/256 ||
        (solid?0:1)!=RockPass.x)Out.Position=float4(0,0,-2,1);
     float3 n=Rotate(In.Normal,Q);
     n=float3(dot(n,ViewRow[0].xyz),dot(n,ViewRow[1].xyz),dot(n,ViewRow[2].xyz));
-    Out.Light=(Ambient.rgb+Sun.rgb*saturate(dot(n,SunView.xyz)))*lerp(.85,1.1,In.Colour.r);
+    float jitter=Transition.z>.5 && Transition.z<1.5 ? 1 : lerp(.85,1.1,In.Colour.r);
+    Out.Light=(Ambient.rgb+Sun.rgb*saturate(dot(n,SunView.xyz)))*jitter;
+    Out.Normal=n;
+    Out.RadiusJitter=float2(In.CentreRadius.w,jitter);
     Out.Uv=In.Uv;
     return Out;
 }
 float4 TexTint : register(c0);
-sampler2D Albedo : register(s0);
+float4 PixelAmbient : register(c5);
+float4 PixelSun : register(c6);
+float4 PixelSunView : register(c7);
+float4 MeshFog : register(c9);
+float4 MeshFogColour : register(c10);
+float4 MeshFogLight : register(c11);
+sampler2D DiffuseMap : register(s0);
+#include "rock_relief.hlsli"
+#include "rock_fog.hlsli"
 float CoverageThreshold(float2 Pixel)
 {
     float2 P=floor(Pixel),a=fmod(P,2),b=fmod(floor(P*.5),2),c=fmod(floor(P*.25),2);
@@ -70,14 +92,78 @@ float CoverageThreshold(float2 Pixel)
 }
 float4 PSLite(Interp In,float2 Pixel : VPOS) : COLOR0
 {
-    float4 sample=tex2D(Albedo,In.Uv);
+    float4 sample=tex2D(DiffuseMap,In.Uv);
+    float3 N=normalize(In.Normal);
+    float3 V=normalize(-In.ViewPosition);
+    float3 colour=sample.rgb*TexTint.rgb*In.Light;
+    float2 Ux=ddx(In.Uv),Uy=ddy(In.Uv);
     float alpha=In.Coverage.x*sample.a;
-    if(In.Coverage.z>.5){
+    float keep=1;
+    bool paint=MeshFog.z>2.5;
+    if(MeshFog.z>.5) {
+        keep=saturate((MeshFog.y-abs(In.ViewPosition.z))/max(MeshFog.y-MeshFog.x,.0001));
+        if(paint) {
+            keep=RockFogTransmission(In.ViewPosition,MeshFog.xy)*In.Coverage.x;
+            alpha=sample.a;
+        }
+        else if(MeshFog.z>1.5) {
+            float path=max(0,(length(In.ViewPosition)-MeshFog.x)/max(MeshFog.y-MeshFog.x,.0001));
+            keep=exp2(-2*path*path/(path+.35));
+            alpha*=keep/max(keep,.55);
+            keep=max(keep,.55);
+        }
+    }
+    bool dither=!paint && (In.Coverage.z>.5 || MeshFog.z>1.5);
+    if(dither) {
         float threshold=CoverageThreshold(Pixel);
         if(In.Coverage.y>.5)threshold=1-threshold;
         clip(alpha-threshold);
-        return float4(sample.rgb*TexTint.rgb*In.Light,1);
     }
-    if(In.Coverage.w>.5)clip(sample.a-.5);
-    return float4(sample.rgb*TexTint.rgb*In.Light,alpha);
+    else if(In.Coverage.w>.5)clip(sample.a-.5);
+    [branch] if(RockStyle3.z>.5) {
+        float radius=In.RadiusJitter.x;
+        float scale=clamp(radius/250,1,8);
+        float4 style=RockStyle;
+        style.yz*=scale;
+        style.w=clamp(radius*.1,2,400);
+        float4 style2=RockStyle2;style2.z=radius;
+        float cavity;
+        N=RockReliefNormalAt(In.ViewPosition,In.Uv,N,sample,Ux,Uy,
+            style,style2,RockStyle3,RockLod*scale,RockStyle3.w,cavity);
+        float3 light=PixelAmbient.rgb+PixelSun.rgb*saturate(dot(N,PixelSunView.xyz));
+        colour=sample.rgb*TexTint.rgb*light*cavity*In.RadiusJitter.y;
+    }
+    float ObsidianA2=ObsidianRoughness(N,sample.rgb);
+    [branch] if(RockStyle2.y>1.5) {
+        // Same finish as the physical replacement, before all nebula/range fades.
+        float3 light=PixelAmbient.rgb+PixelSun.rgb*saturate(dot(N,PixelSunView.xyz));
+        colour=sample.rgb*TexTint.rgb*light*(.55*In.RadiusJitter.y);
+        float shine=ObsidianHighlight(N,V,PixelSunView.xyz,ObsidianA2,RockStyle2.w)*RockStyle3.x;
+        colour=ObsidianFinish(colour,PixelSun.rgb*shine);
+    }
+    if(MeshFog.z>.5) {
+        float facing=saturate((dot(N,MeshFogLight.xyz)+.35)/1.35);
+        float rim=1-saturate(dot(N,V));rim=rim*rim*rim*facing;
+        float form=sqrt(keep);
+        float3 fog=MeshFogColour.rgb*(1+4*form*(1-form)*(MeshFog.w*(2*facing-1)+MeshFogColour.w*rim));
+        if(paint)fog=RockFogColour(MeshFogColour.rgb,N,MeshFogLight.xyz,keep);
+        colour=lerp(fog,colour,keep);
+    }
+    return float4(colour,dither?1:alpha);
+}
+
+// Whole opaque silhouette, same visibility law as the native physical object.
+// Mode 3 already preserves authored alpha holes and has no screen-door fade.
+struct FogCompositePixel { float4 Colour : COLOR0; float4 Mask : COLOR1; };
+#include "object_fog_visibility.hlsli"
+FogCompositePixel PSFogComposite(Interp In,float2 Pixel : VPOS)
+{
+    FogCompositePixel Out;
+    float Coverage=ObjectFogVisibility(In.ViewPosition,MeshFog.xy,In.Coverage.x);
+    // Appearance fades belong in the composite, not in the material's fog tint.
+    Interp Surface=In; Surface.Coverage.x=1;
+    Out.Colour=PSLite(Surface,Pixel);
+    float Depth=In.BufferDepth.w/(In.BufferDepth.x/In.BufferDepth.y-In.BufferDepth.z);
+    Out.Mask=float4(saturate(Coverage),Depth,0,1);
+    return Out;
 }

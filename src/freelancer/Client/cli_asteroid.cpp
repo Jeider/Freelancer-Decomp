@@ -2180,10 +2180,16 @@ bool CliAsteroidGetFarInfo(FCliAsteroid const* Field, FCliAsteroidFarInfo* Out)
         {
             int const Slot = Out->DynMeshCount++;
             Out->DynMesh[Slot] = Dyn->Mesh;
+            Out->DynMeshUpright[Slot] = CliDynamicAsteroidUpright(Dyn);
             strncpy_s(Out->DynMeshTexture[Slot], sizeof(Out->DynMeshTexture[Slot]), TextureName, _TRUNCATE);
             Out->DynMeshTint[Slot][0] = Dyn->TintedDiffuse0;
             Out->DynMeshTint[Slot][1] = Dyn->TintedDiffuse1;
             Out->DynMeshTint[Slot][2] = Dyn->TintedDiffuse2;
+            const char* Model = Dyn->Arch ? Dyn->Arch->DaArchetype.Value : nullptr;
+            std::string Lower(Model ? Model : "");
+            for (char& C : Lower) if (C >= 'A' && C <= 'Z') C = char(C - 'A' + 'a');
+            Out->DynMeshRockRelief[Slot] = Model && !RockNormalExcludedModel(Model) &&
+                Lower.find("debris") == std::string::npos;
         }
         if (Out->DynTextureCount < 4 && MaterialDiffuseTexture(Dyn->Material, TextureName, sizeof(TextureName)))
         {

@@ -856,6 +856,12 @@ void HUD_Maneuvers::UpdateTabAndCruise(int BehaviorId)
 
 bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
 {
+    if(BehaviorId==7) {
+        auto* player=static_cast<IObjRW*>(GetPlayerObjRW());
+        auto* ship=player?PlayerShip(player):nullptr;
+        auto* target=ship?ship->get_target():nullptr;
+        if(target && PlayerTrain::TryBoard(target->get_id()))return true;
+    }
     PlayerTrain::CancelApproach();
     PlayerRoute::Cancel();
     PlayerFlightActions::Cancel();
@@ -1083,6 +1089,10 @@ void HUD_Maneuvers::ActivateManeuver(FHudManeuver* Maneuver)
     IBehaviorManager* const Behavior = PlayerShip(Player)->get_behavior_interface();
     int const Current = Behavior->CurrentBehaviorIndex;
     int const Id = Maneuver->BehaviorId;
+    if(Id==7) {
+        auto* target=PlayerShip(Player)->get_target();
+        if(target && PlayerTrain::TryBoard(target->get_id()))return;
+    }
     if (Id == 2 && PlayerRoute::Start(this)) return;
     if (Current == Id)
     {

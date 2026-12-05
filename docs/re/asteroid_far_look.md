@@ -6,6 +6,233 @@ into vertex colours and hidden when you look along it. Every FL_MOD field zone i
 cylinder wall around a blob reads wrong, and at Freelancer's scale (fields 15-25 km across, seen from 5-70 km)
 the big rocks are resolvable points: 100 m at 20 km is about 10 px.
 
+## Server asteroid navigation follow-up (2026-12-02)
+
+### Native obstacle priority and small asteroid turns (3 December, later)
+
+After the placement fix was installed, the user reported hitting a jump gate
+without an avoidance attempt. The scope remains **server asteroid avoidance
+only**; ordinary gates/stations must keep their existing behavior. Inspection
+found an ordering defect in Common: `SelectAvoidancePoint` returned the
+asteroid command before asking `Avoidance.GetAvoidPoint`. This also prevented
+`RefreshAvoidance` from reaching its second native path, `SelectObstacleDirection`.
+Thus a nearby rock could suppress an existing native obstacle maneuver. The
+specific gate collision was not captured; this is a reproduced dispatch defect.
+
+`SelectAvoidancePoint` now retains the native choices. `RefreshAvoidance` runs
+the asteroid controller only after both native paths have no command. A native
+point or nudge clears the automatic asteroid strafe; held manual input remains
+owned by the player. Native collision detectors, route geometry, clearances,
+target exclusions and NPC rules were not changed by this correction.
+
+The requested course adjustment is limited to 15 degrees **from the route
+heading**, not accumulated from the previous correction. It ramps up as the
+forecast contact approaches, assists the already selected strafe, and is used
+only if its swept path is clear of the sampled rocks. Braking and strafe remain
+available; passing the obstacle releases the correction. The wrapper now
+passes that direction as the avoidance point instead of always using the goal.
+
+The fixture compiles the production `SelectAvoidancePoint` and `RefreshAvoidance`
+with native detector results supplied by the test. The regression failed before
+the correction: an active rock maneuver overrode the gate point. Tests now
+cover both point/nudge priority with and without rocks, clearing held automatic
+strafe, dock-target exclusion, zone/reaction priority, disabled steering and NPCs.
+Movement fixtures consume the returned heading, check the 15-degree cap and
+collision-free progress around three Badlands yaw angles at normal/cruise speed.
+These are offline behavior/drag tests, not a replay of native angular steering
+or proof of the user's exact collision. Common-only compilation passed with
+4187 exports preserved and 1070 imports checked. Common.dll and its current
+symbols are installed and hash-verified; other guarded modules/settings are
+unchanged. The receipt is `handoff/navigation/installed.json`; 530.3 MiB of
+temporary build/test binaries were removed. Repeat the gate approach and
+Badlands flight in the game to validate the result visually.
+
+### Movement-only disappearance: refused promotion (3 December)
+
+PID 31920 was sampled in three 45-second timelines, with foreground-only
+screenshots. Records are `disappear_dec03*.jsonl` and `dec03_view/`,
+`dec03_close/`, `dec03_sync/` under the navigation output directory. Reading
+was asynchronous: neither the game thread nor the process was suspended.
+Nearby active bodies in these samples remained alive; no active-body removal
+below 900 m or death transition was captured. This does not prove that the
+particular reported disappearance at about 200 m has been identified.
+
+The timeline does capture decorative keys becoming `Blocked` on approach.
+Key 1125749582987284 first becomes blocked at 21:25:30.571 UTC on 2 December
+(3 December local time). Its proposed position is
+(20865.544922, 769.961365, -34242.054688), next to active body 826/key
+1688699536408597 at (21135.955078, 762.392334, -34338.132812), 287 m away.
+The old placement query used the visual radius, 156.103 m, multiplied by 1.5,
+and treated any broad-query candidate as a collision. Upright Badlands SUR
+bounds are much narrower horizontally. The client deliberately hides `Blocked`
+decorations, so this false placement refusal removes the visible rock instead
+of promoting it to physics.
+
+Procedural models now retain their root SUR part with the loaded archetype.
+The root is looked up by the engine instance CRC, as in native physics creation.
+Placement first searches the existing broad sphere, then checks oriented SUR
+boxes on 15 separating axes against each candidate. The free-spin pose is
+advanced before testing, so it matches the body that will be created. Full
+candidate buffers grow before accepting a placement; invalid/missing bounds
+remain conservative. True intersections and zone exclusions still block
+creation. Legacy random-field placement retains its existing sphere check.
+
+The production-code fixture reproduces the captured pair: the old sphere path
+refuses it, the SUR path accepts it, and an already blocked record can create
+a live body. Additional cases cover actual overlap, yaw, tilted pillars,
+missing bounds and a collision beyond the first 32 query results. The complete
+handoff/89-field regression passed. Server-only compilation passed with 542
+exports preserved and 1070 imports checked. It links against the actual installed
+Common exports, not the stale repository import library. Installation initially
+waited for the new game process to close; Server.dll and its current symbols
+are now installed and hash-verified. The receipt is
+`handoff/placement/installed.json`; 99.3 MiB of task build/test binaries were
+removed after verification. No renderer, shader, density, INI or physics
+activation distance was changed. Verify the movement-only disappearance in
+rh_mnh after installation; this correction is not proof that every reported
+visual disappearance has the same cause.
+
+### Stop after passing a rock (2 December, latest)
+
+The next report was a stop after a lateral pass, alongside another close
+disappearance. PID 55024 snapshots `disappear_live_01..03.json` are under
+`out/graphics_settings/nebula_asteroid_mesh/handoff/navigation/`. The first
+snapshot has 24 active and 16 blocked records, no deaths; rock 412 remains
+active about 123 m from the sampled ship position, with native visual ownership.
+The second snapshot has an active automatic right strafe, path kind 6 and full
+throttle scale, without the brake flag. These non-atomic snapshots do not catch
+the reported stop/disappearance. The process exited before snapshot four.
+
+A separate deterministic regression reproduced unnecessary braking: after
+passing a rock, a held strafe leads into another rock while releasing strafe
+leaves a clear full-speed route. The selector previously tested only the held
+side before reducing throttle. It now tests full forward speed without strafe
+first, including lateral inertia under drag. Direction persistence applies
+only while that lateral maneuver is still needed. The regression failed before
+the correction and passes afterwards, together with the existing motion and
+production input/wrapper tests. This is a demonstrated algorithm defect, not
+proof of the exact cause of the user's uncaptured stop.
+
+Common.dll and current symbols were rebuilt and installed with 4183 exports
+preserved and 1070 imports checked. Installed hashes and guarded files passed;
+530.3 MiB of task build/test binaries were cleaned. No client/server lifetime,
+rendering thresholds, models or generated INIs changed in this correction.
+The inspector now accepts `--handoff --handoff-seconds 45` to write a JSONL
+timeline beside its initial snapshot. It retains loaded symbols and records
+per-section read times; it neither suspends nor writes the game process.
+Syntax/CLI were checked; live timeline validation awaits the user's next run.
+**The close disappearance remains unresolved**, not folded into the brake fix.
+
+The user reported excessive avoidance and an asteroid disappearing at about
+200 m in **rh_mnh Badlands**. Correction to the initial diagnosis: its field
+**is** in `pythonlancer_asteroid_fields.inl`; PID 35452 also confirmed a live
+procedural cache for `Zone_rh_mnh_ast1_asteroids`, with no legacy population.
+The earlier ku_tgk snapshot does not diagnose this report. Installed Badlands SUR bounds are
+(-10.035, -151.082, -31.938)..(53.421, 123.459, 30.842), with a 145.54 m sphere.
+That sphere grossly exaggerates the sideways size of the upright pillar.
+
+The player now uses swept, oriented SUR extents for both hulls, with a 2 m gap;
+the sphere remains a fallback when a collision shape is unavailable. Cruise
+prediction uses cruise speed/drag. A safe strafe does not inhibit cruise; an
+unavoidable contact within 0.35 seconds requests emergency braking. Side choice
+is retained through the maneuver. NPCs retain native avoidance. The third native
+obstacle scan also excludes these rocks for the player, and the client route
+graph no longer turns server rocks into global hazards with the additional
+300 m station clearance. Other route hazards remain unchanged.
+
+Production-code fixtures passed: narrow upright and rotated bounds, unchanged
+heading, side persistence, moving obstacles, cruise without a stop, imminent
+contact, manual strafe ownership, native cruise gate, and map/F2 station routes.
+Common and client plus symbols were installed and hash-verified separately;
+4182/71 installed exports and 1070 imports were verified. About 1 GiB of task
+build copies were removed. Receipts: `handoff/navigation/installed.json` and
+`handoff/navigation/route/installed.json` under this topic's output directory.
+
+**Still unresolved:** the particular close disappearance was not captured.
+The two rh_mnh snapshots contain no dead records (589/1205 total records,
+22/25 active, 15/20 blocked), but do not span the specific visual event closely
+enough to identify it. The legacy forward proximity regression cannot validate
+this procedural case. The handoff inspector also reads native client draw flags
+and the Common pathfinder/strafe state. Capture the event before changing lifetime
+or rendering distances; distinguish destruction, blocked physical placement and
+native/proxy rendering. No generated INI, model, shader, density or server
+lifetime was changed by the navigation follow-up.
+
+### Preventive strafe and manual A/D follow-up (2 December, later)
+
+The user rejected the first correction: automatic strafe began only after a stop,
+and A/D cancelled F2. `SetPlayerStrafeBurst` explicitly called
+`PlayerRoute::Cancel(true)`; this call is removed. Common now distinguishes held
+manual strafe from its own command even when both choose the same direction.
+The keyboard release returns control to avoidance without cancelling the route.
+
+The fixed two-second prediction also missed slow lateral escape. Forecast time
+now includes the narrow-side distance from oriented SUR bounds, lateral terminal
+speed, drag response and a 0.4-second margin, capped at six seconds. This expands
+the local search horizon, not the collision bounds. Reduced throttle prefers a
+safe lateral exit to the stationary trajectory; when a full pass is impossible,
+braking can start together with a safe short strafe rather than waiting to stop.
+Cruise still breaks only for imminent contact (0.35 seconds).
+
+Offline motion tests with the installed Badlands dimensions, 16.7 m/s lateral
+top speed and three yaw angles start normal-speed strafe at 300--372 m and pass
+without stopping. At 300 m/s with a rock first available at 1 km, strafe starts
+immediately; emergency braking can still be necessary. Tests check clearance
+through the pass and the first brake's contact time. Production client input
+and Common dispatch are exercised together, including held A/D, release,
+F2 retention and locked flight-action input. These are offline checks, not a
+claim of a verified in-game result; PID 35452 had exited before the next capture.
+
+This follow-up is installed: Common and client with matching symbols, installed
+hashes verified, 4183/71 exports and 1070 imports checked against the current game.
+The client receipt also guards the installed Common files. Task staging binaries,
+intermediates and test executables were removed after verification (1041 MiB);
+source, reports and current installed symbols remain. No game was launched.
+
+## Badlands upright orientation (2026-12-02)
+
+The random full quaternion introduced by the procedural near layer and far
+mesh instances tilted the tall Badlands pillars. The active Pythonlancer
+`rh_mnh_ast1_asteroids.ini` has empty `[Cube]`/`[Field]` sections; its original
+dynamic implementation spawned with identity orientation. Retail's separate
+`li01_badlands_asteroids.ini` limits cube X/Z rotations to 0/180 degrees, but
+those cube presets never applied to dynamic or procedural objects.
+The actual `badlands_large.3db` extends approximately 63.46 x 274.54 x 62.78 m
+along XYZ: Y is the authored upright axis.
+
+Added `upright = 1` to Pythonlancer's Badlands `[DynamicAsteroids]` template and
+preserved it in the `[ServerDynamicAsteroids]` converter. This is an explicit per-entry
+option, not a model-name test. It removes initial pitch/roll while retaining
+deterministic random yaw. Unchanged random draws preserve positions, keys,
+models and colours. Both mesh layers take the option from the dynamic entry;
+the server applies it when first creating a state. Authoritative entries replace
+the initial recipe afterwards, so collision-induced tilt is not straightened.
+The existing OS-Y spin agrees between the shader and physical body. No shader,
+mesh, LOD, buffer layout, population density or wire protocol changes.
+
+The initial generated rh_mnh INI patch was rejected by the user before
+installation. The source change is now published in
+`D:/Games/FL_MOD/Assets/Pythonlancer/universe/content/asteroid_definition.py`.
+Only the user runs Pythonlancer generation; generated INIs are never patched or
+included in runtime packages. The rejected staged INI was removed and the tool's
+DATA writing path deleted. Template/converter checks run in memory without DATA
+output. Controlled production-code tests cover the server INI parser,
+spawn orientation, 1000 seeds over 10000 seconds of spin, mixed upright/free
+client models, retained collision tilt through sparse updates/full cell builds,
+and the existing 89-field server/client lifecycle suite. Client and Server builds
+passed with installed exports preserved (71/542) and 1070 imports checked.
+The package and reports are under
+`D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/upright/`.
+The subsequent cargo-loading rebuild installed client/Server and matching PDBs
+on 2026-12-02 at 18:55 Moscow time. All eight upright implementation source hashes
+match that build's receipt, and all four installed binary/symbol hashes match
+`out/cargo_loading/installed.json`. The user-generated rh_mnh INI now contains
+the four upright entries. This task did not write that generated INI. The earlier
+"not installed" status is superseded; no further runtime installation is needed.
+Evidence is recorded in `upright/included_in_rebuild.json` beneath the topic path
+above; redundant task build/probe binaries have been removed. No in-game visual
+acceptance is claimed. Restart the session to discard old cached random poses.
+
 ## Current indexed decorations (2026-11-26)
 
 The native model rollout now covers Pythonlancer's asteroid families, including
@@ -644,6 +871,54 @@ Tool: `python -X utf8 -B tools/nebula_control/asteroid_relief_range.py` with
 `build`, `check`, `prepare`, `install` and `verify`. Installation checks hashes
 and running processes, preserves other modules/settings/shaders, and cleans its
 build/probe binaries after verification. Never launch the game from the tool.
+
+### Shared decoration/native relief and fog (2 December 2026, installed)
+
+The fixed-LOD mesh decorations (both near proxies and the distant `[Band]` layer)
+now use the physical stone's relief on high space-relief quality. The existing
+512x512 procedural map is shared through `RP9_IRPRockNormals_v2`; the normal math
+lives in `rock_relief.hlsli`. Constants are built by the same RP9 function. With
+the installed INI, both paths use 500/2500/4500 m tier boundaries, smoothstep
+crossfades and the existing radius scaling/far fade. Physics activation distances,
+geometry, indexed buffers and asteroid counts are unchanged. Lower presets retain
+the cheap decoration lighting. Ice, nomad and other excluded models are classified
+by their actual archetype path and do not receive stone relief; debris keeps its
+existing material.
+
+This supersedes the high-quality normal envelope in the 29 November entry:
+high procedural stones no longer reset their normals at the physics handoff or
+lose them through the native distant-material shortcut. The physical finish/gloss
+still has its original approach ramp. Nonprocedural rocks retain their old tiers.
+
+The decoration shader previously ignored the supplied object-fog constants.
+It now agrees with the physical model's transmission and 8x8 coverage mask,
+including fog-colour shaping. The mask is evaluated before expensive relief.
+Modern transmission no longer depends on whether a directional sun was found:
+`FogShape.w` selects extinction independently of the light's colour-shaping strength.
+The nebula's volume, haze and lighting data are unchanged.
+
+Quality nuance: modern object-fog extinction is gated by nebula quality >= 2.
+The existing decoration birth/range coverage also depends on being inside a
+registered nebula, so that separate use of dithering still exists on low quality.
+Open-space transitions retain alpha blending.
+
+The hidden D3D9 fixture compares real installed Ku meshes on both render paths,
+checks quality constants, fog-mask agreement, repeat frames, missing sunlight and
+crossing 1001 -> 999 m. It also compiles the startup rock variants with the new
+include. These tests isolate materials with identical geometry; they cannot certify
+in-game handoff timing or eliminate silhouette differences between actual LODs.
+No in-game FPS result is claimed. Evidence and the installation receipt are under
+[D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\handoff\material_transition\decorations](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/material_transition/decorations).
+Tool: `python -X utf8 -B tools/nebula_control/asteroid_visual_transition.py`
+with `build`, `check`, `prepare`, `install` and `verify`. It never launches the game.
+All eight startup rock pixel variants compiled. The three models at fog ranges
+1800/800/300 m had zero proxy/native coverage-mask mismatches; a two-metre approach
+across the physical boundary changed only 38/19/29 pixels respectively. The old
+quality/nonprocedural/debris checks also passed. Client and RP9 with their symbols
+and three shader sources were installed and hash-verified; other installed
+modules, settings and assets were preserved. 552.5 MiB of task build/probe binaries
+were removed after verification. Flight validation and representative GPU cost
+measurement remain with the next user test.
 
 ### Original Cambridge trial
 

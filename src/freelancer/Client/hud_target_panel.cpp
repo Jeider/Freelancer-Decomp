@@ -13,9 +13,20 @@
 // run shows the press arriving.
 
 #include "hud_target.h"
+#include "player_train.h"
 #include "hud_vulnerable.h"
 #include "hud_targeting.h"
 #include "hud_interface_ids.h"
+#include "player_cargo_loading.h"
+#include "player_route.h"
+#include "cargo_loading_ids.h"
+#include "cargo_route_ids.h"
+#include "nn_cargo_contract.h"
+#include "wire_controls.h"
+#include "nn_arrival_text.h"
+#include "hud_tilt.h"
+#include "hud_widescreen.h"
+#include "input_manager.h"
 
 #include "character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
 #include "chat_init.h"              // ChatFindPlayerName (FUN_0046b400), ChatAcquireEntry, ...
@@ -77,6 +88,9 @@
 
 // DAT_00674b00 (hud_target.h).
 unsigned char G_bTradeRequested = 0;
+
+#include "hud_cargo_actions.inl"
+
 
 namespace
 {
@@ -670,6 +684,8 @@ bool HudTarget::Create(Win3D* NewParent, void* Data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(Position);
+    auto* actions=new CargoActions::Panel(this);
+    if (!actions->Init()) {actions->Destroy();delete actions;return false;}
     return Win3D::Create(NewParent, Data);
 }
 
@@ -1346,6 +1362,7 @@ intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                     // Pushed in reverse: the system id first, then the view id, the player id.
                     unsigned const SystemId = GetPlayerStarSystemIdRetail();
                     unsigned const ViewId = View->get_id();
+                    if (CargoActions::Hail(this,ViewId)) return 1;
                     unsigned const PlayerId = Player->get_id();
                     G_Server->Hail(PlayerId, ViewId, SystemId);
                 }
@@ -1362,6 +1379,7 @@ intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 
 void HudTarget::Draw()
 {
+    CargoActions::Refresh(this);
     TargetingUpdateHostButtons(this);
     if (TargetingOwnsContent(this)) ContactListButton->SetProperty(1, 1, 0);
     // FUN_004e1bb0.
@@ -1505,6 +1523,8 @@ void HudTarget::Update()
                 }
             }
         }
+        unsigned transports[3];
+        if(PlayerTrain::OwnedTransports(transports,3))bFormation=1;
         FormationButton->SetProperty(1, bFormation == 0 ? 1 : 0, 0);
         if (bFormation == 0 && Mode == 2)
         {

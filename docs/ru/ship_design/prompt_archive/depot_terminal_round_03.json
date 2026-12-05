@@ -1,0 +1,530 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "topic": "depot_terminal",
+  "round": "round_03",
+  "title": "DT05 / DT06 — 6+6 и внутренний приём груза",
+  "description": "Новый объект по срезанному ядру и архитектуре trading outpost: шесть приёмных и шесть выдающих ячеек, верхняя вышка и единственный исходного размера корабельный док №1.",
+  "function_note": "Контейнер целиком опускается ниже настила, затем уходит под закрытую обшивку корпуса. DT05: шесть мест подряд; DT06: по две группы из трёх на каждом борту. Вырез в плане остаётся по контейнеру.",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "DT06_primary_for_continuation",
+  "expected_count": 4,
+  "user_direction": [
+    "Рассчитать 6+6 вместо 3+3; снова проанализировать trading outpost и сделать новый объект, два варианта.",
+    "Верхнюю вышку можно сохранить. Корабельный док один, первый по родной текстуре.",
+    "Терминал глубже: товар должен попадать внутрь и скрываться там."
+  ],
+  "assumptions": [
+    "Число 6+6 задано пользователем. Глубины 14/18 м, перемычки 2.5/10 м и общий размер корпуса — расчётные предложения агента.",
+    "Габариты выреза сохраняются по родному контейнеру, увеличивается глубина и закрытый внутренний объём.",
+    "Первый док подтверждён native dock1 и stanums_256; физический размер входа сохраняется по исходнику, не измеряется по ИИ-картинке."
+  ],
+  "design_dimensions": {
+    "source_outpost_sha256": "2a1c6b4d114566735ed507fcc05779ba45a6fb64706633548825059f76fbc6a4",
+    "source_cargo_sha256": "245cb19698cd06fc6d989f9092e22948182db2eeecd9b82c33a313ac7e628cb7",
+    "source_materials_sha256": {
+      "D:\\Games\\FL_MOD\\DATA\\solar\\solar_mat_dockable02.mat": "c2f91a8494ae494ca2479d0013e7021d99acb9acab5333fa6f8e0e942bf5c1ee",
+      "D:\\Games\\FL_MOD\\DATA\\fx\\envmapbasic.mat": "7586554f412d0c4cdc5d58ba04121452baf1d6c62efffb3ba864e2cdcfe497be"
+    },
+    "source_first_panel_part": "dock1_lod1021120121327.3db",
+    "source_first_panel_bounds": {
+      "min": [
+        84.18218952236813,
+        -30.750389205073958,
+        -88.31530660011721
+      ],
+      "max": [
+        141.63180237872348,
+        17.06558789148441,
+        -85.62847280522502
+      ],
+      "dimensions": [
+        57.449612856355344,
+        47.81597709655837,
+        2.6868337948921948
+      ]
+    },
+    "first_panel_bounds_are_not_aperture_dimensions": true,
+    "texture": "stanums_256.tga",
+    "first_panel_uv": [
+      {
+        "material": "STANUMS_256",
+        "min": [
+          0.004595354199409485,
+          0.7378258109092712
+        ],
+        "max": [
+          0.2703538239002228,
+          1.003347396850586
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "id": "DT05",
+        "slots_per_side": 6,
+        "total_slots": 12,
+        "opening_size_local": [
+          30.068431854248047,
+          9.959041595458984
+        ],
+        "depth_below_deck": 14,
+        "container_height": 9.959045886993408,
+        "container_top_when_seated": -4.040954113006592,
+        "covered_channel_ceiling": -3,
+        "channel_headroom": 1.0409541130065918,
+        "internal_translation": 32.06843185424805,
+        "hidden_box_x": [
+          -32.06843185424805,
+          -2
+        ],
+        "wells": [
+          {
+            "index": 1,
+            "z_min": 28,
+            "z_max": 37.959041595458984
+          },
+          {
+            "index": 2,
+            "z_min": 40.459041595458984,
+            "z_max": 50.41808319091797
+          },
+          {
+            "index": 3,
+            "z_min": 52.91808319091797,
+            "z_max": 62.87712478637695
+          },
+          {
+            "index": 4,
+            "z_min": 65.37712478637695,
+            "z_max": 75.33616638183594
+          },
+          {
+            "index": 5,
+            "z_min": 77.83616638183594,
+            "z_max": 87.79520797729492
+          },
+          {
+            "index": 6,
+            "z_min": 90.29520797729492,
+            "z_max": 100.2542495727539
+          }
+        ],
+        "normal_separator": 2.5,
+        "central_separator": 2.5,
+        "end_margin": 4,
+        "row_length": 80.2542495727539,
+        "front_ship_dock_reservation": 24,
+        "aft_service_margin": 12,
+        "overall_depth": 116.2542495727539,
+        "core_width": 110,
+        "overall_width": 178.1368637084961,
+        "terminal_thickness": 16,
+        "source_gate_scale": 1
+      },
+      {
+        "id": "DT06",
+        "slots_per_side": 6,
+        "total_slots": 12,
+        "opening_size_local": [
+          30.068431854248047,
+          9.959041595458984
+        ],
+        "depth_below_deck": 18,
+        "container_height": 9.959045886993408,
+        "container_top_when_seated": -8.040954113006592,
+        "covered_channel_ceiling": -3,
+        "channel_headroom": 5.040954113006592,
+        "internal_translation": 32.06843185424805,
+        "hidden_box_x": [
+          -32.06843185424805,
+          -2
+        ],
+        "wells": [
+          {
+            "index": 1,
+            "z_min": 28,
+            "z_max": 37.959041595458984
+          },
+          {
+            "index": 2,
+            "z_min": 40.459041595458984,
+            "z_max": 50.41808319091797
+          },
+          {
+            "index": 3,
+            "z_min": 52.91808319091797,
+            "z_max": 62.87712478637695
+          },
+          {
+            "index": 4,
+            "z_min": 72.87712478637695,
+            "z_max": 82.83616638183594
+          },
+          {
+            "index": 5,
+            "z_min": 85.33616638183594,
+            "z_max": 95.29520797729492
+          },
+          {
+            "index": 6,
+            "z_min": 97.79520797729492,
+            "z_max": 107.7542495727539
+          }
+        ],
+        "normal_separator": 2.5,
+        "central_separator": 10,
+        "end_margin": 4,
+        "row_length": 87.7542495727539,
+        "front_ship_dock_reservation": 24,
+        "aft_service_margin": 12,
+        "overall_depth": 123.7542495727539,
+        "core_width": 110,
+        "overall_width": 178.1368637084961,
+        "terminal_thickness": 20,
+        "source_gate_scale": 1
+      }
+    ],
+    "assumptions": [
+      "Widths/depths are trial dimensions, not a finished model.",
+      "Original ship docking aperture remains scale 1; whole hull is not uniformly scaled.",
+      "Six wells per side are mandatory; divider sizes and body dimensions are design choices.",
+      "Cargo is lowered, then translated under an opaque roof before being removed.",
+      "Numerical box envelope checks only, no mesh/SUR or runtime validation."
+    ]
+  },
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+      "role": "Primary retained core: only the short trimmed model in the bottom-right viewport, rounded middle and tapered cheeks. Both long side dock barrels and both vertical depot stalks are removed."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_views.jpg",
+      "role": "Trading outpost body architecture: stepped work deck, sloping corner shoulders, strong horizontal band, panel rhythm. Reinterpret these forms for the new cargo terminal. Do not copy its multiple ship docks or hanging lower bulb."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+      "role": "Actual upper outpost tower: faceted stepped collar, green curved mid-band and sloped cap. Use a single upper tower on the new central hull, keeping vertical cargo approaches clear."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+      "role": "Actual FIRST native ship docking door and framing. Use its red numeral 1 and yellow/grey native motif. The sole ship dock must be marked 1, replacing the 2 visible in the trimmed-core screenshot. Do not enlarge its physical aperture with the hull."
+    },
+    {
+      "order": 5,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+      "role": "Actual 30.068 x 9.959 x 9.959 m cargo. Keep its long 3:1 shell, not a short cube. Receiving cutout fits the box exactly in plan."
+    },
+    {
+      "order": 6,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT05.png",
+      "role": "Исходный результат DT05, цель коррекции DT05_R1; сохранить историю отклонения пропорций."
+    },
+    {
+      "order": 7,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06.png",
+      "role": "Исходный результат DT06, цель коррекции DT06_R1; история ошибки количества и закрытого прохода."
+    }
+  ],
+  "generations": [
+    {
+      "id": "DT05",
+      "title": "Шесть непрерывных ячеек — вышка на кормовой части",
+      "idea": "На каждом борту непрерывный ряд из шести ячеек; глубина приёма 14 м. Корпус около 116 м в глубину, верхняя вышка outpost сдвинута назад.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a NEW Freelancer trading terminal with exactly SIX cargo reception slots on one flank and exactly SIX dispatch slots on the opposite flank (12 total). Base its central rounded/tapered shape on the user's TRIMMED depot core in reference 1, and develop the body architecture from trading outpost references 2 and 3. This is the next 6+6 design, not the earlier 3+3 version.\n\nCORE AND STYLE:\nRetain the trimmed core's rounded middle and angular tapering cheeks, but enlarge and extend the enclosed hull around the required cargo spaces. Use trading outpost's substantial horizontal body band, sloping corners, tiered work-deck shoulders, dark inset mechanical fields and native pale grey/olive panel patches. Create one coherent new industrial station rather than just decorating the earlier little platform. Preserve a single recognizable upper outpost tower with its stepped collar, curved olive mid-band and sloping cap; put it on the middle/aft central spine. All container approaches above the flanks stay clear. Do not recreate the depot's removed lateral barrels or its old upper/lower stalks. No hanging lower outpost bulb, wings, engines or skeletal cranes.\n\nONE SHIP DOCK:\nExactly one ship-sized entrance at the front center between the flanks. Keep its original physical aperture size; expand the surrounding hull independently. Use the actual door appearance in reference 4 with the red numeral \"1\", and the native grey/yellow panels. There is NO \"2\" on the ship dock. It has a compact faceted round rim, not a long barrel. No additional circular docks anywhere on the sides or rear. Rear is closed industrial hull.\n\nSIX PLUS SIX, MANDATORY COUNT AND SCALE:\nEach flank has ONE fore-aft sequence of exactly six close-fitting elongated rectangular mouths, separated by structural cross strips. They face upward. Container long axes run SIDEWAYS toward the central hull. Each opening is 30.068 m long by 9.959 m wide, the footprint of ONE native box from reference 5. Six openings on the left plus six on the right, clearly countable in the top view. Use thin local lips and narrow borders, not huge empty basins around the boxes.\nOne flank is reception; show five empty wells and one box completely lowered below its rim. The other is dispatch; show six real boxes in their six seats ready to lift out. All six seats must exist even when some cargo is hidden. Match count and occupancy between views.\n\nDEEP INTERNAL RECEPTION, NEW REQUIREMENT:\nThe receiving terminal is DEEPER than an open cargo shelf. Its wells descend inside a closed solid hull. A received box lowers completely below deck, then translates sideways through a real opening under the central hull's OPAQUE ROOF and disappears from external view. The deep channel has a continuous floor into the hull; the box never passes through a floor or wall. Closed skin conceals it BEFORE any gameplay deletion. Do not leave received cargo sitting visibly on a flat tray or imply teleporting in open space. Dispatch reverses this same route.\nAdd a small SECTION INSET showing one empty mouth, a box fully below the rim, then its horizontal inward path beneath the unbroken roof into concealed internal volume. Mark the opening size 30 x 10 m only in that inset. The whole station views keep the hull opaque.\n\nPRESENTATION:\nA detailed but readable Freelancer concept sheet on a pale neutral background. Main large complete elevated FRONT 3/4, smaller complete REAR 3/4, accurate TOP plan where all six slots per flank are easy to count, and a small functional section inset. Show the entire station including upper tower. Keep all views consistent. Use actual native material character, large purposeful planes and inset mechanical panels; not generic modern spaceship plating. Restrained lights and wear. No red annotation strokes or software UI. Titles and short labels only.\n\nDT05 / DEEP LINE. Six equally spaced mouths in one uninterrupted row on EACH side. Native outpost-like long stepped shoulders enclose deep reception channels, tied to the rounded central forebody. Put the single outpost tower on the aft half of the spine. Trial dimensions: each flank working run about 80.25 m, overall station fore-aft depth about 116.25 m and overall width about 178 m. Well floor 14 m below the lip; a fully lowered 9.96 m-tall box has its top 4 m below deck. Internal channel roof underside is 3 m below deck. Translate the box inward 32 m to hide it completely under the roof. Keep the raised rim LOW; create the additional depth BELOW deck. The front ship dock remains at original scale and is marked 1. Count SIX left and SIX right.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_views.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-8169c633-ed48-4ac4-9d16-f185cfc19bf2.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT05.png",
+        "sha256": "5dc6503223300d39d4efc2563e3a507d4e5dbe62dbc3e544eeb4c751a36144f2",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT05.png",
+          "sha256": "5dc6503223300d39d4efc2563e3a507d4e5dbe62dbc3e544eeb4c751a36144f2"
+        }
+      },
+      "review": "В исходном результате визуально читаются 6+6 и док №1, но грузовые места укорочены почти до квадратов, план вытянут вопреки расчётному отношению 178:116, а на разрезе появился ступенчатый путь. Требуется коррекция DT05_R1; это не финальный вариант для выбора.",
+      "superseded_by": "DT05_R1",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "role": "Primary retained core: only the short trimmed model in the bottom-right viewport, rounded middle and tapered cheeks. Both long side dock barrels and both vertical depot stalks are removed.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/01_user_trimmed_core_milkshape.png",
+            "sha256": "2021c4cadeed5762396a38b08e237eab779694ad626bee1e8d3412a74e553cbd"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_views.jpg",
+          "role": "Trading outpost body architecture: stepped work deck, sloping corner shoulders, strong horizontal band, panel rhythm. Reinterpret these forms for the new cargo terminal. Do not copy its multiple ship docks or hanging lower bulb.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/02_outpost_views.jpg",
+            "sha256": "2aa1c22e463f8cb69e688fb22a9567295aface96b8114ff018f42196b2b680e8"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+          "role": "Actual upper outpost tower: faceted stepped collar, green curved mid-band and sloped cap. Use a single upper tower on the new central hull, keeping vertical cargo approaches clear.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/03_native_upper_tower.png",
+            "sha256": "fa4d0435c770159ebc428b025fc05970995e427889fd831570a01b39af3778c3"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+          "role": "Actual FIRST native ship docking door and framing. Use its red numeral 1 and yellow/grey native motif. The sole ship dock must be marked 1, replacing the 2 visible in the trimmed-core screenshot. Do not enlarge its physical aperture with the hull.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/04_native_dock_1_context.png",
+            "sha256": "7d47d43f30ba949d78b7abdc64d80debe7a4a780150b0a3cce4f60292141b713"
+          }
+        },
+        {
+          "order": 5,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Actual 30.068 x 9.959 x 9.959 m cargo. Keep its long 3:1 shell, not a short cube. Receiving cutout fits the box exactly in plan.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/05_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT05_R1",
+      "title": "DT05 — исправленные пропорции ячеек и внутренний канал",
+      "idea": "Тот же DT05; коррекция длинных контейнеров 3:1, соотношения ширины/глубины объекта и непрерывного пола под палубой.",
+      "status": "generated",
+      "corrects": "DT05",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Correct the GEOMETRY AND PROPORTIONS of the DT05 concept sheet in reference 1. This is the same DT05 design, not another design. Keep native Freelancer architecture, its aft outpost tower, grey/olive materials, front single dock with RED 1, closed rear, six intake plus six dispatch mouths, and the complete front/rear/top views.\n\nReference 1 is the edit target. Reference 2 shows the ACTUAL LONG NATIVE CONTAINER. Reference 3 is the native front door appearance. The previous drawing made cargo almost square and its plan too long. Correct both main model views AND top view:\n- Every container and opening has a 3:1 long rectangular footprint: 30 m sideways toward center, 10 m fore-aft. Show the real long body, not a short cube. Six such narrow rectangles in one fore-aft row on each flank.\n- The complete station is WIDER SIDE TO SIDE than it is deep front to back: about 178 m wide by 116 m deep. In the top view the horizontal width must be 1.53 times the vertical fore-aft depth. Do not retain the old narrow portrait plan. Preserve the ORIGINAL physical ship-dock aperture: widen/reproportion the surrounding hull and flanking cargo banks, not the door.\n- Exactly six intake mouths on the left and six dispatch mouths on the right, matching all views. Five intake wells empty and one box lowered out of sight below the lip; all six dispatch seats have native long boxes. Thin local lips, deep closed hull below.\n- Tower stays over aft central hull, never over the mouths. Hull remains a compact broad angular/rounded depot/outpost hybrid, not a long vehicle.\n- In the bottom SECTION replace the incorrect three stepped pockets with ONE continuous L-shaped cargo route: one open-topped well on the LEFT connected directly to a covered horizontal tunnel on the RIGHT. The well bottom and tunnel floor are the SAME horizontal level, with NO STEP OR SOLID WALL BETWEEN THEM. Container lowered until fully below the deck, then moves sideways under an opaque roof and becomes hidden. You may show the same box at two positions in this cutaway only, connected by down and right arrows. Only one exterior mouth; only one roof over the internal part. Keep this simple and physically intelligible.\n- Remove the large dimensions table and long bullet list; use this room to draw the wide station clearly. Keep a small DT05 title and FRONT 3/4, REAR 3/4, TOP, SECTION labels. In the section label 30 m mouth length and 14 m well depth; don't label 10 m vertically because it is the footprint width. No need for more numbers. The aperture has to LOOK 3:1 rather than merely say 30 x 10.\nPreserve the polished complete concept sheet with pale background and full station framing. Native material style and the recognizable front round rim and tapered cheeks remain.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT05.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-6a59ec4a-bf6a-4fd7-9094-25e21146ba5c.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT05_R1.png",
+        "sha256": "778aa8e8316faa09db1cc40ec2b955a3821c5d4038a91974646b0e0718cdfbce",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT05_R1.png",
+          "sha256": "778aa8e8316faa09db1cc40ec2b955a3821c5d4038a91974646b0e0718cdfbce"
+        }
+      },
+      "review": "Просмотрено: на главном виде и плане читаются шесть приёмных и шесть выдающих мест, длинные контейнеры, единственный передний док с красной 1, закрытая корма и верхняя вышка. В разрезе исправлен непрерывный пол из колодца в крытый канал. План стал шире, но точное расчётное отношение 178:116 изображение не воспроизводит. Размер дока, зазоры, масштаб контейнеров и совпадение всех проекций должны закрепляться моделью; арт их не удостоверяет. Художественного выбора пользователя нет.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT05.png",
+          "role": "Исходный результат DT05, цель коррекции DT05_R1; сохранить историю отклонения пропорций.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/06_DT05.png",
+            "sha256": "5dc6503223300d39d4efc2563e3a507d4e5dbe62dbc3e544eeb4c751a36144f2"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Actual 30.068 x 9.959 x 9.959 m cargo. Keep its long 3:1 shell, not a short cube. Receiving cutout fits the box exactly in plan.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/05_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+          "role": "Actual FIRST native ship docking door and framing. Use its red numeral 1 and yellow/grey native motif. The sole ship dock must be marked 1, replacing the 2 visible in the trimmed-core screenshot. Do not enlarge its physical aperture with the hull.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/04_native_dock_1_context.png",
+            "sha256": "7d47d43f30ba949d78b7abdc64d80debe7a4a780150b0a3cce4f60292141b713"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT06",
+      "title": "Две группы по три — глубокий рабочий корпус",
+      "idea": "Шесть мест каждого борта разделены на группы 3+3 служебным поясом; глубина приёма 18 м. Корпус около 124 м в глубину, центральная вышка стоит на широком ступенчатом основании.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nDesign a NEW Freelancer trading terminal with exactly SIX cargo reception slots on one flank and exactly SIX dispatch slots on the opposite flank (12 total). Base its central rounded/tapered shape on the user's TRIMMED depot core in reference 1, and develop the body architecture from trading outpost references 2 and 3. This is the next 6+6 design, not the earlier 3+3 version.\n\nCORE AND STYLE:\nRetain the trimmed core's rounded middle and angular tapering cheeks, but enlarge and extend the enclosed hull around the required cargo spaces. Use trading outpost's substantial horizontal body band, sloping corners, tiered work-deck shoulders, dark inset mechanical fields and native pale grey/olive panel patches. Create one coherent new industrial station rather than just decorating the earlier little platform. Preserve a single recognizable upper outpost tower with its stepped collar, curved olive mid-band and sloping cap; put it on the middle/aft central spine. All container approaches above the flanks stay clear. Do not recreate the depot's removed lateral barrels or its old upper/lower stalks. No hanging lower outpost bulb, wings, engines or skeletal cranes.\n\nONE SHIP DOCK:\nExactly one ship-sized entrance at the front center between the flanks. Keep its original physical aperture size; expand the surrounding hull independently. Use the actual door appearance in reference 4 with the red numeral \"1\", and the native grey/yellow panels. There is NO \"2\" on the ship dock. It has a compact faceted round rim, not a long barrel. No additional circular docks anywhere on the sides or rear. Rear is closed industrial hull.\n\nSIX PLUS SIX, MANDATORY COUNT AND SCALE:\nEach flank has ONE fore-aft sequence of exactly six close-fitting elongated rectangular mouths, separated by structural cross strips. They face upward. Container long axes run SIDEWAYS toward the central hull. Each opening is 30.068 m long by 9.959 m wide, the footprint of ONE native box from reference 5. Six openings on the left plus six on the right, clearly countable in the top view. Use thin local lips and narrow borders, not huge empty basins around the boxes.\nOne flank is reception; show five empty wells and one box completely lowered below its rim. The other is dispatch; show six real boxes in their six seats ready to lift out. All six seats must exist even when some cargo is hidden. Match count and occupancy between views.\n\nDEEP INTERNAL RECEPTION, NEW REQUIREMENT:\nThe receiving terminal is DEEPER than an open cargo shelf. Its wells descend inside a closed solid hull. A received box lowers completely below deck, then translates sideways through a real opening under the central hull's OPAQUE ROOF and disappears from external view. The deep channel has a continuous floor into the hull; the box never passes through a floor or wall. Closed skin conceals it BEFORE any gameplay deletion. Do not leave received cargo sitting visibly on a flat tray or imply teleporting in open space. Dispatch reverses this same route.\nAdd a small SECTION INSET showing one empty mouth, a box fully below the rim, then its horizontal inward path beneath the unbroken roof into concealed internal volume. Mark the opening size 30 x 10 m only in that inset. The whole station views keep the hull opaque.\n\nPRESENTATION:\nA detailed but readable Freelancer concept sheet on a pale neutral background. Main large complete elevated FRONT 3/4, smaller complete REAR 3/4, accurate TOP plan where all six slots per flank are easy to count, and a small functional section inset. Show the entire station including upper tower. Keep all views consistent. Use actual native material character, large purposeful planes and inset mechanical panels; not generic modern spaceship plating. Restrained lights and wear. No red annotation strokes or software UI. Titles and short labels only.\n\nDT06 / DEEP TWIN BANK. EACH flank contains a front group of THREE mouths and an aft group of THREE mouths, in the same fore-aft line, separated by a 10 m closed service band: 3+3 on the left and 3+3 on the right, TWELVE total. Change the body silhouette with a stepped mid-body waist aligned to that band, more angular outpost corner shoulders, and a deeper lower cargo volume. Place the single outpost upper tower on a broad central stepped pedestal aligned with the middle band; it must not bridge above cargo mouths. Exterior shoulders may slope mildly, but the well mouths remain horizontal for vertical receiving motion. Working run 87.75 m per flank, station depth about 123.75 m, width about 178 m. Well floor 18 m below deck; a lowered box is completely inside with its top 8 m below the lip. The same 32 m sideways move places it under the opaque central roof. These are small mouths into a deep station, not tall walls around open cargo. Original-size single front door marked 1.\n\nPROPORTION AND SECTION CLARIFICATION: Draw the actual long container, NOT a short square block. Every mouth is visibly THREE TIMES LONGER sideways than its fore-aft width. Overall TOP plan is 178 m side-to-side by 124 m fore-aft, so visibly WIDER than deep, horizontal-to-vertical ratio 1.44. The physical dock aperture itself does not grow. For the SECTION draw only ONE open well on the left joining ONE covered internal tunnel on the right. Their floors are on exactly the SAME horizontal line, with no step and no wall blocking inward translation. Show lowered and inward cargo positions with arrows, not three separate basins. Keep text minimal: DT06, view labels and 3+3 each side. Do not put a numerical dimensions table on the art; prioritize correct drawn proportions. The cargo geometry in reference 5 is long, with three braced side panels. Show six distinct long mouths per flank.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_views.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-373a5521-ca92-4937-b48f-399ce6497ae6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06.png",
+        "sha256": "fa52300a3e09ca57b618465904b3fbdc5b679d111b33b7b48993c8afc0795659",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT06.png",
+          "sha256": "fa52300a3e09ca57b618465904b3fbdc5b679d111b33b7b48993c8afc0795659"
+        }
+      },
+      "superseded_by": "DT06_R1",
+      "review": "На плане шесть мест на борт, но на главной перспективе только пять; разделение 3+3 почти не выражено. В разрезе перегородка перекрывает путь внутрь. Сохраняется как неудачная промежуточная версия перед DT06_R1.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "role": "Primary retained core: only the short trimmed model in the bottom-right viewport, rounded middle and tapered cheeks. Both long side dock barrels and both vertical depot stalks are removed.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/01_user_trimmed_core_milkshape.png",
+            "sha256": "2021c4cadeed5762396a38b08e237eab779694ad626bee1e8d3412a74e553cbd"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_views.jpg",
+          "role": "Trading outpost body architecture: stepped work deck, sloping corner shoulders, strong horizontal band, panel rhythm. Reinterpret these forms for the new cargo terminal. Do not copy its multiple ship docks or hanging lower bulb.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/02_outpost_views.jpg",
+            "sha256": "2aa1c22e463f8cb69e688fb22a9567295aface96b8114ff018f42196b2b680e8"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+          "role": "Actual upper outpost tower: faceted stepped collar, green curved mid-band and sloped cap. Use a single upper tower on the new central hull, keeping vertical cargo approaches clear.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/03_native_upper_tower.png",
+            "sha256": "fa4d0435c770159ebc428b025fc05970995e427889fd831570a01b39af3778c3"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+          "role": "Actual FIRST native ship docking door and framing. Use its red numeral 1 and yellow/grey native motif. The sole ship dock must be marked 1, replacing the 2 visible in the trimmed-core screenshot. Do not enlarge its physical aperture with the hull.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/04_native_dock_1_context.png",
+            "sha256": "7d47d43f30ba949d78b7abdc64d80debe7a4a780150b0a3cce4f60292141b713"
+          }
+        },
+        {
+          "order": 5,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Actual 30.068 x 9.959 x 9.959 m cargo. Keep its long 3:1 shell, not a short cube. Receiving cutout fits the box exactly in plan.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/05_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT06_R1",
+      "title": "DT06 — две группы по три и открытый внутренний проход",
+      "idea": "Коррекция DT06: одинаковые 3+3 места на обоих бортах во всех видах, служебный пояс между группами, убрана преграда из разреза грузового канала.",
+      "status": "generated",
+      "corrects": "DT06",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Fix the functional cargo-bay layout on the supplied DT06 sheet. Reference 1 is the edit target. Reference 2 is the real native dock 1 texture and rim, preserve that one front door. Keep the DT06 complete broad station silhouette, its grey/olive Freelancer outpost architecture, center tower, faceted lower belly and the full FRONT 3/4, REAR 3/4, TOP and small SECTION layout. Keep the original-size single front ship door with native red 1.\n\nCorrect ONLY the cargo layout and matching structural bands:\n1. There MUST be exactly SIX long reception mouths on the left AND exactly SIX long dispatch seats on the right, matching in ALL views. The previous large front perspective accidentally had FIVE instead of six. Make the six count obvious: THREE slots, a broad closed transverse service strip, then THREE more slots. Both flanks use the same 3+3 layout and are geometrically symmetric. Top, front 3/4 and rear 3/4 must agree. On intake show five empty wells and one box completely lowered below its rim; on dispatch six native long containers, one per seat.\n2. The CLOSED SERVICE STRIP between slots 3 and 4 is about the width of one slot, not just another thin divider. The ordinary strips within each three-slot group are much narrower. Align a subtle stepped shoulder in the outer hull with this middle service band. Keep every opening long and narrow, about THREE to ONE in plan, long axes sideways toward the core. Never make a central seventh slot.\n3. In the SECTION remove the blocking vertical wall between the left well and the internal covered tunnel. The bottom of the lowered container and the tunnel floor lie on the SAME horizontal line. It is ONE connected hollow passage: open-topped well left, enclosed tunnel right under the central hull. The container first goes down, then right under the roof, with no solid wall or step in its path. Keep the deep 18 m well, narrow upper lip and fully hidden internal cargo position. Do not remove exterior hull skin in the main views; only the inset is a cutaway.\n4. Keep titles short. DT06 remains the name. No numeric table and no extra portals, containers, towers or cranes. This is a geometry consistency correction of the same two-bank design, not a new unrelated station.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-d9bb4978-7bae-4234-9fe8-66172809d040.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+        "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/outputs/DT06_R1.png",
+          "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+        }
+      },
+      "review": "Просмотрено: главный вид и план исправлены на две группы по три места на каждом борту, широкий служебный пояс читается; разрез показывает открытый проход без прежней перегородки. Док с родной красной 1 и верхняя вышка сохранены. Малый задний вид упрощает ячейки и заполнение, поэтому не является точным чертежом. Глубина 18 м и габариты 178×124 м — расчётное предложение, не проверенная геометрия изображения. Художественного выбора пользователя нет.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06.png",
+          "role": "Исходный результат DT06, цель коррекции DT06_R1; история ошибки количества и закрытого прохода.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/07_DT06.png",
+            "sha256": "fa52300a3e09ca57b618465904b3fbdc5b679d111b33b7b48993c8afc0795659"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_dock_1_context.png",
+          "role": "Actual FIRST native ship docking door and framing. Use its red numeral 1 and yellow/grey native motif. The sole ship dock must be marked 1, replacing the 2 visible in the trimmed-core screenshot. Do not enlarge its physical aperture with the hull.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_03/references/04_native_dock_1_context.png",
+            "sha256": "7d47d43f30ba949d78b7abdc64d80debe7a4a780150b0a3cce4f60292141b713"
+          }
+        }
+      ]
+    }
+  ],
+  "design_count": 2,
+  "review_status": "DT06_primary_for_continuation",
+  "user_decision": {
+    "date": "2026-12-02",
+    "status": "primary_for_continuation",
+    "id": "DT06_R1",
+    "alternative_id": "DT10",
+    "quote": "хотя мне в итоге DT06 нравится таки больше",
+    "summary": "ОСНОВНОЙ ОРИЕНТИР — DT06 (этот исправленный лист DT06_R1). После кратковременного выбора DT10 пользователь вернулся к DT06; DT10 остаётся альтернативой. На исходном арте ещё видны прежний док и цифра 1: для продолжения круг должен быть глухим, без цифры и стыковки.",
+    "selection_document": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/SELECTED_CONCEPT.md"
+  },
+  "decision_history": [
+    {
+      "status": "preferred_direction",
+      "id": "DT06_R1",
+      "summary": "2 декабря, последующее решение: пользователю понравился DT06. Он служит базой пяти вариантов DT07–DT11. Функциональный док и цифра 1 отменены; круглая доминанта сохраняется глухой. Этот лист показывает прежний этап, не актуальное наличие дока."
+    },
+    {
+      "date": "2026-12-02",
+      "quote": "сохрани DT-10 как вариант, коорый мы возьмём в работу",
+      "status": "temporary_DT10_selection"
+    },
+    {
+      "date": "2026-12-02",
+      "quote": "хотя мне в итоге DT06 нравится таки больше",
+      "status": "DT06_restored_as_primary_reference"
+    }
+  ]
+}

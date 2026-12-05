@@ -1,5 +1,75 @@
 # Хранение дизайнерских исходников
 
+**5 декабря 2026, позднейшее уточнение — исключить PNG-арты из коммита.**
+В Git из `assets/design` остаются только восемь выбранных корабельных Blend.
+Все 536 PNG сохраняются локально, но исключаются из отслеживания; разрешения
+для каталогов артов в `.gitignore` сняты. Это уточнение отменяет включение артов
+в Git в записи ниже. Исходные изображения, рабочие файлы и текстовые журналы
+не удаляются. Нового архивного снимка или перепаковки моделей нет.
+
+**5 декабря 2026 — в Git из архива оставляем только арты и финальные корабельные Blend.**
+Пользователь исключил бинарную историю `assets/design/history`, снимки, описи и копии
+документации из отслеживания. Их локальные файлы сохраняются; исходный `out` не меняется.
+В `.gitignore` задан явный список разрешённых каталогов артов и восьми Blend: семь
+финальных кораблей и отдельный исходник повреждений/LOD RH freighter. Хасслер остаётся
+локально и больше не входит в Git-выборку. Текстуры и native controls уже встроены в Blend.
+Исходные журналы опыта и рецепты промптов сохраняются в `docs`, без архивных дубликатов.
+Историю версий хранит Git; не возвращать общее разрешение `assets/design/**` и не добавлять
+описи принудительно. Эта правка не создаёт новый снимок и не перепаковывает модели.
+Сохранение нового финала по-прежнему требует отдельной просьбы пользователя.
+
+**3 декабря 2026 — по отдельной просьбе обновлён архив двух кораблей:**
+`rh_pir_fighter` (принятый wire revision 01) и `bw_pir_freighter` (CMP08, новая палитра,
+пользовательский HpMount). Их редактируемые Blender-файлы содержат LOD, повреждения,
+анимации, упакованные текстуры и актуальные native controls. У BW пустышка HpMount
+также согласована с `(0, −4.3, 0.5)`. Текущие файлы и SHA256:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\archive_blender_index.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/archive_blender_index.md).
+Выполнен точечный снимок этих двух источников и их учётных/Markdown-файлов.
+Общий обход дизайна не выполнялся. Остальные модели, исходный out и игровые файлы
+сохранены без изменений; прежние архивные версии доступны в истории.
+
+Ниже — предшествующие этапы. Указание «архив прежний» относится к состоянию до
+этого отдельного запроса. Ручное обновление нового DDS в общем MAT было отложено
+при установке CMP08; архив содержит новые пиксели, но не изменяет MAT в игре.
+
+**3 декабря: CMP08 установлен по отдельной прямой просьбе.** Рабочий исходник — bf28_cmp_08; архив прежний. Новый DDS дальнего LOD ещё переносит пользователь.
+
+**3 декабря: BF28 CMP/08 — офлайн-правка UV носа и новая палитра пользователя.** [Рабочий журнал: D:\work\Freelancer-Decomp\docs\ru\ship_design\bw_freighter_forebody_uv.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/bw_freighter_forebody_uv.md). Архивный финал не заменён.
+
+**3 декабря: отдельно запрошен и выполнен бэкап исправленного bw_pir_freighter.**
+Актуальная архивная копия с исправленной загрузкой crown и 794-треугольным LOD2:
+[D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\bw_pir_freighter.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/bw_pir_freighter.blend).
+В ней три LOD, пять повреждённых сборок, упакованные текстуры и актуальные 59 HP.
+Предыдущие сведения о финальном BF28 ниже относятся к версии до исправления.
+
+**Действующее правило с 3 декабря 2026: архивировать финал только по отдельной просьбе пользователя.** Принятие модели, экспорт или установка сами по себе не запускают архивирование. Сохранять только запрошенную модель и необходимые для неё исходники/контролы; общий снимок дизайна и обход всего архива не делать. Автоматические снимки до/после Blender отключены. Рабочие Blend и весь опыт в MD продолжаем сохранять после этапов. Уже существующие файлы и архивы не удаляем. Это правило отменяет прежний автоматический порядок ниже.
+
+**3 декабря: BF28 принят, финальный комплект установлен по прямому разрешению пользователя.** Три LOD, пять разрушаемых частей, 59 HP. Редактируемый финал со всеми повреждениями и текстурами: [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\bw_pir_freighter\bw_pir_freighter.blend](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/bw_pir_freighter/bw_pir_freighter.blend). Pythonlancer обновлён; игровой INI пользователь получает обычным билдом. Полный журнал: [D:\work\Freelancer-Decomp\docs\ru\ship_design\bw_freighter_final.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/bw_freighter_final.md). Ниже сохранена история предыдущих этапов.
+
+**3 декабря: BF28 CMP/07 — UV кромок, выхлоп у сопел, 59 пользовательских HP.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_07/index.html).
+
+**3 декабря: BF28 CMP/06 — прямые края кормы, фиксированный торец сопла.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_06/index.html).
+
+**2 декабря: BF28 CMP/05 — симметричный вниз двигатель, суженное сопло и разные боковые UV.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_05/index.html).
+
+**2 декабря: BF28 CMP/04 — цельная корма, узкая синяя окантовка и центр у первого горба.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_04/index.html).
+
+**2 декабря: BF28 CMP/03 — компактные двигатели, прежние подвесы, люк без рельсов, исправление UV.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_03/index.html).
+
+**2 декабря: BF28 CMP/02 — пользовательские HP, раздвижной трюм, длинные рельсы, графитовая рама и main_engine.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_02/index.html).
+
+**2 декабря: BF28 Бактриан CMP/01 — пробная CMP, 56 HP, втягивание крыльев и двухступенчатое раскрытие трюма.** Офлайн. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_01/index.html).
+
+**2 декабря: BF28 Бактриан /05 — UV вдоль рам, боковые пилоны и независимые опоры двигателей.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_05/index.html).
+
+**2 декабря: BF28 Бактриан /04 — выровненные и перенесённые пилоны, графитовый пояс, стык переднего скоса.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_04/index.html).
+
+**2 декабря: BF28 Бактриан /03 — нижний профиль, суженная корма, пилоны elite и проход UV.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_03/index.html).
+
+**2 декабря: BF28 Бактриан /02 — неглубокие горбы, согласованные окончания ниш и новая нижняя ниша вместо треугольника.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_02/index.html).
+
+**2 декабря: BF28 Бактриан /01 — V-образный вырез крыши, подрезка переднего выступа, рельеф днища и panel256 на корме.** Основа UV/07, новая форма по разметке пользователя. Офлайн-ревью ещё не принято. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_01/index.html).
+
 **29 ноября: BF28 UV/07 — дополнительные вырезы и нативная UV.** Основа forebody/06; 18 новых ниш, в том числе на боках верхнего горба. Ревью ещё не принято. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_07/index.html).
 
 **29 ноября: BF28 forebody/06 — непрерывная крыша от верха кокпита и два последовательных выступа носа.** Узкие скулы /05 сохранены. Ревью формы, UV предварительная. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_06/index.html).
@@ -80,15 +150,14 @@ BF28 зарегистрирован как незавершённый прото
 Опыт персонажей, включая отклонённые варианты:
 [D:\work\Freelancer-Decomp\docs\ru\character_rounding_experience.md](D:/work/Freelancer-Decomp/docs/ru/character_rounding_experience.md).
 
-Перед заменой выбранной сцены и после этапа: согласовать её реестр с ручными
-правками, сохранить Blender, упаковать копии, обновить список и сделать snapshot:
+Перед заменой рабочей сцены учесть ручные правки пользователя. После этапа сохранить
+рабочий Blender и опыт в MD. Финал в архив переносить только по отдельной просьбе,
+выбирая одну указанную модель. Упаковка выполняется через Blender-обёртку с
+`tools/pack_ship_archive_sources.py --only <model>`. Общие снимки не выполнять.
+Обычная запись опыта не требует архива:
 
 ```powershell
-python D:\work\Freelancer-Decomp\tools\blender_workspace.py --topic ship_design --script D:\work\Freelancer-Decomp\tools\pack_ship_archive_sources.py
-python D:\work\Freelancer-Decomp\tools\focus_design_sources.py
 python D:\work\Freelancer-Decomp\tools\design_experience_index.py
-python D:\work\Freelancer-Decomp\tools\design_archive.py snapshot --fast --label "Focused source checkpoint"
-python D:\work\Freelancer-Decomp\tools\design_archive.py verify --all
 ```
 
 Упаковщик проверяет исходные хеши и не перезаписывает рабочие оригиналы. Если хеш
@@ -218,6 +287,10 @@ JSON-манифесты дополняют журнал, но не заменя�
 [D:\work\Freelancer-Decomp\docs\ru\ship_design\model_work_experience.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/model_work_experience.md).
 
 ## Сохранение и сокращение
+
+Исторический порядок до 3 декабря 2026; автоматические снимки и общие команды
+ниже отменены новым правилом в начале документа. Это описание прежнего устройства,
+а не инструкция запускать архивирование после каждого этапа.
 
 Выбор задаёт
 [D:\work\Freelancer-Decomp\assets\design\archive_config.json](D:/work/Freelancer-Decomp/assets/design/archive_config.json).

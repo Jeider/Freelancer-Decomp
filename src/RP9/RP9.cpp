@@ -1354,7 +1354,7 @@ GENRESULT FDirectX9::QueryLocal(const char* Iid, void** Out)
         Face = (IRPVolumeBeam*)(this);
     else if (IidEqual(Iid, Iids::RPShipNormals))
         Face = (IRPShipNormals*)(this);
-    else if (IidEqual(Iid, Iids::RPRockNormals))
+    else if (IidEqual(Iid, Iids::RPRockNormals) || IidEqual(Iid, Iids::RPRockDecorations))
         Face = (IRPRockNormals*)(this);
     else if (IidEqual(Iid, Iids::RPRenderWarmup))
         Face = (IRPRenderWarmup*)(this);
@@ -1368,6 +1368,8 @@ GENRESULT FDirectX9::QueryLocal(const char* Iid, void** Out)
         Face = (IRPColorGrade*)(this);
     else if (IidEqual(Iid, Iids::RPSceneCapture))
         Face = (IRPSceneCapture*)(this);
+    else if (IidEqual(Iid, Iids::RPObjectFade))
+        Face = (IRPObjectFade*)(this);
 #ifdef FREELANCER_DLSS5
     else if (IidEqual(Iid, Iids::RPBaseNeural))
         Face = (IRPBaseNeural*)(this);

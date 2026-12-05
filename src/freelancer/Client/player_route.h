@@ -19,6 +19,7 @@ void BeginPathResponse();
 void Landed();
 void RouteChanged();
 void WaypointRemoved();
+void WaypointAdded();
 // The map still asks the server for intersystem/tradelane topology. This refines
 // its free-space legs with the selectable beta corridor planner and hazard checks.
 bool RefineWaypoints();
@@ -38,6 +39,7 @@ inline void BeginPathResponse() {}
 inline void Landed() {}
 inline void RouteChanged() {}
 inline void WaypointRemoved() {}
+inline void WaypointAdded() {}
 inline bool RefineWaypoints() { return true; }
 #endif
 }

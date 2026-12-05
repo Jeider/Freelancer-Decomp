@@ -5,3 +5,5 @@ class CShip;
 bool CargoLoadingTrailer(CShip const* locomotive, unsigned& trailer);
 // -1 means this is not the loading stand's vehicle; use the mission callback.
 int CargoLoadingShipTransfer(PlayerShipTransfer::Packet* packet, int phase);
+bool CargoRouteProtectHull(CShip* locomotive, float& hitpoints);
+bool CargoRoutePrepareSave(unsigned player);

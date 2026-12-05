@@ -8,11 +8,12 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = ('rpg_contacts', 'courier_bar', 'hardware_skills', 'tractor_magnet', 'cargo_loading')
+FEATURES = ('rpg_contacts', 'courier_bar', 'train_evacuation', 'hardware_skills', 'tractor_magnet', 'cargo_loading', 'cargo_route')
 DEFAULT_DATA = Path('D:/Games/FL_MOD/DATA')
 
 
 def run(features=FEATURES, data=DEFAULT_DATA, report=None):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     report = Path(report or ROOT / 'out/train_courier/checks/prebuild.json').resolve()
     report.parent.mkdir(parents=True, exist_ok=True)
     result = {'status': 'running', 'started_utc': datetime.now(timezone.utc).isoformat(),
@@ -32,11 +33,32 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
                            'src/Content/RpgSpace.cpp', 'src/include/rpg_dialog_protocol.h',
                            'src/freelancer/Client/rpg_dialog_model.h', 'tools/rpg_contacts/check.ps1',
                            'tools/rpg_contacts/test_runtime.cpp', 'tools/rpg_contacts/test_space.cpp')]
+            elif name == 'train_evacuation':
+                command = [sys.executable, '-B', str(ROOT / 'tools/train_courier/check_evacuation.py'), '--runtime-only']
+                sources = [ROOT / p for p in ('src/include/train_evacuation.h',
+                           'src/Content/TrainCourierEvacuation.inl', 'src/Content/TrainCourier.cpp',
+                           'src/Content/FactionProps.cpp', 'src/Server/server_train_yard.cpp',
+                           'src/Server/server_gameobject.cpp', 'tools/train_courier/check_evacuation.py',
+                           'tools/train_courier/check_order_state.py')]
             elif name == 'hardware_skills':
                 command = [sys.executable, '-B', str(ROOT / 'tools/hardware_skills/check.py')]
                 sources = [ROOT / p for p in ('src/freelancer/Client/hud_skills.cpp',
                            'src/freelancer/Client/hud_skills.h', 'tools/hardware_skills/fixture.h',
                            'tools/hardware_skills/test.cpp', 'tools/hardware_skills/check.py')]
+            elif name == 'cargo_route':
+                command = [sys.executable, '-B', str(ROOT / 'tools/cargo_loading/route/check.py')]
+                sources = [ROOT / p for p in ('src/include/cargo_route_state.h', 'src/include/cargo_route_save.h',
+                           'src/include/cargo_route_config.h', 'src/include/cargo_route_bridge.h',
+                           'src/Server/cargo_route_runtime.inl', 'src/Content/CargoRoute.cpp',
+                           'src/freelancer/Client/nn_cargo_contract.cpp', 'src/freelancer/Client/hud_cargo_actions.inl',
+                           'src/freelancer/Client/player_route.cpp', 'src/freelancer/Client/player_route.h',
+                           'src/freelancer/Client/hud_maneuvers.cpp', 'src/freelancer/Client/player_behavior.cpp',
+                           'src/freelancer/Client/space_state.cpp', 'src/freelancer/Client/space_camera_game.cpp',
+                           'tools/route_autopilot/check_controls.py',
+                           'tools/cargo_loading/route/check.py', 'tools/cargo_loading/route/test_state.cpp',
+                           'tools/cargo_loading/route/check_service.py', 'tools/cargo_loading/route/service_fixture.h',
+                           'tools/cargo_loading/route/test_service.cpp',
+                           'tools/cargo_loading/route/test_ini.cpp')]
             elif name == 'cargo_loading':
                 command = [sys.executable, '-B', str(ROOT / 'tools/cargo_loading/check.py')]
                 sources = [ROOT / p for p in ('src/Common/common_cargo_loading.cpp',
@@ -73,6 +95,9 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
                 entry['status'] = 'failed'
                 raise RuntimeError(f'{name}: sources changed during checks')
             entry.update(status='passed', inputs=before)
+            if name == 'cargo_route':
+                checked = ROOT / 'out/cargo_loading/route/sources_checked.json'
+                entry['inputs'].update(json.loads(checked.read_text())['inputs'])
             if name == 'courier_bar':
                 entry['detail'] = str(detail)
             save()

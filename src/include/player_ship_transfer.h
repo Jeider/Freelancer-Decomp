@@ -6,7 +6,7 @@
 // Private in-process API, built with the same CRT as Content/Server/client.
 // Never a network packet. Size/version must match before accessing its C++ fields.
 namespace PlayerShipTransfer {
-enum class Operation : unsigned { Poll, Prepare, Commit, Finish, Cancel, QueueReturn, ClearLocomotive };
+enum class Operation : unsigned { Poll, Prepare, Commit, Finish, Cancel, QueueReturn, ClearLocomotive, QueueBoard };
 enum class Purpose : unsigned { Normal, Evacuate, Emergency, Reboard, CargoBoard, CargoLeave };
 inline bool CargoTransfer(Purpose purpose) { return purpose==Purpose::CargoBoard || purpose==Purpose::CargoLeave; }
 struct Packet {

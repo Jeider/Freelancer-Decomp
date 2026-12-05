@@ -50,6 +50,16 @@ bool SpaceTransferAllowed(PlayerSlot const& slot, CShip const* ship, bool cargoT
         !ship->is_jumping() && !ship->is_using_tradelane() && !ship->is_cruise_active() &&
         (!CmnTrain::Trailer(ship) || (cargoTransfer && CargoLoading::Settings(ship->get_archetype()->get_id()).trailer));
 }
+bool SpaceTransferBoardRange(CShip const* player,unsigned anchor) {
+    auto* live=Server_LookupLiveObject(anchor);
+    auto* target=live?live->Object:nullptr;
+    if(!player || !target || target->PhysicsSystemId!=player->PhysicsSystemId)return false;
+    Vector delta={player->WorldPosition.x-target->WorldPosition.x,
+                  player->WorldPosition.y-target->WorldPosition.y,
+                  player->WorldPosition.z-target->WorldPosition.z};
+    float range=target->get_radius()+150.f;
+    return std::isfinite(range) && delta.x*delta.x+delta.y*delta.y+delta.z*delta.z<=range*range;
+}
 bool SpaceTransferClear(StarSystem& system, CShip const& candidate, unsigned source, unsigned anchor, bool cargoTransfer) {
     float radius = candidate.get_radius();
     if (!std::isfinite(radius) || radius <= 0 || !std::isfinite(candidate.WorldPosition.x) ||
@@ -94,6 +104,7 @@ bool QueueSpaceTransfer(PlayerShipTransfer::Packet& p) {
         GSpaceTransfer.state.blocksSave()) return false;
     p.source = slot->ship_object_id; p.system = slot->system_id;
     if (!SpaceTransferNotify(&p, 0)) return false;
+    if(!p.returning && !SpaceTransferBoardRange(SpaceTransferShip(p.source),p.anchor))return false;
     if (!GSpaceTransfer.state.begin(true, p.player, p.system, p.source)) return false;
     p.generation = GSpaceTransfer.state.generation;
     GSpaceTransfer.request = p;
@@ -155,6 +166,13 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
     PlayerSlot* slot = nullptr;
     if (!ValidPlayer(p->player, slot)) return 1;
     auto& t = GSpaceTransfer;
+    if(p->operation==Operation::QueueBoard) {
+        p->source=slot->ship_object_id;p->system=slot->system_id;p->returning=false;
+        if(!p->anchor || !SpaceTransferNotify(p,0))return 1;
+        if(!SpaceTransferBoardRange(SpaceTransferShip(p->source),p->anchor)) {p->result=-1;return 1;}
+        p->result=QueueSpaceTransfer(*p)?1:-2;
+        return 1;
+    }
     if (p->operation == Operation::ClearLocomotive) {
         if (t.state.blocksSave() && (t.request.purpose!=Purpose::Reboard || t.state.phase==Phase::Committed)) return 1;
         auto& records=GCaches[slot->client_id].Ships;
@@ -189,6 +207,7 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
             slot->system_id != t.state.system || !SpaceTransferAllowed(*slot, old,CargoTransfer(t.request.purpose))) return 1;
         auto authorize=SpaceTransferMission();
         if(!authorize || !SpaceTransferNotify(&t.request,0))return 1;
+        if(!t.request.returning && !SpaceTransferBoardRange(old,t.request.anchor))return 1;
         CShipCreateInfo info;
         CShipCreateInfo_Fill(&info, old);
         bool const evacuating=t.request.purpose==Purpose::Evacuate || t.request.purpose==Purpose::Emergency;
@@ -254,12 +273,13 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
     if (p->operation == Operation::Commit) {
         if (t.state.phase != Phase::Ready || slot->ship_object_id != t.state.source ||
             slot->system_id != t.state.system || !SpaceTransferAllowed(*slot, old,CargoTransfer(t.request.purpose))) return 1;
-        // The minute can expire or the parked hull can be destroyed while a
-        // candidate is prepared. Reauthorize before changing either identity.
+        // The parked hull can be destroyed while a candidate is prepared.
+        // Reauthorize before changing either identity.
         if(t.request.purpose==Purpose::Reboard || CargoTransfer(t.request.purpose)) {
             auto callback=SpaceTransferMission();
             if(!callback || !SpaceTransferNotify(&t.request,0))return 1;
         }
+        if(!t.request.returning && !SpaceTransferBoardRange(old,t.request.anchor))return 1;
         auto* candidate = static_cast<CShip*>(CObject::Find(t.state.target, CObject::ClassShip));
         auto* system = SysDB_LookupSystem(t.state.system);
         if (!candidate || !system || candidate->OwnerPlayer != p->player ||
@@ -294,6 +314,15 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
         auto* previous = Server_LookupLiveObject(t.state.source);
         if (!system) return 1;
         if(CargoTransfer(t.request.purpose))CargoLoadingShipTransfer(&t.request,3);
+        // A new physical object still inherits the departing ship's world velocity.
+        if(t.request.returning && previous && previous->Object && previous->Object->BodyPtr) {
+            auto* current=SpaceTransferShip(t.state.target);
+            Vector linear=PhySys::GetVelocity(previous->Object);
+            if(current && current->BodyPtr && std::isfinite(linear.x) && std::isfinite(linear.y) && std::isfinite(linear.z)) {
+                Vector currentVelocity=PhySys::GetVelocity(current);
+                PhySys::AddToVelocity(current,{linear.x-currentVelocity.x,linear.y-currentVelocity.y,linear.z-currentVelocity.z});
+            }
+        }
         if (previous) {
             system->remove_ship(previous, nullptr);
             delete previous;

@@ -4,7 +4,8 @@ import os
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'src/obj/route_autopilot/controls'
+OUT = Path(os.environ.get('FL_ROUTE_CONTROLS_OUT', ROOT / 'src/obj/route_autopilot/controls')).resolve()
+assert OUT.is_relative_to(ROOT / 'out') or OUT.is_relative_to(ROOT / 'src/obj/route_autopilot')
 OUT.mkdir(parents=True, exist_ok=True)
 CLIENT = ROOT / 'src/freelancer/Client'
 
@@ -24,12 +25,14 @@ behavior = (CLIENT / 'player_behavior.cpp').read_text()
 actions = (CLIENT / 'player_flight_actions.cpp').read_text()
 hud = (CLIENT / 'hud_maneuvers.cpp').read_text()
 spawn = (CLIENT / 'player_spawn.cpp').read_text()
+space = (CLIENT / 'space_state.cpp').read_text()
 face = (ROOT / 'src/Common/common_faceidea.cpp').read_text()
 assert 'is_player() ? 0.1f : 1.0f' in face
 assert 'NodeVelocity.x * leadSeconds' in face and 'NodeVelocity.z * leadSeconds' in face
 assert 'Cancel(true)' not in extract(route, 'void RouteChanged()')
 assert 'PlayerRoute::RouteChanged' not in extract(spawn, 'void RemovePlayerWaypointRetail(')
 assert 'PlayerRoute::RouteChanged' not in extract(spawn, 'bool AddPlayerWaypointRetail(')
+assert 'PlayerRoute::WaypointAdded();' in extract(spawn, 'bool AddPlayerWaypointRetail(')
 common = (ROOT / 'src/Common/common_behaviormanager.cpp').read_text()
 replay = extract(common, 'if (ObjRwFromWatchable(WatchablePtr)->is_player())')
 
@@ -54,7 +57,8 @@ bool hover=false;
 bool IsMouseFlightLocked(){return G_MouseFlightLocked&&!headLook;}
 unsigned GetClientMouseButtons(){return mouseButtons;}
 void* Win3DGetHover(){return hover?&hover:nullptr;}
-bool IsLetterboxVisible(){return false;}
+bool letterbox=false;
+bool IsLetterboxVisible(){return letterbox;}
 void NnVoiceEnqueueByName(char const*){}
 void PlayOrRewindUiSoundSlot(int){}
 namespace CockpitFreeLook { bool BlocksMouseFlight(){return headLook;} }
@@ -63,20 +67,22 @@ void FDUMP(int,char const*,...) {}
 namespace PlayerTrain { void CancelApproach() {} }
 namespace NavigationSettings { enum Setting {Generator,Autopilot,AutoDock}; int values[3]={1,1,1};int Get(Setting s){return values[s];} }
 namespace pub::AI {
-struct DirectiveGotoOp { int Field_0C=0,Field_1C=0,Field_58=0; V Destination; float Field_50=0; };
-struct DirectiveDockOp { unsigned DockObjectId=0;int Field_10=0; };
+struct DirectiveGotoOp { int Field_0C=0,Field_1C=0,Field_58=0; V Destination; float Field_50=0,Field_54=0; };
+struct DirectiveDockOp { unsigned DockObjectId=0;int Field_10=0,DockPortIndex=-1;unsigned char Field_14=0; };
+struct DirectiveCallback { virtual void OnDirectiveComplete(int,int)=0; };
 }
 constexpr int EvalSkip=2,SUBOBJ_ID_NONE=-1;
 struct GotoBehavior {
     unsigned char Flag364=0,Flag365=1,Flag2ea=0;
     V destination;
-    int targetMode=1,targetId=0;float stopRange=0;
+    int targetMode=1,targetId=0;float stopRange=0,speed=0;
     unsigned destinationUpdates=0;
     bool Slot10(void* value){auto* op=static_cast<pub::AI::DirectiveGotoOp*>(value);++destinationUpdates;Flag2ea=0;
-        destination=op->Destination;targetMode=op->Field_0C;targetId=op->Field_1C;stopRange=op->Field_50;return true;}
+        destination=op->Destination;targetMode=op->Field_0C;targetId=op->Field_1C;stopRange=op->Field_50;speed=op->Field_54;return true;}
 } nativeGoto;
 struct PlayerOwner { bool is_player(){return true;} } playerOwner;
 PlayerOwner* ObjRwFromWatchable(void*){return &playerOwner;}
+struct IObjRW;
 struct IBehaviorManager {
     int CurrentBehaviorIndex=2;
     GotoBehavior* BehaviorDispatchTable[3]={nullptr,nullptr,&nativeGoto};
@@ -91,6 +97,22 @@ struct IBehaviorManager {
     float throttle=1;
     unsigned cruiseOff=0,directiveChanges=0;
     unsigned dockRequests=0;
+    int dockPort=-1;bool dockAuthorized=false,acceptDock=true;
+    bool dockPortReady=false;
+    unsigned dockPortQueries=0;
+    IObjRW const* dockingTarget=nullptr;
+    bool get_docking_port(IObjRW const*& port,int& index){
+        ++dockPortQueries;port=dockingTarget;index=dockPort;
+        return CurrentBehaviorIndex==7&&dockPortReady;
+    }
+    pub::AI::DirectiveCallback* DirectiveCallbacks[5]{};
+    void set_directive_callback(pub::AI::DirectiveCallback* value) {
+        for(auto*& slot:DirectiveCallbacks)if(!slot || slot==value){slot=value;return;}
+    }
+    void finishDock(int result) {
+        CurrentBehaviorIndex=0x13;LockManeuversByte=false;
+        for(auto* callback:DirectiveCallbacks)if(callback)callback->OnDirectiveComplete(7,result);
+    }
     int external_player_evaluate(int){return 0;}
     void update_current_behavior_cruise(bool on){cruise=on;if(!on)++cruiseOff;}
     void update_current_behavior_throttle(float value){throttle=value;}
@@ -101,7 +123,16 @@ struct IBehaviorManager {
         nativeGoto.Flag2ea=1;
     }
     void replayPlayerDirection(){ REPLAY_PLAYER_DIRECTION }
-    bool set_current_directive(int id,void* op){++directiveChanges;CurrentBehaviorIndex=id;if(id==2)nativeGoto.Slot10(op);if(id==7)++dockRequests;return true;}
+    bool set_current_directive(int id,void* op){
+        if(LockManeuversByte)return false;
+        if(id==7&&!acceptDock)return false;
+        ++directiveChanges;CurrentBehaviorIndex=id;
+        if(id==2)nativeGoto.Slot10(op);
+        if(id==7){++dockRequests;auto* dock=static_cast<pub::AI::DirectiveDockOp*>(op);
+            dockPort=dock->DockPortIndex;dockAuthorized=dock->Field_14!=0;}
+        return true;
+    }
+    bool lock_maneuvers(bool lock){LockManeuversByte=lock;return true;}
 } pilot;
 IBehaviorManager* PlayerBehaviorManager(){return &pilot;}
 bool GetPlayerEngineCruiseActive(){return pilot.cruise;}
@@ -118,7 +149,8 @@ struct IObjRW:Watchable {
     CSolar solar;
     IObjRW* selectedTarget=nullptr;
     IObjRW* get_target(){return selectedTarget;}
-    void get_type(unsigned& out){out=type;}
+    void get_type(unsigned& out) const {out=type;}
+    int Field_0x158=0;
     void set_target(IObjRW* target,int,unsigned){selectedTarget=target;}
     CObject* cobject(){return &solar;}
     V get_position(){return position;}
@@ -126,14 +158,42 @@ struct IObjRW:Watchable {
     bool is_dying(){return false;}
     void get_physical_radius(float& radius,V& center){radius=10;center=position;}
 };
-struct CShip {
+struct CSimple {unsigned Id=111;};
+struct CShip:CSimple {
     IObjRW* target=nullptr;
     bool inLane=false;
     IObjRW* get_target(){return target;}
     bool is_using_tradelane(){return inLane;}
     bool is_launching(){return false;}
+    unsigned controls=0;
+    bool is_control_excluded(unsigned mask){return (controls&mask)!=0;}
+    void set_control_exclusion(unsigned mask){controls=mask;}
+    IBehaviorManager* get_behavior_interface(){return &pilot;}
 } hull;
 IObjRW playerObject;
+using CEqObj=CShip;
+using FClientShipGameobj=IObjRW;
+CEqObj* PlayerShipEqObj(){return &hull;}
+void* GetPlayerObjRW(){return &playerObject;}
+struct CameraWatcher {Watchable const* target() const {
+    return reinterpret_cast<Watchable const*>(reinterpret_cast<char const*>(&playerObject)+8);
+}};
+struct FGameCamera {CameraWatcher Watched;} camera;
+void* GetActiveSpaceCamera(){return &camera;}
+struct SpaceApp {unsigned char bSpaceReady=0,bScriptCameraLatch=0,bDockingPending=0,bDockingActive=0;};
+constexpr int INVINCIBILITY_REASON_2=2;
+unsigned invincibilityRequests=0,cameraChanges=0;
+struct IServer {void SPRequestInvincibility(unsigned,bool,int,unsigned){++invincibilityRequests;}} server;
+void* GetLocalServerInterface(){return &server;}
+void SwitchSpaceCameraMode(char const*,void*){++cameraChanges;}
+bool GetDockCameraCsys(IObjRW const*,int,float*){return true;}
+void SetDockingCameraTransform(float*){++cameraChanges;}
+struct HUD_Status {int bRearView=0,bTurretView=0;} hudStatus;
+HUD_Status* GetHudStatus(){return &hudStatus;}
+void HudPostCommand(unsigned,int){}
+void SetLetterboxTarget(float value,float){letterbox=value!=0;}
+void SetClientMouseCursorDrawFlag(int){}
+bool IsClientServerTickPaused(){return false;}
 std::vector<IObjRW*> objects;
 struct HUD_Maneuvers { bool RequestManeuver(int,bool); } maneuvers;
 HUD_Maneuvers* GetHudManeuvers(){return &maneuvers;}
@@ -172,7 +232,11 @@ struct Request {V from,to;unsigned object,system;};
 std::vector<Request> requests;
 void RequestBestPathRetail(Vector const&,Vector const&,unsigned,unsigned);
 void RemovePlayerWaypointRetail(int);
-namespace RoutePlanner { void Invalidate(){} }
+namespace RoutePlanner {
+bool available=true;
+void Invalidate(){}
+bool PlanDock(V from,V,unsigned,float,std::vector<V>& plan){plan={from};return available;}
+}
 namespace PlayerFlightActions {
 enum Kind { SpiralClockwise,ReverseTurn,ReverseStrafe,GotoWeave,Count,None };
 Kind active=None;
@@ -211,6 +275,7 @@ bool Start(HUD_Maneuvers*,bool rebuilt=false);
 void PathRequested();
 void RouteChanged();
 void WaypointRemoved();
+void WaypointAdded();
 bool prepared=false,refineOK=true;
 bool gotoPoint(V,bool);
 // Geometry is tested separately. Exercise the real Go To directive update at
@@ -224,7 +289,7 @@ void RequestBestPathRetail(Vector const& a,Vector const& b,unsigned id,unsigned 
     PlayerRoute::PathRequested();requests.push_back({a,b,id,sys});
 }
 void RemovePlayerWaypointRetail(int i){waypoints.erase(waypoints.begin()+i);PlayerRoute::WaypointRemoved();}
-void AddPlayerWaypointRetail(V p,unsigned sys,unsigned id){waypoints.push_back({p,sys,id,int(waypoints.size()+1)});}
+void AddPlayerWaypointRetail(V p,unsigned sys,unsigned id){waypoints.push_back({p,sys,id,int(waypoints.size()+1)});PlayerRoute::WaypointAdded();}
 '''.replace('REPLAY_PLAYER_DIRECTION', replay)
 
 production = '\nnamespace PlayerFlightActions {\n' + ''.join(
@@ -233,12 +298,13 @@ production += '\nnamespace PlayerRoute {\n' + ''.join(
     extract(route, sig) for sig in ('bool Active()', 'int selectedRouteIndex(', 'bool cacheMissionRoute(', 'bool rebuildRoute(',
                                     'void Cancel(', 'bool dock()', 'void consume()', 'bool BlockMouse()', 'bool MouseSteering(',
                                     'bool ReleaseMouseSteering()',
-                                    'bool Keyboard(', 'void SetCruiseRequested(', 'void RouteChanged()', 'void WaypointRemoved()',
+                                    'bool Keyboard(', 'void SetCruiseRequested(', 'void RouteChanged()', 'void WaypointRemoved()', 'void WaypointAdded()',
                                     'void PathRequested()', 'void BeginPathResponse()', 'bool gotoPoint(',
                                     'bool Start(', 'void Tick(', 'bool RefineWaypoints()')) + '}\n'
 production += extract(behavior, 'void ClearMouseFlightSteering()')
 production += extract(behavior, 'void ToggleMouseFlightLock()')
 production += extract(behavior, 'void SetPlayerCruise(')
+production += extract(space, 'void UpdateSpaceDocking(')
 goto_start = hud.index('    case 2:', hud.index('bool HUD_Maneuvers::RequestManeuver('))
 goto_case = hud[goto_start:hud.index('    case 0xa:', goto_start)]
 production += '''bool HUD_Maneuvers::RequestManeuver(int id,bool){
@@ -249,6 +315,43 @@ cruise_case = hud[hud.index('    case 0x45:'):hud.index('    case 0x0f:')]
 production += 'bool cruiseCommand(){switch(0x45){\n' + cruise_case + 'default:return false;}}\n'
 
 checks = r'''
+void CheckMapRestart(){
+    using namespace PlayerRoute;
+    // A prior generated route primes savedGoal. Manual map additions do not
+    // issue another best-path request and must invalidate that old destination.
+    Cancel();missionPoints.clear();hull.target=nullptr;hudWaypoint.bUser=1;
+    NavigationSettings::values[NavigationSettings::Autopilot]=1;hull.inLane=false;
+    haveGoal=rebuildOnStart=pendingStart=receivingPath=false;
+    playerObject.position={};currentSystem=55;pilot.CurrentBehaviorIndex=2;
+    waypoints={{{10000,0,0},55,0,1}};
+    BeginPathResponse();assert(RefineWaypoints() && haveGoal);
+    IObjRW marker;marker.position={10000,0,0};marker.id=777;
+    hull.target=&marker;hudWaypoint.object=&marker;hudWaypoint.Id=1;
+    assert(Start(nullptr) && Active() && route.size()==1);
+    AddPlayerWaypointRetail({20000,0,10000},55,0);
+    AddPlayerWaypointRetail({30000,0,0},55,0);
+    unsigned sent=unsigned(requests.size());
+    assert(Start(nullptr));
+    assert(requests.size()==sent && !pendingStart && route.size()==3 && waypoints.size()==3);
+    assert(route[1].point.Pos.x==20000 && route[2].point.Pos.x==30000);
+    // Cover removal of a single point and clearing all, with a stale saved
+    // goal primed in each case. Reused AutoId=1 must not resurrect old coords.
+    for(bool clearAll:{false,true}){
+        haveGoal=true;rebuildOnStart=false;savedGoal=waypoints.front();goalConnection=login;
+        V old=nativeGoto.destination;
+        if(clearAll){RouteChanged();waypoints.clear();}
+        else while(!waypoints.empty())RemovePlayerWaypointRetail(0);
+        AddPlayerWaypointRetail({-40000,0,20000},55,0);
+        assert(Active() && length(nativeGoto.destination-old)==0);
+        marker.position=waypoints.front().Pos;hudWaypoint.Id=waypoints.front().AutoId;
+        assert(Start(nullptr) && Active() && !pendingStart && requests.size()==sent);
+        assert(route.size()==1 && length(nativeGoto.destination-marker.position)==0);
+        assert(length(waypoints.front().Pos-marker.position)==0);
+    }
+    Cancel();hull.target=nullptr;hudWaypoint.object=nullptr;waypoints.clear();
+    haveGoal=rebuildOnStart=false;
+    puts("PASS map restart: three manual points survive F2; remove/reset and reused AutoId use new coordinates, without requesting the old goal");
+}
 int main(){
     using namespace PlayerRoute;
     // Space/LMB allow real manual steering inside F2, except in camera look or
@@ -387,7 +490,7 @@ int main(){
 
     hull.target=nullptr; // Resume the saved route independently of the deleted marker.
     haveGoal=true;savedGoal=waypoints.back();goalConnection=login;
-    AddPlayerWaypointRetail({45000,0,0},55,0);
+    internal=true;AddPlayerWaypointRetail({45000,0,0},55,0);internal=false;
     assert(Active() && route.front().point.AutoId==22 && pilot.CurrentBehaviorIndex==2);
     internal=true;RemovePlayerWaypointRetail(int(waypoints.size()-1));internal=false;
     assert(!reissueAfterRemoval && Active() && pilot.CurrentBehaviorIndex==2);
@@ -565,6 +668,7 @@ int main(){
     NavigationSettings::values[NavigationSettings::Autopilot]=0;
     Tick(1/60.f,false);
     assert(!Active()&&pilot.cruise&&pilot.throttle==1); // Applying settings does not brake.
+    CheckMapRestart();
     puts("PASS: NNPath snapshot/replacement/lane/jump; native single-object F2; waypoint edits, docking, mouse resume, cruise, replans and stale-response cancellation.");
 }
 '''

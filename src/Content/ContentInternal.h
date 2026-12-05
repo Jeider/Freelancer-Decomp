@@ -81,6 +81,7 @@ IDLL* CreateDestroyMission(char const* Name, unsigned int ControllerId, void con
 IDLL* CreateGenericMission(char const* Name, unsigned int ControllerId, void const* Parms);
 IDLL* CreateScriptMission(char const* Name, unsigned int ControllerId, void const* Parms);
 IDLL* CreateTrainCourier(char const* Name, unsigned int ControllerId, void const* Parms);
+IDLL* CreateCargoRoute(char const* Name, unsigned int ControllerId, void const* Parms);
 extern "C" unsigned char __cdecl RpgPlayerCanLaunch();
 extern "C" void __cdecl RpgSetPlayerCanLaunch(unsigned char Allow);
 IDLL* CreateMission01a(char const* Name, unsigned int ControllerId, void const* Parms);

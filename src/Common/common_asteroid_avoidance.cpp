@@ -12,10 +12,29 @@ namespace {
 struct AvoidanceEntry {
     unsigned system=0;
     AsteroidAvoidance::Memory memory;
-    unsigned strafeRockId=0;
     StrafeDir strafe=StrafeNone;
+    bool manual=false;
 };
 std::map<void const*,AvoidanceEntry> avoidanceEntries;
+
+AsteroidAvoidance::Bounds CollisionBounds(CObject const* object, Vector& centre) {
+    AsteroidAvoidance::Bounds bounds;
+    Vector low{},high{};
+    if (!object->get_surface_extents(low,high)) return bounds;
+    double lo[]={low.x,low.y,low.z},hi[]={high.x,high.y,high.z};
+    Matrix const& rotation=object->get_orientation();
+    Vector origin=object->get_position();
+    AsteroidAvoidance::Vec world{origin.x,origin.y,origin.z};
+    for (unsigned i=0;i<3;++i) {
+        if (!std::isfinite(lo[i]) || !std::isfinite(hi[i]) || hi[i]<=lo[i]) return {};
+        bounds.axes[i]={rotation.E[0][i],rotation.E[1][i],rotation.E[2][i]};
+        bounds.half[i]=(hi[i]-lo[i])*.5;
+        world=AsteroidAvoidance::Add(world,AsteroidAvoidance::Mul(bounds.axes[i],(lo[i]+hi[i])*.5));
+    }
+    centre=Vector{float(world.x),float(world.y),float(world.z)};
+    bounds.valid=true;
+    return bounds;
+}
 
 void ClearStrafe(void const* owner, IObjRW* ship) {
     if (!owner) return;
@@ -28,56 +47,57 @@ void ClearStrafe(void const* owner, IObjRW* ship) {
         if (ship->get_strafe_dir(current)!=0 || current==entry.strafe)
             ship->set_strafe_dir(StrafeNone);
     }
-    entry.strafeRockId=0;
     entry.strafe=StrafeNone;
 }
 
-void UpdateStrafe(void const* owner, IObjRW* ship, Vector const& centre, float shipRadius,
-                  std::vector<AsteroidAvoidance::Rock> const& rocks) {
+void UpdateStrafe(void const* owner, IObjRW* ship, AsteroidAvoidance::Strafe wanted) {
     if (!owner) return;
     AvoidanceEntry& entry=avoidanceEntries[owner];
-    AsteroidAvoidance::Rock const* nearest=nullptr;
-    double nearestSurface=200.0;
-    for (auto const& rock : rocks) {
-        if (!AsteroidAvoidance::Finite(rock.position) || !std::isfinite(rock.radius) || rock.radius<=0)
-            continue;
-        double dx=rock.position.x-centre.x,dy=rock.position.y-centre.y,dz=rock.position.z-centre.z;
-        double surface=std::sqrt(dx*dx+dy*dy+dz*dz)-rock.radius-shipRadius;
-        if (surface<=nearestSurface) { nearestSurface=surface;nearest=&rock; }
-    }
-    if (!nearest) { ClearStrafe(owner,ship);return; }
-
-    // Keep the chosen side until this rock is left behind; nearest-rock changes
-    // may select a new maneuver, but crossing its centre cannot reverse it.
-    if (entry.strafeRockId==nearest->id && entry.strafe!=StrafeNone) return;
-    Matrix const& orient=ship->get_orientation();
-    double dx=nearest->position.x-centre.x,dy=nearest->position.y-centre.y,dz=nearest->position.z-centre.z;
-    double localX=dx*orient.E[0][0]+dy*orient.E[1][0]+dz*orient.E[2][0];
-    double localY=dx*orient.E[0][1]+dy*orient.E[1][1]+dz*orient.E[2][1];
-    StrafeDir direction;
-    if (std::fabs(localX)>=std::fabs(localY)) {
-        if (std::fabs(localX)<0.001) direction=(nearest->id&1)?StrafeLeft:StrafeRight;
-        else direction=localX>0?StrafeLeft:StrafeRight;
-    } else {
-        direction=localY>0?StrafeDown:StrafeUp;
-    }
-    entry.strafeRockId=nearest->id;
-    entry.strafe=direction;
     StrafeDir current=StrafeNone;
-    if (ship->get_strafe_dir(current)!=0 || current!=direction)
-        ship->set_strafe_dir(direction);
+    if (ship->get_strafe_dir(current)!=0) return;
+    if (current!=StrafeNone && current!=entry.strafe) {
+        entry.strafe=StrafeNone; // A newer manual/AI command owns the thrusters.
+        return;
+    }
+    static_assert(int(AsteroidAvoidance::Left)==int(StrafeLeft) &&
+        int(AsteroidAvoidance::Right)==int(StrafeRight) && int(AsteroidAvoidance::Up)==int(StrafeUp) &&
+        int(AsteroidAvoidance::Down)==int(StrafeDown),"Native strafe directions");
+    StrafeDir direction=static_cast<StrafeDir>(wanted);
+    if (current!=direction) {
+        // JFLP combines two perpendicular commands; clear ours before switching.
+        if (current!=StrafeNone) ship->set_strafe_dir(StrafeNone);
+        if (direction!=StrafeNone) ship->set_strafe_dir(direction);
+    }
+    entry.strafe=direction;
 }
 }
 
 void ResetServerAsteroidAvoidance(void const* owner, IObjRW* ship) {
     if (!owner) return;
     ClearStrafe(owner,ship);
+    auto found=avoidanceEntries.find(owner);
+    if (ship && found!=avoidanceEntries.end() && found->second.manual) {
+        found->second.memory={};
+        return;
+    }
     avoidanceEntries.erase(owner);
 }
 
+void SetServerAsteroidManualStrafe(void const* owner, IObjRW* ship, bool active) {
+    if (!owner || !ship || !ship->is_player()) return;
+    // Drop our command before native input applies its direction, including
+    // when the key requests the same side. Do not combine into a JFLP diagonal.
+    ResetServerAsteroidAvoidance(owner,ship);
+    if (active) avoidanceEntries[owner].manual=true;
+    else avoidanceEntries.erase(owner);
+}
+
 bool FindServerAsteroidAvoidance(void const* owner, IObjRW* ship, unsigned system, Vector const& goal,
-                                 Vector& point, float& scale) {
-    if (!ship || !system) { ResetServerAsteroidAvoidance(owner,ship);return false; }
+                                 Vector& point, float& scale, bool& brakeCruise) {
+    brakeCruise=false;
+    if (!ship || !system || !ship->is_player()) { ResetServerAsteroidAvoidance(owner,ship);return false; }
+    auto input=avoidanceEntries.find(owner);
+    if (input!=avoidanceEntries.end() && input->second.manual) return false;
     CObject const* raw=ship->cobject();
     if (!raw || raw->ObjectClass!=CObject::ClassShip ||
         static_cast<CShip const*>(raw)->is_using_tradelane()) {
@@ -87,11 +107,21 @@ bool FindServerAsteroidAvoidance(void const* owner, IObjRW* ship, unsigned syste
     Vector centre=ship->get_position();
     float shipRadius=0;
     shipRadius=raw->CObject::get_physical_radius_r(centre);
+    auto bounds=CollisionBounds(raw,centre);
     Vector velocity=ship->get_velocity();
     float speed=std::sqrt(velocity.x*velocity.x+velocity.y*velocity.y+velocity.z*velocity.z);
-    // Heading correction remains last-instant; the wider query is solely for
-    // the separate 200 m surface-range strafe maneuver.
-    float reach=(std::max)(shipRadius+350.0f,speed*0.35f+shipRadius+50.0f);
+    auto* body=static_cast<CShip const*>(raw);
+    double mass=(std::max)(.01,double(ship->get_mass()));
+    bool cruise=body->is_cruise_active();
+    double dragRate=body->get_linear_drag()/mass;
+    AsteroidAvoidance::Handling handling{
+        (std::max)(1.0,double(ship->get_speed(1,cruise ? IObject::ThrustEquipCruise : IObject::ThrustEquipEngine))),
+        (std::max)(.01,dragRate),
+        (std::max)(0.0,double(body->shiparch()->StrafeForce)/mass),cruise};
+    // Predict the current engine mode; a sideways maneuver need not drop cruise.
+    // Physical queries remain local and use real asteroid sizes/velocities.
+    float reach=shipRadius+static_cast<float>((std::max)(350.0,
+        (std::max)(double(speed),handling.speed)*AsteroidAvoidance::MaxLookAhead));
     std::vector<CObject*> candidates(64);
     int count;
     for (;;) {
@@ -108,8 +138,9 @@ bool FindServerAsteroidAvoidance(void const* owner, IObjRW* ship, unsigned syste
             !PhySys::GetCollisionState(object)) continue;
         Vector rockCentre{};
         float radius=object->get_physical_radius_r(rockCentre);
+        auto rockBounds=CollisionBounds(object,rockCentre);
         rocks.push_back({vec(rockCentre),vec(object->get_velocity()),radius,
-                         static_cast<CSolar*>(object)->get_id()});
+                         static_cast<CSolar*>(object)->get_id(),rockBounds});
     }
     if (rocks.empty()) { ResetServerAsteroidAvoidance(owner,ship);return false; }
 
@@ -122,21 +153,27 @@ bool FindServerAsteroidAvoidance(void const* owner, IObjRW* ship, unsigned syste
         AvoidanceEntry& entry=avoidanceEntries[owner];
         if (!entry.system) entry.system=system;
         memory=&entry.memory;
-        UpdateStrafe(owner,ship,centre,shipRadius,rocks);
     }
     Matrix const& orient=ship->get_orientation();
+    StrafeDir current=StrafeNone;
+    StrafeDir owned=owner ? avoidanceEntries[owner].strafe : StrafeNone;
+    if ((ship->get_strafe_dir(current)==0 && current!=StrafeNone && current!=owned) ||
+        body->ThrustPower<body->shiparch()->StrafePowerUsage*.1f)
+        handling.strafeAcceleration=0; // Do not plan with unavailable thrusters.
     AsteroidAvoidance::Result result;
     if (!AsteroidAvoidance::Choose(vec(centre),vec(velocity),vec(goal),
-            {orient.E[0][0],orient.E[1][0],orient.E[2][0]},shipRadius,
-            rocks.data(),static_cast<unsigned>(rocks.size()),result,memory)) {
-        // No heading correction does not cancel an active close-range strafe.
-        if (memory) *memory=AsteroidAvoidance::Memory{};
+            {orient.E[0][0],orient.E[1][0],orient.E[2][0]},
+            {orient.E[0][1],orient.E[1][1],orient.E[2][1]},shipRadius,handling,
+            rocks.data(),static_cast<unsigned>(rocks.size()),result,memory,bounds)) {
+        ResetServerAsteroidAvoidance(owner,ship);
         return false;
     }
-    float distance=(std::max)(300.0f,speed*2.5f);
-    point=Vector{centre.x+static_cast<float>(result.direction.x)*distance,
-                 centre.y+static_cast<float>(result.direction.y)*distance,
-                 centre.z+static_cast<float>(result.direction.z)*distance};
+    UpdateStrafe(owner,ship,result.strafe);
+    auto toGoal=AsteroidAvoidance::Sub(vec(goal),vec(centre));
+    double distance=std::sqrt(AsteroidAvoidance::Dot(toGoal,toGoal));
+    auto target=AsteroidAvoidance::Add(vec(centre),AsteroidAvoidance::Mul(result.direction,distance));
+    point=Vector{float(target.x),float(target.y),float(target.z)};
     scale=static_cast<float>(result.speedScale);
+    brakeCruise=result.brakeCruise;
     return true;
 }

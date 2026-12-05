@@ -23,6 +23,20 @@ struct T {
     }
 };
 inline bool finite(V v) {return std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
+inline T halfTurn() {
+    T turn;
+    turn.r.axes[0] = {-1, 0, 0};
+    turn.r.axes[2] = {0, 0, -1};
+    return turn;
+}
+inline double orientationCosine(M const& a, M const& b) {
+    double trace = 0;
+    for (int i = 0; i < 3; ++i) {
+        if (!finite(a.axes[i]) || !finite(b.axes[i])) return -2;
+        trace += a.axes[i].dot(b.axes[i]);
+    }
+    return clamp((trace - 1) * .5, -1., 1.);
+}
 inline V corner(T const& pose, V minimum, V maximum, int index)
 {
     return pose.point({index & 1 ? maximum.x : minimum.x,
@@ -101,5 +115,24 @@ inline T blend(T a,T b,double t) {
         u=std::sin((1-t)*angle)/s;v=std::sin(t*angle)/s;
     }
     return {rotation({u*x.w+v*y.w,u*x.x+v*y.x,u*x.y+v*y.y,u*x.z+v*y.z}),a.p*(1-t)+b.p*t};
+}
+inline double mooringSeconds(T const& from,T const& to) {
+    double angle=std::acos(orientationCosine(from.r,to.r));
+    // Smoothstep's maximum derivative is 1.5: cap the actual peak speed,
+    // not only the average. Keep the existing 1.5 s minimum inspection time.
+    return (std::max)({1.5,1.5*(to.p-from.p).length()/10.,1.5*angle/(8.*std::acos(-1.)/180.)});
+}
+// Receiver-local path: align outside, then enter through the mouth before
+// moving to the hidden endpoint. The receiver transform is applied each frame.
+inline T deliveryPose(T start,M orientation,V entry,V mouth,V finish,V liftOffset,
+                      double elapsed,double align,double travel,double lift) {
+    T aligned{orientation,entry};
+    if(elapsed<align)return blend(start,aligned,elapsed/align);
+    if(elapsed>=align+travel)
+        return blend({orientation,finish},{orientation,finish+liftOffset},(elapsed-align-travel)/lift);
+    double first=(mouth-entry).length(),second=(finish-mouth).length();
+    double distance=clamp((elapsed-align)/travel,0,1)*(first+second);
+    if(distance<first)return {orientation,entry+(mouth-entry)*(distance/first)};
+    return {orientation,mouth+(finish-mouth)*clamp((distance-first)/second,0,1)};
 }
 }

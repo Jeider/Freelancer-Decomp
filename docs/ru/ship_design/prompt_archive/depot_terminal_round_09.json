@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "topic": "depot_terminal",
+  "round": "round_09",
+  "title": "DT16 — высота DT14, выразительная башня из форм Freelancer",
+  "description": "Возврат к высокой башне DT14 при новой композиции родных форм depot и trading outpost: узкая нижняя часть, гранёный пояс, более широкая верхняя рубка со скосами.",
+  "function_note": "Башня у заднего края напротив круга, резко выступает из исходной ровной крыши. Основной корпус, 6+6, круг и большой нижний модуль сохраняются.",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "user_selected_for_build",
+  "expected_count": 1,
+  "design_count": 1,
+  "user_direction": [
+    "тепреь сликшом мало и форма скучная. давай снова верни прошлую высоту. но сделай форму как в игре. сформируй её красивой"
+  ],
+  "assumptions": [
+    "Предыдущая высокая высота трактуется как DT14 до уменьшения вдвое; это прямо заявлено пользователю в комментарии.",
+    "Художественное предложение агента: верхний блок примерно в 1.25 раза шире шейки и немного выступает вперёд. Эти пропорции не заданы пользователем и не являются размерным утверждением.",
+    "Родной trading outpost используется как дополнительный источник силуэта башни; его постамент и окружающий корпус не переносятся."
+  ],
+  "base_reference": {
+    "id": "DT14",
+    "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+    "sha256": "f933a76b4cd5cf1df0c2692eec0a5783d3fb4023538b9ecf07a3ec1466850e40"
+  },
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+      "role": "Сохраняемый терминал и восстановленная высота: прежний высокий размер DT14, ровный корпус, заднее положение башни, 6+6, круг и нижний модуль."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_upper_node/native_upper_node_context.png",
+      "role": "Родной depot: гранёный верх, крупные геометрические накладки, утопленные технические поля и короткие ряды окон; основной стилевой источник."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+      "role": "Родной trading outpost: сочетание шейки, выступающего гранёного пояса и скошенной верхней рубки. Только конструкция башни, без окружающего постамента, доков или корпуса."
+    }
+  ],
+  "generations": [
+    {
+      "id": "DT16",
+      "title": "Высокая рубка с шейкой и гранёным поясом",
+      "idea": "Высота DT14; выразительный силуэт через сужение, пояс и верхнюю рубку со скосами из родных depot/outpost, при неизменном корпусе терминала.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate DT16: replace ONLY the upper rear tower of the terminal in reference 1 with a more expressive, beautiful functional Freelancer command structure. RESTORE AND KEEP the full tall height of DT14 in reference 1. Do not shorten it to DT15. The station itself stays unchanged.\n\nAUTHENTIC DESIGN SOURCES:\nReference 2 is the real native Freelancer depot. Reference 3 is the real native Freelancer trading outpost. Design with these actual station shapes, proportions of details and painted material patterns. The user welcomes a new composition of Freelancer parts, not unrelated sci-fi architecture.\n\nTHE NEW TOWER'S FORM:\nGive the tall tower a deliberately shaped silhouette with a narrower solid equipment stem and a broader upper command head. It is not a straight skyscraper column and not a stretched small rounded bump.\n- Lower portion: a compact chamfered rectangular stem, upright on the original flat deck, with large inset technical fields and a few strong plate borders from the depot.\n- At about the upper third, a single substantial faceted service collar inspired by the outpost breaks the straight side contour. Use its cut corners and short rows of small ochre windows; no stack of identical storeys.\n- The upper command head is only modestly wider than the stem (about 1.25x), with a slight forward projection toward the cargo deck. Shape its shoulders and underside with two bold diagonal cuts, making a visible narrowing below the head. This creates an interesting silhouette rather than more tiny surface detail.\n- Finish with a broad, low, bevelled native station roof: an angular rounded cap from depot combined with the clear sloping planes of the outpost's upper block. No little ornamental roof sitting on a long generic shaft.\nUnify these masses into one engineered part. Keep enough calm broad panel areas. Large native grey/olive geometric texture fields, layered plates with clipped corners, dark inset service metal and compact pale ochre light ports. Strong forms and deliberate negative panel recesses, readable at game distance. No exposed scaffolding, spikes, antenna extensions, smooth glass dome, spaceship bridge from another franchise, gothic decoration, urban skyscraper or dense repeating greebles.\n\nLOCKED HEIGHT AND LOCATION:\nThe total SOLID height above deck equals the original tall DT14 tower in reference 1, roughly the same 200-pixel rise in its front and side views at unchanged framing. This height is a hard target; do not lower it for a wider roof. The base footprint stays compact, close to DT14.\nOne tower at the center of the far REAR edge, on the same longitudinal axis as the front circle. Keep the rear wall near that edge and its small upper overhang facing the cargo deck. Do not move the tower to a side corner.\nIt meets the unchanged FLAT DECK abruptly. Do not change the main station hull to support it. No broad pedestal, raised mound, ramps or spreading buttresses. Do NOT copy the surrounding base pedestal seen in references 2 and 3.\n\nKEEP THE ENTIRE STATION IN REFERENCE 1:\nSame broad deep horizontal hull and roof, front solid unnumbered circle, exactly six reception mouths and six dispatch mouths (3 + broad strip + 3 per side), containers and all service bands. Keep the LARGE LOWER MODULE and its short antenna unchanged. No dock, number, extra towers or new body shapes.\n\nSHEET:\nOne complete design, title \"DT16 / FREELANCER COMMAND TOWER\".\nLarge full FRONT 3/4, full REAR 3/4 from below, TOP and SIDE. Same tall sculpted tower in all views, show its upper overhang and the waist clearly. Keep all of the station and lower tip in frame on a pale neutral background. The native reference images govern the tower's design; reference 1 governs the preserved station and restored tall height.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_upper_node/native_upper_node_context.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-7049c836-1677-4c03-bb01-894f5f1acff6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_09/DT16.png",
+        "sha256": "264b3155f346b1eba483b35707d51e8d7588678c268d602f25ad05862d8906de",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_09/outputs/DT16.png",
+          "sha256": "264b3155f346b1eba483b35707d51e8d7588678c268d602f25ad05862d8906de"
+        }
+      },
+      "review_history": [
+        {
+          "date": "2026-12-03",
+          "status": "superseded_after_selection",
+          "review": "Высота вновь близка к DT14 в главном и боковом ракурсах. Силуэт изменён: более узкая нижняя часть, гранёный пояс, выступающая вперёд верхняя рубка, скошенная нижняя поверхность и крыша. Использованы крупные панели и окна родных depot/outpost. Крепление прямо к ровной палубе, без широкого постамента; задняя центральная позиция сохранена. На главном виде и плане пересчитаны 6+6; круг и большой нижний модуль сохранены. TOP иллюстративный, точные размеры и совпадение проекций сеткой не подтверждены. Художественного подтверждения пользователя ещё нет.",
+          "correction": "Ошибочный первичный подсчёт 6+6 исправлен повторным просмотром PNG; художественный выбор теперь получен."
+        }
+      ],
+      "review": "3 декабря пользователь выбрал DT16 для сборки. Высота близка к DT14; приняты шейка, гранёный пояс, вынос верхней рубки вперёд и скосы, задняя позиция и прямое примыкание к ровной палубе. Круг и нижний модуль сохраняются. Повторный просмотр обнаружил группы 3+4 на борту: для модели остаётся требование 6+6, по 3+3, лишние ячейки не строить. TOP иллюстративный, точные метры и совпадение проекций сеткой не подтверждены.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+          "role": "Сохраняемый терминал и восстановленная высота: прежний высокий размер DT14, ровный корпус, заднее положение башни, 6+6, круг и нижний модуль.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_09/references/01_DT14.png",
+            "sha256": "f933a76b4cd5cf1df0c2692eec0a5783d3fb4023538b9ecf07a3ec1466850e40"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_upper_node/native_upper_node_context.png",
+          "role": "Родной depot: гранёный верх, крупные геометрические накладки, утопленные технические поля и короткие ряды окон; основной стилевой источник.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_09/references/02_native_upper_node_context.png",
+            "sha256": "5f3e2fc4643f367209e2d8598eba849ad43fe3fbbd718993cdf79ee1ed20e0f3"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_six_bays/native_upper_tower.png",
+          "role": "Родной trading outpost: сочетание шейки, выступающего гранёного пояса и скошенной верхней рубки. Только конструкция башни, без окружающего постамента, доков или корпуса.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_09/references/03_native_upper_tower.png",
+            "sha256": "fa4d0435c770159ebc428b025fc05970995e427889fd831570a01b39af3778c3"
+          }
+        }
+      ]
+    }
+  ],
+  "review_status": "user_selected_for_build",
+  "user_decision": {
+    "id": "DT16",
+    "date": "2026-12-03",
+    "status": "selected_for_build",
+    "quote": "сохрани этот вариант как выбранный. и уточни все дизайнерскиек решения, чтобы понять масштабы и на что обращать внимание при сборке",
+    "summary": "DT16 выбран пользователем для сборки. Он заменяет DT06 как главный полный визуальный ориентир; DT06 остаётся исторической основой. Приняты общая компоновка, высокая задняя башня с выступающей вперёд рубкой, ровный корпус, 6+6, глухой круг и большой нижний модуль. Художественный выбор не означает утверждение точных метров, готовой геометрии, механики или установки."
+  },
+  "build_spec": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/DT16_BUILD_SPEC.md",
+  "assembly_corrections": [
+    "Собрать 6+6, по две тройки на борту. В выбранном PNG группы 3+4; лишнюю ячейку не строить. Сам PNG не изменять."
+  ]
+}

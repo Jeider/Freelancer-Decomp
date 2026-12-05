@@ -5,7 +5,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / 'src/freelancer/Client'
-OUT = ROOT / 'src/obj/route_autopilot/objects'
+OUT = Path(os.environ.get('FL_ROUTE_TEST_OUT', ROOT / 'src/obj/route_autopilot/objects')).resolve()
+assert OUT.is_relative_to(ROOT)
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -90,7 +91,7 @@ bool gotoPoint(V point,bool){assert(RoutePlanner::clear(point,point));return tru
 }
 '''
 production = '\nnamespace RoutePlanner {\n' + ''.join(extract(planner, sig) for sig in
-    ('void refreshDynamicHazards()', 'bool plan(', 'bool Plan(', 'bool PlanApproach(')) + '}\n'
+    ('bool plan(', 'bool Plan(', 'bool PlanApproach(')) + '}\n'
 production += '\nnamespace PlayerRoute {\n' + ''.join(extract(route, sig) for sig in
     ('bool prepare()', 'static bool refineWaypoints()')) + '}\n'
 checks = r'''
@@ -164,25 +165,20 @@ int main(){
     followMap(from);
     assert(length(playerObject.position-target.position)>1150);
 
-    // Server rocks are refreshed at their current positions on every new plan.
-    // Moving away must remove the old ghost; unrelated static hazards survive.
+    // Server asteroids are handled locally, never converted into long route
+    // detours with the station's 350 m safety margin.
     RoutePlanner::hazards.clear();RoutePlanner::margin=350;
     movingRock.id=900;movingRock.type=SERVER_ASTEROID_TYPE;movingRock.radius=500;
-    movingRock.atmosphere=0;movingRock.position={0,0,0};fixtureObjects={&movingRock};
+    movingRock.position={0,0,0};fixtureObjects={&movingRock};
     from={-10000,0,0};V to={10000,0,0};
-    assert(RoutePlanner::Plan(from,to,path)&&path.size()>1);
-    movingRock.position={0,5000,0};
-    RoutePlanner::hazards.push_back({{0,10000,0},300});
     assert(RoutePlanner::Plan(from,to,path)&&path.size()==1);
-    assert(RoutePlanner::hazards.size()==2);
-    bool currentRock=false,staticSolid=false;
-    for(auto const& h:RoutePlanner::hazards){
-        currentRock|=h.dynamic&&length(h.center-movingRock.position)<.01f;
-        staticSolid|=!h.dynamic&&length(h.center-V{0,10000,0})<.01f;
-    }
-    assert(currentRock&&staticSolid);
+    movingRock.position={-9000,0,0};
+    assert(RoutePlanner::Plan(from,to,path)&&path.size()==1);
+    // Fixed solid obstacles must still cause a detour.
+    RoutePlanner::hazards.push_back({{0,0,0},850});
+    assert(RoutePlanner::Plan(from,to,path)&&path.size()>1);
     fixtureObjects.clear();
-    puts("PASS: dynamic server-asteroid positions replace stale route hazards without discarding static solids.");
+    puts("PASS: server rocks do not bend global routes; fixed solid avoidance retained.");
     printf("PASS: %u Tokyo core approaches through production map/F2 planners; alternate side, following waypoint, atmosphere and blocked destination; no Dock for non-dockable targets.\n",count);
     puts("PASS: map/F2 departure from overlapping Tokyo core/dock guards to another object.");
 }

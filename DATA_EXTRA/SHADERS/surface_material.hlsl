@@ -71,7 +71,7 @@ float4 MaterialSpecular : register(c3); // rgb dielectric F0, w perceptual rough
 float4 Surface : register(c4); // base texture present, vertex colour, env strength, light count
 float4 Fog : register(c5); // start, end, density, mode
 float4 FogColour : register(c6); // rgb, w range fog
-float4 FogShape : register(c107); // normal contrast, restrained rim, native low-cost route
+float4 FogShape : register(c107); // normal contrast, restrained rim, native low-cost route, modern extinction
 float4 FogShapeLight : register(c108); // view-space direction toward the key light
 float4 BaseOps : register(c7); // stage0 colour/alpha ops; env transform flag, env colour op
 row_major float4x4 PixelEnvironmentMatrix : register(c8);
@@ -325,8 +325,15 @@ float3 SafeNormal(float3 V)
     return V * rsqrt(max(dot(V, V), 1.0e-12));
 }
 
+#ifdef SURFACE_FOG_PAINT
+#include "rock_fog.hlsli"
+#endif
+
 float3 SurfaceFogColour(float3 N, float3 V, float Transmission)
 {
+#ifdef SURFACE_FOG_PAINT
+    return RockFogColour(FogColour.rgb, N, FogShapeLight.xyz, Transmission);
+#else
     // Reuse the existing unit normal/view vectors. Avoid a second normal and a
     // dynamic branch: the full SM3 shadow shader is close to its register limit.
     float Facing = saturate((dot(N, FogShapeLight.xyz) + 0.35) / 1.35);
@@ -337,13 +344,18 @@ float3 SurfaceFogColour(float3 N, float3 V, float Transmission)
     float Form = sqrt(Transmission);
     float Shape = 4.0 * Form * (1.0 - Form);
     return FogColour.rgb * (1.0 + Shape * (FogShape.x * (2.0 * Facing - 1.0) + FogShape.y * Rim));
+#endif
 }
 
 float SurfaceFogPathTransmission(float3 Position)
 {
+#ifdef SURFACE_FOG_PAINT
+    return RockFogTransmission(Position, Fog.xy);
+#else
     // FogShape is scoped to opaque Omega-15 objects on medium/high settings.
     // No new raymarch, noise, texture sample or sky/cloud modification.
-    [branch] if(FogShape.x>0)
+    // Extinction is a property of the fog, not the current directional light.
+    [branch] if(FogShape.w>.5)
     {
         float Path=max(0,(length(Position)-Fog.x)/max(Fog.y-Fog.x,1.0e-4));
         return exp2(-2*Path*Path/(Path+.35));
@@ -351,6 +363,7 @@ float SurfaceFogPathTransmission(float3 Position)
     float Z = FogColour.w > 0.5 ? length(Position) : abs(Position.z);
     return Fog.w > 2.5 ? saturate((Fog.y - Z) / max(Fog.y - Fog.x, 1.0e-4)) :
         (Fog.w > 1.5 ? exp(-pow(Z * Fog.z, 2.0)) : exp(-Z * Fog.z));
+#endif
 }
 
 float SurfaceFogTransmission(float3 Position)
@@ -628,11 +641,7 @@ float3 ShipReliefNormal(SurfacePixel In, float3 N)
 // Asteroids and debris. Relief that needs no authored normal map: the texture's own light/dark
 // structure is read as height (dark = recess), and a shared tiling rock map adds lumps, chips
 // and grit at two scales. The strength is deliberately high; slopes are capped, not softened.
-sampler2D RockDetail : register(s13); // RG slope, B height, A cavity (linear)
-float4 RockStyle : register(c102);  // detail strength, fade start, fade end, tiling
-float4 RockStyle2 : register(c103); // macro strength, scrap (1) / rock (0), radius in metres, finish gain
-float4 RockStyle3 : register(c104); // deepest parallax shift; procedural relief blend (ordinary rocks = 1)
-float4 RockLod : register(c105); // quality limits in metres: full, no macro relief, large lumps only, simplest (RockStyle.y: out)
+#include "rock_relief.hlsli"
 #endif
 #if defined(SURFACE_ROCK) || defined(SURFACE_LOW_DETAIL)
 // The material's own stage 1 (an asteroid's detail map: MODULATE2X over the base): the same
@@ -665,7 +674,6 @@ float4 RockApplyDetail(SurfacePixel In,float4 Albedo,float2 Uv,float2 Ux,float2 
 }
 #endif
 #ifdef SURFACE_ROCK
-static const float3 RockLuma=float3(0.299,0.587,0.114);
 // Height of the rock at a UV: 1 = the crest, 0 = the floor of a recess. Dark texture and the detail
 // map's low parts are deep; a negative macro strength (rock_pits) turns it inside out.
 float RockHeightAt(float2 Uv,float2 Gx,float2 Gy)
@@ -682,6 +690,7 @@ float RockHeightAt(float2 Uv,float2 Gx,float2 Gy)
 // steps, explicit gradients, no discard and no depth output; the silhouette is untouched.
 float2 RockParallax(SurfacePixel In,float3 N,float3 V)
 {
+    if(RockStyle2.y>1.5) return In.Uv;
     float Dist=length(In.ViewPosition);
     float3 Dx=ddx(In.ViewPosition),Dy=ddy(In.ViewPosition);
     float2 Ux=ddx(In.Uv),Uy=ddy(In.Uv);
@@ -731,95 +740,8 @@ float2 RockParallax(SurfacePixel In,float3 N,float3 V)
 // Ux, Uy: the UV derivatives of the unshifted coordinates (the parallax moves In.Uv per pixel).
 float3 RockReliefNormal(SurfacePixel In,float3 N,float4 Texel,float2 Ux,float2 Uy,out float Cavity)
 {
-    Cavity=1;
-    float Distance=length(In.ViewPosition);
-    float Fade=(1.0-smoothstep(RockStyle.y,RockStyle.z,Distance))*RockStyle3.y;
-    float3 Dx=ddx(In.ViewPosition),Dy=ddy(In.ViewPosition);
-    // Gradients are taken outside the branch; samples inside it use explicit ones.
-    // A negative strength (and macro strength) turns the relief inside out: pits instead of ridges.
-    [branch] if(Fade<=0.0 || RockStyle.x==0.0) return N;
-    float Det=Ux.x*Uy.y-Ux.y*Uy.x;
-    float Sign=Det<0 ? -1.0 : 1.0;
-    float3 Tu=(Dx*Uy.y-Dy*Ux.y)*Sign;      // world metres per unit of U (before the divide below)
-    float3 Tv=(Dy*Ux.x-Dx*Uy.x)*Sign;
-    // Up close the derivative frame is tiny (centimetres per pixel, UV in millionths), so these limits are
-    // relative: an absolute 1e-12 threw the whole relief away near the surface.
-    float InvDet=1.0/max(abs(Det),1.e-30);
-    float LenU=max(length(Tu)*InvDet,1.e-4),LenV=max(length(Tv)*InvDet,1.e-4);
-    float3 T=Tu-N*dot(Tu,N);
-    if(abs(Det)<1.e-30 || dot(T,T)<1.e-4*dot(Tu,Tu)) return N;
-    T=normalize(T);
-    float3 B=normalize(cross(N,T))*Sign;
-    // Quality by distance (RockLod, metres, scaled up for big rocks). The look up close is the one the
-    // second tier used to have (one scale of detail plus the texture's own relief; the two-scale first tier
-    // is gone); past rock_lod_macro the texture's relief stops, past rock_lod_coarse only large lumps
-    // remain, then the simplest normals out to the far limit, then nothing. Every tier crossfades into the
-    // next, so no line shows where they meet. (RockLod.x is kept for the config key; it changes nothing.)
-    float wCoarse=smoothstep(RockLod.z*0.6,RockLod.z*1.4,Distance)*(1.0-smoothstep(RockLod.w*0.6,RockLod.w*1.4,Distance));
-    float wFar=smoothstep(RockLod.w*0.6,RockLod.w*1.4,Distance);
-    float wMid=saturate(1.0-wCoarse-wFar);
-    float wMacro=1.0-smoothstep(RockLod.y*0.6,RockLod.y*1.4,Distance);
-    float2 Slope=0;
-    float CavityMap=0;
-    [branch] if(wMid>0.002)
-    {
-        [branch] if(RockStyle2.y>0.5)
-        {
-            // Scrap: the original first tier, a fine grain at two scales: an ordinary, slightly coarse
-            // surface, not the big crumbly lumps (the second scale turns so tiles do not line up).
-            float2 Uv1=In.Uv*RockStyle.w,Uv2=In.Uv*(RockStyle.w*3.7)+float2(0.31,0.17);
-            float4 D1=tex2Dgrad(RockDetail,Uv1,Ux*RockStyle.w,Uy*RockStyle.w);
-            float4 D2=tex2Dgrad(RockDetail,Uv2,Ux*RockStyle.w*3.7,Uy*RockStyle.w*3.7);
-            Slope+=wMid*((D1.rg*2.0-1.0)*RockStyle.x+(D2.rg*2.0-1.0)*(0.35*RockStyle.x));
-            CavityMap+=wMid*D1.a;
-        }
-        else
-        {
-            float Scale=RockStyle.w*0.35;
-            float4 D=tex2Dgrad(RockDetail,In.Uv*Scale+float2(0.57,0.11),Ux*Scale,Uy*Scale);
-            Slope+=wMid*(D.rg*2.0-1.0)*(0.9*RockStyle.x);
-            CavityMap+=wMid*D.a;
-        }
-    }
-    [branch] if(wCoarse>0.002)
-    {
-        float Scale=RockStyle.w*0.08;
-        float4 D=tex2Dgrad(RockDetail,In.Uv*Scale+float2(0.23,0.71),Ux*Scale,Uy*Scale);
-        Slope+=wCoarse*(D.rg*2.0-1.0)*(0.8*RockStyle.x);
-        CavityMap+=wCoarse*D.a;
-    }
-    // The last tier, out to the far limit: the simplest normals, one sample of the very large lumps.
-    [branch] if(wFar>0.002)
-    {
-        float Scale=RockStyle.w*0.025;
-        float4 D=tex2Dgrad(RockDetail,In.Uv*Scale+float2(0.83,0.37),Ux*Scale,Uy*Scale);
-        Slope+=wFar*(D.rg*2.0-1.0)*(0.7*RockStyle.x);
-        CavityMap+=wFar*D.a;
-    }
-    float L0=dot(Texel.rgb,RockLuma);
-    // Macro relief from the authored texture: the slope of its luminance over the surface, in the
-    // texture's own contrast per texel (one step E of the UV chart), the same on a boulder and on a
-    // mountain-sized rock. Per axis, with no correction for how the chart is stretched: a squeezed axis
-    // (a steep face) must not be amplified into noise. Only near: it needs two more reads.
-    float2 Macro=0;
-    [branch] if(wMacro>0.002 && RockStyle2.x!=0 && ReliefQuality()>1.5)
-    {
-        float E=1.0/384.0;
-        float Lu=dot(tex2Dgrad(DiffuseMap,In.Uv+float2(E,0),Ux,Uy).rgb,RockLuma)-L0;
-        float Lv=dot(tex2Dgrad(DiffuseMap,In.Uv+float2(0,E),Ux,Uy).rgb,RockLuma)-L0;
-        Macro=float2(Lu,Lv)*(3.0*RockStyle2.x)*wMacro;
-        Macro*=min(1.0,1.4/max(length(Macro),1.e-4));
-    }
-    float Aniso=min(LenU,LenV)/max(max(LenU,LenV),1.e-4);
-    // A light safety net only: a chart squeezed below about a tenth of its other axis fades the relief.
-    float Guard=smoothstep(0.03,0.15,Aniso);
-    Slope+=Macro;
-    Slope*=Fade*Guard;
-    // Up to ~67 degrees: steep and readable, not a wall of noise.
-    Slope*=min(1.0,2.4/max(length(Slope),1.e-4));
-    // Crevices take less light: the map's cavity channel and the texture's own dark spots.
-    Cavity=lerp(1.0,lerp(0.50,1.0,CavityMap)*lerp(0.72,1.0,saturate(L0*1.8)),Fade*Guard*(1.0-0.6*wCoarse-0.9*wFar));
-    return normalize(N-(T*Slope.x+B*Slope.y));
+    return RockReliefNormalAt(In.ViewPosition,In.Uv,N,Texel,Ux,Uy,
+        RockStyle,RockStyle2,RockStyle3,RockLod,ReliefQuality(),Cavity);
 }
 #endif
 
@@ -903,6 +825,7 @@ float4 PSMain(SurfacePixel In) : COLOR0
         N=RockReliefNormal(In,N,T,RockUx,RockUy,RockCavity);
         NoV=max(dot(N,V),1.0e-4);
         Albedo.rgb*=RockCavity;
+        if(RockStyle2.y>1.5) Albedo.rgb*=.55;
     }
 #endif
     {
@@ -994,6 +917,9 @@ float4 PSMain(SurfacePixel In) : COLOR0
     if(FogShape.z>.5) DiffuseLighting=MaterialAmbient.rgb;
 #endif
     float3 Highlights = 0.0;
+#ifdef SURFACE_ROCK
+    float ObsidianA2=ObsidianRoughness(N,T.rgb);
+#endif
     float SunFacing = 0.0;
     [loop] for (int I = 0; I < 8; ++I)
     {
@@ -1040,6 +966,14 @@ float4 PSMain(SurfacePixel In) : COLOR0
         // Every lobe below is multiplied by NoL * Attenuation. Keep reflected
         // environment/ambient outside this loop; skip only zero-contribution light.
         [branch] if(NoL<=0 || Attenuation<=0) continue;
+#ifdef SURFACE_ROCK
+        [branch] if(RockStyle2.y>1.5)
+        {
+            DiffuseLighting+=Attenuation*NoL*Albedo.rgb*Light.DiffuseFalloff.rgb;
+            Highlights+=Attenuation*ObsidianHighlight(N,V,L,ObsidianA2,HighlightQuality())*Light.DiffuseFalloff.rgb;
+            continue;
+        }
+#endif
 #ifdef SURFACE_LOW_DETAIL
         DiffuseLighting += Attenuation * NoL * (FogShape.z>.5 ? Base.rgb : Albedo.rgb) * Light.DiffuseFalloff.rgb;
         // Medium-distance finish: one Blinn lobe with fixed integer powers.
@@ -1183,7 +1117,13 @@ float4 PSMain(SurfacePixel In) : COLOR0
     }
     // A soft shoulder only on added gloss preserves the authored diffuse texture.
     // Bright source texels and emissive windows are not globally tone-mapped.
-    if(BaseOps.w<0.0 && !Cockpit && !Glass && !Ice) Highlights=0.0;
+    if(BaseOps.w<0.0 && !Cockpit && !Glass && !Ice)
+    {
+#ifdef SURFACE_ROCK
+        if(RockStyle2.y<1.5)
+#endif
+            Highlights=0.0;
+    }
     float GlassFresnel=0;
     [branch] if(Glass)
     {

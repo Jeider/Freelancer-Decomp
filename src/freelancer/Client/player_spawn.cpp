@@ -230,6 +230,7 @@ bool AddPlayerWaypointRetail(Vector const& Pos, unsigned SystemId, unsigned Obje
     Record.ObjectId = ObjectId;
     Record.AutoId = MaxId + 1;
     G_PlayerWaypointCount = G_PlayerWaypointCount + 1;
+    PlayerRoute::WaypointAdded();
     return true;
 }
 

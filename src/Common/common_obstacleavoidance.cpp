@@ -24,7 +24,7 @@
 #include "common_pathfind.h"      // PathfindManager (embeds ObstacleAvoidance at +0x268)
 #include "common_cobjdb.h"        // IObjDB
 #include "common_spatial.h"       // ISpatialPartition, FSpatialQueryResult (ClassifyShipObstaclePhase)
-#include "common_server_asteroid.h" // SERVER_ASTEROID player no-brake filter
+#include "common_server_asteroid.h" // dedicated player strafe/braking for server rocks
 #include "x87_trig.h"             // retail's inline FSIN / FCOS
 
 #include <cmath>
@@ -163,9 +163,8 @@ void ObstacleAvoidance::Update(float Dt)
     // 062de49a-062de4b3: the watched object (0 when nothing is watched), dereferenced
     // below without a test.
     IObjRW* const Ship = PathfindOwnerObject(Owner);
-    // The player's dedicated server-asteroid bypass is always full-speed. Do
-    // not let native contact handling brake or cancel cruise for those rocks;
-    // physical collision response remains enabled. NPCs retain retail handling.
+    // The player's dedicated server-asteroid controller owns strafe and braking.
+    // Avoid a competing native turn-away response. NPCs retain retail handling.
     bool const IgnoreServerAsteroids = Ship->is_player();
 
     // 062de4b3-062de4ed: age the slot timers. `Timer > 0` (TEST AH,0x41 / JNZ skips <=, ==
@@ -1784,6 +1783,7 @@ IObjInspect* FindClosestObstacleToAvoid(SystemManagerTimerTable* Self,
     // Retail re-reads Count every iteration (062e8246); so does this.
     IObjInspect* Result = nullptr;                  // F+0x44, zeroed at 062e7a91
     float BestDistance = 1.0e12f;                   // F+0x54, 0x5368d4a5
+    bool const IgnoreServerAsteroids = Scanner->is_player();
 
     // Retail keeps ONE 0x88-byte scratch record on its frame (G+0xc4) and
     // re-Init()s it per candidate; the zero-fill here is once, outside the
@@ -1808,6 +1808,10 @@ IObjInspect* FindClosestObstacleToAvoid(SystemManagerTimerTable* Self,
         // (2) 062e7cfe-062e7d36: the caller's own type filter.
         RefreshAiTargetFlags(Candidate);
         if ((Candidate.CachedFlags & TypeMask) == 0)
+            continue;
+        // The player handles physical rocks with a local strafe, not this
+        // second, much wider native route-changing avoidance scan.
+        if (IgnoreServerAsteroids && IsServerAsteroidType(Candidate.CachedFlags))
             continue;
 
         // Large static shells must be tested against their walls before the

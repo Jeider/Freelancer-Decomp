@@ -128,16 +128,22 @@ public:
     unsigned char bNoMissions;           // +0x458
     unsigned char Pad459[3];
 
+protected:
+    // Reuse the bar board with a caller-owned source of offers (e.g. a space terminal).
+    // This copies the offers; it does not reveal systems or acquire input focus.
+    bool CreateBoard(Win3D* NewParent, void* Data,
+                     MissionVendorProperties const* SuppliedOffers, int SuppliedCount);
+    // FUN_0048c8a0 -- fill the five rows from ScrollOffset.
+    void RefreshRows();
+    // FUN_0048cce0 -- the selected offer's texts (or StatusText), then UpdateVideo.
+    void ShowSelected();
+
 private:
     // The tail every close shares (e.g. 0x0048c4a5..0x0048c4b2): FUN_0043d2a0 on every child
     // (the next sibling read first), slot 10, then slot 0 with 1.
     void DeleteSelf();
     // FUN_0048c770 -- copy the current base's offers, rows from the top, select offer 0.
     void LoadOffers();
-    // FUN_0048c8a0 -- fill the five rows from ScrollOffset.
-    void RefreshRows();
-    // FUN_0048cce0 -- the selected offer's texts (or StatusText), then UpdateVideo.
-    void ShowSelected();
     // FUN_0048d140 -- the selected offer's texture in the video window and its icon.
     void UpdateVideo();
     // 0x0048b593..0x0048b644 / 0x0048d17c..0x0048d236: the string cleared, the swap released,

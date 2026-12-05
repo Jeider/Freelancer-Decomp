@@ -12,7 +12,7 @@ bool evacWaitingSpoken=false;
 bool canReboard(unsigned target) {
     using E=TrainEvacuation::Phase;
     if(!ready || bPendingDestroy || swapped || !target || target!=boarding ||
-       (evac.phase!=E::Away && evac.phase!=E::Returning) || evac.remaining<=0 ||
+       (evac.phase!=E::Away && evac.phase!=E::Returning) ||
        evac.locomotiveLost || evacSystem!=system())return false;
     float health=0;
     return pub::SpaceObj::GetRelativeHealth(boarding,health)==0 && health>.05f;
@@ -60,17 +60,10 @@ int evacuationCommand(TrainEvacuation::Command command,TrainEvacuation::Status* 
     out->available=allowed && !evacConfirm && !state.popup;out->ship=ship();
     if(command==Command::Query)return 1;
     if(command!=Command::Confirm || !out->available)return 0;
-    FmtStr title,text;title.begin_mad_lib(Title);title.end_mad_lib();
-    text.begin_mad_lib(activeOrder()?ConfirmLoaded:ConfirmEmpty);
-    text.append_rep_group(employer);
-    float loco=GetFactionEventRate(employer,FactionEventTrainLocomotiveLoss);
-    float cargo=activeOrder()?GetFactionEventRate(employer,FactionEventTrainCargoLoss):0;
-    text.append_fmt_str(reputationValue(loco));text.append_fmt_str(reputationValue(cargo));
-    text.append_fmt_str(reputationValue(loco+cargo));
-    text.append_fmt_str(reputationValue(GetFactionEventRate(employer,FactionEventTrainDeliveryLate)));
-    text.end_mad_lib();
-    evacConfirm=pub::Player::PopUpDialog(PlayerId,title,text,3)==0;
-    return evacConfirm?1:0;
+    // Voluntary transfer is unrestricted while evacuation becomes a base
+    // mechanic. Do not display the old timeout/penalty confirmation.
+    evac.phase=Phase::Leaving;evacQueued=false;evacWaitingSpoken=false;
+    return 1;
 }
 void answerEvacuation(unsigned answer) {
     evacConfirm=false;
@@ -139,6 +132,8 @@ void loseLocomotive(bool battle) {
 }
 bool tickEvacuation(float dt) {
     using namespace TrainEvacuation;
+    (void)dt;
+    evac.remaining=0;
     if(evac.phase==Phase::Onboard)return false;
     if(evac.phase==Phase::Closed)return true;
     if(evacDestroyPending) {
@@ -146,7 +141,6 @@ bool tickEvacuation(float dt) {
         return true;
     }
     if(evac.phase==Phase::Away || evac.phase==Phase::Returning) {
-        if(evac.tick(dt)){loseLocomotive(false);return true;}
         if(trailer) {
             Packet snapshot;snapshot.player=PlayerId;snapshot.operation=Operation::Snapshot;
             if(bridge && bridge(&snapshot) && snapshot.result==1) {
@@ -162,15 +156,6 @@ bool tickEvacuation(float dt) {
             } else {boarding=0;evacRestore=true;}
         }
         if(evacRestore && ship() && evacSystem==system())makeEvacuatedSolar();
-        if(!evac.warned10 && evac.remaining<=10) {
-            evac.warned10=evac.warned30=true;evacuationNotice(Warning10,"te_return_10");
-        } else if(!evac.warned30 && evac.remaining<=30) {
-            evac.warned30=true;evacuationNotice(Warning30,"te_return_30");
-        }
-        if(boarding) {
-            Point target=source;target.systemId=evacSystem;target.position=evacPosition;
-            if(objectiveObject!=boarding)objectObjective(ReturnObjective,target,boarding,"tc_boarding");
-        }
         // Restore detached cargo without delivering it from the personal ship.
         if(restoreCargo && savedCargo.system==system()) {
             Packet p;p.player=PlayerId;p.operation=Operation::Restore;p.cargo=savedCargo;p.cargo.coupled=0;
@@ -251,7 +236,8 @@ int evacuationTransfer(PlayerShipTransfer::Packet* p,int phase) {
             evacDestroyPending=true;
             if(boarding){evacDestroyPending=false;loseLocomotive(true);}
         }
-        else evacuationNotice(TrainEvacuation::EvacuatedText,"te_departed");
+        // The old departure speech and objective threaten a one-minute loss.
+        // Keep them disabled together with the voluntary-exit deadline.
     } else {
         unsigned old=boarding;boarding=0;
         if(auto* s=solar())s->bSpawned=0;

@@ -64,8 +64,18 @@ try:
         if any(key in name for key in ['G_PlayerShipWatcher','G_bNnScreenUp','G_bPlayerLaunchAcknowledged',
             'G_PlayerBase','G_SpaceNextState','G_CourierTransferBase','G_Letterbox','G_HudKey','G_Input','G_Keyboard',
             'G_KeyFocus','G_HudCmdMode1Filter','G_HudCmdFocusStack','G_HudCmdCancelCount','G_bInput','G_bActive','G_bConsole','GCurrentKey','G_KeyMap',
-            'GActiveGroups','G_HudCmdRegistryPtr','Dialog','G_HudCmdRecord','G_bLocationInTransition','G_MouseCursorDrawFlag']):
+            'GActiveGroups','G_HudCmdRegistryPtr','Dialog','G_HudCmdRecord','G_bLocationInTransition','G_MouseCursorDrawFlag',
+            'PlayerTrain::','G_CaptureHead']):
             if 0<size<=32:result[name]={'address':hex(address),'size':size,'hex':read(address,size).hex()}
+    for name in ('PlayerTrain::evacuationButton','PlayerTrain::button'):
+        if name in symbols:
+            control=u32(symbols[name][0])
+            if control:
+                result[name]['control']={'flags':read(control+0x6c,1)[0],
+                    'button_flags':list(read(control+0x330,2)),
+                    'position':struct.unpack('<3f',read(control+0x60,12)),
+                    'offset':struct.unpack('<3f',read(control+0xa8,12)),
+                    'half':struct.unpack('<3f',read(control+0xb4,12))}
     matches=[a for n,(a,s) in symbols.items() if n.endswith('G_PlayerShipWatcher')]
     if len(matches)==1:
         watched=u32(matches[0]);gameobj=watched-8;ship=u32(gameobj+0x10)

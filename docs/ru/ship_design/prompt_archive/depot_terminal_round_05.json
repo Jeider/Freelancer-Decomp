@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "topic": "depot_terminal",
+  "round": "round_05",
+  "title": "DT12 — DT06 без верхней вышки, нижний узел trading outpost",
+  "description": "Развитие основного DT06: верх свободен от надстройки, один выступающий модуль снизу по родному trading outpost. Сохраняются 6+6 глубоких ячеек и глухой круглый центр без номера.",
+  "function_note": "Контейнеры опускаются в основной корпус и уходят внутрь над креплением нижнего модуля. Верхняя надстройка и её постамент удалены; нижний узел не должен перекрывать грузовые каналы.",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "reviewed_DT06_development_awaiting_user",
+  "expected_count": 1,
+  "design_count": 1,
+  "user_direction": [
+    "Сверху выступа быть не должно, только снизу; нижний узел можно взять от trading outpost."
+  ],
+  "assumptions": [
+    "Один полный лист как развитие выбранного DT06, а не новая серия из пяти.",
+    "Используется именно родной нижний узел outpost; прежняя верхняя башня не переворачивается.",
+    "Размер нижнего узла примерно четверть ширины станции — художественное предложение, не проверенный масштаб модели."
+  ],
+  "base_reference": {
+    "id": "DT06_R1",
+    "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+    "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+  },
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+      "role": "Основной выбранный DT06: сохранить широкую глубокую массу, 6+6 в группах 3+3 и круглую доминанту. Верхнюю вышку, номер и стыковочную функцию убрать."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_lower_node/native_lower_node.png",
+      "role": "Родная нижняя надстройка trading_outpost: шейка, многогранное расширение, сужение вниз; геометрия и материалы исходника."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+      "role": "Длинный родной контейнер 3:1 и размеры грузовых мест."
+    }
+  ],
+  "generations": [
+    {
+      "id": "DT12",
+      "title": "Свободный верх и нижний узел",
+      "idea": "Сохранить DT06, закрыть место верхней башни плоской обшивкой, подвесить родной многогранный нижний узел outpost под центральным корпусом.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate DT12, a focused redesign of the selected DT06 Freelancer cargo terminal in reference 1. The user's new requirement is VERY SPECIFIC: the station has NO UPPER PROTRUDING SUPERSTRUCTURE; its only major central projecting mass is BELOW the main hull, borrowed from the native trading outpost lower module shown in reference 2. Keep the successful DT06 hull identity and layout.\n\nINPUT ROLES:\n1: edit target, the preferred DT06 whole station. Preserve its broad compact deep body, corners, working-deck layout and front circular dominant. Remove its tower and old dock graphics/function.\n2: original game lower outpost geometry, to borrow ONLY for the underside module. Use its short cylindrical neck, faceted outward shoulder, elongated polygonal bulb with native grey/olive panel fields, tapered lower end and a modest small bottom antenna. This is not an upside-down copy of the old upper tower.\n3: native long cargo shell, approximately three-to-one plan proportions.\n\nUPPER SURFACE:\nRemove the ENTIRE upper tower, its raised pedestal, stump and any central dome. Close its footprint with continuous flat native hull plating at the surrounding work-deck level. The top must read as a clear broad working roof. No upper chimney, turret, antenna mast, pyramid, bump, dome or raised central ridge. Keep only shallow panel seams and the necessary low cargo-slot rims. The long cargo openings remain horizontal and open from above.\n\nONLY LOWER MODULE:\nPut ONE lower module directly beneath the central body, attached to its underside by a short stout neck and a modest flared collar, as in reference 2. Scale it naturally for the compact terminal: its widest part about one quarter of the overall station width. Preserve the native faceted taper, not a huge smooth sphere or a skyscraper. It hangs below the bottom skin, with visible lower-end taper; all of it is fully framed in the main and lower views. It must not be a thruster, glowing engine nozzle or gun. The cargo-transfer channels remain inside the deep main body ABOVE this attachment; the neck must not block their horizontal paths.\n\nCARGO INVARIANT, COUNT CAREFULLY:\nExactly SIX intake wells on one flank, SIX dispatch seats on the opposite flank. EACH side: THREE long rectangular mouths, one wide closed service strip, THREE more mouths. Twelve total. Show this 3+3 on BOTH sides in the large front perspective AND top view. Six empty deep wells on intake; six native long cargo shells on dispatch. Mouths fit the long 3:1 boxes closely, long axis sideways toward the center. All have low thin lips and free vertical approaches. Retain the deep enclosed main cargo hull: boxes lower completely below deck and then slide inward under an opaque roof on a continuous floor. Do not flatten the station into a shallow platform when removing the tower.\n\nFRONT CIRCLE:\nKeep the circular front dominant from DT06, in the same position and approximate size, but completely SOLID and NON-DOCKABLE. Replace the red numeral 1 and yellow docking marks with ordinary unnumbered grey/olive native panel texture and a small recessed service field. No number, open portal, iris, docking door seam, berth, ship or new side docks. It is an architectural service face. Keep the existing DT06 shoulders; do not substitute the DT10 diamond hull.\n\nSTYLE:\nAuthentic Freelancer depot/outpost materials and construction, quiet pale grey and olive plates, inset dark metallic service fields with broad bevelled surrounds, purposeful chamfers. Match DT06 more closely than a generic futuristic station. A few native cream lights, restrained wear. No neon, open frame structures or exposed standalone pipes.\n\nCONCEPT SHEET:\nOne design, title DT12 / DT06 LOWER NODE.\nLarge full front 3/4 from just above deck: shows both six-slot banks and the WHOLE lower pod beneath the hull. Smaller complete rear 3/4 from BELOW deck to show the attachment and underside, a clear TOP with the tower absent, and a small true SIDE profile proving the flat upper silhouette and lower-only protrusion. All four views depict the same station. Keep the main body and the bottom tip in frame in every perspective. Pale neutral background, concise view labels, no dimensions table or decorative essay. Do not draw the old tower anywhere.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_lower_node/native_lower_node.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-149e1476-8665-4299-94d2-99423855dee9.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_05/DT12.png",
+        "sha256": "9f4b444acf7d736298f967525d17d5c4dcd60dbf29f9b47692705d909a086c76",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_05/outputs/DT12.png",
+          "sha256": "9f4b444acf7d736298f967525d17d5c4dcd60dbf29f9b47692705d909a086c76"
+        }
+      },
+      "review": "Просмотрено: верхняя башня и её постамент отсутствуют, крыша спокойная; один нижний узел с шейкой и сужением, по родному outpost. На главном виде и плане пересчитаны 6+6 мест в группах 3+3. Круглый центр глухой, без цифры/доковой разметки. Показаны полный передний, нижний задний, верхний и боковой виды. Точные масштаб узла, 18 м глубины, совпадение ракурсов и отсутствие пересечения внутренних каналов подтверждаются только будущей моделью.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/DT06_R1.png",
+          "role": "Основной выбранный DT06: сохранить широкую глубокую массу, 6+6 в группах 3+3 и круглую доминанту. Верхнюю вышку, номер и стыковочную функцию убрать.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_05/references/01_DT06_R1.png",
+            "sha256": "753ae5c012028be726ce9c5f359c3efa57fd32977f238f32eb17747b4ccf9fde"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/outpost_lower_node/native_lower_node.png",
+          "role": "Родная нижняя надстройка trading_outpost: шейка, многогранное расширение, сужение вниз; геометрия и материалы исходника.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_05/references/02_native_lower_node.png",
+            "sha256": "9a43a214d555e5c11daed5dfe4000d3d62925de4acbbb3e4bf39484deded6743"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Длинный родной контейнер 3:1 и размеры грузовых мест.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_05/references/03_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    }
+  ],
+  "review_status": "reviewed_DT06_development_awaiting_user",
+  "user_decision": {
+    "status": "directed_development_awaiting_art_review",
+    "base_id": "DT06_R1",
+    "summary": "DT06 остаётся основой. Прямое уточнение от 3 декабря: надстройка только снизу, сверху без выступа. DT12 — новая проба этого изменения, ещё не оценённая пользователем; DT10 остаётся альтернативой из истории."
+  }
+}

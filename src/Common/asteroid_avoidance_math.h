@@ -26,119 +26,230 @@ inline double Contact(Vec offset, Vec relativeVelocity, double radius, double ho
     return t<=horizon ? t : INFINITY;
 }
 
-struct Rock { Vec position, velocity; double radius; unsigned id=0; };
-struct Result { Vec direction; double speedScale; };
-// The production wrapper owns one of these per PathfindManager. Keeping the
-// lateral side, rather than the old absolute heading, lets the detour tighten
-// and relax as the destination direction changes without left/right flicker.
-struct Memory {
-    unsigned rockId=0, rockIndex=0;
-    bool engaged=false;
-    Vec side{0,0,0};
+struct Bounds {
+    Vec axes[3]={{1,0,0},{0,1,0},{0,0,1}};
+    double half[3]={0,0,0};
+    bool valid=false;
 };
+struct Rock { Vec position, velocity; double radius; unsigned id=0; Bounds bounds; };
+enum Strafe { None, Left, Right, Up, Down };
+struct Handling { double speed, dragRate, strafeAcceleration; bool cruise=false; };
+struct Result { Vec direction; double speedScale; Strafe strafe; bool brakeCruise=false; };
+struct Memory { unsigned rockId=0; Strafe strafe=None; bool engaged=false; bool braking=false; };
+constexpr double MaxLookAhead=6.0;
+constexpr double MaxTurn=0.2617993877991494; // 15 degrees from the route, never accumulated.
 
-inline bool Choose(Vec position, Vec velocity, Vec goal, Vec right,
-                   double shipRadius, Rock const* rocks, unsigned count, Result& out,
-                   Memory* memory=nullptr) {
-    if (!Finite(position)||!Finite(velocity)||!Finite(goal)||!std::isfinite(shipRadius)||
-        (count && !rocks)) return false;
-    auto reset=[&]() { if (memory) *memory=Memory{}; };
-    double goalDistance=std::sqrt(Dot(Sub(goal,position),Sub(goal,position)));
-    if (goalDistance<1) { reset(); return false; }
-    Vec desired=Unit(Sub(goal,position),Unit(velocity,{0,0,-1}));
-    double speed=std::sqrt(Dot(velocity,velocity));
-    if (speed<20) speed=20;
-    double clearance=0.0;
-    double expandedRadius=shipRadius+clearance;
-    if (expandedRadius<0) expandedRadius=0;
+inline double LookAhead(Handling const& ship) {
+    return ship.cruise ? 2.0 : std::clamp(1.5+1.0/ship.dragRate,2.0,6.0);
+}
 
-    unsigned locked=count;
-    if (memory && memory->engaged) {
-        for (unsigned i=0;i<count;++i) {
-            if ((memory->rockId && rocks[i].id==memory->rockId) ||
-                (!memory->rockId && i==memory->rockIndex)) { locked=i; break; }
-        }
+inline double Project(Bounds const& box, Vec axis) {
+    double radius=0;
+    for (unsigned i=0;i<3;++i) radius+=box.half[i]*std::fabs(Dot(box.axes[i],axis));
+    return radius;
+}
+
+inline double EscapeDistance(Vec offset, Vec side, double radius, Bounds const& bounds, Rock const& rock) {
+    double extent=bounds.valid && rock.bounds.valid ?
+        Project(bounds,side)+Project(rock.bounds,side)+2 : radius+rock.radius;
+    return (std::max)(0.0,extent+Dot(offset,side));
+}
+
+// Continuous separating-axis test of the actual SUR extents. A tall Badlands
+// rock does not acquire a sideways exclusion radius equal to its height.
+inline double ContactBounds(Vec offset, Vec velocity, double radius, double horizon,
+                            Bounds const& ship, Rock const& rock) {
+    if (!ship.valid || !rock.bounds.valid)
+        return Contact(offset,velocity,radius+rock.radius,horizon);
+    double enter=0,leave=horizon;
+    auto axisContact=[&](Vec axis) {
+        double length=Dot(axis,axis);
+        if (length<1e-10) return true;
+        axis=Mul(axis,1/std::sqrt(length));
+        // Two metres cover the update interval without inflating the model.
+        double extent=Project(ship,axis)+Project(rock.bounds,axis)+2.0;
+        double p=Dot(offset,axis),v=Dot(velocity,axis);
+        if (std::fabs(v)<1e-10) return std::fabs(p)<=extent;
+        double a=(-extent-p)/v,b=(extent-p)/v;
+        if (a>b) std::swap(a,b);
+        enter=(std::max)(enter,a);leave=(std::min)(leave,b);
+        return enter<=leave;
+    };
+    for (unsigned i=0;i<3;++i) {
+        if (!axisContact(ship.axes[i]) || !axisContact(rock.bounds.axes[i])) return INFINITY;
+        for (unsigned j=0;j<3;++j)
+            if (!axisContact(Cross(ship.axes[i],rock.bounds.axes[j]))) return INFINITY;
     }
-    double horizon=0.35;
-    if (goalDistance/speed<horizon) horizon=goalDistance/speed;
-    if (locked<count) {
-        // Release the bypass as soon as the intended heading is clear again.
-        // Distant rocks must not hold the ship in a long detour or cruise lock.
-        Rock const& rock=rocks[locked];
-        double intendedContact=Contact(Sub(rock.position,position),
-            Sub(rock.velocity,Mul(desired,speed)),expandedRadius+rock.radius,horizon);
-        if (!std::isfinite(intendedContact)) { reset(); locked=count; }
-    }
+    if (enter==0 && Dot(offset,velocity)>0) return INFINITY;
+    return enter;
+}
 
-    auto firstContact=[&](Vec v,unsigned* index=nullptr) {
-        double earliest=INFINITY;
+// Predict native drag and strafe acceleration, not an instant sideways velocity.
+// Swept segments catch small rocks between samples.
+inline double Clearance(Vec position, Vec velocity, Vec targetVelocity, double dragRate,
+                        double horizon, double radius, Rock const* rocks, unsigned count,
+                        Bounds const& bounds) {
+    const unsigned steps=12;
+    double dt=horizon/steps, decay=std::exp(-dragRate*dt), coast=(1-decay)/dragRate;
+    double closest=INFINITY;
+    for (unsigned step=0;step<steps;++step) {
+        Vec next=Add(position,Add(Mul(targetVelocity,dt),Mul(Sub(velocity,targetVelocity),coast)));
         for (unsigned i=0;i<count;++i) {
             Rock const& rock=rocks[i];
             if (!Finite(rock.position)||!Finite(rock.velocity)||!std::isfinite(rock.radius)||rock.radius<=0) continue;
-            double t=Contact(Sub(rock.position,position),Sub(rock.velocity,v),
-                             expandedRadius+rock.radius,horizon);
-            if (t<earliest) { earliest=t; if (index) *index=i; }
+            Vec a=Sub(position,Add(rock.position,Mul(rock.velocity,step*dt)));
+            Vec b=Sub(next,Add(rock.position,Mul(rock.velocity,(step+1)*dt)));
+            Vec delta=Sub(b,a);
+            if (bounds.valid && rock.bounds.valid) {
+                double contact=ContactBounds(a,delta,radius,1,bounds,rock);
+                if (std::isfinite(contact)) return -1;
+                continue;
+            }
+            double length=Dot(delta,delta);
+            double t=length>1e-12 ? std::clamp(-Dot(a,delta)/length,0.0,1.0) : 0;
+            Vec nearest=Add(a,Mul(delta,t));
+            closest=(std::min)(closest,std::sqrt(Dot(nearest,nearest))-radius-rock.radius);
         }
-        return earliest;
-    };
-
-    unsigned critical=locked;
-    if (critical==count) {
-        unsigned intendedIndex=count;
-        double intended=firstContact(Mul(desired,speed),&intendedIndex);
-        // A rock near the current velocity is irrelevant when the autopilot's
-        // actual destination heading already goes past it safely.
-        if (!std::isfinite(intended)) { reset(); return false; }
-        critical=intendedIndex;
+        position=next;
+        velocity=Add(targetVelocity,Mul(Sub(velocity,targetVelocity),decay));
     }
-    if (critical>=count) { reset(); return false; }
+    return closest;
+}
 
-    right=Unit(Sub(right,Mul(desired,Dot(right,desired))),
-               Unit(Cross(desired,{0,1,0}),{1,0,0}));
-    Vec up=Unit(Cross(right,desired),{0,1,0});
-    Vec preferred{0,0,0};
-    if (memory && memory->engaged)
-        preferred=Unit(Sub(memory->side,Mul(desired,Dot(memory->side,desired))),{0,0,0});
+inline bool Choose(Vec position, Vec velocity, Vec goal, Vec right, Vec up,
+                   double shipRadius, Handling const& ship, Rock const* rocks,
+                   unsigned count, Result& out, Memory* memory=nullptr, Bounds const& bounds={}) {
+    auto reset=[&]() { if (memory) *memory=Memory{}; };
+    if (!Finite(position)||!Finite(velocity)||!Finite(goal)||!Finite(right)||!Finite(up)||
+        !std::isfinite(shipRadius)||shipRadius<0||!std::isfinite(ship.speed)||ship.speed<=0||
+        !std::isfinite(ship.dragRate)||ship.dragRate<=0||!std::isfinite(ship.strafeAcceleration)||
+        ship.strafeAcceleration<0||(count && !rocks)) { reset();return false; }
+    Vec toGoal=Sub(goal,position);
+    double distance=std::sqrt(Dot(toGoal,toGoal));
+    if (distance<1) { reset();return false; }
+    Vec desired=Mul(toGoal,1/distance);
+    // Keep looking ahead at normal engine speed after braking. A stopped ship
+    // must not declare the same blocked route safe and surge forward again.
+    double speed=(std::max)(ship.speed,std::sqrt(Dot(velocity,velocity)));
+    double scanTime=(std::min)(MaxLookAhead,distance/speed);
+    double radius=shipRadius+2.0;
+    right=Unit(right,{1,0,0});up=Unit(up,{0,1,0});
+    Vec sides[]={{0,0,0},Mul(right,-1),right,up,Mul(up,-1)};
+    double lateralSpeed=ship.strafeAcceleration/ship.dragRate;
+    double horizon=LookAhead(ship);
+    double earliest=INFINITY;
+    double actualContact=INFINITY;
+    unsigned critical=count;
+    for (unsigned i=0;i<count;++i) {
+        Rock const& rock=rocks[i];
+        if (!Finite(rock.position)||!Finite(rock.velocity)||!std::isfinite(rock.radius)||rock.radius<=0) continue;
+        Vec offset=Sub(rock.position,position);
+        double maneuverTime=LookAhead(ship);
+        if (lateralSpeed>0) {
+            double escape=INFINITY;
+            for (unsigned side=1;side<=4;++side)
+                escape=(std::min)(escape,EscapeDistance(offset,sides[side],radius,bounds,rock));
+            // Time to cross the real narrow side, plus acceleration and one
+            // update margin. A fixed two seconds is too late for slow strafers.
+            maneuverTime=(std::max)(maneuverTime,escape/lateralSpeed+1/ship.dragRate+.4);
+        }
+        maneuverTime=(std::min)(maneuverTime,scanTime);
+        double contact=ContactBounds(Sub(rock.position,position),Sub(rock.velocity,Mul(desired,speed)),
+                                     radius,maneuverTime,bounds,rock);
+        // Existing momentum matters too when the ship has not turned yet.
+        double actual=ContactBounds(Sub(rock.position,position),Sub(rock.velocity,velocity),
+                                    radius,maneuverTime,bounds,rock);
+        actualContact=(std::min)(actualContact,actual);
+        contact=(std::min)(contact,actual);
+        if (contact<earliest || (std::isfinite(contact) && contact==earliest &&
+                                 critical<count && rock.id<rocks[critical].id)) {
+            earliest=contact;critical=i;horizon=maneuverTime;
+        }
+    }
+    if (critical==count) { reset();return false; }
 
-    // Only a real physical overlap justifies a direct radial escape. Otherwise
-    // use the smallest full-speed heading change that clears every nearby rock.
-    Vec offset=Sub(position,rocks[critical].position);
-    Vec escape=Unit(offset,right);
-    double physicalRadius=(std::max)(0.0,shipRadius)+rocks[critical].radius;
-    bool escaping=Dot(offset,offset)<physicalRadius*physicalRadius;
-
-    double best=-1e30;
+    // Choose the physical strafe first; a small course correction can assist it.
+    out={desired,0,None};
+    double throttle[]={1.0,.65,.3,0.0};
+    Strafe preferred=memory && memory->engaged ? memory->strafe : None;
     bool found=false;
-    if (escaping) {
-        out={escape,1.0};
-        found=true;
-    } else {
-        for (double angle : {0.0,0.15,0.35,0.7}) {
-            for (unsigned side=0;side<8;++side) {
-                double phi=side*0.7853981633974483;
-                Vec lateral=Add(Mul(right,std::cos(phi)),Mul(up,std::sin(phi)));
-                Vec direction=Add(Mul(desired,std::cos(angle)),Mul(lateral,std::sin(angle)));
-                double contact=firstContact(Mul(direction,speed));
-                if (std::isfinite(contact)) continue;
-                double score=Dot(direction,desired);
-                score+=Dot(lateral,preferred)*std::sin(angle)*.35;
-                if (score>best) { best=score;out={direction,1.0};found=true; }
-                if (angle==0) break;
+    // Release a completed lateral maneuver before testing its held direction.
+    // Continuing that strafe may hit another rock even though the forward
+    // route is already clear. Include remaining lateral inertia in this test.
+    if (Clearance(position,velocity,Mul(desired,ship.speed),ship.dragRate,horizon,radius,rocks,count,bounds)>=0) {
+        out.speedScale=1;out.strafe=None;found=true;
+    }
+    // Cruise strafes retain cruise. Only an imminent, otherwise unavoidable
+    // impact can release it; a distant forecast is not an emergency brake.
+    bool emergency=(memory && memory->braking) || actualContact<=.35;
+    // Keep the side throughout a maneuver, including while braking. Choosing
+    // another side every tick makes dense fields produce endless zigzags.
+    if (!found && preferred!=None && lateralSpeed>0) {
+        for (double scale : throttle) {
+            if (ship.cruise && scale<1) break;
+            Vec target=Add(Mul(desired,ship.speed*scale),Mul(sides[preferred],lateralSpeed));
+            if (Clearance(position,velocity,target,ship.dragRate,horizon,radius,rocks,count,bounds)>=0) {
+                out.speedScale=scale;out.strafe=preferred;found=true;break;
             }
         }
     }
-    // A dense field with no gentle full-speed opening is not a reason to brake
-    // or reverse. Hand control back to the ordinary route and native avoidance.
-    if (!found) { reset(); return false; }
-    if (memory) {
-        memory->engaged=true;
-        memory->rockId=rocks[critical].id;
-        memory->rockIndex=critical;
-        Vec lateral=Sub(out.direction,Mul(desired,Dot(out.direction,desired)));
-        memory->side=Unit(lateral,preferred);
+    if (!found && preferred==None) {
+        for (double scale : throttle) {
+            if (ship.cruise && scale<1) break;
+            double best=-INFINITY;
+            for (unsigned attempt=0;attempt<=4;++attempt) {
+                // At reduced throttle, try an escape before choosing to sit
+                // still. Otherwise the zero-speed path wins indefinitely.
+                unsigned side=scale==1 ? attempt : (attempt+1)%5;
+                if (side && lateralSpeed<=0) continue;
+                Vec target=Add(Mul(desired,ship.speed*scale),Mul(sides[side],lateralSpeed));
+                double gap=Clearance(position,velocity,target,ship.dragRate,horizon,radius,rocks,count,bounds);
+                if (gap<0) continue;
+                if (side==0) {if(!found){out.speedScale=scale;out.strafe=None;found=true;}break;}
+                if (!std::isfinite(gap)) gap=-EscapeDistance(Sub(rocks[critical].position,position),sides[side],radius,bounds,rocks[critical]);
+                if (gap>best) {best=gap;out.speedScale=scale;out.strafe=static_cast<Strafe>(side);found=true;}
+            }
+            if (found) break;
+        }
     }
-    // The flight controller still performs the physical turn. This extension
-    // never asks for braking: speed remains under the normal autopilot's control.
-    return Finite(out.direction);
+    if (!found) {
+        out.strafe=lateralSpeed>0 ? preferred : None;
+        if (out.strafe==None && lateralSpeed>0) {
+            double shortest=INFINITY;
+            Vec offset=Sub(rocks[critical].position,position);
+            for (unsigned side=1;side<=4;++side) {
+                double escape=EscapeDistance(offset,sides[side],radius,bounds,rocks[critical]);
+                Vec target=Add(Mul(desired,ship.cruise && !emergency ? ship.speed : 0),Mul(sides[side],lateralSpeed));
+                if (escape<shortest && Clearance(position,velocity,target,ship.dragRate,.35,radius,rocks,count,bounds)>=0) {
+                    shortest=escape;out.strafe=static_cast<Strafe>(side);
+                }
+            }
+        }
+        if (ship.cruise && !emergency) {
+            out.speedScale=1;
+        }
+        else out.brakeCruise=true;
+    }
+    if (out.speedScale<1) out.brakeCruise=true;
+    if (out.strafe!=None && out.speedScale>0) {
+        // Build up the turn as contact approaches, toward the chosen strafe.
+        // Compare with the route heading each tick, not our previous turn.
+        double approach=std::clamp((horizon-earliest)/(std::max)(.1,horizon*.5),0.0,1.0);
+        double angle=MaxTurn*approach*approach*(3-2*approach);
+        Vec side=Sub(sides[out.strafe],Mul(desired,Dot(sides[out.strafe],desired)));
+        if (Dot(side,side)>1e-8) {
+            Vec heading=Add(Mul(desired,std::cos(angle)),Mul(Unit(side,right),std::sin(angle)));
+            Vec target=Add(Mul(heading,ship.speed*out.speedScale),Mul(sides[out.strafe],lateralSpeed));
+            // Do not turn into the next rock while avoiding this one.
+            if (Clearance(position,velocity,target,ship.dragRate,horizon,radius,rocks,count,bounds)>=0)
+                out.direction=heading;
+        }
+    }
+    if (memory) {
+        memory->engaged=true;memory->rockId=rocks[critical].id;memory->strafe=out.strafe;
+        memory->braking=out.brakeCruise || (memory->braking && out.speedScale<1);
+    }
+    if (memory && memory->braking) out.brakeCruise=true;
+    return true;
 }
 }

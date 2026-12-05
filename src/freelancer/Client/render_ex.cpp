@@ -13,6 +13,7 @@
 #endif
 #include "hud_tilt.h"
 #include "render_ex.h"
+#include "graphics_settings.h"
 #include "color_grade_preferences.h"
 #include "render/IRPColorGrade.h"
 
@@ -82,6 +83,13 @@ namespace
     FRPExProgram* GDepthProgram = nullptr;
     FRPExProgram* GSolarRaysProgram = nullptr;
     bool GbSolarRaysTried = false;
+    FRPExProgram* GNebulaRaysProgram = nullptr;
+    FRPExProgram* GNebulaRaysMaskProgram = nullptr;
+    FRPExProgram* GNebulaRaysComposite = nullptr;
+    FRPExTexture* GNebulaRaysTarget = nullptr;
+    FRPExTexture* GNebulaRaysMask = nullptr;
+    bool GbNebulaRaysTried = false;
+    float GNebulaRaysScale = 0.0f;
     FRPExProgram* GSolarCoronaProgram = nullptr;
     bool GbSolarCoronaTried = false;
     float GSolarSceneNear=1,GSolarSceneFar=250000,GSolarDepthMin=0,GSolarDepthMax=1;
@@ -421,6 +429,17 @@ void RenderEx::Shutdown()
     FieldDustShutdown();
     if(GPipelineEx && GSolarRaysProgram) GPipelineEx->DestroyExProgram(GSolarRaysProgram);
     GSolarRaysProgram=nullptr;GbSolarRaysTried=false;
+    if (GPipelineEx && GNebulaRaysProgram) GPipelineEx->DestroyExProgram(GNebulaRaysProgram);
+    if (GPipelineEx && GNebulaRaysMaskProgram) GPipelineEx->DestroyExProgram(GNebulaRaysMaskProgram);
+    if (GPipelineEx && GNebulaRaysComposite) GPipelineEx->DestroyExProgram(GNebulaRaysComposite);
+    if (GPipelineEx && GNebulaRaysTarget) GPipelineEx->DestroyExTexture(GNebulaRaysTarget);
+    if (GPipelineEx && GNebulaRaysMask) GPipelineEx->DestroyExTexture(GNebulaRaysMask);
+    GNebulaRaysProgram = GNebulaRaysComposite = nullptr;
+    GNebulaRaysTarget = nullptr;
+    GNebulaRaysMaskProgram = nullptr;
+    GNebulaRaysMask = nullptr;
+    GbNebulaRaysTried = false;
+    GNebulaRaysScale = 0.0f;
     if(GPipelineEx && GSolarCoronaProgram) GPipelineEx->DestroyExProgram(GSolarCoronaProgram);
     GSolarCoronaProgram=nullptr;GbSolarCoronaTried=false;
     if (GPipelineEx != nullptr && GDepthProgram != nullptr)
@@ -676,6 +695,8 @@ void RenderEx::DrawSolarRays(float U,float V,float Radius,float Strength,const f
     }
     GPipelineEx->EndExPass();
 }
+
+#include "nebula_sun_rays.inl"
 
 void RenderEx::DrawSolarCorona(float U,float V,float DiscRadius,float Strength,const float* Colour,float Aspect,
                                float SunFrontDistance,float Seconds,float Seed)

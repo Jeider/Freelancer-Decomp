@@ -17,6 +17,7 @@
 #include "RpgContacts.h"
 #include "RpgSpace.h"
 #include "TrainCourier.h"
+#include "CargoRoute.h"
 #include "LocalTriggers.h"
 #include "DockQueues.h"         // AllocateFormationId (FUN_06efeb00)
 #include "Encounters.h"
@@ -486,6 +487,7 @@ namespace
 #ifdef FREELANCER_RPG_WORLD
         RpgSpaceTrackPlayer(Message->PlayerId);
         TrainCourierOnPlayerLoad(Message->PlayerId, nullptr);
+        CargoRouteOnPlayerLoad(Message->PlayerId, nullptr);
 #endif
         FContentPlayerState* State = ReplaceContentPlayerState(Message->PlayerId);
         Message->Reader->reset();
@@ -493,6 +495,7 @@ namespace
         LocalTriggersPlayerLoad(Message->PlayerId, Message->Reader);
 #ifdef FREELANCER_RPG_WORLD
         TrainCourierOnPlayerLoad(Message->PlayerId, Message->Reader);
+        CargoRouteOnPlayerLoad(Message->PlayerId, Message->Reader);
 #endif
     }
 
@@ -610,6 +613,7 @@ namespace
             FPlayerSaveMessage const* Message = static_cast<FPlayerSaveMessage const*>(Parms);
             FindContentPlayerState(Message->PlayerId)->Save(Message->File);
             LocalTriggersPlayerSave(Message->PlayerId, Message->File);
+            CargoRouteOnPlayerSave(Message->PlayerId, Message->File);
             break;
         }
         case EMessage::PlayerLoad:
@@ -624,6 +628,7 @@ namespace
             UpdateAllContentPlayerTimes(DeltaTime);
 #ifdef FREELANCER_RPG_WORLD
             RpgSpaceTick(ControllerId,DeltaTime);
+            CargoRouteUpdate(DeltaTime);
 #endif
             break;
         }

@@ -1,4 +1,4 @@
-"""Contain Blender caches and archive permanent design sources before/after work.
+"""Contain Blender caches without creating design archive snapshots.
 
 Example: python tools/blender_workspace.py --topic base_interiors
          --script tools/base_interiors/rheinland_inspect.py -- rh_depot_deck
@@ -73,12 +73,6 @@ def main():
     script = args.script.resolve(strict=True)
     if not script.is_relative_to(ROOT / 'tools'):
         raise ValueError('Expected a script under the repository tools directory')
-    from design_archive import Archive
-    archive = Archive(ROOT)
-    label = script.relative_to(ROOT).as_posix()
-    # Preserve manual .blend/CMP edits before a generator can overwrite them.
-    # Unknown topics must be registered, including image-only design work.
-    archive.snapshot(topic=args.topic, fast=True, label='Before Blender: '+label)
     cache = configure(args.topic)
     bootstrap = ('import sys;sys.path.insert(0,' + repr(str(ROOT / 'tools')) +
                  ');from blender_workspace import configure;configure(' + repr(args.topic) + ')')
@@ -88,8 +82,6 @@ def main():
     if extra:
         command += ['--', *extra]
     result = subprocess.run(command, cwd=cache, check=False).returncode
-    # Failed jobs can leave valuable intermediate work too; label it accurately.
-    archive.snapshot(topic=args.topic, fast=True, label=f'After Blender (exit {result}): '+label)
     return result
 
 

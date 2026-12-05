@@ -18,6 +18,7 @@ struct CarrierSettings {
 };
 // Opt-in archetype data; ordinary ships and service CargoPods are unchanged.
 COMMON_API CarrierSettings const& Settings(unsigned archetype);
+COMMON_API bool IsTransport(CObject const* object);
 bool ReadSettings(unsigned archetype, INI_Reader& reader);
 struct Pod {
     unsigned short equipment = 0, contents = 0;
@@ -36,6 +37,11 @@ COMMON_API bool FindPod(CEqObj* source, Vector const& point, float radius, Pod& 
 COMMON_API bool ReleasePod(CEqObj* source, Pod const& pod, CLoot* replacement);
 // Only for resetting this transient test stand, after all transferred copies are removed.
 COMMON_API bool RestorePod(CEqObj* source, Pod const& pod);
+// Mission-controlled replacement/removal, without damage or automatic loot.
+COMMON_API bool ReplacePod(CEqObj* source, Pod const& original, Pod const* replacement);
+COMMON_API bool ReturnBlocked(CSimple const* object);
+COMMON_API void RestoreLoose(CLoot* object, Archetype::Root* appearance, CEqObj* returnCarrier);
+COMMON_API bool HoldShip(CShip* ship, Transform const& pose);
 struct Slot {
     Transform seated, entry;
     Vector halfExtents, velocity;
@@ -45,8 +51,14 @@ COMMON_API void Prepare(unsigned id, float mass);
 COMMON_API float SpawnMass(unsigned id, float fallback);
 COMMON_API bool Bind(CLoot* object);
 COMMON_API bool Managed(CSimple const* object);
+// Detached shells retain the carrier's appearance until mounted elsewhere.
+COMMON_API Archetype::Root* SourceArchetype(CSimple const* object);
 COMMON_API bool Installing(CSimple const* object);
 COMMON_API void SetInstalling(CLoot* object, bool value);
+// Kinematic installation: clear current AND queued motion before placing the body.
+COMMON_API bool MoveInstalling(CLoot* object, Transform const& pose);
+// Re-arm return to the source carrier only after clearing its acceptance zones.
+COMMON_API void UpdateReturnBlocks(float height, float clearance);
 COMMON_API void Forget(unsigned id);
 COMMON_API void Clear();
 COMMON_API bool Pose(CObject const* object, Transform& result);

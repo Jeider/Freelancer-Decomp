@@ -72,14 +72,16 @@ def far():
     d.dump(d.OUT/'minimum_world.json',out);print('FAR LOD',count,flush=True);return out
 
 def wire(nodes,far):
+    from rh_fighter_wire import authored_root
     names=f.component_map(nodes);library=f.mesh.child(nodes[0],'VMeshLibrary');out={}
     for file,name in names.items():
         gs=far[name];hidden=name=='glass_lod1' or '_baydoor_' in name or name.endswith(('_wing_mesh','_wing_slide'))
         if name.endswith('_wing_lod1'):gs=far[name.replace('_lod1','_mesh')]
         blob,v=f.mesh.pack(f.merge(gs));bw=f.clean_feature_wire(blob,0,angle=38);ids=np.frombuffer(bw,'<u2',offset=16)
         lines=[] if hidden else [q for q in v[ids,:3].reshape(-1,2,3) if np.linalg.norm(q[1]-q[0])>.10]
-        # Far proxy's cabin and body are separate shells: their perimeter lines
-        # explicitly retain the neck/cockpit break in the target HUD.
+        if name=='Root':lines=authored_root()[0]
+        # Root uses authored body stations and coaxial drum rims; detachable
+        # components retain their accepted static-flight damage-owned contours.
         verts={}
         for line in lines:
             for p in line:verts.setdefault(tuple(p.round(5)),len(verts))

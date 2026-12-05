@@ -1,5 +1,145 @@
 # Постоянный архив промптов кораблей: RH, BW, LI, BH, PI и CV
 
+**4 декабря: все EP48–EP52 отмечены выбранными.** Запросы, референсы и PNG
+сохранены без изменений; галерея и записи содержат новый статус. Возврат к теме:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/SELECTED_CONCEPT.md).
+
+**4 декабря: EP48–EP52 — семейство от EP36.**
+Три правки верхнего хвоста Eagle и отдельные Falcon/Hawk; точные входы и запросы:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_13.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_13.md).
+
+**4 декабря: Eagle EP28–EP47 — 20 отдельных запросов.**
+Каждый использует соответствующий EP25/26/27 и четыре native-референса.
+Промпты и сопоставления:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_12.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_12.md).
+
+**4 декабря: Eagle EP25 / EP26 / EP27 — острые уверенные формы.**
+Новые запросы с native Eagle, его планом, корпусом и стеклом, а также EP16_R1
+только как ориентир угловатого характера:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_11.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_11.md).
+
+**4 декабря: Eagle EP22 / EP23 / EP24 отклонены пользователем.**
+Далее — история постановки, все девять исходных изображений сохранены.
+Три первых вызова с пятью native-референсами и адресные исправления
+направления основных крыльев. Прежние ИИ-арты не служат начальными входами:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_10.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_10.md).
+
+**4 декабря: Eagle EP20 / EP21 — агрессивная форма EP16 / EP17.**
+Два встроенных редактирования: соответствующий агрессивный лист,
+родное стекло, native полётные перспективы. Без EF05 и round_08.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_09.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_09.md).
+
+**4 декабря: Eagle EP18 / EP19 — сила конструкции при спокойном рельефе.**
+Родной Eagle, EF05 только как идея плеч, родные TOP/низ и стекло.
+Два первых прохода и адресные коррекции массы/опор; у EP19 дополнительно
+поперечная симметрия верхних плоскостей. Вся точная история:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_08.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_08.md).
+
+**4 декабря: Eagle EP16 / EP17 — усиление настоящего исходника.** Пять входов:
+нативные перспективы, план/низ, отдельные узлы, крупный корпус и родное стекло.
+Два варианта и адресный запрос исправления TOP у EP16; точная история:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_07.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_07.md).
+
+**4 декабря: Eagle EP14 / EP15 и коррекции R1.** Два умеренных развития EP12
+с возвратом вытянутых пропорций и две правки направления основных крыльев.
+Позже отклонены пользователем. Все четыре точных вызова, входы и выходы:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_06.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_06.md).
+
+**4 декабря: Eagle EP12 / EP13.** Два встроенных вызова. Изменяем распределение
+объёма и места выхода крыла после замечания о слишком близких EP10/EP11.
+Входы: стекло, материалы, семейство как референс конструкции; точные запросы:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_05.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_05.md).
+
+**4 декабря: Eagle EP10 / EP11 и коррекция EP11_R1.** Два новых независимых
+запроса с целыми родными кораблями, отдельным стеклом и обычной палитрой;
+одна правка неверной верхней проекции вертикальной пары двигателей.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_04.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_04.md).
+
+**4 декабря: Eagle EP08 / EP09 и две коррекции палитры R1.** В первом проходе
+только изолированное native стекло и обычные материалы. Целый нос не задаёт
+геометрию. Сохранены все четыре запроса; EP03 из прошлого раунда назначен
+прототипом альтернативной ge_fighter1–3, его исторический промпт не менялся.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_03.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_03.md).
+
+**4 декабря: Eagle EP03–EP07.** Пять встроенных вызовов; только стекло задано
+неизменным, рама и нос свободны. Во всех запросах вертикальная пара двигателей.
+Обычная палитра Civilian, точные запросы и упорядоченные входы:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_02.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_02.md).
+
+**3–4 декабря: Eagle EP01 / EP02 и коррекция EP02_R1.** Два независимых встроенных
+вызова от полётного Eagle, его кабины и обычных текстур. Один адресный вызов
+исправляет ошибочную вертикальную пару сопел на SIDE второго листа. Три точных
+запроса, порядок входов, параметры и выходы сохранены; пользователь ещё не выбрал:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_01.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_01.md).
+
+**3 декабря: пользователь выбрал DT16.** Исходный PNG и точный запрос сохранены
+без изменения; статус выбора обновлён в журнале round_09. Для сборки добавлена
+поправка: 6+6 по исходному заданию, не нарисованные генератором группы 3+4.
+Спецификация и размерная схема:
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\DT16_BUILD_SPEC.md](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/DT16_BUILD_SPEC.md).
+
+**3 декабря: DT16 — высота DT14, форма из depot/outpost.** Один встроенный вызов:
+DT14 задаёт высоту и сохраняемый терминал, два родных верхних узла — новую форму.
+Сужение, пояс и выступающая рубка со скосами; плоский корпус не перестроен.
+Точный запрос, порядок трёх входов и результат с SHA256 сохранены:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_09.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_09.md).
+
+**3 декабря: DT15 — башня вдвое ниже DT14, узнаваемый Freelancer.**
+Два встроенных вызова. DT14 задаёт сохраняемую станцию и масштаб, родной depot —
+язык формы. DT15_R1 исправляет ширину и высоту первого прохода. Оба PNG,
+точные промпты, порядок входов и причины коррекции сохранены:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_08.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_08.md).
+
+**3 декабря: DT14 — башня ×3 из ровной крыши.** Один встроенный вызов,
+DT13_R1 как цель изменения и DT12 только как референс плоской крыши.
+Малая высота и наклонное сопряжение DT13 отменены пользователем. Точный запрос:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_07.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_07.md).
+
+**3 декабря: DT13 — задняя командная башенка и увеличенный нижний модуль.**
+Два встроенных вызова: основной лист от DT12 и родных частей depot/outpost,
+затем DT13_R1 с исправленным положением башни в перспективах. Обе картинки,
+точные запросы, порядок входов и хеши сохранены. Выбор новой пробы ещё не сделан.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_06.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_06.md).
+
+**3 декабря: DT12 — надстройка только снизу.** Один встроенный вызов от DT06_R1,
+родного нижнего узла trading outpost и контейнера. Верхняя башня с основанием
+удалена, 6+6 и глухой круг сохранены. Точный запрос, порядок входов и PNG с хешем:
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_05.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_05.md).
+
+**2 декабря: DT07–DT11 — пять гибридов от понравившегося DT06.**
+Шесть встроенных вызовов, включая коррекцию DT08_R1. Док и цифра отменены,
+круглая доминанта глухая; скошенные формы и технические ниши depot.
+После кратковременного выбора DT10 пользователь вернулся к DT06; DT10 сохранён
+альтернативой. Обе последовательные команды записаны в истории решений.
+Точные запросы, порядок входов, параметры и PNG с хешами сохранены.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_04.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_04.md) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_04.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_04.json).
+
+**Предыдущий этап, 2 декабря: DT05 / DT06 — 6+6, outpost и скрытый внутренний приём.**
+Два исходных листа и по одной коррекции: пропорции, количество ячеек и проходимый
+канал. Текущие DT05_R1/DT06_R1; все четыре точных вызова, порядок референсов,
+параметры, PNG и хеши сохранены. Выбора пользователем ещё нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_03.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_03.md) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_03.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_03.json).
+
+**Предыдущий этап, 2 декабря: DT03 / DT04 — только срезанный центральный узел пользователя.**
+Два независимых встроенных вызова. Главный вход — пример MilkShape, затем две
+разметки удаления и родной контейнер. Корпус расширяется по контейнерным зонам,
+диаметр корабельного входа закреплён отдельно. По три места, прямые или немного
+наклонённые. Точные запросы и выходы сохранены; художественного выбора пока нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_02.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_02.md) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_02.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_02.json).
+
+**2 декабря: DT01 / DT02 — отвергнутые концепты торгового терминала.** Два независимых встроенных
+вызова: схема пользователя, depot, outpost, родной контейнер. Горизонтальное
+ядро, два грузовых блока, ровно один передний центральный док. Различаются
+верхушка и оформление дока. Точные запросы, параметры, порядок входов и PNG
+с SHA256 сохранены после каждого результата. Пользователь отверг потерю родного
+круглого ядра depot, тяжёлые платформы и увеличенные колодцы. Следующий размерный
+макет строится непосредственно из исходных моделей; новых ИИ-промптов для него нет.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_01.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_01.md) ·
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\depot_terminal_round_01.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/depot_terminal_round_01.json).
+
 **28 ноября: выбранные ориентиры второй гражданской ветви — EF22 / EF30.**
 EF22 назначен обычной версии, EF30 — пиратской. Это выбор формы для продолжения,
 не новый вызов генератора и не готовый пиратский рескин. Точные прежние запросы,

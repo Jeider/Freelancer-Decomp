@@ -121,6 +121,7 @@ NnMissionVendor::NnMissionVendor()
     : ResultCallback(nullptr)
     , ResultContext(nullptr)
     , bCloseRequested(0)
+    , MaterialGroup(-1)
     , ScrollOffset(0)
     , Field_0x374(0)
     , Selected(0)
@@ -136,7 +137,7 @@ NnMissionVendor::NnMissionVendor()
     // 0x0048b3db..0x0048b4ad: the string emptied (erase(0, npos) inlined), FUN_0042cc30.
     VideoTexture.clear();
     VideoMaterial.Reset();
-    // 0x0048b4bd..0x0048b4ca. MaterialGroup (+0x348) is not written.
+    // 0x0048b4bd..0x0048b4ca. The port initializes MaterialGroup for failed/empty creates.
     Clicked = 0;
     bNoMissions = 0;
     Hovered = -1;
@@ -152,7 +153,8 @@ NnMissionVendor::~NnMissionVendor()
     // 0x0048b593..0x0048b63f
     ResetVideo();
     // 0x0048b644..0x0048b65f: MaterialLib slot 10.
-    DALib::MaterialLib->DeleteGroup(MaterialGroup);
+    if (MaterialGroup != -1)
+        DALib::MaterialLib->DeleteGroup(MaterialGroup);
     MaterialGroup = -1;
     // Then ~FmtStr, FUN_0042cc50 (~FSwappedMaterial), the string, FUN_00576010 and FUN_0059fa50
     // -- the members' and bases' destructors in that order.
@@ -199,6 +201,12 @@ void NnMissionVendor::RevealSelectedOffer()
 
 bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
 {
+    return CreateBoard(NewParent, Data, nullptr, 0);
+}
+
+bool NnMissionVendor::CreateBoard(Win3D* NewParent, void* Data,
+                                 MissionVendorProperties const* SuppliedOffers, int SuppliedCount)
+{
     // LAB_0048b6e0 (RET 8). 0x0048b6eb..0x0048b781: extents, hit offset and the base position.
     HalfExtents[0] = 0.43f; // +0xb4
     HalfExtents[1] = 0.3f;
@@ -239,12 +247,15 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
 
     // 0x0048b8d1..0x0048b91c: the offers of the base of the current room (FUN_0043a460's +0x34),
     // counted with FUN_0043ce90.
-    TMirrorPropertyBucket<MissionVendorProperties>* const Bucket = GetClientLocationBaseMissionOffers(
-        GetRoomRuntimeBaseId(static_cast<FRoomRuntime*>(GetClientCurrentLocationRuntime())));
-    int Count = 0;
-    MetaNode<MissionVendorProperties>* Node = nullptr;
-    while (Bucket->List.traverse(Node, true))
-        ++Count;
+    int Count = SuppliedCount;
+    if (SuppliedOffers == nullptr)
+    {
+        TMirrorPropertyBucket<MissionVendorProperties>* const Bucket = GetClientLocationBaseMissionOffers(
+            GetRoomRuntimeBaseId(static_cast<FRoomRuntime*>(GetClientCurrentLocationRuntime())));
+        MetaNode<MissionVendorProperties>* Node = nullptr;
+        while (Bucket->List.traverse(Node, true))
+            ++Count;
+    }
 
     if (Count == 0)
     {
@@ -271,7 +282,8 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
         float const Position[3] = {-0.54f, -0.01f, BasePosition[2]};
         CreateTextControl("MissionVendorNoMissions", "SubHeader", Position, nullptr, 1.055f, 0.03f,
                           2.0f, Ids, 1, 0, 1);
-        HudPushCancelHandler(AsHudCmdHandler(), 0); // FUN_00576360
+        if (SuppliedOffers == nullptr)
+            HudPushCancelHandler(AsHudCmdHandler(), 0); // FUN_00576360
         return Win3D::Create(NewParent, Data);      // FUN_004b5060
     }
 
@@ -416,14 +428,26 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
         IconPaths[Index] = kMissionIconMeshes[Index];
 
     // 0x0048c3c2..0x0048c40b
-    LoadOffers();
+    if (SuppliedOffers == nullptr)
+        LoadOffers();
+    else
+    {
+        OfferCount = SuppliedCount;
+        Offers = new MissionVendorProperties[OfferCount];
+        for (int Index = 0; Index < OfferCount; ++Index)
+            Offers[Index] = SuppliedOffers[Index];
+        Selected = 0;
+        ScrollOffset = 0;
+        SummaryScroll->SetProperty(0x37, 0, static_cast<uintptr_t>(OfferCount - 1));
+    }
     RefreshRows();
     ShowSelected();
-    if (Selected != -1)
+    if (SuppliedOffers == nullptr && Selected != -1)
         RevealSelectedOffer();
 
     // 0x0048c40e..0x0048c437
-    HudPushCancelHandler(AsHudCmdHandler(), 0); // FUN_00576360
+    if (SuppliedOffers == nullptr)
+        HudPushCancelHandler(AsHudCmdHandler(), 0); // FUN_00576360
     return Win3D::Create(NewParent, Data);      // FUN_004b5060
 }
 

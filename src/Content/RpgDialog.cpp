@@ -1,5 +1,6 @@
 #include "RpgDialog.h"
 #include "TrainCourier.h"
+#include "CargoRoute.h"
 
 #ifdef FREELANCER_RPG_WORLD
 #include "ContentInternal.h"
@@ -289,7 +290,8 @@ bool StartScript(char const* Path, unsigned SessionId, bool Courier=false, unsig
                           SessionId, State ? State->GetGroupLiveMission() : 0);
         return false;
     }
-    if (Courier && (!State->GetBaseRecord() ||
+    bool const CargoRoute = Courier && State->GetBaseRecord() && CargoRouteCanStart(State->GetBaseRecord()->BaseId);
+    if (Courier && !CargoRoute && (!State->GetBaseRecord() ||
         !TrainCourierCanStart(State->GetBaseRecord()->BaseId))) {
         FDUMP(0x100001, "TrainCourier: start rejected player=%u reason=config-or-berth base=%u wagons=%u",
               SessionId, State->GetBaseRecord() ? State->GetBaseRecord()->BaseId : 0, FirstWagons);
@@ -302,7 +304,7 @@ bool StartScript(char const* Path, unsigned SessionId, bool Courier=false, unsig
     Parms.StoryEvents = nullptr;
     G_PendingCourierWagons = Courier ? FirstWagons : 0;
     unsigned int const Controller = pub::Controller::Create(
-        "content.dll", Courier ? "TrainCourier" : "ScriptMission", &Parms, pub::Controller::ABOVE_NORMAL);
+        "content.dll", CargoRoute ? "CargoRoute" : Courier ? "TrainCourier" : "ScriptMission", &Parms, pub::Controller::ABOVE_NORMAL);
     G_PendingCourierWagons = 0;
     if (Controller == 0)
     {

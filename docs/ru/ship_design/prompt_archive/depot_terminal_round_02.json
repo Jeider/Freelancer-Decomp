@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "topic": "depot_terminal",
+  "round": "round_02",
+  "title": "DT03 / DT04 — срезанное ядро по примеру пользователя",
+  "description": "Основа — только центральный узел после удаления обоих доковых барабанов и вертикальных стоек. Корпус расширяется и углубляется по боковым контейнерным зонам; размер единственного переднего дока не меняется.",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "reviewed_awaiting_user_selection",
+  "review_status": "reviewed_awaiting_user_selection",
+  "expected_count": 2,
+  "user_direction": [
+    "Image #3 — основа. По разметке Images #1/#2 удаляются боковые барабаны и обе вертикальные стойки.",
+    "Центральный узел разрешено увеличить и в глубину; размер точки стыковки остаётся исходным.",
+    "Масштаб корпуса определяется боковыми зонами приёма контейнеров. Вырез строго по контейнеру."
+  ],
+  "assumptions": [
+    "Три места на сторону — проба под сценарий заказа из трёх контейнеров, не выбранная вместимость.",
+    "В DT04 пробуется наклон 8 градусов; пользователь разрешил небольшой наклон, точный угол не задавал.",
+    "Точность физических размеров ИИ-изображением не подтверждается; при моделировании использовать исходный контейнер и неизменный док."
+  ],
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+      "role": "PRIMARY geometry and native style. Use ONLY the small trimmed model shown in the lower-right textured viewport and its three matching wire views. Ignore MilkShape UI. This short center hub is the intended starting body."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+      "role": "The red outline identifies the retained low hub silhouette: round middle, tapering angular left/right cheeks. Crossed upper and lower vertical towers are REMOVED."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_front.png",
+      "role": "The red bracket identifies ONLY the narrow central slice to retain. Both long sideways docking barrels marked with crosses are CUT OFF, as is the upper tower. Do not reconstruct the complete depot."
+    },
+    {
+      "order": 4,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+      "role": "Actual native cargo, 30.068 m long by 9.959 m wide/high. Keep the opaque brown shell and exact long 3:1 proportions; every cargo slot has this footprint."
+    }
+  ],
+  "generations": [
+    {
+      "id": "DT03",
+      "title": "Срезанное ядро — горизонтальные посадочные места",
+      "idea": "Короткий центральный узел из пользовательского примера расширен под три контейнера на каждом борту. Площадки горизонтальные, круглый вход дока сохраняет исходный размер.",
+      "status": "generated",
+      "review": "Короткая округлая основа, скошенные плечи и родные панели читаются; старые барабаны и обе стойки отсутствуют. Горизонтальные места, один передний док, закрытая корма. Контейнеры выступают выше посадки flush; зазоры и физический размер дока не откалиброваны. Выбора пользователя пока нет.",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate a faithful Freelancer trading-terminal design based on the USER'S TRIMMED MODEL in reference 1, lower-right viewport. This is the exact starting geometry, not an invitation to invent a different station. References 2 and 3 explain the cuts. Reference 4 is the real cargo container.\n\nCORE:\nThe kept body is ONLY the short central slice of depot: a rounded thick middle, tapering angular cheeks at both lateral edges, flat panelled regions and native industrial seams. Both long cylindrical docking barrels have been cut away. BOTH the tall upper and lower vertical stalks have been cut away. Preserve this compact low hub silhouette, its faceted curved roof, side cheeks and recognizable pale grey/olive Freelancer plating. It must look like an expanded version of that small trimmed model, never like the full original depot.\nThe user permits expanding this CENTRAL HULL in width and fore-aft DEPTH to make room for cargo operations. Size the hull around the two cargo receiving areas. Extend the body around the original ship docking opening; DO NOT scale up that opening. The single front-center circular ship docking entrance stays at the ORIGINAL PHYSICAL SIZE from the trimmed reference. Show its compact native faceted rim, a recessed planar chamber, and simple sliding doors inside. Exactly ONE ship dock, centered between the lateral cargo areas. The rear is closed hull. No long projecting dock neck.\n\nCARGO AREAS:\nAdd exactly TWO modest, bilaterally symmetric, low solid extensions at the left and right tapered edges of the cut core. They inherit the source's sloping planes and panel language. Three receiving positions per side for this trial, arranged along the added fore-aft depth. These are small close-fitting container recesses / mounting seats, not hangars, large basins or massive separate buildings.\nEach top-open slot has a 30.068-by-9.959-metre footprint, exactly ONE native container long and wide. The box fills the slot; there is no broad area of empty floor around it. Preserve the 3:1 elongated box shape. Container long axes run SIDEWAYS toward the central hull. Side platforms project just far enough to support that length, with narrow margins and a thin outer lip. About one container-height depth, no high railings or giant thick enclosing frames. Slot bottoms connect to concealed horizontal cargo passages into the enlarged core.\nOne flank is reception from above, the other dispatch. Show one real container flush in a reception slot, the other two reception slots empty; three containers flush in the dispatch slots. Containers are separate removable objects. Leave clear vertical access from above; no overhead structures.\n\nSTYLE / PRESENTATION:\nClosely follow the actual low-polygon Freelancer source: geometric grey/olive panel patches, larger triangular and rectangular plates, small inset light strips, restrained worn metal, moderate mechanical relief. Keep the source's rounded middle and angular cheeks. No command tower, hanging keel, recreated old docking barrels, exposed lattice, huge cranes, spaceship engines, wings, ornate architecture or modern military redesign. A pair of small native antennae is enough.\nOne coherent full-station design on a pale neutral studio background. Landscape sheet: a LARGE complete elevated FRONT 3/4 view occupying most of the sheet, with smaller matching complete TOP and REAR 3/4 views alongside. Keep the same shape, slot count, docking entrance size and cargo occupancy in all views. Clearly show the tapered central hub and the tightly fitted boxes. No software UI, red annotations, diagrams or process arrows.\n\nVariant DT03: extend the trimmed center hub moderately in depth. Continue each angular cheek outward as a low horizontal receiving ledge with three narrow flush slots and a lightly chamfered perimeter. Keep a strongly rounded native central roof and compact stepped panel transitions. The side ledges are subordinate to that core. Title: DT03 / CUT CORE — LEVEL BAYS.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_front.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-c28302b4-5d24-4323-a4e2-738532c3937e.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_02/DT03.png",
+        "sha256": "d2970d1583cd9934515bd92f5102c61888861b1ea0ff3692e8ee7497e5e05ea3",
+        "size": [
+          1672,
+          941
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/outputs/DT03.png",
+          "sha256": "d2970d1583cd9934515bd92f5102c61888861b1ea0ff3692e8ee7497e5e05ea3"
+        }
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "role": "PRIMARY geometry and native style. Use ONLY the small trimmed model shown in the lower-right textured viewport and its three matching wire views. Ignore MilkShape UI. This short center hub is the intended starting body.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/01_user_trimmed_core_milkshape.png",
+            "sha256": "2021c4cadeed5762396a38b08e237eab779694ad626bee1e8d3412a74e553cbd"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "The red outline identifies the retained low hub silhouette: round middle, tapering angular left/right cheeks. Crossed upper and lower vertical towers are REMOVED.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_front.png",
+          "role": "The red bracket identifies ONLY the narrow central slice to retain. Both long sideways docking barrels marked with crosses are CUT OFF, as is the upper tower. Do not reconstruct the complete depot.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/03_user_core_cut_front.png",
+            "sha256": "23415ccc857c0152813e75b906ed1cfee0b6285a4b143ca78436111f3ca90ba2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Actual native cargo, 30.068 m long by 9.959 m wide/high. Keep the opaque brown shell and exact long 3:1 proportions; every cargo slot has this footprint.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT04",
+      "title": "Срезанное ядро — слегка наклонённые боковые зоны",
+      "idea": "То же срезанное ядро и неизменный размер дока; боковые зоны мягко наклонены наружу, их скошенный контур продолжает плечи исходника.",
+      "status": "generated",
+      "review": "Короткий узел развёрнут в более глубокую форму со слегка наклонёнными боковыми зонами и низким гребнем. Один передний вход, закрытая корма; три места на стороне. Угол, размер дока, глубина и посадочные зазоры не подтверждены геометрией. Выбора пользователя пока нет.",
+      "request": {
+        "prompt": "Use case: stylized-concept.\nCreate a faithful Freelancer trading-terminal design based on the USER'S TRIMMED MODEL in reference 1, lower-right viewport. This is the exact starting geometry, not an invitation to invent a different station. References 2 and 3 explain the cuts. Reference 4 is the real cargo container.\n\nCORE:\nThe kept body is ONLY the short central slice of depot: a rounded thick middle, tapering angular cheeks at both lateral edges, flat panelled regions and native industrial seams. Both long cylindrical docking barrels have been cut away. BOTH the tall upper and lower vertical stalks have been cut away. Preserve this compact low hub silhouette, its faceted curved roof, side cheeks and recognizable pale grey/olive Freelancer plating. It must look like an expanded version of that small trimmed model, never like the full original depot.\nThe user permits expanding this CENTRAL HULL in width and fore-aft DEPTH to make room for cargo operations. Size the hull around the two cargo receiving areas. Extend the body around the original ship docking opening; DO NOT scale up that opening. The single front-center circular ship docking entrance stays at the ORIGINAL PHYSICAL SIZE from the trimmed reference. Show its compact native faceted rim, a recessed planar chamber, and simple sliding doors inside. Exactly ONE ship dock, centered between the lateral cargo areas. The rear is closed hull. No long projecting dock neck.\n\nCARGO AREAS:\nAdd exactly TWO modest, bilaterally symmetric, low solid extensions at the left and right tapered edges of the cut core. They inherit the source's sloping planes and panel language. Three receiving positions per side for this trial, arranged along the added fore-aft depth. These are small close-fitting container recesses / mounting seats, not hangars, large basins or massive separate buildings.\nEach top-open slot has a 30.068-by-9.959-metre footprint, exactly ONE native container long and wide. The box fills the slot; there is no broad area of empty floor around it. Preserve the 3:1 elongated box shape. Container long axes run SIDEWAYS toward the central hull. Side platforms project just far enough to support that length, with narrow margins and a thin outer lip. About one container-height depth, no high railings or giant thick enclosing frames. Slot bottoms connect to concealed horizontal cargo passages into the enlarged core.\nOne flank is reception from above, the other dispatch. Show one real container flush in a reception slot, the other two reception slots empty; three containers flush in the dispatch slots. Containers are separate removable objects. Leave clear vertical access from above; no overhead structures.\n\nSTYLE / PRESENTATION:\nClosely follow the actual low-polygon Freelancer source: geometric grey/olive panel patches, larger triangular and rectangular plates, small inset light strips, restrained worn metal, moderate mechanical relief. Keep the source's rounded middle and angular cheeks. No command tower, hanging keel, recreated old docking barrels, exposed lattice, huge cranes, spaceship engines, wings, ornate architecture or modern military redesign. A pair of small native antennae is enough.\nOne coherent full-station design on a pale neutral studio background. Landscape sheet: a LARGE complete elevated FRONT 3/4 view occupying most of the sheet, with smaller matching complete TOP and REAR 3/4 views alongside. Keep the same shape, slot count, docking entrance size and cargo occupancy in all views. Clearly show the tapered central hub and the tightly fitted boxes. No software UI, red annotations, diagrams or process arrows.\n\nVariant DT04: increase the cut core's depth as required by the three close-fitting cargo seats. Develop the original tapering cheeks into shallow outward-sloping receiving ledges, only about 8 degrees downward toward the outer edges, mirrored left/right. The native boxes sit in those seats at the same gentle angle. Use broad source-like sloping end faces and one modest raised curved ridge on the middle, not a tower. Keep a compact original-sized central docking opening in the expanded forebody. Title: DT04 / CUT CORE — SLOPED BAYS.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_front.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-ecd0e46c-d488-423c-8251-06cc8ebc244f.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_02/DT04.png",
+        "sha256": "1f3da617f35a0a021cde5791b05dd7c6bebbc850a8aad2bb9acc9e97600e97d1",
+        "size": [
+          1672,
+          941
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/outputs/DT04.png",
+          "sha256": "1f3da617f35a0a021cde5791b05dd7c6bebbc850a8aad2bb9acc9e97600e97d1"
+        }
+      },
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_trimmed_core_milkshape.png",
+          "role": "PRIMARY geometry and native style. Use ONLY the small trimmed model shown in the lower-right textured viewport and its three matching wire views. Ignore MilkShape UI. This short center hub is the intended starting body.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/01_user_trimmed_core_milkshape.png",
+            "sha256": "2021c4cadeed5762396a38b08e237eab779694ad626bee1e8d3412a74e553cbd"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_end.png",
+          "role": "The red outline identifies the retained low hub silhouette: round middle, tapering angular left/right cheeks. Crossed upper and lower vertical towers are REMOVED.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/02_user_core_cut_end.png",
+            "sha256": "5ffcd8e86ac95d7ecca7eac8a204fcb0510b99867fc585c4d55a623fafc16b7e"
+          }
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/references/user_core_cut_front.png",
+          "role": "The red bracket identifies ONLY the narrow central slice to retain. Both long sideways docking barrels marked with crosses are CUT OFF, as is the upper tower. Do not reconstruct the complete depot.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/03_user_core_cut_front.png",
+            "sha256": "23415ccc857c0152813e75b906ed1cfee0b6285a4b143ca78436111f3ca90ba2"
+          }
+        },
+        {
+          "order": 4,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/container_views.jpg",
+          "role": "Actual native cargo, 30.068 m long by 9.959 m wide/high. Keep the opaque brown shell and exact long 3:1 proportions; every cargo slot has this footprint.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_02/references/04_container_views.jpg",
+            "sha256": "af63f7a776d505faf51af4db0c29677b33e7457554ecbb750e528f226272e2d1"
+          }
+        }
+      ]
+    }
+  ]
+}

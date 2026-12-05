@@ -166,8 +166,8 @@ void ResetPlayerBehaviorDirection()
 void SetPlayerStrafeBurst(int Dir)
 {
     if(Dir!=0)PlayerTrain::CancelApproach();
-    if (Dir != 0) PlayerRoute::Cancel(true);
     if (Dir != 0 && !PlayerFlightActions::RequestCancel()) return;
+    // Native Go To accepts lateral input without abandoning its destination.
     // 0x004c7a4a.
     IBehaviorManager* const Manager = PlayerBehaviorManager();
     if (Manager != nullptr)

@@ -1,5 +1,163 @@
 # Исходные корабли и работа с артами
 
+**4 декабря: набор EP48–EP52 выбран пользователем.** Eagle/Falcon/Hawk от EP36;
+к дальнейшей работе вернёмся позже. Запись решения:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/SELECTED_CONCEPT.md).
+
+**4 декабря: развитие понравившегося EP36.**
+Парное верхнее оперение Eagle и версии Falcon/Hawk с сохранением native-иерархии:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_13\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_13/README.md).
+
+**4 декабря: Eagle EP28–EP47 — двадцать вариантов после «уже лучше».**
+Крупные резкие плоскости, разные крыльевые плечи, нижний пояс, корма и хвост:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_12\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_12/README.md).
+
+**4 декабря: Eagle EP25 / EP26 / EP27 — острые уверенные формы.**
+Пользователь отверг вылизанную EP22–EP24; новая серия усиливает крупные
+переломы, клиновидные плечи и нижнюю огранку:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_11\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_11/README.md).
+
+**4 декабря: Eagle EP22 / EP23 / EP24 отклонены. Ниже — постановка до оценки.**
+По новому brief меняются сечения, общий нижний пояс и связанные основания
+плоскостей. Три листа включают однотонные виды для оценки формы:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_10\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_10/README.md).
+
+**4 декабря: Eagle EP20 / EP21 — прямой возврат к агрессивным листам.**
+EP16_R1 и EP17 снова служат основой, EP18/EP19 отклонены. Доработаны
+соединения корней, боковые поля и корма:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_09\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_09/README.md).
+
+**4 декабря: Eagle EP18 / EP19 — несколько более тяжёлых несущих форм.**
+Сохранение исходного Eagle, усиление основных корней и опоры киля либо
+пары верхних плоскостей. EF05 используется для понимания плеч в TOP,
+его грузовой масштаб исключён. Промпты и опыт сохранены:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_08\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_08/README.md).
+
+**4 декабря: Eagle EP16 / EP17 — исходный Орёл с более боевой геометрией.**
+Новый разбор включает полётную сетку, сечения корпуса, отдельные узлы с clay/wire
+и различия между настоящей геометрией и текстурой. Две художественные пробы:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_07/index.html).
+Источник и выводы:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\references\eagle_structure\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/references/eagle_structure/README.md).
+
+**4 декабря: Eagle EP14 / EP15 — отклонены.** Два первых прохода и две
+коррекции направления крыла сохранены как история. Последующее требование —
+усилить собственную форму Eagle на основе гораздо более подробного изучения:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_06/index.html).
+
+**4 декабря: EP13 сохранён для ge_fighter1–3 рядом с EP03.**
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\star\README.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/star/README.md).
+
+**4 декабря: Eagle EP12 / EP13 — новая схема корпуса и расположения крыла.**
+Позже признаны слишком далёкими для Eagle; EP13 сохранён для ge_fighter1–3.
+EP10/EP11 ранее отклонены как слишком близкие к оригиналу:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_05/index.html).
+
+**4 декабря: Eagle EP10 / EP11 — два новых прототипа с высоким корпусом.**
+Исторические листы EP10 / EP11_R1; исходники и правка проекции сохранены.
+Последующий отзыв: слишком близко к исходной форме, оба направления отклонены:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_04/index.html).
+
+**4 декабря: EP03 — перспективный прототип первой тройки; Eagle EP08 / EP09 отклонены.**
+EP03 не выбран для Eagle и не заменяет CF12. EP08_R1/EP09_R1 не подошли;
+галерея и запросы сохранены как история отклонённого этапа:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\star\PROTOTYPE_EP03.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/star/PROTOTYPE_EP03.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_03/index.html).
+
+**4 декабря: Eagle EP03–EP07 — только стекло неизменно, двигатели вертикально.**
+Пять новых корпусов и схем крыла. Рама и нос свободны; EP02 с боковой парой
+остаётся в истории. Обычная палитра, без нового рескина. Выбора нет:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_02/index.html).
+
+**3–4 декабря: EP01 / EP02 — альтернативный Eagle для пиратской ветви ge_fighter4–6.**
+Обычные текстуры Civilian, различия в конструкции; кардинальный рескин не планируется.
+Два варианта, EP02_R1 согласует боковой вид с парой двигателей рядом. Выбора нет:
+[D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\concepts\round_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/concepts/round_01/index.html).
+
+**3 декабря: DT16 выбран для сборки.** Сохранены точный арт, промпт и история;
+подготовлены размерная схема и полное задание. Расчётный корпус около
+178 × 124 × 20 м, башня около 40 м — предложение для макета. Количество 6+6
+закреплено отдельно от ошибки PNG с лишней ячейкой в нижних группах.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\DT16_BUILD_SPEC.md](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/DT16_BUILD_SPEC.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\analysis\dt16_assembly\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/dt16_assembly/index.html).
+
+Следующие записи о DT15 и более ранних пробах сохраняют исторические статусы.
+
+
+**3 декабря: DT15 — половина высоты DT14, оформление родного depot.**
+Новая композиция допустима внутри стиля Freelancer. Верхний блок переработан
+по настоящему depot; DT15_R1 исправляет раздутый масштаб первого прохода.
+Ровный корпус, 6+6, круг и нижний модуль сохранены; нового выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_08\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_08/index.html).
+
+
+**3 декабря: BF28 CMP/07 — UV кромок, выхлоп у сопел, 59 пользовательских HP.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_07/index.html).
+
+**3 декабря: DT14 — верхняя башня втрое выше, корпус ровный.**
+Высокий командный блок резко выступает из исходной палубы у заднего края;
+наклонные плечи вокруг основания отменены. Остальные части DT13_R1 сохранены.
+Новая проба ещё не выбрана пользователем.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/index.html).
+
+
+**3 декабря: DT13 — задняя командная башенка и больший нижний корпус.**
+Новая просьба заменяет полный отказ от верхнего выступа. Башенка в духе depot
+стоит у заднего края напротив круглого фасада, нижний корпус длиннее и объёмнее.
+Исправленный лист DT13_R1 согласует расположение башни в перспективах с планом.
+6+6 и глухой круг сохранены; DT06 — выбранная основа, новая проба ещё не утверждена.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_06/index.html).
+
+
+**3 декабря: BF28 CMP/06 — прямые края кормы, фиксированный торец сопла.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_06/index.html).
+
+**2 декабря: BF28 CMP/05 — симметричный вниз двигатель, суженное сопло и разные боковые UV.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_05/index.html).
+
+**2 декабря: BF28 CMP/04 — цельная корма, узкая синяя окантовка и центр у первого горба.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_04/index.html).
+
+**2 декабря: BF28 CMP/03 — компактные двигатели, прежние подвесы, люк без рельсов, исправление UV.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_03/index.html).
+
+**2 декабря: BF28 CMP/02 — пользовательские HP, раздвижной трюм, длинные рельсы, графитовая рама и main_engine.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_02/index.html).
+
+**2 декабря: BF28 Бактриан CMP/01 — пробная CMP, 56 HP, втягивание крыльев и двухступенчатое раскрытие трюма.** Офлайн. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_cmp_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_cmp_01/index.html).
+
+**3 декабря: DT12 — DT06 без верхней вышки, нижний узел outpost.**
+6+6 глубоких мест, закрытый круглый центр; полный нижний ракурс и боковой профиль.
+Новая проба прямого изменения, ещё не оценённая пользователем.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_05/index.html).
+
+**2 декабря: DT06 понравился; DT07–DT11 — пять гибридов с depot.**
+Центральный узел теперь глухой и нестыкуемый, без цифры. Сохраняются круглая
+доминанта и 6+6 глубоких мест; развиваются цельные скосы, вырезы и металлические
+обрамления служебных ниш. Итог: DT06 остаётся основным, DT10 — альтернативой.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/SELECTED_CONCEPT.md).
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_04/README.md).
+
+**Предыдущий этап, 2 декабря: DT05 / DT06 — 6+6 и глубокий приём внутрь корпуса.**
+Вышка trading outpost, единственный исходного размера док №1. Шесть мест подряд
+либо две тройки на каждом борту; колодцы и крытый путь груза. Текущие исправленные
+листы DT05_R1/DT06_R1, выбора пока нет. Расчёт отдельно от точности ИИ-проекций.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_03/README.md).
+
+**Предыдущий этап, 2 декабря: DT03 / DT04 — от срезанного центрального узла пользователя.**
+Боковые барабаны и обе стойки удалены. Размер корпуса определяется контейнерными
+зонами, вход дока сохраняет исходный размер. Две пробы: прямые места и небольшой
+наклон. DT01/DT02 и Layout 02 отменены по форме; история сохранена. Выбора пока нет.
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\concepts\round_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_02/index.html) ·
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\README.md](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/README.md) ·
+[D:\work\Freelancer-Decomp\out\ship_design\depot_terminal\index.html](D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/index.html).
+
+**2 декабря: BF28 Бактриан /05 — UV вдоль рам, боковые пилоны и независимые опоры двигателей.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_05/index.html).
+
+**2 декабря: BF28 Бактриан /04 — выровненные и перенесённые пилоны, графитовый пояс, стык переднего скоса.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_04\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_04/index.html).
+
+**2 декабря: BF28 Бактриан /03 — нижний профиль, суженная корма, пилоны elite и проход UV.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_03/index.html).
+
+**2 декабря: BF28 Бактриан /02 — неглубокие горбы, согласованные окончания ниш и новая нижняя ниша вместо треугольника.** Офлайн-ревью. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_02/index.html).
+
+**2 декабря: BF28 Бактриан /01 — V-образный вырез крыши, подрезка переднего выступа, рельеф днища и panel256 на корме.** Основа UV/07, новая форма по разметке пользователя. Офлайн-ревью ещё не принято. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_bactrian_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_bactrian_01/index.html).
+
 **29 ноября: BF28 UV/07 — дополнительные вырезы и нативная UV.** Основа forebody/06; 18 новых ниш, в том числе на боках верхнего горба. Ревью ещё не принято. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_uv_07\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_uv_07/index.html).
 
 **29 ноября: BF28 forebody/06 — непрерывная крыша от верха кокпита и два последовательных выступа носа.** Узкие скулы /05 сохранены. Ревью формы, UV предварительная. [D:\work\Freelancer-Decomp\out\ship_design\bw_family\freighter\prototypes\bf28_forebody_06\index.html](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/prototypes/bf28_forebody_06/index.html).

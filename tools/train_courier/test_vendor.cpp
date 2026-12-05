@@ -3,6 +3,7 @@
 
 void reset(Dialog const& tree,unsigned node){
     hasPlayer=hasBase=true;createFails=joinFails=startFails=endConversation=false;
+    routeAvailable=false;
     controller=creates=picked=messages=0;repError=attitudeError=0;attitude=.9f;
     queriedFaction=0;missingFile.clear();unknownBase.clear();overrides.clear();
     player.base.BaseId=tree.CourierBase;G_Spoken[1]={tree.Id,node};
@@ -29,9 +30,10 @@ void checkOwner(char const* base,char const* file){
     reset(tree,greeting);hasPlayer=false;assert(choose(tree,greeting)==failed);
     reset(tree,greeting);hasBase=false;assert(choose(tree,greeting)==failed);
     reset(tree,greeting);player.base.BaseId=0;assert(choose(tree,greeting)==failed);
-    unsigned wagons[]={2,5,10,20};
-    assert(tree.Nodes.at(offer).Choices.size()==4);
-    for(int i=0;i<4;++i){
+    std::vector<unsigned> wagons={2,5,10,20};
+    if(tree.CourierBase==CreateID("rh_biz_01_base") && tree.Nodes.at(offer).Choices.size()==1)wagons={4};
+    assert(tree.Nodes.at(offer).Choices.size()==wagons.size());
+    for(int i=0;i<int(wagons.size());++i){
         reset(tree,offer);assert(choose(tree,offer,i)==CreateID("issued"));
         assert(creates==1 && messages==1 && controller==777 && picked==wagons[i]);
         assert(G_PendingCourierWagons==0);
@@ -45,7 +47,7 @@ void checkOwner(char const* base,char const* file){
     }
     reset(tree,offer);G_Spoken.clear();assert(choose(tree,offer)==0 && creates==0);
     reset(tree,offer);G_Spoken[1].DialogId=0;assert(choose(tree,offer)==0 && creates==0);
-    reset(tree,offer);assert(choose(tree,offer,-1)==0 && choose(tree,offer,4)==0 && creates==0);
+    reset(tree,offer);assert(choose(tree,offer,-1)==0 && choose(tree,offer,int(wagons.size()))==0 && creates==0);
     reset(tree,offer);endConversation=true;assert(choose(tree,offer)==0 && creates==1);
     for(auto name:{"missions/traincourier/courier.ini","missions/traincourier/catalog.ini","missions/traincourier/descriptions.ini"}){
         reset(tree,offer);missingFile=name;assert(choose(tree,offer)==failed && creates==0);
@@ -59,6 +61,10 @@ void checkOwner(char const* base,char const* file){
     reset(tree,offer);overrides["missions/traincourier/courier.ini"]="[CourierRules]\nmax_wagons=1\n";
     assert(choose(tree,offer)==failed && creates==0);
     reset(tree,offer);assert(choose(tree,offer)==CreateID("issued"));
+    if(tree.CourierBase==CreateID("rh_biz_01_base")) {
+        reset(tree,offer);routeAvailable=true;missingFile="missions/traincourier/catalog.ini";
+        assert(choose(tree,offer)==CreateID("issued") && creates==1);
+    }
     printf("PASS: %s: bar eligibility, 2/5/10/20, failures/retry, DATA dependencies\n",base);
 }
 int main(int argc,char** argv){

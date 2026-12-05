@@ -228,6 +228,21 @@ max_angular_velocity = 0.3
 seed = 801
 ```
 
+`upright = 1` is an optional field setting (default `0`) in both
+`[DynamicAsteroids]` and `[ServerDynamicAsteroids]`. It preserves the model's
+local +Y along world +Y at creation. Procedural rocks retain random yaw and
+their existing slow Y spin; the legacy population starts in its native identity
+pose and receives only Y angular velocity. This is a spawn rule, not a physical
+constraint: collisions may still turn the rock, and its captured pose/spin
+survive suspension and restoration. For procedural fields, set the same value
+in the corresponding client and server entries. The client entry also controls
+the near mesh decorations and the mesh replacement of `[Band]`.
+
+Pythonlancer's Badlands template opts in; the server-field converter carries
+the option across. Other templates default to unrestricted rotation. Existing
+`[Cube] xaxis_rotation/yaxis_rotation/zaxis_rotation` only select the orientation
+of native cube arrangements; they do not control these procedural instances.
+
 The system's existing `[Asteroids] file/zone` selects the field. The Sig8 preset
 uses `spawn_mode = forward`: new rocks form only in the outer 15% of
 `placement_radius`, with `placement_offset` plus rock size as an additional
@@ -294,14 +309,43 @@ one server-side probability roll, authored container/commodity and quantity rang
 at the rock's position. Named loot zones take precedence over the field fallback.
 Suspension, unload and repeated death notifications never produce extra loot.
 
-Player autopilot and NPC pathfinding use nearby physical rock sizes and velocities
-for a minimal last-instant, full-speed detour. Native strafe assistance starts only
-within 200 m of a rock's surface. For the player, server asteroids are excluded
-from native obstacle-contact throttle/cruise suppression: the custom bypass still
-tries to steer around them, but a blocked path continues at full speed into the
-physical collision rather than braking. NPC native avoidance is unchanged. This
-supplements the existing obstacle reactions and is not a guarantee against
-collisions in a blocked corridor.
+Player autopilot uses nearby physical rock sizes and velocities
+for strafe and braking, retaining the destination heading. The player bypasses the
+competing native turn-away response for these rocks; NPC native obstacle handling
+remains available. Ordinary solars and nonphysical decorations are not part of this
+controller.
+
+**Initial 2 December 2026 revision (superseded below):** this replaces the previous 0.35-second, full-speed detour
+(up to roughly 40 degrees) and the separate nearest-rock strafe within 200 m.
+Threats now have to cross the projected route or current velocity. Lookahead is
+2..6 seconds, depending on normal-engine drag/mass; querying stays local. Four
+native strafe directions are tested with the ship's actual force/mass and damping,
+including its existing momentum. Twelve swept segments per prediction cover
+moving rocks and the space between samples. Forward throttle candidates are
+1 / 0.65 / 0.3 / 0; a held side may slow down before changing sides. A blocked
+route requests a stop instead of a radial escape, reversal or unconditional full
+speed. The normal-engine reference speed remains in the threat check while stopped,
+so braking does not repeatedly release and re-engage at the same obstacle.
+
+The dedicated `PathfindManager::ServerAsteroidManeuver` record inhibits cruise
+through the existing `IsCruiseUnobstructed` gate; `MoveIdea` consumes its throttle
+limit through the existing avoidance record. Clearing the maneuver restores the
+normal cruise gate. Owned strafe is cleared on release/cancel, and before changing
+axis (JFLP would otherwise combine the commands). Later manual/AI strafe is not
+overwritten; unavailable strafe power is not used in the prediction.
+
+The hidden CPU fixtures cover the production decision function, runtime wrapper
+and cruise gate, ordinary and cruise-speed approaches, heavy ships, a blocked
+stationary ship, moving rocks, irrelevant nearby rocks, strafe ownership and release.
+They model ship response, not the full IVP world or network timing. Existing
+overlaps or an asteroid appearing inside the stopping distance can still cause
+physical contact; there is no teleport or forced change of velocity.
+Tool: `tools/physics/asteroid_autopilot.py`; evidence:
+`out/graphics_settings/nebula_asteroid_mesh/handoff/navigation/`.
+Common.dll and its symbols were installed and hash-verified on 2 December;
+4181 existing exports were preserved and 1070 imports checked. Other installed
+modules/settings were verified unchanged. 530.5 MiB of task build/test binaries
+were cleaned after verification. No game launch; flight validation remains pending.
 
 The old `[DynamicAsteroids]` type remains client-owned. In all five Sig8 test fields,
 the three existing sections have `count = 0` so they retain mesh/material inputs
@@ -347,6 +391,23 @@ streaming, tilted rings and server mining with controlled engine fixtures.
 
 Implementation: [server_asteroid_fields.cpp](../../src/Server/server_asteroid_fields.cpp),
 [common_asteroid_avoidance.cpp](../../src/Common/common_asteroid_avoidance.cpp).
+
+**Later 2 December correction:** the old common sphere is replaced by swept SUR
+boxes with the actual orientations and a 2 m gap. Sphere queries only select local
+candidates; unavailable extents retain a sphere fallback. Cruise uses its own
+drag and speed and retains cruise during strafe (`ServerAsteroidStrafe`); only
+an unavoidable predicted contact within 0.35 seconds requests braking. Normal
+engine slowing also inhibits recharging cruise until the route is clear. The
+held strafe side is not reversed every tick. NPCs use their native handling.
+Preventive strafe now extends its forecast according to narrow-side clearance,
+available lateral speed and drag response (at most six seconds), rather than
+always waiting for the two-second window. A/D preserve F2 and temporarily own
+the strafe thrusters; releasing the key returns control to automatic avoidance.
+All three native player scans skip server rocks, and the client global route
+planner leaves them to local avoidance instead of adding its station clearance.
+Installed Common/client receipts and rh_mnh disappearance investigation are
+documented in `docs/re/asteroid_far_look.md`. The reported disappearance at 200 m
+is still unconfirmed; lifetime and render distances were not changed.
 
 ### `[Cube]`
 

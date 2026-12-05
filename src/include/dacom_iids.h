@@ -132,6 +132,7 @@ namespace Iids
     static const char RPVolumeBeam[] = "RP9_IRPVolumeBeam_v1";
     static const char RPShipNormals[] = "RP9_IRPShipNormals_v1";
     static const char RPRockNormals[] = "RP9_IRPRockNormals_v1";
+    static const char RPRockDecorations[] = "RP9_IRPRockNormals_v2";
     static const char RPRenderWarmup[] = "RP9_IRPRenderWarmup_v1";
     static const char AlchemyEffectColour[] = "Alchemy_IEffectColour_v1";
     static const char AlchemyRenderOpacity[] = "Alchemy_IRenderOpacity_v1";
@@ -139,6 +140,7 @@ namespace Iids
     static const char RPLocalShadows[] = "RP9_IRPLocalShadows_v1";
     static const char RPFrameQuality[] = "RP9_IRPFrameQuality_v1";
     static const char RPSceneCapture[] = "RP9_IRPSceneCapture_v1";
+    static const char RPObjectFade[] = "RP9_IRPObjectFade_v1";
     static const char RPPlanetAtmosphere[] = "RP9_IRPPlanetAtmosphere_v1";
     static const char RPPlanetAtmosphereScene[] = "RP9_IRPPlanetAtmosphereScene_v1";
     static const char RPPlanetSurface[] = "RP9_IRPPlanetSurface_v2";

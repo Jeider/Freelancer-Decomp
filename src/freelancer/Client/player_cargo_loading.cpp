@@ -1,6 +1,7 @@
 #include "player_cargo_loading.h"
 #include "cargo_loading_bridge.h"
 #include "cargo_loading_ids.h"
+#include "nn_cargo_contract.h"
 #include "ids_strings.h"
 #include "../../Common/cargo_loading_native.h"
 #include "common_misc.h"
@@ -36,6 +37,7 @@ namespace PlayerCargoLoading {
 namespace {
 using namespace CargoLoadingMath;
 CargoLoadingTest::Packet status;
+CargoRoute::Packet routeStatus;
 bool requested=false;
 constexpr float GuidanceRange = 80;
 constexpr float WireWidthScale = 4;
@@ -46,7 +48,8 @@ unsigned long const GuidanceColors[] = {0xff5588ff, 0xff66ee66, 0xffffbb66};
 bool guidance(M& axes, V& delta)
 {
     if (!status.cargo || !status.zoneCount || status.zones[0].distance > GuidanceRange) return false;
-    if (status.status == CargoLoadingTest::Status::Aligning || status.status == CargoLoadingTest::Status::Seating) return false;
+    if (status.status == CargoLoadingTest::Status::Aligning || status.status == CargoLoadingTest::Status::Seating ||
+        status.status == CargoLoadingTest::Status::Delivering) return false;
     auto* player = static_cast<IObjRW*>(GetPlayerObjRW());
     if (!player) return false;
     Transform ship;
@@ -73,7 +76,7 @@ struct Guide final:FEffectBase {
         return status.cargo&&EffectInCameraView(this,camera);
     }
     unsigned char BuildGeometry(FSpaceCamera* camera) override {
-        if(!status.cargo||IsLetterboxVisible())return 0;
+        if(!status.cargo || IsLetterboxVisible())return 0;
         auto* shape=G_EffectShapeDB.Find("line");if(!shape)return 0;
         FWin3DFuzzyLine line={};line.Texture=shape->Texture;line.SideScale=1;
         auto* eye=AsCamera(camera)->GetPosition();for(int i=0;i<3;++i)line.EyePos[i]=eye[i];
@@ -110,8 +113,10 @@ struct Guide final:FEffectBase {
         };
 
         // The carried container and its destination use the same physical bounds.
-        line.Color[0] = 1; line.Color[1] = .65f; line.Color[2] = .12f;
-        box(frame(status.cargoPose), .45f, true);
+        if (status.status != CargoLoadingTest::Status::Delivering) {
+            line.Color[0] = 1; line.Color[1] = .65f; line.Color[2] = .12f;
+            box(frame(status.cargoPose), .45f, true);
+        }
         for (unsigned n = 0; n < status.zoneCount && n < 3; ++n)
         {
             auto const& zone = status.zones[n];
@@ -119,6 +124,21 @@ struct Guide final:FEffectBase {
             line.Color[1] = zone.highlighted ? 1.f : .4f;
             line.Color[2] = zone.ready ? .3f : (zone.highlighted ? 1.f : .5f);
             box(frame(zone.entry), zone.highlighted ? .45f : .2f, false);
+        }
+
+        if (status.delivery) {
+            // The path passes through the rear mouth and ends inside the miner.
+            // Keep it visible through the hull, separately from placement arrows.
+            Win3DDisable(kWin3DDepthTest);
+            line.Color[0] = .2f; line.Color[1] = 1.f; line.Color[2] = .45f;
+            for (unsigned i = 0; i < 3; ++i) {
+                V from=v(status.deliveryPath[i]),to=v(status.deliveryPath[i+1]),left,right;
+                edge(from,to,.3f);
+                if (arrowHead(from,to,{eye[0],eye[1],eye[2]},left,right)) {
+                    edge(to,left,.6f);edge(to,right,.6f);
+                }
+            }
+            Win3DEnable(kWin3DDepthTest);
         }
 
         M axes;
@@ -206,6 +226,15 @@ void caption(CargoLoadingTest::Status value) {
     case Status::Aligning: ids=CargoLoadingIds::Aligning;break;
     case Status::Cancelled: ids=CargoLoadingIds::Cancelled;break;
     case Status::Failed: ids=CargoLoadingIds::Failed;break;
+    case Status::Delivering: ids=CargoLoadingIds::Delivering;break;
+    case Status::DeliveryRejected: ids=CargoLoadingIds::DeliveryRejected;break;
+    case Status::Delivered: {
+        wchar_t format[128]{},text[160]{};
+        GetIdsStringWWithRawFallback(CargoLoadingIds::Delivered,format,128);
+        swprintf_s(text,format,status.delivered);
+        NnArrivalTextShowCaption(text);
+        break;
+    }
     case Status::Mounted: {
         wchar_t format[128]{},text[160]{};
         GetIdsStringWWithRawFallback(CargoLoadingIds::Mounted,format,128);
@@ -216,7 +245,7 @@ void caption(CargoLoadingTest::Status value) {
     default: break;
     }
     if(ids)showCaption(ids);
-    if(value==Status::Released || value==Status::Mounted)
+    if(value==Status::Released || value==Status::Mounted || value==Status::Delivered)
         PlayOrRewindUiSoundSlot(FindUiSoundSlot("ui_equip_mount04"));
 }
 }
@@ -225,10 +254,18 @@ void Reset() {
     if(requested&&SinglePlayer())if(auto fn=bridge()) {
         CargoLoadingTest::Packet p;p.player=GetPlayerConnectionId();p.revision=GetGameSessionLoadRevision();p.reset=1;fn(&p);
     }
-    requested=false;status={};boundInstances.clear();
+    requested=false;status={};routeStatus={};boundInstances.clear();NnCargoContractClose();
+}
+bool Service(CargoLoadingTest::Packet& request) {
+    if (!SinglePlayer() || !PortConfigInt("CargoLoadingTest","enabled",0)) return false;
+    auto fn=bridge();if (!fn) return false;
+    request.player=GetPlayerConnectionId();request.revision=GetGameSessionLoadRevision();
+    return fn(&request)!=0 && request.service!=0;
 }
 void Tick(float dt,bool docking) {
-    if(!SinglePlayer()||!PortConfigInt("CargoLoadingTest","enabled",0))return;
+    if(!SinglePlayer())return;
+    routeStatus={};bool route=CargoRouteRequest(routeStatus) && routeStatus.active;
+    if(!route && !PortConfigInt("CargoLoadingTest","enabled",0))return;
     auto fn=bridge();if(!fn)return;
     CargoLoadingTest::Packet p;p.player=GetPlayerConnectionId();p.revision=GetGameSessionLoadRevision();
     p.dt=dt;p.suspended=docking||IsLetterboxVisible();
@@ -237,10 +274,21 @@ void Tick(float dt,bool docking) {
     CETractor* magnet = nullptr;
     if (object && object->ObjectClass == CObject::ClassShip)
         magnet = PlayerMagnet::Find(static_cast<CShip*>(object));
+    if(route && routeStatus.restoreControl && routeStatus.magnetEnabled && magnet) {
+        if(!PlayerMagnet::IsActive(*magnet))PlayerMagnet::Toggle(*magnet);
+        if(PlayerMagnet::IsActive(*magnet)) {
+            CargoRoute::Packet restore;restore.command=CargoRoute::Command::RestoreControl;restore.magnet=magnet->GetID();
+            CargoRouteRequest(restore);
+        }
+    }
+    if(route && routeStatus.restoreControl && object && !magnet) {
+        CargoRoute::Packet restore;restore.command=CargoRoute::Command::RestoreControl;
+        CargoRouteRequest(restore);
+    }
     if (magnet && PlayerMagnet::IsActive(*magnet)) p.magnet = magnet->GetID();
     if(!fn(&p)){status.zoneCount=0;status.cargo=0;return;}
     requested=true;bool created=p.carrier&&!status.carrier;
-    auto old=status.status;unsigned event=status.event;
+    auto old=status.status;unsigned event=status.event,delivered=status.delivered;
     if(status.carrier!=p.carrier)boundInstances.clear();
     status=p;
     if(status.carrier)refreshEquipment();
@@ -248,9 +296,11 @@ void Tick(float dt,bool docking) {
         void* memory=EffectAlloc(sizeof(Guide));
         if(memory){guide=::new(memory) Guide;EffectTypeListLink(guide);}
     }
-    if(created) {
-        showCaption(status.source?CargoLoadingIds::ReadyAtSource:CargoLoadingIds::Ready);
-    } else if(old!=status.status||event!=status.event)caption(status.status);
+    if(created && !route) {
+        showCaption(PortConfigInt("CargoDeliveryTest","enabled",0) ? CargoLoadingIds::DeliveryReady :
+            status.source?CargoLoadingIds::ReadyAtSource:CargoLoadingIds::Ready);
+    } else if(status.delivered>delivered)caption(CargoLoadingTest::Status::Delivered);
+    else if(old!=status.status||event!=status.event)caption(status.status);
 }
 void UpdateHud(WinControl* host, bool visible)
 {

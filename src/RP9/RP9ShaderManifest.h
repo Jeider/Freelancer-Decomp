@@ -84,7 +84,13 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
     if(Source.find("SURFACE_ROCK")!=std::string::npos)
         for(const char* Shadow:{"", "#define SURFACE_NO_SHADOW 1\n"})
             for(const char* Cube:{"", "#define SURFACE_ENV_CUBE 1\n"})
-                Jobs.push_back({std::string("#define SURFACE_ROCK 1\n")+Shadow+Cube+Source,"PSMain","ps_3_0"});
+            {
+                const std::string Prefix=std::string("#define SURFACE_ROCK 1\n")+Shadow+Cube;
+                Jobs.push_back({Prefix+Source,"PSMain","ps_3_0"});
+                Jobs.push_back({"#define SURFACE_FOG_PAINT 1\n"+Prefix+Source,"PSMain","ps_3_0"});
+            }
+    for(const char* Cube:{"", "#define SURFACE_ENV_CUBE 1\n"})
+        Jobs.push_back({std::string("#define SURFACE_FOG_PAINT 1\n#define SURFACE_LOW_DETAIL 1\n")+Cube+Source,"PSMain","ps_3_0"});
 
 
 
@@ -95,6 +101,7 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
     std::vector<FJob> Selected;
     for(auto& Job:Jobs) {
         Job.Name="surface_material.hlsl";
+        Job.UseInclude=true;
         if(std::strcmp(Job.Profile,"ps_3_0")) {Selected.push_back(Job);continue;}
         FJob Space=Job;Space.Text=SurfaceQualityPrefix(relief,highlights)+Job.Text;
         Selected.push_back(std::move(Space));
@@ -103,6 +110,9 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
             FJob Fade=Job;
             Fade.Text=Rp9SurfaceFade::Wrap(SurfaceQualityPrefix(relief,highlights)+Job.Text);
             Selected.push_back(std::move(Fade));
+            FJob Composite=Job;
+            Composite.Text=Rp9SurfaceFade::Composite(SurfaceQualityPrefix(relief,highlights)+Job.Text);
+            Selected.push_back(std::move(Composite));
         }
         if(room>0 && (room!=relief || room!=highlights)) {
             FJob Interior=Job;Interior.Text=SurfaceQualityPrefix(room,room)+Job.Text;
@@ -146,6 +156,8 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
         {"nebula_edge_fibre.hlsl","VSMain","PSRaymarch"}, {"nebula_alien.hlsl","VSMain","PSRaymarch"},
         {"engine_heat.hlsl","VSMain","PSMain"}, {"far_rocks.hlsl","VSMain","PSMain"},
         {"far_rocks.hlsl","VSMesh","PSMesh"}, {"asteroid_simple.hlsl","VSLite","PSLite"},
+        {"asteroid_simple.hlsl","VSLite","PSFogComposite"},
+        {"nebula_object_fade.hlsl","VSMain","PSCopy"}, {"nebula_object_fade.hlsl","VSMain","PSMain"},
         {"field_dust.hlsl","VSMain","PSMarch"},
         {"field_dust.hlsl","VSMain","PSComposite"}, {"hyperspace_refraction.hlsl","VSMain","PSMain"},
         {"hyperspace_tunnel.hlsl","VSMain","PSMain"}, {"hyperspace_tunnel.hlsl","VSLaunch","PSLaunch"},
@@ -156,6 +168,9 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
         {"jumphole_optics.hlsl","VSOpticsScreen","PSOpticsShip"}, {"nebula_volume.hlsl","VSMain","PSRaymarch"},
         {"nebula_composite.hlsl","VSMain","PSComposite"}, {"nebula_ice.hlsl","VSMain","PSRaymarch"},
         {"nebula_walker_ice.hlsl","VSMain","PSRaymarch"}, {"solar_rays.hlsl","VSMain","PSMain"},
+        {"nebula_badlands.hlsl","VSMain","PSRaymarch"},
+        {"nebula_sun_rays.hlsl","VSMain","PSRays"}, {"nebula_sun_rays.hlsl","VSMain","PSComposite"},
+        {"nebula_sun_rays.hlsl","VSMain","PSMask"},
         {"solar_corona.hlsl","VSMain","PSMain"}, {"ship_warp.hlsl","VSMain","PSWarp"},
         {"space_haze.hlsl","VSMain","PSMain"}, {"tradelane_corridor.hlsl","VSMain","PSMain"},
         {"tradelane_corridor.hlsl","VSMain","PSWarp"}};

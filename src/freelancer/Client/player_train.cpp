@@ -9,6 +9,7 @@
 #include "client_objdb.h"
 #include "cli_projectile_fx.h"
 #include "nn_arrival_text.h"
+#include "ids_strings.h"
 #include "nn_button_control.h"
 #include "menu_ui_init.h"
 #include "tooltip_hover.h"
@@ -23,11 +24,13 @@
 #include "train_evacuation.h"
 #include "cargo_loading_bridge.h"
 #include "cargo_loading_ids.h"
+#include "player_ship_transfer.h"
 #include "nn_prompt.h"
 #include <windows.h>
 #include <cwchar>
 #include <vector>
 #include <cstdlib>
+#include <algorithm>
 
 namespace PlayerTrain {
 namespace {
@@ -88,6 +91,38 @@ bool IsApproaching() {
     return player && CmnTrain::IsCoupling(HudShipOfObjRw(player));
 }
 bool HasEvacuationButton() {return evacuationVisible;}
+bool TryBoard(unsigned target) {
+    if(!SinglePlayer() || !target)return false;
+    auto module=GetModuleHandleA("Server.dll");
+    auto fn=module?reinterpret_cast<PlayerShipTransfer::Bridge>(GetProcAddress(module,"PlayerShipTransferBridge")):nullptr;
+    PlayerShipTransfer::Packet p;
+    p.player=GetPlayerConnectionId();p.anchor=target;p.operation=PlayerShipTransfer::Operation::QueueBoard;
+    if(!fn || !fn(&p))return false;
+    if(!p.result) {
+        unsigned transports[3];
+        unsigned count=OwnedTransports(transports,3);
+        bool owned=false;
+        for(unsigned i=0;i<count;++i)if(transports[i]==target)owned=true;
+        if(!owned)return false;
+        p.result=-2;
+    }
+    if(p.result<0) {
+        wchar_t message[256];
+        GetIdsStringWWithRawFallback(p.result==-1?CargoLoadingIds::BoardApproach:CargoLoadingIds::BoardUnavailable,message,256);
+        NnArrivalTextShowCaption(message);
+    }
+    return true;
+}
+unsigned OwnedTransports(unsigned* objects,unsigned capacity) {
+    if(!SinglePlayer() || !objects || !capacity)return 0;
+    auto module=GetModuleHandleA("Server.dll");
+    auto fn=module?reinterpret_cast<CargoLoadingTest::Bridge>(GetProcAddress(module,CargoLoadingTest::Export)):nullptr;
+    CargoLoadingTest::Packet p;p.player=GetPlayerConnectionId();p.command=CargoLoadingTest::Command::Contacts;
+    if(!fn || !fn(&p))return 0;
+    unsigned count=(std::min)(capacity,(std::min)(p.contactCount,3u));
+    for(unsigned i=0;i<count;++i)objects[i]=p.contacts[i];
+    return count;
+}
 void CancelApproach() {
     if(IsApproaching()){request(4);nextQuery=0;}
 }

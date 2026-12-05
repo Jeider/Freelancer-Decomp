@@ -35,6 +35,7 @@
 #include "render/IRPFrameQuality.h"
 #include "render/IRPColorGrade.h"
 #include "render/IRPSceneCapture.h"
+#include "render/IRPObjectFade.h"
 #ifdef FREELANCER_DLSS5
 #include "render/IRPBaseNeural.h"
 #endif
@@ -391,7 +392,7 @@ class FDirectX9 final : public IRenderPipeline,
                         public IRPDrawEx,
                         public IRPSurfaceShader, public IRPSurfaceContext, public IRPRoomMaterials, public IRPRoomShadows, public IRPRoomMaterialCache, public IRPCharacterQuality,
                         public IRPLocalShadows, public IRPFrameQuality, public IRPColorGrade, public IRPWeaponGlints,
-                        public IRPPlanetAtmosphere, public IRPPlanetAtmosphereScene, public IRPPlanetSurface, public IRPSceneCapture, public IRPCodeBeam, public IRPShipNormals, public IRPRockNormals, public IRPVolumeBeam, public IRPRenderWarmup
+                        public IRPPlanetAtmosphere, public IRPPlanetAtmosphereScene, public IRPPlanetSurface, public IRPSceneCapture, public IRPObjectFade, public IRPCodeBeam, public IRPShipNormals, public IRPRockNormals, public IRPVolumeBeam, public IRPRenderWarmup
 #ifdef FREELANCER_DLSS5
                         , public IRPBaseNeural
 #endif
@@ -652,6 +653,10 @@ public:
     void ExShipNormalsPrepare();
     void ExShipNormalsRelease();
     GENRESULT DACOM_API SetRockNormalScope(unsigned long Class, float Radius) override;
+    GENRESULT DACOM_API SetObjectFadeTarget(FRPExTexture* Target) override;
+    GENRESULT DACOM_API BindObjectFadeTarget(bool Enabled) override;
+    GENRESULT DACOM_API BindRockDecorationMaterial(bool Enabled) override;
+    void ExRockMaterialConstants(float* Values, bool Scrap, float Radius, float Blend, bool Promote);
     void ExRockNormalsPrepare();
     void ExRockNormalsRelease();
     // Planet atmosphere shell around one draw (SetPlanetAtmosphere): Begin binds

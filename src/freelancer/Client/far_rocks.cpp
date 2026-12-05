@@ -16,6 +16,7 @@
 #include "common_misc.h" // ICamera
 #include "common_universe.h"
 #include "dacom.h"       // FDUMP
+#include "dacom_iids.h"
 #include "engine_light.h" // EngineLightGetAmbientRgbBytes
 #include "game_options.h"
 #include "globals.h"     // GetClientElapsedTime
@@ -26,6 +27,8 @@
 #include "port_config.h"
 #include "render/IRenderPipeline.h"
 #include "render/IRenderPipelineEx.h"
+#include "render/IRPRockNormals.h"
+#include "render/IRPSurfaceShader.h"
 #include "render/shading.h"       // ITextureLibrary2
 #include "render_ex.h"
 #include "solar_spheres.h"
@@ -136,6 +139,9 @@ namespace
     struct FMeshBatch
     {
         float SourceRadius = 0.0f;
+        bool RockRelief = false;
+        bool Obsidian = false;
+        bool Upright = false;
         std::vector<FMeshVertex> Vertices;
         std::vector<unsigned long> Indices;
         FRPExBuffer* IndexBuffer=nullptr;
@@ -260,6 +266,8 @@ namespace
     FRPExProgram* G_DebrisProgram = nullptr;
     bool G_bDebrisProgramTried = false;
     FRPExProgram* G_SimpleProgram=nullptr;
+    FRPExProgram* G_FogCompositeProgram=nullptr;
+    bool G_bFogCompositeTried=false;
     bool G_bSimpleProgramTried=false;
 
     // The vertex format of a rock corner (see FRockVertex).
@@ -678,6 +686,8 @@ namespace
                     Info.DynMesh[I] = Standard[I];
                     strncpy_s(Info.DynMeshTexture[I], sizeof(Info.DynMeshTexture[I]), StandardTexture[I], _TRUNCATE);
                     Info.DynMeshTint[I][0] = Info.DynMeshTint[I][1] = Info.DynMeshTint[I][2] = 1.0f;
+                    Info.DynMeshRockRelief[I] = false; // standard debris keeps its own material
+                    Info.DynMeshUpright[I] = false;
                 }
                 ModelScale *= (std::max)(0.05f, PortConfigFloat("Render", "far_rocks_debris_scale", 1.0f));
             }
@@ -785,6 +795,9 @@ namespace
                 if (!Source.Verts || !Source.Indices || Source.VertCount <= 0 || Source.IndexCount <= 0 ||
                     Source.IndexCount > 65535 || Source.IndexCount % 3) return false;
                 FMeshBatch& M = F.Meshes[F.TexCount];
+                M.RockRelief = Info.DynMeshRockRelief[I];
+                M.Obsidian = M.RockRelief && IsObsidianTexture(Info.DynMeshTexture[I]);
+                M.Upright = Info.DynMeshUpright[I];
                 M.Vertices.resize(Source.IndexCount);
                 float Lo[3] = {1.e30f, 1.e30f, 1.e30f}, Hi[3] = {-1.e30f, -1.e30f, -1.e30f};
                 for (int J = 0; J < Source.IndexCount; ++J)
@@ -1068,6 +1081,7 @@ namespace
                 Instance.Rotation[1] = static_cast<float>(std::sqrt(1.0 - U) * std::cos(A));
                 Instance.Rotation[2] = static_cast<float>(std::sqrt(U) * std::sin(B));
                 Instance.Rotation[3] = static_cast<float>(std::sqrt(U) * std::cos(B));
+                if (M.Upright) ProceduralAsteroids::Upright(Instance.Rotation);
                 float Position[3];for(int k=0;k<3;++k)Position[k]=float(F.Anchor[k]+Rock.Off[k]);
                 // Alpha is a cached medium flag, not material opacity. It is
                 // independent of camera position and excludes ring companions.
@@ -1193,8 +1207,7 @@ namespace
 
     bool UseSimple(FFarField const& F)
     {
-        // Cheap distant proxies remain cheap when nearby physics is enabled.
-        // Native bodies draw separately with the full rock material.
+        // Fixed instanced geometry; high adds the shared native relief map.
         if(!F.P.bDebris || F.P.bDebrisField)return false;
         if(!G_SimpleProgram&&!G_bSimpleProgramTried){
             auto* Ex=RenderEx::GetPipelineEx();if(!Ex)return false;
@@ -1204,6 +1217,21 @@ namespace
             }
         }
         return G_SimpleProgram!=nullptr;
+    }
+
+    bool UseFogComposite(FFarField const& F)
+    {
+        if(!F.P.bNebulaLocal || !NebulaVolume::ObjectFadeActive()) return false;
+        if(!G_FogCompositeProgram && !G_bFogCompositeTried) {
+            G_bFogCompositeTried=true;
+            auto* Ex=RenderEx::GetPipelineEx();
+            if(Ex->CreateExProgram(RenderEx::GetExtraData(),"SHADERS\\asteroid_simple.hlsl",
+                "VSLite","PSFogComposite",&G_FogCompositeProgram)!=GR_OK) {
+                if(G_FogCompositeProgram) Ex->DestroyExProgram(G_FogCompositeProgram);
+                G_FogCompositeProgram=nullptr;
+            }
+        }
+        return G_FogCompositeProgram!=nullptr;
     }
 
     // Pending fields keep their band until their vertices and shader are ready.
@@ -1353,6 +1381,8 @@ void FarRocksShutdown()
     G_DebrisProgram = nullptr;
     G_bDebrisProgramTried = false;
     if(Ex&&G_SimpleProgram)Ex->DestroyExProgram(G_SimpleProgram);
+    if(Ex&&G_FogCompositeProgram)Ex->DestroyExProgram(G_FogCompositeProgram);
+    G_FogCompositeProgram=nullptr;G_bFogCompositeTried=false;
     G_SimpleProgram=nullptr;G_bSimpleProgramTried=false;
     for (auto& Entry : G_Fields)
     {
@@ -1564,6 +1594,10 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         for(auto const& Item:Draws)if(Item.Far->P.bNebulaLocal)ProceduralAsteroidClientRenderer(Item.Far->ZoneId,false);
         return;
     }
+    IRPRockNormals* RockMaterial=nullptr;
+    Pipe->QueryInterface(Iids::RPRockDecorations,reinterpret_cast<void**>(&RockMaterial));
+    IRPSurfaceShader* SurfaceMaterial=nullptr;
+    Pipe->QueryInterface(Iids::RPSurfaceShader,reinterpret_cast<void**>(&SurfaceMaterial));
     {
         Pipe->SetRenderState(D3DRS_ZENABLE, 1);
         // Depth written: a nearer rock hides a farther one (blended without it they showed
@@ -1585,7 +1619,10 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
             FFarField& F = *Item.Far;
             FFarParams const& P = F.P;
             bool const Simple=UseSimple(F);
-            if (Item.Rocks == 0 || Ex->BindExProgram(Simple?G_SimpleProgram:P.bDebris ? G_DebrisProgram : G_Program) != GR_OK)
+            bool const Composite=Simple && UseFogComposite(F);
+            NebulaVolume::BindObjectFade(false);
+            if (Item.Rocks == 0 || Ex->BindExProgram(Composite?G_FogCompositeProgram:Simple?G_SimpleProgram:P.bDebris ? G_DebrisProgram : G_Program) != GR_OK ||
+                (Composite && !NebulaVolume::BindObjectFade(true)))
             {
                 if(P.bNebulaLocal)ProceduralAsteroidClientRenderer(F.ZoneId,false);
                 continue;
@@ -1638,11 +1675,12 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                 if(Nebula && Immersion>0 && GetGameOption(kGameOptNebula)!=0) {
                     if(auto* Ambient=Nebula->GetAmbientBytes()) for(int I=0;I<3;++I) Ps[20+I]=Ambient[I]/255.0f;
                     bool Shape=NebulaFogShapeScope(Nebula)!=0;
+                    bool Paint=Shape && NebulaVolume::UsesPaintedAsteroidFog(Nebula);
                     if(Shape || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula)) {
                         float Colour[3];Nebula->CopyFogRgb(Colour);
                         // FogFactor expands the range inside authored clear zones.
                         // Mode 2 is surface scattering, without the legacy hard cut.
-                        Set4(&Ps[36],Nebula->GetFloat2AC(),Nebula->FogFactor(CamPosF),Shape?2.f:1.f,
+                        Set4(&Ps[36],Nebula->GetFloat2AC(),Nebula->FogFactor(CamPosF),Paint?3.f:Shape?2.f:1.f,
                             Shape?PortConfigFloat("Render","nebula_object_fog_shape_strength",.55f):0);
                         Set4(&Ps[40],Colour[0],Colour[1],Colour[2],Shape?PortConfigFloat("Render","nebula_object_fog_shape_rim",.12f):0);
                         Set4(&Ps[44],ViewSun[0],ViewSun[1],ViewSun[2],0);
@@ -1650,6 +1688,12 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                 }
             }
             Ex->SetExPixelConstants(0, Ps, 12);
+            if(Ps[38]>2.5f) {
+                float World[12];
+                for(int I=0;I<3;++I)
+                    Set4(World+I*4,View[I]*.006f,View[I+3]*.006f,View[I+6]*.006f,CamPosF[I]*.006f);
+                Ex->SetExPixelConstants(110,World,3);
+            }
             Ex->SetExVertexConstants(9,&Ps[36],1);
             float SpinAngle=ProceduralAsteroidClientClock(F.ZoneId)*ProceduralAsteroids::SpinRate*.5f;
             float Spin[4]={std::sin(SpinAngle),std::cos(SpinAngle),P.bNebulaLocal?1.f:0.f,0};
@@ -1674,6 +1718,14 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                         unsigned long const Count = P.bNebulaLocal ? static_cast<unsigned long>(M.DrawInstances.size()) : static_cast<unsigned long>(
                             std::lower_bound(M.RockIndices.begin(), M.RockIndices.end(), Item.Rocks) - M.RockIndices.begin());
                         if (!Count) continue;
+                        if(Simple && SurfaceMaterial)
+                            SurfaceMaterial->SetSurfaceShader(M.Obsidian ? RPSurfaceObsidian : RPSurfaceAuto,0,-1);
+                        if(Simple && (!RockMaterial || RockMaterial->BindRockDecorationMaterial(M.RockRelief)!=GR_OK)) {
+                            const float Disabled[4]={};
+                            Ex->SetExPixelConstants(103,Disabled,1);
+                            Ex->SetExPixelConstants(104,Disabled,1);
+                        }
+                        if(Simple && SurfaceMaterial) SurfaceMaterial->SetSurfaceShader(RPSurfaceAuto,0,-1);
                         Ex->SetExPixelConstants(0, &Ps[I * 4], 1);
                         Ex->BindExPipelineTexture(0, TexShapeGetGpuHandle(&F.Tex[I], 0), &Sampler);
                         if(DrawMeshBatch(DrawEx,M,UsesFixedAsteroidLod(P),unsigned(Count))!=GR_OK){
@@ -1697,6 +1749,8 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         }
     }
     Ex->EndExPass();
+    if(RockMaterial)RockMaterial->Release();
+    if(SurfaceMaterial)SurfaceMaterial->Release();
     Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, SavedEnable);
     Pipe->SetRenderState(D3DRS_SRCBLEND, SavedSrc);
     Pipe->SetRenderState(D3DRS_DESTBLEND, SavedDest);

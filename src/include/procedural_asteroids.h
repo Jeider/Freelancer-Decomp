@@ -29,6 +29,14 @@ inline int Cell(float x){return int(std::floor(double(x)/CellSize));}
 inline Key Id(int x,int y,int z,unsigned slot){return Key(std::uint16_t(x))|(Key(std::uint16_t(y))<<16)|(Key(std::uint16_t(z))<<32)|(Key(slot)<<48);}
 inline bool ValidKey(Key key){return (key>>48)<PerCell;}
 struct Rock {Key key=0;float position[3]={},rotation[4]={0,0,0,1};unsigned model=0,colour=0xffffffff;};
+// Keep the generated yaw but remove pitch/roll. No extra random draws: changing
+// this field option must not move rocks or change their model/colour/key.
+inline void Upright(float* rotation){
+    double length=std::sqrt(double(rotation[1])*rotation[1]+double(rotation[3])*rotation[3]);
+    rotation[0]=rotation[2]=0;
+    if(length>1e-10){rotation[1]=float(rotation[1]/length);rotation[3]=float(rotation[3]/length);}
+    else {rotation[1]=0;rotation[3]=1;}
+}
 inline void Spin(float* rotation,float const* angular,float seconds){
     double speed=std::sqrt(double(angular[0])*angular[0]+double(angular[1])*angular[1]+double(angular[2])*angular[2]);
     if(speed<1e-10||seconds==0)return;

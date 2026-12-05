@@ -16,8 +16,19 @@ parser.add_argument('--planet-halo', action='store_true', help='Read active plan
 parser.add_argument('--base-perf', action='store_true', help='Read frame counters and room render state without changing the game')
 parser.add_argument('--space-shadows', action='store_true', help='Read shadow maps and cache counters without changing the game')
 parser.add_argument('--handoff', action='store_true', help='Read nearby decorative and physical asteroid identities')
+parser.add_argument('--autopilot', action='store_true', help='Read F2 route, saved goal and editable map waypoints')
+parser.add_argument('--mooring', action='store_true', help='Record 30 seconds of read-only F3 state changes')
+parser.add_argument('--cargo', action='store_true', help='Read held cargo and mounting zone geometry')
+parser.add_argument('--handoff-seconds', type=float, default=0,
+                    help='After the handoff snapshot, record a bounded read-only timeline (up to 60 seconds)')
+parser.add_argument('--decor-visibility', action='store_true',
+                    help='Include changed near/far decoration placements in the handoff timeline')
 parser.add_argument('--output', type=Path, help='Separate read-only snapshot destination')
 args = parser.parse_args()
+if not 0 <= args.handoff_seconds <= 60 or (args.handoff_seconds and not args.handoff):
+    parser.error('--handoff-seconds requires --handoff and a duration from 0 to 60')
+if args.decor_visibility and not (args.handoff and args.handoff_seconds):
+    parser.error('--decor-visibility requires --handoff and --handoff-seconds')
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'out/graphics_settings/nebula_asteroid_mesh/fog_surface/runtime.json'
 if args.output: OUT=args.output.resolve()
@@ -160,6 +171,24 @@ try:
     if not d.SymInitializeW(handle,str(Path(module[1]).parent),False): raise C.WinError(C.get_last_error())
     base=d.SymLoadModuleExW(handle,None,module[1],'freelancer',module[0],0,None,0)
     assert base
+    if args.cargo:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/cargo_loading/route'))
+        from capture_cargo import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
+    if args.mooring:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/cargo_loading/route'))
+        from capture_mooring import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
+    if args.autopilot:
+        import sys
+        sys.path.insert(0,str(ROOT/'tools/route_autopilot'))
+        from capture_route import capture
+        capture(globals(),loaded)
+        raise SystemExit(0)
     if args.handoff:
         from capture_asteroid_handoff import capture
         capture(globals(),loaded)

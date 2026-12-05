@@ -37,6 +37,7 @@
 #include "../include/rpc_iclient.h"
 #include "../include/rpc_iclient_args.h" // FPayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "../include/server_savefile.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
+#include "server_cargo_loading.h"
 #include "../include/server_savegame.h"   // pub::Save -> PlayerData_AutoSave / PlayerData_MissionSave
 #include "../include/common_casteroid.h"
 #include <windows.h>
@@ -1185,6 +1186,7 @@ static void Server_CopyCostumeCounted(Costume& Dst, Costume const& Src) {
 bool __cdecl PlayerData_SerializeToFile(PlayerSlot& Player, char const* FileName,
                                        wchar_t const* Description,
                                        unsigned int DescripStrId) {
+    if(!CargoRoutePrepareSave(Player.client_id))return false;
     // No null test on FileName: the prologue (.text:06d4ccd0 .. 06d4cd01) goes
     // straight to the cheat gate, and the name only reaches _makepath
     // (.text:06d4cf00). Guard removed 2026-09-24 (claude-code:w5-server-06d4).

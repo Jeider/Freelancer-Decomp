@@ -316,7 +316,7 @@ class RelativeTimingTests(unittest.TestCase):
 
     def test_mission7_review_preserves_choreography_and_removes_obsolete_slots(self):
         root = Path(__file__).resolve().parents[3] / 'out/story_cutscenes/m03_m08'
-        removed_intervals = {'m07_battleship': (37, 46.5), 'm07_offer': (55, 71), 'm07_reward': (40.5, 50.5)}
+        removed_intervals = {'m07_offer': (55, 71)}
         names = ('m07_battleship', 'm07_check_artifact', 'm07_gunners', 'm07_offer',
                  'm07_reward', 'm07_omega13', 'm07_tau_arrival')
         for name in names:
@@ -326,6 +326,14 @@ class RelativeTimingTests(unittest.TestCase):
                 source = json.loads((root / name / 'source.json').read_text())
                 spec = json.loads((root / name / 'spec.json').read_text(encoding='utf-8'))
                 self.assertIsNotNone(spec.get('dialogue_review'), 'Build the current M07 review first')
+                if name == 'm07_battleship':
+                    self.assertEqual([line['index'] for line in spec['dialogue']], list(range(10, 181, 10)))
+                    self.assertTrue({49, 50, 51, 52}.issubset(spec['actions']))
+                    self.assertEqual(spec['dialogue_review']['removed_lines'], [])
+                if name == 'm07_reward':
+                    self.assertEqual([line['index'] for line in spec['dialogue']], list(range(10, 61, 10)))
+                    self.assertTrue({66, 69}.issubset(spec['actions']))
+                    self.assertEqual(spec['dialogue_review']['removed_lines'], [])
                 plan = spec['relative_timing']
                 actions = [(i, source['events'][i], f'        record({i}, group=MAIN, time_delay=t)') for i in spec['actions']]
                 lengths = {line['event']: plan['allocated_windows'][str(line['event'])] or line['gap']
@@ -349,8 +357,6 @@ class RelativeTimingTests(unittest.TestCase):
                         cut_start, cut_end = removed_intervals.get(name, (0, 0))
                         for i, event, _ in actions:
                             expected = event[0] - (cut_end - cut_start if event[0] >= cut_end else 0)
-                            if name == 'm07_reward' and i == 69:
-                                expected = 47.5  # Idle moved to the surviving Trent reply 60.
                             self.assertAlmostEqual(scheduler.events[i], expected, places=5, msg=f'{name} event {i}')
                         self.assertAlmostEqual(finish, source['duration'] - cut_end + cut_start, places=5)
                     cameras = sorted((e[0], i) for i, e, _ in actions if e[1] == 'SET_CAMERA')

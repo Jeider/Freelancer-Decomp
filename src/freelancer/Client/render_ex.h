@@ -58,6 +58,8 @@ namespace RenderEx
     bool EndRoomShadow();
     void NoteSolarSceneDepth(float Near,float Far);
     void DrawSolarRays(float U,float V,float Radius,float Strength,const float* Colour,float Aspect,float SunFrontDistance);
+    void DrawNebulaSunRays(float U,float V,float Radius,float Strength,const float* Colour,
+                          float Aspect,float SunDepth,float WorldDepthMax);
     // The sun's corona (solar_corona.hlsl), drawn in place of its attached ALE: DiscRadius in
     // viewport heights, Seconds the animation clock, Seed a per-sun phase.
     void DrawSolarCorona(float U,float V,float DiscRadius,float Strength,const float* Colour,float Aspect,

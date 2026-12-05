@@ -113,10 +113,16 @@ public:
     bool IsCruiseUnobstructed() const
     {
         bool bObstructed = (Avoidance.HasContact == 1);
+        if ((Field_214 & 2) && Field_240 == ServerAsteroidManeuver)
+            bObstructed = true;
         if (Reaction.State != 3 && Reaction.bInReaction)
             bObstructed = true;
         return !bObstructed;
     }
+
+    // Port-only records: strafe keeps cruise; an emergency brake blocks it.
+    static constexpr int ServerAsteroidManeuver = 5;
+    static constexpr int ServerAsteroidStrafe = 6;
 
     // FUN_062dd3d0 (item 1682), not exported, thiscall, `RET 8`, 108 instructions
     // (Common.dll.txt 228376-228515). Reached only through Behavior::SetCruiseLock

@@ -82,8 +82,24 @@ int main() {
     // A lost stand trailer does not authorize spawning a replacement full train.
     stand.carrier.watch(nullptr);
     assert(TrainYardBridge(&query)==1 && query.trailer==0 && spawnCount==0);
-    // The standalone legacy yard remains available outside the loading stand.
+    // Loading an autosave reserves the route before its first restore tick.
     stand.onboard=0;driven.Id=703;
+    routeActive=true;legacyYardEnabled=true;
+    assert(TrainYardBridge(&query)==1 && query.trailer==0 && spawnCount==0);
+    stand.onboard=driven.Id;stand.carrier.watch(&wagons);
+    assert(TrainYardBridge(&query)==1 && query.trailer==700 && spawnCount==0);
+    stand.onboard=0;stand.carrier.watch(nullptr);driven.Id=704;routeActive=false;
+    // Ordinary gameplay never spawns the old test wagon. Its source is retained
+    // behind an explicit opt-in, which still cannot override a managed transport.
+    legacyYardEnabled=false;
+    assert(TrainYardBridge(&query)==1 && !query.trailer && spawnCount==0);
+    legacyYardEnabled=true;CargoLoading::settings.boardingSolar=88;driven.Id=705;
+    assert(TrainYardBridge(&query)==1 && !query.trailer && spawnCount==0);
+    CargoLoading::settings.boardingSolar=0;driven.Id=706;
+    assert(TrainYardBridge(&query)==1 && query.trailer==999 && spawnCount==1);
+    // The disabled test must not hide a registered wagon from old courier jobs.
+    legacyYardEnabled=false;CargoLoading::settings.boardingSolar=88;driven.Id=707;
+    couriers[1].trailer=999;
     assert(TrainYardBridge(&query)==1 && query.trailer==999 && spawnCount==1);
     return 0;
 }

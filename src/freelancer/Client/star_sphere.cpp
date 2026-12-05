@@ -2117,8 +2117,9 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
             // Alive: the glow swells and dims a little, slowly (the stars without spines, red
             // giants among them, move through it).
             const float Breath = SolarAliveAmount() * SolarWobble(GetClientElapsedTime(), 0.17f, SolarPhase(this) + 0.6f);
-            StarGlowDrawBillboard(this->StarGlow, Pos, Scale * (1.0f + 0.025f * Breath), Right, Up,
-                                  A * (1.0f + 0.05f * Breath));
+            const float GlowSize = Scale * (1.0f + 0.025f * Breath);
+            const float GlowAlpha = A * (1.0f + 0.05f * Breath);
+            StarGlowDrawBillboard(this->StarGlow, Pos, GlowSize, Right, Up, GlowAlpha);
         }
 #else
         StarGlowDrawBillboard(this->StarGlow, Pos, Scale, Right, Up, A);
@@ -3746,8 +3747,25 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
         const float HaloDepth = SolarHaloSceneDepth(Depth, Camera->GetZNear(), SceneFar, SavedMin, SavedMax);
         DALib::Pipeline->SetDepthRange(HaloDepth, HaloDepth);
         GbSolarPostBurnthrough = true;
-        Sphere->DrawBillboard(Cam, Strength, Size);
+        Sphere->DrawBillboard(Cam, Strength * NebulaVolume::SunHaloOpacity(), Size);
         GbSolarPostBurnthrough = false;
+        const float Shafts = NebulaVolume::SunShaftStrength() * Strength * TradeLaneVisualSunRayScale();
+        if (Shafts > 0.001f && PortConfigInt("Render", "sun_rays", 1) != 0)
+        {
+            int const* Vp = Camera->GetViewport();
+            const float W = (float)(Vp[2] - Vp[0] + 1), H = (float)(Vp[3] - Vp[1] + 1);
+            if (W > 0 && H > 0 && Depth > Camera->GetZNear())
+            {
+                // Project the current sun with the actual camera, including detached turret zoom.
+                const float DiscScale = Sphere->StarCenter ? Sphere->StarCenter->Scale : Sphere->StarGlow->Scale * 0.08f;
+                const float Radius = (float)(Camera->GetZNear() * Camera->GetXScaleOverNear()) *
+                                     Sphere->Radius * DiscScale / (Depth * H);
+                DALib::MaterialBatcher->FlushAll(1u);
+                RenderEx::DrawNebulaSunRays((ScreenX - Vp[0]) / W,(ScreenY - Vp[1]) / H,
+                    std::fmax(0.012f,std::fmin(0.12f,Radius)),Shafts,Sphere->StarGlow->InnerColor,
+                    W / H,HaloDepth,SavedMax);
+            }
+        }
     }
     DALib::Pipeline->SetDepthRange(SavedMin, SavedMax);
     DALib::Pipeline->SetRenderState(D3DRS_ZFUNC, SavedFunc);

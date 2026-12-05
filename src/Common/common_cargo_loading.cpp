@@ -23,8 +23,11 @@ std::map<unsigned, CarrierSettings>& carriers() {
 }
 struct Record {
     FSimpleWatcher object;
+    FSimpleWatcher returnCarrier;
+    Archetype::Root* sourceArchetype = nullptr;
     float mass=100;
     bool pending=true,installing=false,committed=false,sourceReleased=false;
+    ~Record() { if (sourceArchetype) sourceArchetype->Release(); }
 };
 auto& records() {static auto* r=new std::map<unsigned,std::unique_ptr<Record>>;return *r;}
 Record* record(CSimple const* o) {
@@ -60,6 +63,10 @@ CarrierSettings const& Settings(unsigned archetype) {
     static CarrierSettings const empty;
     auto found = carriers().find(archetype);
     return found == carriers().end() ? empty : found->second;
+}
+bool IsTransport(CObject const* object) {
+    return object && object->ObjectClass==CObject::ClassShip &&
+        (CmnTrain::IsLocomotive(object) || Settings(object->get_archetype()->get_id()).boardingSolar!=0);
 }
 bool ReadSettings(unsigned archetype, INI_Reader& reader) {
     if (reader.is_value("boarding_ship"))
@@ -105,8 +112,40 @@ bool Bind(CLoot* o) {
     it->second->object.watch(o);it->second->pending=false;return true;
 }
 bool Managed(CSimple const* o) {return record(o)!=nullptr;}
+Archetype::Root* SourceArchetype(CSimple const* o) {
+    auto* r = record(o);
+    return r ? r->sourceArchetype : nullptr;
+}
 bool Installing(CSimple const* o) {auto* r=record(o);return r&&(r->installing||r->committed);}
+bool ReturnBlocked(CSimple const* o) {auto* r=record(o);return r && r->returnCarrier.get();}
+void RestoreLoose(CLoot* o, Archetype::Root* appearance, CEqObj* returnCarrier) {
+    auto* r=record(o);if(!r)return;
+    if(appearance)appearance->AddRef();
+    if(r->sourceArchetype)r->sourceArchetype->Release();
+    r->sourceArchetype=appearance;r->returnCarrier.watch(returnCarrier);r->sourceReleased=true;
+}
+bool HoldShip(CShip* ship, Transform const& pose) {
+    if(!SinglePlayer() || !alive(ship) || !finite(v(pose.Translation)))return false;
+    for(int i=0;i<3;++i)if(!finite(frame(pose).r.axes[i]))return false;
+    auto* core=ship->BodyPtr->core;
+    core->Speed={0,0,0};core->SpeedChange={0,0,0};
+    core->RotSpeed={0,0,0};core->RotSpeedChange={0,0,0};
+    ship->set_throttle(0);
+    PhySys::BeamR(ship,pose.Translation,pose.Rotation,false);
+    return true;
+}
 void SetInstalling(CLoot* o,bool value) {if(auto* r=record(o))r->installing=value;}
+bool MoveInstalling(CLoot* o,Transform const& pose) {
+    if (!Installing(o) || !o->BodyPtr || o->EngineInstanceId==-1 || !finite(v(pose.Translation))) return false;
+    for (int i=0;i<3;++i) if (!finite(frame(pose).r.axes[i])) return false;
+    auto* core=o->BodyPtr->core;
+    // AddToVelocity queues an impulse for the next PSI. Repeating -GetVelocity
+    // per render frame overcorrects at high FPS and retains pending magnet forces.
+    core->Speed={0,0,0};core->SpeedChange={0,0,0};
+    core->RotSpeed={0,0,0};core->RotSpeedChange={0,0,0};
+    PhySys::BeamR(o,pose.Translation,pose.Rotation,false);
+    return true;
+}
 void Forget(unsigned id) {records().erase(id);}
 void Clear() {records().clear();}
 bool Pose(CObject const* o,Transform& result) {
@@ -186,7 +225,10 @@ bool ReleasePod(CEqObj* source, Pod const& pod, CLoot* replacement)
     // overlap phantom. The old shell is gone; restore solid contact now,
     // before the magnet can pull the new body through neighboring containers.
     replacement->CollisionStateMgr->enable_collisions(true, false);
+    transfer->sourceArchetype = source->get_archetype();
+    transfer->sourceArchetype->AddRef();
     transfer->sourceReleased = true;
+    transfer->returnCarrier.watch(source);
     return true;
 }
 bool RestorePod(CEqObj* source, Pod const& data)
@@ -213,7 +255,17 @@ bool RestorePod(CEqObj* source, Pod const& data)
     }
     return true;
 }
-bool GetSlot(CEqObj* carrier,unsigned index,CLoot* cargo,float height,Slot& out) {
+bool ReplacePod(CEqObj* source, Pod const& original, Pod const* replacement) {
+    Pod current;
+    if(!ReadPod(source,original.equipment,current) || current.contents!=original.contents ||
+        current.shell!=original.shell || current.commodity!=original.commodity || current.count!=original.count)return false;
+    discard(source,current.contents);discard(source,current.equipment);
+    if(!replacement || RestorePod(source,*replacement))return true;
+    if(!RestorePod(source,current))
+        FDUMP(0x100001,"CARGO_LOADING replacement rollback failed source=%u pod=%hu",source->Id,current.equipment);
+    return false;
+}
+static bool describeSlot(CEqObj* carrier,unsigned index,CLoot* cargo,float height,Slot& out,bool occupied=false) {
     MountPoint point;
     if(!alive(carrier)||!alive(cargo)||!Managed(cargo)||!mountPoint(carrier,index,point)||
        carrier->PhysicsSystemId!=cargo->PhysicsSystemId||!std::isfinite(height))return false;
@@ -221,7 +273,7 @@ bool GetSlot(CEqObj* carrier,unsigned index,CLoot* cargo,float height,Slot& out)
     if(!arch||!arch->HpChild.Value||!*arch->HpChild.Value)return false;
     char const* hp=point.hardpoint.c_str();
     CacheString name={StringAlloc(hp,false)};
-    if(carrier->EquipManager.FindByHardpoint(name))return false;
+    if(!occupied && carrier->EquipManager.FindByHardpoint(name))return false;
     long found=-1,child=-1;HardpointInfo parentInfo,childInfo;
     if(!FindHardpoint_OS(carrier->EngineInstanceId,hp,found,parentInfo)||
        !FindHardpoint_PS(cargo->EngineInstanceId,arch->HpChild.Value,child,childInfo))return false;
@@ -237,7 +289,14 @@ bool GetSlot(CEqObj* carrier,unsigned index,CLoot* cargo,float height,Slot& out)
     c.Rotation=childInfo.Orient;c.Translation=childInfo.Position;
     T b=frame(physical);
     T mount=b*instance(body->EngineInstanceId).inverse()*instance(found)*frame(h);
-    T seated=mount*frame(c).inverse(),entry=seated;
+    T seated=mount*frame(c).inverse();
+    T reversed=mount*halfTurn()*frame(c).inverse();
+    Transform cargoPose;
+    if (!Pose(cargo, cargoPose)) return false;
+    M orientation = frame(cargoPose).r;
+    if (orientationCosine(orientation, reversed.r) > orientationCosine(orientation, seated.r))
+        seated = reversed;
+    T entry=seated;
     // Project the hull and container onto the authored approach direction.
     // Train pairs retain their existing upper/lower approaches.
     Vector wagonMin, wagonMax, cargoMin, cargoMax;
@@ -266,12 +325,49 @@ bool GetSlot(CEqObj* carrier,unsigned index,CLoot* cargo,float height,Slot& out)
     // Wire volumes and acceptance use the same centre and orientation.
     // Root origin is the seating datum (HpChild offset is already applied).
     out.seated=native(seated);out.entry=native(entry);
-    out.halfExtents={4,2,4};out.body=body;
+    // Broad approach volume, scaled for other container sizes too.
+    out.halfExtents={(std::max)(12.f, (cargoMax.x-cargoMin.x)*.75f),
+                     (std::max)(8.f, (cargoMax.y-cargoMin.y)*.75f),
+                     (std::max)(12.f, (cargoMax.z-cargoMin.z)*.5f)};
+    out.body=body;
     auto* core=body->BodyPtr->core;
     V center{core->MWorldFCore.vv.k[0],core->MWorldFCore.vv.k[1],core->MWorldFCore.vv.k[2]};
     V omega=b.r.mul(v(PhySys::GetAngularVelocityOS(body)));
     out.velocity=native(v(core->Speed)+v(core->SpeedChange)+omega.cross(entry.p-center));
     return true;
+}
+bool GetSlot(CEqObj* carrier,unsigned index,CLoot* cargo,float height,Slot& out) {
+    auto* r=record(cargo);
+    if (r && r->returnCarrier.get()==carrier) return false;
+    return describeSlot(carrier,index,cargo,height,out);
+}
+void UpdateReturnBlocks(float height,float clearance) {
+    if (!std::isfinite(clearance) || clearance<0) return;
+    for (auto& item:records()) {
+        auto& r=*item.second;
+        auto* source=static_cast<CEqObj*>(r.returnCarrier.get());
+        if (!source || r.pending || r.installing || r.committed) continue;
+        auto* cargo=static_cast<CLoot*>(r.object.get());
+        if (!alive(source) || !alive(cargo)) {r.returnCarrier.watch(nullptr);continue;}
+        Transform pose;Vector low,high;
+        if (!Pose(cargo,pose) || !cargo->get_surface_extents(low,high)) continue;
+        bool withinSource=false;
+        for (unsigned index=1;index<=40 && !withinSource;++index) {
+            Slot slot;
+            if (!describeSlot(source,index,cargo,height,slot,true)) continue;
+            T relative=frame(slot.entry).inverse()*frame(pose);
+            V minimum{1e30,1e30,1e30},maximum{-1e30,-1e30,-1e30};
+            for (int i=0;i<8;++i) {
+                V point=corner(relative,v(low),v(high),i);
+                minimum={(std::min)(minimum.x,point.x),(std::min)(minimum.y,point.y),(std::min)(minimum.z,point.z)};
+                maximum={(std::max)(maximum.x,point.x),(std::max)(maximum.y,point.y),(std::max)(maximum.z,point.z)};
+            }
+            V half=v(slot.halfExtents)+V{clearance,clearance,clearance};
+            withinSource=minimum.x<=half.x && maximum.x>=-half.x && minimum.y<=half.y && maximum.y>=-half.y &&
+                minimum.z<=half.z && maximum.z>=-half.z;
+        }
+        if (!withinSource) r.returnCarrier.watch(nullptr);
+    }
 }
 bool Mount(CEqObj* carrier,unsigned index,CLoot* cargo,unsigned short podId,unsigned short contentsId) {
     auto* r=record(cargo);Slot slot;
@@ -281,6 +377,9 @@ bool Mount(CEqObj* carrier,unsigned index,CLoot* cargo,unsigned short podId,unsi
     MountPoint point;if(!mountPoint(carrier,index,point))return false;
     char const* hp=point.hardpoint.c_str();CacheString name={StringAlloc(hp,false)};
     auto* arch=static_cast<Archetype::CargoPod*>(cargo->container_arch());
+    // The symmetric shell follows the nearest orientation during approach.
+    // Replacement with native equipment snaps it to the authored HP orientation
+    // in the commit frame, without animating an unnecessary half turn.
     auto* pod=new CECargoPod(carrier,podId,arch,cargo->is_loot_temporary());
     pod->SetHitPoints(cargo->get_hit_pts());
     bool connected=pod->Connect(hp)&&pod->IsConnected();

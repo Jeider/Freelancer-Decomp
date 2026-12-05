@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "topic": "depot_terminal",
+  "round": "round_08",
+  "title": "DT15 — башня вдвое ниже DT14, формы родного depot",
+  "description": "Правка высоты и стиля верхнего блока: половина высоты DT14, новая композиция узнаваемых форм Freelancer. Основной корпус, 6+6, плоская крыша и нижний модуль сохраняются.",
+  "function_note": "Башня у заднего края напротив круга, с прямым примыканием к крыше. Родной depot задаёт геометрию панелей и колпака; копировать всю станцию не требуется.",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "status": "reviewed_DT06_development_awaiting_user",
+  "expected_count": 2,
+  "design_count": 1,
+  "user_direction": [
+    "ну теперь сделай в 2 раза ниже. и используй стиль Freelancer. зачем отсебятина то",
+    "ты можешь придумать что-то в стиле Freelancer. я не против. но вот совсем другое не надо"
+  ],
+  "assumptions": [
+    "Половина высоты считается от твёрдой части башни DT14 над ровной палубой. Это заменяет прошлое требование ×3 от DT13_R1.",
+    "Пользователь допускает новую композицию узнаваемых форм Freelancer; буквальное копирование всей исходной башни не обязательно. Основной визуальный авторитет — референс настоящего depot, не только его словесное описание."
+  ],
+  "base_reference": {
+    "id": "DT14",
+    "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+    "sha256": "f933a76b4cd5cf1df0c2692eec0a5783d3fb4023538b9ecf07a3ec1466850e40"
+  },
+  "references": [
+    {
+      "order": 1,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+      "role": "Цель изменения: только верхняя башня вдвое ниже; станция, ровная крыша, заднее положение, 6+6 и нижний модуль сохраняются."
+    },
+    {
+      "order": 2,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_upper_node/native_upper_node_context.png",
+      "role": "Основной визуальный авторитет для новой башни: настоящая геометрия, UV и материалы depot из Freelancer. Допустима новая компоновка его форм, не чужая архитектура."
+    },
+    {
+      "order": 3,
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_08/DT15.png",
+      "role": "Цель локальной коррекции: сохранить оформление depot, уменьшить раздутую башню. Высота сравнивается с DT14, а не с этим первым проходом."
+    }
+  ],
+  "generations": [
+    {
+      "id": "DT15",
+      "title": "Средняя по высоте башня из форм Freelancer",
+      "idea": "Половина высоты DT14; широкий гранёный колпак, крупные утопленные поля и короткие ряды окон родного depot без новой геометрии корпуса станции.",
+      "status": "generated",
+      "request": {
+        "prompt": "Use case: precise-object-edit.\nCreate DT15 from the complete terminal in image 1. Change ONLY its upper rear command tower. The user wants it HALF AS HIGH as in DT14 and much more faithful to the actual Freelancer station style shown in image 2.\n\nHEIGHT / ATTACHMENT:\nReduce the solid tower's height above deck to 50% of image 1, keeping its footprint approximately the same. It should be a medium-height substantial service block, not the original tiny bump and not a long skyscraper. Keep a direct upright junction with the unchanged flat roof. Do not lift, thicken or slope the station hull toward it. No spread-out pedestal or buttress.\nONE tower stays at the rear CENTER edge, opposite the front circle on the SAME axis; the main front view must show it at the far end of the central deck strip, not at either side corner.\n\nFREELANCER FORM / MATERIAL AUTHORITY:\nUse the ACTUAL NATIVE DEPOT upper structure in image 2 as the design vocabulary. A small original arrangement of those forms is welcome; unfamiliar architecture is not.\nBuild a stout clipped rectangular body with a broad faceted arched cap and large sloped bevels like the native depot. Preserve the native visual balance of broad grey/olive panel fields, a few deep dark panel recesses, layered geometric plate shapes with cut corners, and two modest projecting ledges holding short rows of small pale ochre square lights.\nUse the large painted inset shapes, pale mottled metal panels and darker structural bands visible in image 2. Favor those few authored shapes over rows of generic fine greebles. Keep the feel of a functional structure assembled from Freelancer's native dockable-station parts.\nRemove the previous tower's repeated vertical storeys, narrow skyscraper ribs and ornamental cap. Do not add a church, skyscraper, minaret, smooth futuristic glass, long glowing strips, exposed pipe jungle, spikes or generic modern sci-fi building. Image 2 controls the NEW TOWER, not the whole station layout. Do not transplant its antenna, ground roof mound, or surrounding station parts.\n\nPRESERVE THE TERMINAL FROM IMAGE 1:\nIdentical broad deep hull outline and flat central roof, front solid unnumbered circle, exactly SIX intake slots and SIX dispatch slots (THREE + broad service band + THREE on each side), long rectangular container mouths, closed service surfaces and the existing large LOWER MODULE including its neck, body, taper and short antenna. No further station redesign. Containers still lower into the deep main body. No ship dock or number.\n\nSHEET:\nTitle \"DT15 / DEPOT COMMAND NODE\".\nOne complete design, large FRONT 3/4, full REAR 3/4 from below, TOP and SIDE. Consistent half-height tower, rear centerline location and abrupt flat-deck attachment in every view. Pale background, all of the station and lower tip visible. Retain the source hull's materials and show the new upper block with the native depot's own material vocabulary. No alternate variants or extra objects.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_upper_node/native_upper_node_context.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-d62b8ff1-dfa3-4879-ab12-7a618ee35f09.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_08/DT15.png",
+        "sha256": "381cac13865091dfa4e9195fb33607db26dbe51705d4c459e37cfecdcb33c316",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_08/outputs/DT15.png",
+          "sha256": "381cac13865091dfa4e9195fb33607db26dbe51705d4c459e37cfecdcb33c316"
+        }
+      },
+      "superseded_by": "DT15_R1",
+      "review": "Оформление приблизилось к родной башне depot, но её ширина выросла, а главный вид уменьшил высоту слабее, чем вдвое. Нужна коррекция масштаба верхнего блока; остальная станция сохранена.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+          "role": "Цель изменения: только верхняя башня вдвое ниже; станция, ровная крыша, заднее положение, 6+6 и нижний модуль сохраняются.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_08/references/01_DT14.png",
+            "sha256": "f933a76b4cd5cf1df0c2692eec0a5783d3fb4023538b9ecf07a3ec1466850e40"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/analysis/depot_upper_node/native_upper_node_context.png",
+          "role": "Основной визуальный авторитет для новой башни: настоящая геометрия, UV и материалы depot из Freelancer. Допустима новая компоновка его форм, не чужая архитектура.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_08/references/02_native_upper_node_context.png",
+            "sha256": "5f3e2fc4643f367209e2d8598eba849ad43fe3fbbd718993cdf79ee1ed20e0f3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "DT15_R1",
+      "title": "DT15 — исправленные высота и ширина башни",
+      "idea": "Родные формы depot сохранены; верхний блок уменьшен до половины высоты DT14 и компактного основания во всех видах.",
+      "status": "generated",
+      "corrects": "DT15",
+      "request": {
+        "prompt": "Use case: precise-object-edit. Make ONE local correction to image 1 (DT15): the upper tower is too big, especially in the FRONT 3/4. Keep its newly established native Freelancer depot shape and its exact large panel motifs. Change only the tower's SCALE and make it consistent across views.\n\nImage 2 is DT14, the reference for HEIGHT. The correct solid tower height above the deck must be exactly HALF of the DT14 tower's height relative to the unchanged station in the same view. Do NOT halve the whole station. In the large FRONT 3/4 of image 1 the tower currently extends roughly 160 image pixels above the deck; it should be only about 100 pixels above that same deck if the same composition is kept. In the SIDE it should be about 100 pixels above the deck, rather than the current 125. These are framing aids for the supplied sheets, not labels to print. The new tower should rise about two-thirds of the front circular face's diameter, not exceed its diameter.\n\nThe tower also became too wide. Bring its body footprint back close to DT14: in FRONT 3/4 approximately 85-100 pixels wide with the existing station scale, NOT the current 160-pixel broad block. Shorten the side ledges with it. Preserve its native broad faceted arched cap and large inset plate shapes; keep it a coherent compact depot service structure. Do not revive DT14's tall narrow skyscraper styling. Image 1 controls the DESIGN; image 2 only controls the half-height and compact footprint.\n\nKeep the same rear-center position opposite the front circle, abrupt upright connection directly to the flat roof, and no broad sloping pedestal. Match the corrected proportions in FRONT 3/4, REAR 3/4, TOP and SIDE.\n\nEverything else in image 1 remains unchanged: the complete horizontal station hull, both six-slot cargo banks with their 3+3 grouping, the front closed unnumbered circle, the large lower pod, materials, surface panels, camera views, background and title DT15. Do not rescale the main hull or lower module. Do not add any design features. This is just fixing the scale of the existing native-style tower.",
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_08/DT15.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png"
+        ],
+        "transparent_background": false
+      },
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-c0f7405f-7529-4d9c-8f2f-bbb3a05e82c6.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_08/DT15_R1.png",
+        "sha256": "2072f07c5dbaa9c0268d209a59ec139b64b29e1053416ac15b8d9c355e76dcd2",
+        "size": [
+          1536,
+          1024
+        ],
+        "archive": {
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_08/outputs/DT15_R1.png",
+          "sha256": "2072f07c5dbaa9c0268d209a59ec139b64b29e1053416ac15b8d9c355e76dcd2"
+        }
+      },
+      "review": "После локальной коррекции верхний блок заметно ниже и уже, ближе к половине высоты DT14. Оформление следует референсу настоящего depot: гранёный округлый колпак, крупные геометрические накладки и углубления, короткие ряды охристых окон. Башня сохраняет заднее центральное положение и прямое примыкание к крыше. На главном виде и плане пересчитаны 6+6, нижний модуль и круг сохранены. Проекции приблизительны; точное отношение 1:2 и неизменность сетки не подтверждены моделью. Пользователь ещё не оценил новый результат.",
+      "ordered_archived_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_08/DT15.png",
+          "role": "Цель локальной коррекции: сохранить оформление depot, уменьшить раздутую башню. Высота сравнивается с DT14, а не с этим первым проходом.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_08/references/03_DT15.png",
+            "sha256": "381cac13865091dfa4e9195fb33607db26dbe51705d4c459e37cfecdcb33c316"
+          }
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/depot_terminal/concepts/round_07/DT14.png",
+          "role": "Цель изменения: только верхняя башня вдвое ниже; станция, ровная крыша, заднее положение, 6+6 и нижний модуль сохраняются.",
+          "archive": {
+            "path": "D:/work/Freelancer-Decomp/out/ship_design/prompt_archive/depot_terminal/round_08/references/01_DT14.png",
+            "sha256": "f933a76b4cd5cf1df0c2692eec0a5783d3fb4023538b9ecf07a3ec1466850e40"
+          }
+        }
+      ]
+    }
+  ],
+  "review_status": "reviewed_DT06_development_awaiting_user",
+  "user_decision": {
+    "summary": "DT14 отвергнут по высоте и стилю башни. Новое условие пользователя: вдвое ниже DT14, допускается новый дизайн в узнаваемом стиле Freelancer. Родной depot — визуальный авторитет. DT15_R1 — проба с исправленным масштабом, ещё не выбранная пользователем; DT06 остаётся основной компоновкой."
+  }
+}

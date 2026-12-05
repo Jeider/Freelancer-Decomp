@@ -20,6 +20,7 @@
 #include "beam_effect.h"
 #include "client_gameobj.h"
 #include "client_cliobj.h" // CliObjGetArchLodGlobals (FUN_004022d0), CliObjEnvmapMaterial
+#include "cargo_loading.h"
 #include "cli_asteroid.h"
 #include "cli_nebula.h"
 #include "cli_projectile_fx.h" // CliEffectCompanionClear (FUN_00502d90)
@@ -1077,7 +1078,7 @@ namespace
             // Port-only: while the Direct3D 9 volumetric nebula draws this nebula's inside
             // (nebula_volume.cpp) it fogs the object by its depth; the D3D fog stays off (the
             // FUN_00421ed0(0xb60) above). The ambient lerp above is kept.
-            // Generated nebula material fog needs the authored parameters even
+            // Nebula material fog needs the authored parameters even
             // when the existing volume also composites over the object depth.
             if (NebulaFogShapeScope(Nebula) || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))
 #endif
@@ -2083,7 +2084,18 @@ namespace
 
     bool LocalShadowEligible(FClientGameobj* Go)
     {
-        if(!Go || (Go->ManagerKind!=1 && Go->ManagerKind!=2)) return false;
+        if(!Go) return false;
+        if(Go->ManagerKind==static_cast<int>(EClientGameobjKind::Loot))
+        {
+            // A detached cargo shell is drawn as Loot rather than as part of
+            // its carrier. Keep its surface shader and shadows in that state.
+            // Other loot and attached service equipment retain their own paths.
+            auto* Object=Go->Object;
+            auto* Arch=Object ? Object->get_archetype() : nullptr;
+            return Object && Object->ObjectClass==CObject::ClassLoot && Arch &&
+                Arch->get_class_type()==Archetype::AClassCargoPod;
+        }
+        if(Go->ManagerKind!=1 && Go->ManagerKind!=2) return false;
         if(!ProceduralAsteroidClientPhysical(Go)&&ServerAsteroidFade::Opacity(Go)<1.0f) return false;
         unsigned Type=0; Go->get_type(Type);
         // NON_TARGETABLE includes decorative planet-circle helpers in mods.
@@ -2185,7 +2197,7 @@ namespace
             PortConfigInt("Render","shadow_near_radius",150))));
         // Casters is refilled every frame. RenderInstance is a geometry submit:
         // it does not call GameObject Slot188, sweep effects or update simulation.
-        int const Kinds[]={1,2,9};
+        int const Kinds[]={1,2,7,9}; // Ships, solars, loose CargoPods, dynamic asteroids.
         for(int Kind:Kinds)
         for(FClientGameobj* Go=ClientObjDb_GetKindHead(&Kind);Go;Go=Go->ListNext)
         {
@@ -2536,6 +2548,7 @@ namespace
 #ifdef FREELANCER_RP9
         IRPLocalShadows* SurfaceScope=G_LocalShadows;
         unsigned const CameraFogScope=G_FieldEnclosure!=0 ? NebulaFogShapeScope(G_FieldController) : 0;
+        bool const CameraFogPaint=CameraFogScope && NebulaVolume::UsesPaintedAsteroidFog(G_FieldController);
         IRPShipNormals* ShipNormals=nullptr;
         if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPShipNormals,reinterpret_cast<void**>(&ShipNormals));
         IRPRockNormals* RockNormals=nullptr;
@@ -2684,11 +2697,15 @@ namespace
                 unsigned FogShapeScope=Go ? NebulaFogShapeScope(
                     reinterpret_cast<FNebulaEffect const*>(uintptr_t(Go->DrawStateA))) : CameraFogScope;
                 unsigned SolarFogScope=0;
+                unsigned AsteroidFogScope=0;
                 if(Go) {
                     unsigned Type=0;Go->get_type(Type);
                     const bool SolarHull=NebulaFogSolarHull(Go->ManagerKind,Type);
                     if(CameraFogScope && (IsServerAsteroidType(Type) || SolarHull)) FogShapeScope=CameraFogScope;
                     if(SolarHull && FogShapeScope) SolarFogScope=2048u;
+                    if(IsServerAsteroidType(Type) && FogShapeScope && (CameraFogScope ? CameraFogPaint :
+                        NebulaVolume::UsesPaintedAsteroidFog(reinterpret_cast<FNebulaEffect const*>(uintptr_t(Go->DrawStateA)))))
+                        AsteroidFogScope=32768u;
                 }
                 // Procedural bodies replace an already visible rock. A fresh
                 // spawn dissolve would leave a hole after removing its proxy.
@@ -2701,7 +2718,7 @@ namespace
                     float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
                     ReliefScope=ProceduralAsteroidMaterial::Scope(std::sqrt(X*X+Y*Y+Z*Z),ServerAsteroidFade::Opacity(Go));
                 }
-                SurfaceScope->SetLocalShadowReceiver(Receiver | FogShapeScope | SolarFogScope | SpawnScope | ReliefScope);
+                SurfaceScope->SetLocalShadowReceiver(Receiver | FogShapeScope | SolarFogScope | AsteroidFogScope | SpawnScope | ReliefScope);
             }
 #endif
 #ifdef FREELANCER_RP9
@@ -2789,7 +2806,7 @@ namespace
     // FUN_0040fb60(Cam, Cam vt+0x20 GetZNear(), far) with far = DAT_00610534 (250000) or the
     // queue's +8 (DAT_00675368). No test of the camera, the pipeline, the controller's vtable
     // entries, a star entry or its slot.
-    void DrainMeshAndAsteroids(FSpaceCamera* Cam)
+    void DrainMeshAndAsteroids(FSpaceCamera* Cam,bool SunHalo)
     {
         typedef void(__thiscall* FFieldCamSlot)(void* Self, FSpaceCamera* C);
         typedef float(__thiscall* FFieldFloatSlot)(void* Self);
@@ -2886,6 +2903,9 @@ namespace
 
         // 0x0051fb7e..0x0051fbb4: drain 1, controller vt+0x18, FUN_00520170, drain 4, controller
         // vt+0x1c.
+#ifdef FREELANCER_RP9
+        NebulaVolume::BeginObjectFade(Camera,G_DrawCtxZFar,SunHalo);
+#endif
         DrainBucket(Cam, 1, false);
 #ifdef FREELANCER_RP9
         // Port-only: under the volumetric nebula the shell is drawn after the composite (see
@@ -3349,6 +3369,23 @@ unsigned* GameobjPickLodRetail(FClientGameobj* Self, unsigned* OutLod, void* Cam
     return OutLod;
 }
 
+namespace
+{
+    char const* GameobjEnvmapMaterial(FClientGameobj* Self)
+    {
+        auto* Object = Self->Object;
+        auto* Arch = Object ? Object->get_archetype() : nullptr;
+        if (Object && Object->ObjectClass == CObject::ClassLoot)
+        {
+            // EnvMapMaterial used the carrier's root while this shell was attached.
+            // Preserve that authored choice, including an empty envmap, after release.
+            auto* Source = CargoLoading::SourceArchetype(static_cast<CLoot*>(Object));
+            if (Source) Arch = Source;
+        }
+        return Arch && Arch->Companion ? Archetype::CliObjEnvmapMaterial(Arch->Companion) : "";
+    }
+}
+
 unsigned* GameobjSubmitDrawRetail(FClientGameobj* Self, unsigned* OutLod, void* Camera,
                                   unsigned CachedLod, void* Matrix, void* Extra)
 {
@@ -3421,19 +3458,10 @@ unsigned* GameobjSubmitDrawRetail(FClientGameobj* Self, unsigned* OutLod, void* 
     // (not above, NaN included, skips); high word below 1; Extra null.
     if (GetPerfOptionSlot(0) > 0.0f && Hi < 1 && Extra == nullptr)
     {
-        // 0x00539a8f..0x00539ab4: the archetype companion (Root +4), 0 without an object or an
-        // archetype, then its +0x10 envmap name read with no test; an empty name skips.
-        Archetype::ICliObj* Companion = nullptr;
-        if (Self->Object != nullptr && Self->Object->get_archetype() != nullptr)
-            Companion = Self->Object->get_archetype()->Companion;
-        if (Archetype::CliObjEnvmapMaterial(Companion)[0] != '\0')
+        // 0x00539a8f..0x00539ab4: empty envmap skips the appearance override.
+        char const* const Envmap = GameobjEnvmapMaterial(Self);
+        if (Envmap[0] != '\0')
         {
-            // 0x00539ab6..0x00539acf: the same lookup again for the name that is passed on.
-            Archetype::ICliObj* NameCompanion = nullptr;
-            if (Self->Object != nullptr && Self->Object->get_archetype() != nullptr)
-                NameCompanion = Self->Object->get_archetype()->Companion;
-            char const* const Envmap = Archetype::CliObjEnvmapMaterial(NameCompanion);
-
             // 0x00539ad2..0x00539aec: FUN_00533930(4, &Extra); on success
             // FUN_00533880(Inst, name).
             if (GetAppearanceOverrideMaterial(4u, &Extra))
@@ -3904,7 +3932,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     }
     {
         RuntimeHitchScope Hitch("render_phase", "opaque objects and asteroids");
-        DrainMeshAndAsteroids(Cam); // FUN_0051f950
+        DrainMeshAndAsteroids(Cam,(LayerFlags & 0x100u)!=0); // FUN_0051f950
     }
 #ifdef FREELANCER_RP9
     if(AtmosphereScene) {AtmosphereScene->CompositePlanetAtmospheres();AtmosphereScene->Release();}
@@ -3927,6 +3955,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     // Background fog glow uses the intact opaque depth. Foreground transparent
     // geometry/effects and the first-person cockpit are composited afterwards.
     if ((LayerFlags & 0x100u) != 0) StarSphereDrawNebulaHalo(Cam, Far);
+    NebulaVolume::CompositeObjectFade();
     NebulaVolume::DrawHybridClouds(Camera);
     if (GbExclusionShellAfterVolume && G_FieldController != nullptr)
     {

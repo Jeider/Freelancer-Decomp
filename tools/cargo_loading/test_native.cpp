@@ -3,6 +3,7 @@
 #include "../train_consist/check.cpp"
 #undef main
 #include "cargo_loading.h"
+#include "cargo_route_save.h"
 #include "cargo_loading_native.h"
 #include "common_id.h"
 #include "common_ini.h"
@@ -156,6 +157,12 @@ static CLoot* loose(unsigned id,Archetype::CargoPod* pod,Archetype::Commodity* c
     need(pod->Mass==0&&CargoLoading::SpawnMass(id,0)==0,"archetype untouched and pending mass consumed");
     return c;
 }
+static Transform nativeMountPose(CEqObj* owner, Archetype::CargoPod* arch, char const* hp) {
+    CECargoPod reference(owner,65000,arch,false);
+    reference.SetFate(DamageEntry::SubObjFate::HealthProxy);
+    need(reference.Connect(hp)&&reference.IsConnected(),"reference native equipment connection");
+    return *reinterpret_cast<Transform const*>(DALib::Engine->GetInstanceTransform((void*)reference.GetRootIndex()));
+}
 static void neighborCollision(CShip* train, CLoot* cargo, CEqObj* source, CargoLoading::Pod const& original,
                               unsigned short neighborId, bool turn)
 {
@@ -235,6 +242,7 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
     rockPhysics.bEnableCollisions=1;rockPhysics.bFlag1c=1;
     _itoa(int(rock->Id),rockPhysics.Name,24);PhySys::BuildIVP_Real(rock,rockPhysics);
     auto* minerArch=new Archetype::Solar;
+    minerArch->Nickname.Id=CreateID(gas?"gas_miner_old":"Roid_Miner2");
     minerArch->DaArchetype.Value=gas ? "solar/dockable/gas_miner_b_lod.cmp" : "ships/utility/mining/mining_with_panels.cmp";
     minerArch->Mass=10000;minerArch->HitPts=1e10f;
     auto* miner=static_cast<CSolar*>(CObject::Alloc(CObject::ClassSolar));
@@ -247,6 +255,23 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
     _itoa(int(miner->Id),minerPhysics.Name,24);PhySys::BuildIVP_Real(miner,minerPhysics);
     auto* source = miner;
     need(source->BodyPtr != nullptr, "native miner physics without a child depot");
+    if (!gas) {
+        long owner=-1;HardpointInfo hp;
+        need(FindHardpoint_PS(miner->EngineInstanceId,"HpDockMountB",owner,hp),"rear intake hardpoint exists on installed miner");
+        need((v(hp.Position)-V{-18,-20,93}).length()<.01,"rear mouth is the inspected native bay");
+        Transform nativeHp;nativeHp.Translation=hp.Position;nativeHp.Rotation=hp.Orient;
+        need(orientationCosine(frame(nativeHp).r,M{})>.9999,"positive local Z faces out of rear mouth");
+        T path=frame(nativeHp);
+        need(path.point({0,0,35}).z-15>101.72,"aligned rawmats container clears rear hull before travel");
+        // The 90-degree turn leaves only 5 m of container depth along Z.
+        V turn=path.point({0,0,-18});
+        need(turn.z-5>57.03 && turn.z+5<86.26,"container turns upward inside the rear niche");
+        V hidden=turn+V{0,20,0};
+        need(hidden.y-5>-11.74 && hidden.y+5<20.35,"container disappears above the niche ceiling");
+        V right=path.point({36,0,-18});
+        need(std::abs(right.x+turn.x)<.01 && std::abs(right.z-turn.z)<.01,"second intake mirrors the first across the niche");
+        need(right.x-15>turn.x+15,"parallel sideways containers retain a gap");
+    }
     INI_Reader reader;
     std::string path = std::string(dataRoot) + "/SOLAR/loadouts.ini";
     need(reader.open(path.c_str(), false), "read actual miner loadout");
@@ -291,6 +316,36 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         need((v(physicsPose.Translation)-v(description.pose.Translation)).length()<.01,"source collision matches its visible pod");
     }
     need(!source->EquipManager.RemoveDestroyedEquipment(ids.front()), "explicit removal refuses living equipment");
+    {
+        CargoLoading::Pod original, changed;
+        need(CargoLoading::ReadPod(source,ids.front(),original),"route source original pod");
+        CargoRoute::Route route;route.nickname="native_route";route.employer="trade";
+        route.stages={{"miner",CargoRoute::Operation::Pickup},{"terminal",CargoRoute::Operation::Deliver}};
+        route.lots={{"ore","pod","miner","terminal",1,1000,100}};
+        CargoRoute::State record;
+        need(record.begin(route,1),"native route record");
+        auto& box=record.boxes.front();box.sourceHardpoint=original.hardpoint.Value;
+        box.appearance=source->get_archetype()->get_id();
+        box.original={true,original.shell->get_id(),original.commodity->get_id(),original.count,
+            original.shellHealth,original.contentsHealth};
+        std::string serialized;CargoRoute::State restoredRecord;
+        need(CargoRoute::save(record,serialized) && CargoRoute::load(serialized,restoredRecord),"native archetype save roundtrip");
+        auto const& restoredBox=restoredRecord.boxes.front();
+        need(restoredBox.original.shell==original.shell->get_id() &&
+             restoredBox.original.commodity==original.commodity->get_id() &&
+             restoredBox.appearance==source->get_archetype()->get_id(),
+             "saved native archetype IDs preserve the original shell, contents and material owner");
+        auto contract=original;contract.count=1000;
+        need(CargoLoading::ReplacePod(source,original,&contract),"replace only one mission source with 1000 units");
+        need(CargoLoading::ReadPod(source,ids.front(),changed) && changed.count==1000,"native mission contents use full quantity");
+        need(!CargoLoading::ReplacePod(source,original,nullptr),"stale original cannot erase the replacement");
+        need(CargoLoading::ReplacePod(source,changed,&original),"restore original after mission cleanup");
+        need(CargoLoading::ReadPod(source,ids.front(),changed) && changed.count==original.count,"cleanup restores the original quantity");
+        need(CargoLoading::ReplacePod(source,changed,nullptr),"mission save removes an already collected source");
+        need(!source->EquipManager.FindByID(changed.equipment) && !source->EquipManager.FindByID(changed.contents),"removal consumes both equipment and contents");
+        need(CargoLoading::RestorePod(source,original),"restore source for remaining native tests");
+        std::puts("PASS: native mission source: 1000 units, rollback, exact saved archetype/material IDs");
+    }
     auto* train = carrier();
     std::vector<CargoLoading::Pod> removed;
     for (unsigned i = 0; i < ids.size(); ++i)
@@ -303,8 +358,12 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         need(CargoLoading::FindPod(source, center, 5, candidate) && candidate.equipment == ids[i], "manual beam-tip pickup finds actual pod without targeting");
         need(!CargoLoading::FindPod(source, {-8000, 1005, -30000}, 5, candidate), "distant source is not selectable by magnet");
         auto* cargo = loose(73000 + i, pod, commodity, &original.pose);
+        int const sourceRefs = minerArch->GetRef();
+        need(!CargoLoading::SourceArchetype(cargo), "fresh cargo has no inherited appearance");
         cargo->Units = 62;
         need(!CargoLoading::ReleasePod(source, original, cargo), "incomplete replacement preserves original");
+        need(!CargoLoading::SourceArchetype(cargo) && minerArch->GetRef() == sourceRefs,
+             "failed detach leaves appearance and source references unchanged");
         need(CargoLoading::ReadPod(source, ids[i], candidate), "failed detach leaves source connected");
         cargo->Units = 63;
         if(i<2) {
@@ -317,6 +376,8 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
             }
             neighborCollision(train,cargo,source,original,nearest,i==1);
         } else need(CargoLoading::ReleasePod(source, original, cargo), "native depot detaches after replacement is ready");
+        need(CargoLoading::SourceArchetype(cargo) == minerArch && minerArch->GetRef() == sourceRefs + 1,
+             "detached cargo retains its source archetype for appearance");
         need(cargo->CollisionStateMgr->get_actual_collision_state(),"every detached container is immediately solid");
         need(!source->EquipManager.FindByID(original.equipment) && !source->EquipManager.FindByID(original.contents),
              "both solar entries removed despite retail CanDelete restriction");
@@ -330,6 +391,7 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         need(source->EquipManager.Size() == int(count * 2 - 2 - 2*i), "only one shell and stack removed");
         need(CargoLoading::Mount(train, i+1, cargo, 200 + 2*i, 201 + 2*i), "released miner pod seats on train");
         cargo->Release();CargoLoading::Forget(73000 + i);
+        need(minerArch->GetRef() == sourceRefs, "cargo cleanup releases source appearance reference");
         removed.push_back(original);
     }
     need(train->EquipManager.Size() == count * 2, "train receives all shells and stacks exactly once");
@@ -343,8 +405,15 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         need((v(restored.pose.Translation) - v(original.pose.Translation)).length() < .01, "restored source exact native pose");
     }
     need(source->EquipManager.Size() == count * 2, "reset restores all containers");
+    CargoLoading::Pod last;
+    need(CargoLoading::ReadPod(source, ids.front(), last), "read cargo before removing source");
+    auto* remaining = loose(73999, pod, commodity, &last.pose);
+    need(CargoLoading::ReleasePod(source, last, remaining), "detach cargo before removing source");
     miner->Release();
     rock->Release();
+    need(CargoLoading::SourceArchetype(remaining) == minerArch && minerArch->GetRef() > 0,
+         "appearance survives removal of the source object");
+    remaining->Release();CargoLoading::Forget(73999);
     std::printf("PASS: %s miner, %u beam-tip pickups, collision, no duplication, train transfer and reset without DEPOT\n", gas ? "gas" : "ore", count);
 }
 static void transportSlots(Archetype::CargoPod* pod, Archetype::Commodity* commodity)
@@ -395,15 +464,52 @@ static void transportSlots(Archetype::CargoPod* pod, Archetype::Commodity* commo
             need(cargo->get_surface_extents(cargoMin,cargoMax),"container height available");
             double loweredDistance=3+1.5*(cargoMax.y-cargoMin.y);
             need(std::abs(approach.length()-loweredDistance)<.002,"capture lowered by one and a half container heights from the previous three-metre offset");
+            // Approach alternating slots backwards, including a rotated carrier.
+            T desired = frame(slot.entry);
+            if (i%2) desired.r = (desired*halfTurn()).r;
+            Transform input = native(desired);
+            PhySys::BeamR(cargo,input.Translation,input.Rotation,false);
+            PhySys::AddToVelocity(cargo,{200, -100, 400});
+            need(CargoLoading::GetSlot(object,i,cargo,3,slot),"reversed approach finds same native slot");
+            need(orientationCosine(desired.r,frame(slot.entry).r)>.99999,"guide uses nearest equivalent orientation");
+            Transform expected = nativeMountPose(object,pod,settings.mounts[i-1].hardpoint.c_str());
             need(CargoLoading::Mount(object,i,cargo,static_cast<unsigned short>(100+2*i),static_cast<unsigned short>(101+2*i)),"real native transport mount");
             auto* fitted=CECargoPod::cast(object->EquipManager.FindByID(static_cast<unsigned short>(100+2*i)));
             need(fitted && fitted->GetContents()->Count==63 && fitted->GetHitPoints()==1234,"loaded transport preserves cargo and damage");
             need(fitted->GetPhysicsOwner()->BodyPtr->core==object->BodyPtr->core,"transport owns container collision");
+            Transform actual=*reinterpret_cast<Transform const*>(DALib::Engine->GetInstanceTransform((void*)fitted->GetRootIndex()));
+            need(orientationCosine(frame(actual).r,frame(expected).r)>.99999 &&
+                 (v(actual.Translation)-v(expected.Translation)).length()<.01,"commit uses ordinary native orientation, even after reversed approach");
+            EquipDesc description;need(fitted->GetEquipDesc(description),"mounted descriptor available");
+            need(description.bEquipped==1,"ordinary cargo descriptor without extra orientation state");
             need(!CargoLoading::GetSlot(object,i,cargo,3,slot),"occupied transport slot disappears");
             cargo->Release();CargoLoading::Forget(79000+i);
         }
         auto* extra=loose(79999,pod,commodity);CargoLoading::Slot slot;
         need(!CargoLoading::GetSlot(object,count+1,extra,3,slot),"capacity limited by configured mounts");
+        CargoLoading::Pod removed;
+        need(CargoLoading::ReadPod(object,102,removed),"read first mounted transport container for release");
+        auto* released=loose(79998,pod,commodity,&removed.pose);
+        need(CargoLoading::ReleasePod(object,removed,released),"detach transport cargo without disabling its other mounts");
+        need(!CargoLoading::GetSlot(object,1,released,3,slot),"just-detached cargo cannot snap back");
+        need(!CargoLoading::Mount(object,1,released,350,351),"native commit also enforces return block");
+        need(CargoLoading::GetSlot(object,1,extra,3,slot),"another container can use the freed mount immediately");
+        for(int frame=0;frame<100;++frame)CargoLoading::UpdateReturnBlocks(3,10);
+        need(!CargoLoading::GetSlot(object,1,released,3,slot),"waiting never rearms return");
+        Transform moving,loadPose;CargoLoading::Pose(object,moving);CargoLoading::Pose(released,loadPose);
+        moving.Translation.x+=700;loadPose.Translation.x+=700;
+        PhySys::BeamR(object,moving.Translation,moving.Rotation,false);
+        PhySys::BeamR(released,loadPose.Translation,loadPose.Rotation,false);
+        CargoLoading::UpdateReturnBlocks(3,10);
+        need(!CargoLoading::GetSlot(object,1,released,3,slot),"source motion cannot clear a relative return block");
+        need(CargoLoading::GetSlot(object,1,extra,3,slot),"moving carrier acceptance zone available");
+        Transform clear=slot.entry;clear.Translation=native(v(clear.Translation)+frame(moving).r.axes[1]*-300);
+        PhySys::BeamR(released,clear.Translation,clear.Rotation,false);CargoLoading::UpdateReturnBlocks(3,10);
+        need(CargoLoading::GetSlot(object,1,released,3,slot),"leaving all source zones rearms this container");
+        PhySys::BeamR(released,slot.entry.Translation,slot.entry.Rotation,false);CargoLoading::UpdateReturnBlocks(3,10);
+        need(CargoLoading::GetSlot(object,1,released,3,slot),"return permission stays armed after coming back");
+        need(CargoLoading::Mount(object,1,released,350,351),"container can be mounted back after the distance excursion");
+        released->Release();CargoLoading::Forget(79998);
         extra->Release();CargoLoading::Forget(79999);
         object->ObjectDb=nullptr;object->Release();
         std::printf("PASS: %s %s: %u configured slots, native boarding, cargo and collision\n",name.c_str(),parked?"parked":"playable",count);
@@ -515,6 +621,28 @@ int main(int argc,char** argv) {
              "moving the load consumes energy on the native physics step");
         TractorMagnet::Stop(tractor);
         PhySys::BeamR(train,{0,0,0},train->Orientation,false);
+        Transform returnPose;need(CargoLoading::Pose(cargo,returnPose),"pose before kinematic handoff");
+        need(!CargoLoading::MoveInstalling(cargo,returnPose),"free cargo cannot be moved by installation helper");
+        CargoLoading::SetInstalling(cargo,true);PhySys::SetCollisionState(cargo,false);
+        need(TractorMagnet::CanGrab(tractor,cargo)==TractorMagnet::Result::Busy,"magnet cannot reclaim an installing container");
+        auto* core=cargo->BodyPtr->core;
+        for(float dt:{1.f/240,1.f/60,1.f/30})for(int step=0;step<40;++step) {
+            // Simulate residual velocity and impulses pending at handoff. Three
+            // placements before a physics step must not queue three corrections.
+            core->Speed={12,-3,27};core->SpeedChange={3,7,-4};
+            core->RotSpeed={.7f,.2f,-.5f};core->RotSpeedChange={.1f,-.3f,.6f};
+            Transform commanded=native(T{rotation({std::sqrt(.5),0,std::sqrt(.5),0}),{300.+step,150,220}});
+            for(int repeat=0;repeat<3;++repeat)need(CargoLoading::MoveInstalling(cargo,commanded),"kinematic cargo placement");
+            need(v(core->Speed).length()==0 && v(core->SpeedChange).length()==0 &&
+                v(core->RotSpeed).length()==0 && v(core->RotSpeedChange).length()==0,"handoff clears current and queued impulses");
+            PhySys::Update(1,dt);
+            Transform actual;need(CargoLoading::Pose(cargo,actual),"pose after native physics step");
+            need((v(actual.Translation)-v(commanded.Translation)).length()<.01 &&
+                orientationCosine(frame(actual).r,frame(commanded).r)>.99999,"native physics does not pull installing cargo back");
+        }
+        need(CargoLoading::MoveInstalling(cargo,returnPose),"restore cargo after kinematic check");
+        CargoLoading::SetInstalling(cargo,false);PhySys::SetCollisionState(cargo,true);
+        std::puts("PASS: native installation handoff clears residual/queued impulses at 30, 60 and 240 FPS; magnet stays detached");
         std::puts("PASS: native broadside/half-turn control with finite torque, rotation and translation energy");
         train->ObjectDb=nullptr;cargo->ObjectDb=nullptr;
     }
@@ -535,7 +663,7 @@ int main(int argc,char** argv) {
         }
         double gap=i%2?lower-wagonMax.y:wagonMin.y-upper;
         need(gap>=2.99,"entry shell clears the actual upper/lower wagon rim");
-        need(gap-s.halfExtents.y>.9,"capture tolerance leaves clearance before collision is disabled");
+        need(s.halfExtents.x>=12 && s.halfExtents.y>=8 && s.halfExtents.z>=12,"expanded container capture volume");
         if(i<=2)std::printf("Slot %u root %.3f %.3f %.3f, travel %.3f, gap %.3f; cargo bounds %.3f %.3f %.3f / %.3f %.3f %.3f\n",i,s.seated.Translation.x,s.seated.Translation.y,s.seated.Translation.z,travel,gap,cargoMin.x,cargoMin.y,cargoMin.z,cargoMax.x,cargoMax.y,cargoMax.z);
     }
     CargoLoading::Slot s;need(!CargoLoading::GetSlot(train,41,cargo,45,s),"invalid slot rejected");
@@ -545,6 +673,7 @@ int main(int argc,char** argv) {
     Transform original;CargoLoading::Pose(wagon,original);T rotated=frame(original);rotated.r=rotation({.5,.5,.5,.5});
     Transform pose=native(rotated);PhySys::BeamR(wagon,pose.Translation,pose.Rotation,false);train->update_tree();
     need(CargoLoading::GetSlot(train,5,cargo,3,s),"articulated rotated wagon slot");
+    Transform expectedMount=nativeMountPose(train,pod,"HpCargo05");
     need((v(s.entry.Translation)-v(s.seated.Translation)-rotated.r.axes[1]*approachDistance).length()<.002,"approach rotates with wagon");
     auto count=train->EquipManager.Size();
     need(!CargoLoading::Mount(train,5,cargo,10,10)&&train->EquipManager.Size()==count,"duplicate equipment IDs cannot lose cargo");
@@ -561,7 +690,8 @@ int main(int argc,char** argv) {
     need(!CargoLoading::GetSlot(train,5,cargo,45,s),"occupied slot disappears");
     need(!CargoLoading::Mount(train,6,cargo,12,13),"committed loose object cannot duplicate cargo");
     Transform mountedPose=*reinterpret_cast<Transform const*>(DALib::Engine->GetInstanceTransform((void*)mounted->GetRootIndex()));
-    need((v(mountedPose.Translation)-v(s.seated.Translation)).length()<.01,"guide and actual native attachment coincide");
+    need((v(mountedPose.Translation)-v(expectedMount.Translation)).length()<.01 &&
+         orientationCosine(frame(mountedPose).r,frame(expectedMount).r)>.99999,"commit uses the original train attachment orientation");
     // Native ordinary tractor must never absorb a manually handled container.
     {
         Archetype::Tractor tractorArch;CETractor tractor(train,80,&tractorArch,false);
@@ -581,6 +711,28 @@ int main(int argc,char** argv) {
     minerTransfer(argv[1], pod, commodity, true);
     CargoLoading::Clear();
     DALib::CloseData();DALib::OpenData(argv[2]);
-    transportSlots(pod,commodity);
+    for (char const* name : {"comm_basic_water","comm_basic_consumer"}) {
+        auto* supply=new Archetype::Commodity;
+        INI_Reader reader;
+        std::string source=std::string(argv[1])+"/EQUIPMENT/GENERATED/comm_equip.ini";
+        need(reader.open(source.c_str(),false),"actual supply commodity definitions");
+        bool found=false;
+        while (reader.read_header()) {
+            if (!reader.is_header("Commodity")) continue;
+            bool selected=false;
+            while (reader.read_value()) {
+                if (reader.is_value("nickname")) selected=!_stricmp(reader.get_value_string(0),name);
+                // The stand explicitly uses its rawmats shell. Retail automatic
+                // loot/pod appearances require the full equipment DB and are not
+                // involved in this manual transfer; retain the real commodity data.
+                if (selected && !reader.is_value("pod_appearance") && !reader.is_value("loot_appearance"))
+                    supply->read(reader);
+            }
+            if (selected) {found=true;break;}
+        }
+        need(found && supply->get_id()==CreateID(name),"actual water and consumer archetypes load");
+        std::printf("CHECK: transport release/return with %s\n",name);
+        transportSlots(pod,supply);
+    }
     std::puts("PASS: current CMP/SUR, 40 slots, articulation, atomic mounts, ownership, health/count, occupancy, deletion and ID reuse");
 }

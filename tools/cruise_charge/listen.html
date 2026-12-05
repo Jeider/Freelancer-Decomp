@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cruise charge · таймеры 1–12 секунд + 0,7 с</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10151b; color: #e4ecf1; }
+  body { max-width: 1700px; margin: 40px auto; padding: 0 24px; }
+  h1 { font-size: 30px; margin-bottom: 10px; }
+  p { color: #aebecb; line-height: 1.6; max-width: 1000px; }
+  .player { position: sticky; top: 0; background: #10151bf5; padding: 16px 0; z-index: 1; }
+  #now { display: inline-block; min-width: 240px; color: #8bd6ef; }
+  audio { width: min(600px, 100%); vertical-align: middle; }
+  .scroll { overflow-x: auto; margin: 14px 0 24px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 14px 7px; text-align: center; border-bottom: 1px solid #2a3642; }
+  thead th { color: #9aaebd; font-weight: 500; font-size: 13px; }
+  tbody th { color: #8bd6ef; font-size: 18px; }
+  td { min-width: 78px; }
+  button { border: 1px solid #435867; border-radius: 6px; background: #1b2a36; color: #edf7ff;
+           padding: 10px 12px; cursor: pointer; font: inherit; white-space: nowrap; }
+  button:hover, button.active { background: #17576d; border-color: #83d6ec; }
+  a { color: #87c6db; }
+  td a { display: block; font-size: 11px; margin-top: 7px; text-decoration: none; }
+  code { overflow-wrap: anywhere; color: #c3d6e3; }
+  .note { font-size: 14px; }
+</style>
+<h1>Cruise charge · таймеры 1–12 секунд + 0,7 с</h1>
+<p>84 варианта: начальная тишина обрезана, затем эффект растянут до времени таймера + 0,7 секунды.
+   Например, файл <code>engine_br_cruise_start_7s.wav</code> длится ровно 7,7 секунды.
+   Нарастание доходит до уровня работающего круиза к моменту включения.
+   Кнопки вариантов воспроизводят зарядку и переход в соответствующий loop с громкостью из INI.
+   Ссылка WAV скачивает только готовый файл зарядки.</p>
+<div class="player"><span id="now" aria-live="polite">Выберите вариант</span><audio id="player" controls preload="none"></audio></div>
+<div class="scroll"><table>
+  <thead><tr><th>Звук</th><th>Исходник</th><th>Loop</th><th>Таймер 1 с</th><th>Таймер 2 с</th><th>Таймер 3 с</th><th>Таймер 4 с</th>
+    <th>Таймер 5 с</th><th>Таймер 6 с</th><th>Таймер 7 с</th><th>Таймер 8 с</th><th>Таймер 9 с</th>
+    <th>Таймер 10 с</th><th>Таймер 11 с</th><th>Таймер 12 с</th></tr></thead>
+  <tbody><!-- AUDIO_ROWS --></tbody>
+</table></div>
+<p class="note">Все варианты — моно PCM WAV, 16 бит, 22 050 Гц. Длительности точны до отсчёта.
+  Высота тона сохраняется; вместе с нарастанием в указанное время входит исходное затухание эффекта.
+  Переход в loop происходит на номинальной секунде, после него хвост зарядки плавно затухает.
+  Бонус 0,7 секунды входит в обработанный звук. Для сравнения учтён attenuation каждого звука.
+  Самые короткие варианты требуют особенно внимательного прослушивания.</p>
+<p class="note">Файлы: <code>OUTPUT_PATH</code><br>
+  <a href="manifest.json">Параметры обработки и проверки</a> · <a href="README.txt">Описание комплекта</a><br>
+  <a href="engine_sounds.example.ini">Полный пример INI</a> · <a href="engine_sounds.additions_10_12.ini">Добавить только таймеры 10–12</a></p>
+<script>
+const player = document.getElementById('player');
+const now = document.getElementById('now');
+const buttons = document.querySelectorAll('button[data-audio]');
+for (const button of buttons) {
+  button.addEventListener('click', async () => {
+    for (const other of buttons) other.classList.remove('active');
+    button.classList.add('active');
+    player.src = button.dataset.audio;
+    now.textContent = button.dataset.label;
+    try { await player.play(); }
+    catch (error) { now.textContent = 'Не удалось воспроизвести: ' + button.dataset.label; }
+  });
+}
+player.addEventListener('ended', () => {
+  for (const button of buttons) button.classList.remove('active');
+});
+</script>
+</html>

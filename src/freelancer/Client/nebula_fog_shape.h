@@ -3,7 +3,7 @@
 #include "graphics_settings.h"
 #include "nebula_volume.h"
 
-// Only Pythonlancer-generated nebulae, independently of the containing system.
+// Every ordinary nebula, independently of its source file or cloud style.
 // The receiver scope is cleared after drawing; low/off retain their old route.
 inline unsigned NebulaFogShapeScope(FNebulaEffect const* Nebula)
 {

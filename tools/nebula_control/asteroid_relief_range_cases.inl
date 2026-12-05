@@ -41,7 +41,7 @@ for(int model=0;model<3;++model){
   for(int tier=1;tier<4;++tier)
    R(lod[tier]==originalLods[tier+(ql==3?1:0)]*scale,"only high shifts every relief tier by one existing boundary");
   R(style[1]==originalLods[4]*scale&&fabsf(style[2]-originalLods[4]*scale*1.3f)<.001f,"outer fade unchanged");
-  R(fabsf(style[9]-float(flags>>24)/255.f)<1e-6f,"handoff relief blend unchanged");
+  R(fabsf(style[9]-(ql==3?1.f:float(flags>>24)/255.f))<1e-6f,"high retains proxy relief; lower presets keep handoff blend");
   if(ql<3)R(before==after,"lower presets pixel-identical");
   else{
    unsigned changed=0,covered=0;for(size_t i=0;i<after.size();++i){
@@ -57,7 +57,7 @@ for(int model=0;model<3;++model){
  quality(3);
  for(unsigned scope:{0u,4096u|(255u<<24),4096u|(128u<<24),4096u|512u|2048u}){
   auto before=draw(scope,true),after=draw(scope);
-  if(!scope || !(scope>>24))R(before==after,"ordinary scope or zero handoff unchanged");
+  if(!scope)R(before==after,"ordinary scope unchanged");
  }
  C(p->SetRockNormalScope(RPRockDebris,radius));
  auto debris=draw(4096u|(255u<<24),true);R(debris==draw(4096u|(255u<<24)),"debris unchanged on high");
@@ -70,4 +70,4 @@ for(int model=0;model<3;++model){
 }
 C(read->LockRect(&lock,0,0));for(int y=0;y<600;++y)memcpy((char*)lock.pBits+y*lock.Pitch,gallery.data()+y*900,3600);C(read->UnlockRect());
 C(D3DXSaveSurfaceToFileA(argv[1],D3DXIFF_PNG,read,nullptr,nullptr));
-puts("PASS high-only full tier shift (350/500/2500 -> 500/2500/4500); low/medium/off and static/debris unchanged; radius, fade, handoff and scope reset; no game launch");return 0;
+puts("PASS high-only full tier shift (350/500/2500 -> 500/2500/4500); low/medium/off and static/debris unchanged; radius, fade, continuous high relief and scope reset; no game launch");return 0;

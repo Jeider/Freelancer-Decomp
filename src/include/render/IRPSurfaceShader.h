@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dacom.h"
+#include <cstring>
 
 // Independent, optional RP9 interface: no changes to the retail or RP9Ex vtables.
 // Auto selects the reflective shader only for a supported material with an envmap.
@@ -26,7 +27,14 @@ enum ERPSurfaceShader : unsigned long
     RPSurfaceLairEnergy = 15, // native material plus an additive glow pass
     RPSurfaceLairMembrane = 16, // native alpha/UVs plus animated surface sheen
     RPSurfaceBeast = 17, // single-layer static bump on BEAST's Dyson atlas; no parallax
+    RPSurfaceObsidian = 18, // Badlands volcanic glass; opaque, with light-dependent glints
 };
+
+inline bool IsObsidianTexture(const char* Name)
+{
+    return Name && (!_stricmp(Name,"bad_obsidian.tga") || !_stricmp(Name,"bad_obsidian.dds") ||
+                    !_stricmp(Name,"bad_obsidian"));
+}
 
 inline bool IsNomadEnergy(unsigned long Profile)
 {

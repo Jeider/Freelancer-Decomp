@@ -81,6 +81,8 @@ struct ID_String {void clear(){}};
 struct FStoryMissionCreateParms {unsigned PlayerId=0;void* StoryEvents=nullptr;};
 unsigned controller=0, creates=0, picked=0, messages=0;
 bool hasPlayer=true, hasBase=true, createFails=false, joinFails=false, startFails=false, endConversation=false;
+bool routeAvailable=false;
+bool CargoRouteCanStart(unsigned base){return routeAvailable && base==CreateID("rh_biz_01_base");}
 struct FContentPlayerState {
     unsigned PlayerId=1;BaseRecord base;
     unsigned GetGroupLiveMission(){return controller;}
@@ -92,7 +94,7 @@ char G_PendingScript[260]{};unsigned G_PendingCourierWagons=0;
 namespace pub {namespace Controller {
 enum {ABOVE_NORMAL};enum class EMessage {MissionStart};
 unsigned Create(char const*,char const* kind,FStoryMissionCreateParms*,int){
-    assert(!strcmp(kind,"TrainCourier"));++creates;picked=G_PendingCourierWagons;return createFails?0:777;
+    assert(!strcmp(kind,routeAvailable?"CargoRoute":"TrainCourier"));++creates;picked=G_PendingCourierWagons;return createFails?0:777;
 }
 void _SendMessage(unsigned,EMessage,void const*);
 }}
