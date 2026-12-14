@@ -24,16 +24,26 @@ def block(source, marker):
 def main():
     source = (ROOT / 'src/Server/cargo_route_runtime.inl').read_text()
     parts = ['#include "service_fixture.h"']
-    for signature in ('bool routeInRange(', 'void routeCloseService()', 'void routeCheckService('):
+    for signature in ('bool routeInRange(', 'void routeCloseService()', 'void routeCheckService(',
+                      'bool routeResumeJump(', 'void routeManifest(', 'void routeDescribeOffer(', 'void routeDescribe(', 'void routeLoadAlternatives(',
+                      'void routeCancelExchange()', 'bool routeFinishExchange(', 'bool routeAcceptAlternative('):
+        parts.append(block(source, signature))
+    for signature in ('bool routeChangePod(', 'bool routePrepareMiner(', 'CargoRoute::Box* routePod(',
+                      'bool routeCanRelease(', 'void routeRestoreOriginals('):
         parts.append(block(source, signature))
     parts.append('int queryTerminal(CargoRoute::Packet& p) {\n'
                  'using CargoRoute::Command;using CargoRoute::Result;auto& r=routeRuntime();\n' +
                  block(source, 'if(p.command==Command::Query && p.target)') + '\nreturn 0;\n}')
     dispatch = block(source, 'int routeDispatch(')
+    parts.append('int request(CargoRoute::Packet& p) {\n'
+                 'using CargoRoute::Command;auto& r=routeRuntime();auto* player=playerShip(p.player);auto& s=yard().vehicles[0];\n' +
+                 block(dispatch, 'if(p.command==Command::JumpBegin)') + '\n' +
+                 block(dispatch, 'if(p.command==Command::JumpEnd)') + '\nreturn 0;\n}')
+    parts.append(block((ROOT / 'src/Content/CargoRoute.cpp').read_text(), 'void CargoFleetJump('))
     start = dispatch.index('    auto const* step=', dispatch.index('Command::JumpEnd'))
     parts.append('int requestService(CargoRoute::Packet& p) {\n'
                  'using CargoRoute::Command;using CargoRoute::Result;auto& r=routeRuntime();\n'
-                 'auto* player=playerShip(p.player);auto& s=yard().vehicles[0];\n' + dispatch[start:])
+                 'unsigned requested=p.offer;routeDescribe(p);auto* player=playerShip(p.player);auto& s=yard().vehicles[0];\n' + dispatch[start:])
     parts.append('#include "test_service.cpp"')
     # Cargo terminals must not intercept native Dock or manipulate cinematic controls.
     assert 'HoldShip(' not in source and 'set_control_exclusion(' not in source
@@ -49,7 +59,8 @@ def main():
                    '/D_ITERATOR_DEBUG_LEVEL=1', '/D_CRT_SECURE_NO_WARNINGS',
                    '/I' + str(ROOT / 'src/include'), '/I' + str(Path(__file__).parent),
                    'check.cpp', '/Fe:check.exe', '/link', '/LIBPATH:' + str(ROOT / 'bin'), 'Common.lib']
-        for name, args in [('compile', command), ('run', [str(work / 'check.exe')])]:
+        for name, args in [('compile', command), ('run', [str(work / 'check.exe'), str(OUT / 'bremen.ini'), str(OUT / 'route.ini'),
+                str(OUT / 'matilda.ini'), str(OUT / 'eberbach.ini'), *sys.argv[1:]])]:
             result = subprocess.run(args, cwd=work, env=env, capture_output=True)
             (OUT / ('service_' + name + '.log')).write_bytes(result.stdout + result.stderr)
             if result.returncode:

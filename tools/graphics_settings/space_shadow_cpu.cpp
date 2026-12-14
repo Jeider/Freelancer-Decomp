@@ -44,7 +44,7 @@ struct FClientGameobj {
     int get_index(){return static_cast<int>(reinterpret_cast<intptr_t>(Root));}
 };
 struct Caster {FClientGameobj* Go;};
-int PortConfigInt(const char*,const char*,int value){return value;}
+int NomadConfigInt(const char*,const char*,int value){return value;}
 unsigned StarSysGetActiveSystemId(){return 1;}
 // EXTRACT_COMPONENTS
 

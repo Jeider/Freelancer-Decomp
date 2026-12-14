@@ -4,7 +4,7 @@
 // developed by Digital Anvil.
 // Author: Giperion.
 
-// Port-only (no retail counterpart): the client side of the Direct3D 9 render extensions.
+// Nomad Legacy Engine (no retail counterpart): the client side of the Direct3D 9 render extensions.
 // See render_ex.h and docs/re/rp9.md, "Ex extensions".
 // Compiled only with FREELANCER_RP9 (src/Directory.Build.props).
 #ifdef FREELANCER_RP9
@@ -45,7 +45,7 @@
 #include "common_universe.h"
 #include "runtime_hitch_log.h"
 #include "perf_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 
 #include <cmath>
 #include <cstdio>
@@ -703,7 +703,7 @@ void RenderEx::DrawSolarCorona(float U,float V,float DiscRadius,float Strength,c
 {
     if(!IsAvailable() || !(Strength>0) || !(DiscRadius>0)) return;
     // [Render] sun_corona_reach: how far the streamers reach, in disc radii.
-    const float Reach=std::fmax(1.5f,std::fmin(8.0f,PortConfigFloat("Render","sun_corona_reach",3.0f)));
+    const float Reach=std::fmax(1.5f,std::fmin(8.0f,NomadConfigFloat("Render","sun_corona_reach",3.0f)));
     const float Extent=DiscRadius*Reach;
     if(U<-Extent || U>1+Extent || V<-Extent || V>1+Extent) return;
     FRPExTexture* Depth=nullptr;
@@ -724,7 +724,7 @@ void RenderEx::DrawSolarCorona(float U,float V,float DiscRadius,float Strength,c
         const double Projected=Far/(Far-Near)*(1.0-Near/Distance);
         const float Cutoff=static_cast<float>(GSolarDepthMin+
             (GSolarDepthMax-GSolarDepthMin)*Projected)-0.00000012f;
-        const float Contrast=std::fmax(0.5f,std::fmin(4.0f,PortConfigFloat("Render","sun_corona_contrast",1.8f)));
+        const float Contrast=std::fmax(0.5f,std::fmin(4.0f,NomadConfigFloat("Render","sun_corona_contrast",1.8f)));
         const float Params[16]={U,V,DiscRadius,Strength,Colour[0],Colour[1],Colour[2],Aspect,
                                 Cutoff,GSolarDepthMax,0,0,
                                 static_cast<float>(std::fmod(static_cast<double>(Seconds),3600.0)),Seed,Reach,Contrast};

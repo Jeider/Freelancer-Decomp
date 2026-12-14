@@ -92,9 +92,9 @@ void TurretCameraUpdate(FTurretCamera* Cam, float DeltaSeconds);
 bool TurretCameraLoad(FTurretCamera* Cam, const char* CockpitIniPath);
 
 #ifdef FREELANCER_ADOXA
-// Port-only, adoxa's TurretZoom v1.41 (docs/adoxa.md), port.ini [Plugins] TurretZoom = 1. The
+// Nomad Legacy Engine, adoxa's TurretZoom v1.41 (docs/adoxa.md), nomad_legacy_engine.ini [Plugins] TurretZoom = 1. The
 // mouse wheel moves the turret camera's tether (z: zoom, or y with Shift+Alt + wheel down) and
-// its rotate speeds; options in port.ini [TurretZoom] (the strings the DLL took after its
+// its rotate speeds; options in nomad_legacy_engine.ini [TurretZoom] (the strings the DLL took after its
 // dacom.ini entry): fast, inverse, max, shift, ctrl, alt, s+c, c+a, small, large, switch,
 // adjust, interval.
 

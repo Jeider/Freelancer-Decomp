@@ -34,7 +34,7 @@ def stage():
         rows.append({'relative':relative,'before':sha(GAME/relative),'after':sha(PAYLOAD/relative)})
     # Preserve concurrent engine installations and the current maximum profile.
     guards={name:sha(GAME/name) for name in ('bin/RP9.dll','bin/Common.dll','bin/Content.dll','bin/Server.dll',
-            'bin/port.ini','bin/ReShade.ini','bin/neural/host64/ReShade.ini')}
+            'bin/nomad_legacy_engine.ini','bin/ReShade.ini','bin/neural/host64/ReShade.ini')}
     (PACKAGE/'manifest.json').write_text(json.dumps({'files':rows,'guards':guards},indent=2))
     print('Prepared native strength slider:',len(rows),'files; existing engine/configuration hashes recorded')
 

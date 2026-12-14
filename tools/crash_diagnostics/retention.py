@@ -9,7 +9,7 @@ import shutil
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'out/crash_diagnostics'
 GAME=Path('D:/games/FL_MOD')
-TARGETS=(ROOT/'bin/port.ini',GAME/'bin/port.ini')
+TARGETS=(ROOT/'bin/nomad_legacy_engine.ini',GAME/'bin/nomad_legacy_engine.ini')
 def sha(data):return hashlib.sha256(data).hexdigest()
 
 def stage():

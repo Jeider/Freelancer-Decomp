@@ -36,7 +36,7 @@ def main():
     if installed_path.exists():
         installed = json.loads(installed_path.read_text(encoding='utf-8'))
         status = (f"В игру установлены и проверены {installed['lines']} RU-записей, Content.dll и клиент. "
-                  'Выбор PortVoice: RU → dispatcher01, EN → atc_leg_m01_new. '
+                  'Выбор NomadLegacyVoice: RU → dispatcher01, EN → atc_leg_m01_new. '
                   f"Для {len(installed['missing_cargo'])} товаров временно пропускаются название и его вводная часть; "
                   'диспетчер сообщает пункт назначения, а товар виден в тексте. '
                   'После ручной записи положить WAV в указанный target и повторить stage --available / apply: '

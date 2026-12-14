@@ -317,6 +317,7 @@ struct FSpaceCamera;
 void CliAsteroidLightAround(FCliAsteroid* Field, FSpaceCamera* Cam, float Scale);
 #ifdef FREELANCER_RP9
 void CliAsteroidBeginVolumeFrame();
+void CliAsteroidDrawExteriorBillboards(FSpaceCamera* Cam);
 void CliAsteroidDrawTransparentFields(FSpaceCamera* Cam);
 // Port-only [DynamicAsteroids] band_thickness of a manager (0 = none), cli_asteroid_dynamic.cpp.
 float CliDynamicAsteroidBandThickness(FCliDynamicAsteroid const* This);

@@ -18,7 +18,7 @@
 #include "common_iface.h"
 #include "common_gotobehavior.h"
 #include "common_physys.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -52,7 +52,7 @@ Vector vec(V v) { return {v.x,v.y,v.z}; }
 V v(Vector const& a) { return {a.x,a.y,a.z}; }
 V column(Matrix const& m,int i) { return {m.E[0][i],m.E[1][i],m.E[2][i]}; }
 IObjRW* player() { return static_cast<IObjRW*>(GetPlayerObjRW()); }
-bool enabled() { return PortConfigInt("FlightActions","enabled",1)!=0; }
+bool enabled() { return NomadConfigInt("FlightActions","enabled",1)!=0; }
 bool allowed(CShip* ship) { return ship && ship->shiparch()->GetExtraManeuvers(); }
 bool valid(IObjRW* p,Kind k=ReverseTurn) {
     if (!p || p->is_dying() || IsLetterboxVisible() || HudIsMousePickBlocked()) return false;
@@ -66,7 +66,7 @@ bool assets() {
     char path[MAX_PATH];
     char const* files[]={"HUD_drasticevade.3db","HUD_turntoface.3db","hud_mnvrstrafe.3db","hud_mnvrevade.3db"};
     for (auto f:files) {
-        std::snprintf(path,sizeof(path),"%s..\\DATA\\INTERFACE\\HUD\\EXTRA\\%s",PortExeDirectory(),f);
+        std::snprintf(path,sizeof(path),"%s..\\DATA\\INTERFACE\\HUD\\EXTRA\\%s",NomadExeDirectory(),f);
         if (GetFileAttributesA(path)==INVALID_FILE_ATTRIBUTES) return false;
     }
     return true;
@@ -204,8 +204,8 @@ void begin(Kind k) {
         gotoOrigin=v(p->get_position()); gotoCourse=unit(destination-gotoOrigin);
         gotoUp=FlightActionCamera::transform(FlightActionCamera::levelCourse(gotoCourse,start[1]),{0,1,0});
         gotoCameraBlend=0; gotoCameraCaptured=false;
-        strafeCycle.reset(PortConfigFloat("FlightActions","goto_weave_interval",2.f));
-        float angle=PortConfigFloat("FlightActions","goto_weave_angle",25.f);
+        strafeCycle.reset(NomadConfigFloat("FlightActions","goto_weave_interval",2.f));
+        float angle=NomadConfigFloat("FlightActions","goto_weave_angle",25.f);
         gotoAngle=(std::isfinite(angle) ? std::clamp(angle,0.f,60.f) : 25.f)*Pi/180.f;
     } else if(k!=ReverseStrafe && !clearPath(s,k==ReverseTurn ? V{} : start[0])) return;
     owner.set(static_cast<Watchable*>(p));
@@ -231,7 +231,7 @@ void begin(Kind k) {
         if(reverseBoost>0) SetPlayerAfterburner(true);
     }
     if(k==ReverseStrafe) {
-        strafeCycle.reset(PortConfigFloat("FlightActions","reverse_strafe_interval",2.f));
+        strafeCycle.reset(NomadConfigFloat("FlightActions","reverse_strafe_interval",2.f));
         SetPlayerEngageEngine(true);
         applyReverseStrafe(p); // Begin with reverse + left immediately.
     }
@@ -320,7 +320,7 @@ wchar_t const* KeyText(unsigned ids) {
     if (ids < KeyIdsBase || ids >= KeyIdsBase + CommandCount) return nullptr;
     wchar_t const* en[] = {L"Evade: spiral / Go To weave", L"Engine kill: turn 180 degrees", L"Reverse + alternating strafe"};
     wchar_t const* ru[] = {L"\u0423\u043a\u043b\u043e\u043d\u0435\u043d\u0438\u0435: \u0441\u043f\u0438\u0440\u0430\u043b\u044c / \u0441\u0438\u043d\u0443\u0441\u043e\u0438\u0434\u0430 F2", L"Engine kill: \u0440\u0430\u0437\u0432\u043e\u0440\u043e\u0442 \u043d\u0430 180\u00b0", L"\u0420\u0435\u0432\u0435\u0440\u0441 + \u043f\u043e\u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u0441\u0442\u0440\u0435\u0439\u0444"};
-    return (std::strcmp(PortLanguage(), "ru") == 0 ? ru : en)[ids - KeyIdsBase];
+    return (std::strcmp(NomadLegacyLanguage(), "ru") == 0 ? ru : en)[ids - KeyIdsBase];
 }
 
 void BeforeUpdate() {
@@ -515,7 +515,7 @@ void Tooltip(NnButtonControl* button,FToolTipHoverInfo* info) {
     if(i<0 || i>=Count || button!=buttons[i]) return;
     wchar_t const* en[]={L"Clockwise spiral",L"Engine kill: turn 180 degrees",L"Reverse + alternating strafe",L"Go To: sine weave"};
     wchar_t const* ru[]={L"\u0421\u043f\u0438\u0440\u0430\u043b\u044c \u043f\u043e \u0447\u0430\u0441\u043e\u0432\u043e\u0439 \u0441\u0442\u0440\u0435\u043b\u043a\u0435",L"Engine kill: \u0440\u0430\u0437\u0432\u043e\u0440\u043e\u0442 \u043d\u0430 180\u00b0",L"\u0420\u0435\u0432\u0435\u0440\u0441 + \u043f\u043e\u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u0441\u0442\u0440\u0435\u0439\u0444",L"Go To: \u0441\u0438\u043d\u0443\u0441\u043e\u0438\u0434\u0430\u043b\u044c\u043d\u043e\u0435 \u0443\u043a\u043b\u043e\u043d\u0435\u043d\u0438\u0435"};
-    info->CaptionW=_wcsdup(std::strcmp(PortLanguage(),"ru")==0 ? ru[i]:en[i]);
+    info->CaptionW=_wcsdup(std::strcmp(NomadLegacyLanguage(),"ru")==0 ? ru[i]:en[i]);
     info->CaptionCapacity=static_cast<unsigned>(wcslen(info->CaptionW)+1);
     info->AuxField=static_cast<int>(FirstCommand+(i==GotoWeave ? 0:i));
 }

@@ -10,7 +10,7 @@ DEPENDENCIES={'ships':'SHIPS\\train_courier.ini',
 
 def startup_inis(game):
     names={'freelancer.ini'}
-    port=game/'bin/port.ini'
+    port=game/'bin/nomad_legacy_engine.ini'
     if port.exists():
         names.update(one(s,'freelancer_ini') for kind,s in sections(port)
                      if kind.startswith('language.') and one(s,'freelancer_ini'))

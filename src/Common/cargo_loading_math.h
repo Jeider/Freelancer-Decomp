@@ -116,6 +116,14 @@ inline T blend(T a,T b,double t) {
     }
     return {rotation({u*x.w+v*y.w,u*x.x+v*y.x,u*x.y+v*y.y,u*x.z+v*y.z}),a.p*(1-t)+b.p*t};
 }
+// Hardpoints describe the visual centre. Keep the bottom orientation throughout
+// dispatch: legacy upper HPs on the opposite side can face the other way.
+inline T dispatchPose(T hidden,T bottom,T entry,V centre,double elapsed,double travel,double lift) {
+    hidden.r=entry.r=bottom.r;
+    T pose=elapsed<travel ? blend(hidden,bottom,elapsed/travel) : blend(bottom,entry,(elapsed-travel)/lift);
+    pose.p=pose.p-pose.r.mul(centre);
+    return pose;
+}
 inline double mooringSeconds(T const& from,T const& to) {
     double angle=std::acos(orientationCosine(from.r,to.r));
     // Smoothstep's maximum derivative is 1.5: cap the actual peak speed,

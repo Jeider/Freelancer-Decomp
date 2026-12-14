@@ -1,7 +1,7 @@
 # Camera-relative modelview (FREELANCER_PRECISE_RENDER)
 
 Not in the original game. Build flag `FreelancerPreciseRender` (client and `x86math.dll`),
-switched at run time by `port.ini`:
+switched at run time by `nomad_legacy_engine.ini`:
 
 ```ini
 [Render]

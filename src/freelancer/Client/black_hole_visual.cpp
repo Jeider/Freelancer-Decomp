@@ -8,7 +8,7 @@
 #include "space_camera.h"
 #include "common_visible_draw.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render_ex.h"
 #include "win3d_render.h"
 #include "x86math.h"
@@ -39,7 +39,7 @@ namespace
     std::map<FThornPsys*, FState> G_Thorn;
     FRPExProgram* G_Program = nullptr;
     FRPExProgram* G_Composite = nullptr; // PSComposite: the reduced-resolution march brought up to the screen
-    FRPExTexture* G_Half = nullptr;      // that march target (port.ini black_hole_resolution)
+    FRPExTexture* G_Half = nullptr;      // that march target (nomad_legacy_engine.ini black_hole_resolution)
     bool G_HalfTried = false;
     FRPExTexture* G_Noise = nullptr;
     FRPExTexture* G_Copy = nullptr;
@@ -75,7 +75,7 @@ namespace
         if (Parsed) return Ids;
         Parsed = true;
         char Buffer[512] = {};
-        PortConfigString("Render","black_hole_archetypes","BlackHoleCore",Buffer,sizeof(Buffer));
+        NomadConfigString("Render","black_hole_archetypes","BlackHoleCore",Buffer,sizeof(Buffer));
         char* Context = nullptr;
         for (char* Token = strtok_s(Buffer,",",&Context); Token; Token = strtok_s(nullptr,",",&Context))
         {
@@ -89,7 +89,7 @@ namespace
     bool Eligible(FClientGameobj* Host)
     {
         if (!Host || Host->ManagerKind!=2) return false;
-        if (PortConfigInt("Render","black_hole_visual",1)==0)
+        if (NomadConfigInt("Render","black_hole_visual",1)==0)
         { LogUnavailable(1,"disabled by black_hole_visual setting"); return false; }
         CObject const* Obj = Host->cobject();
         if (!Obj || !Obj->Archetype) return false;
@@ -229,7 +229,7 @@ namespace
         State.Claimed=true;
         return true;
     }
-    float Cfg(char const* Key,float Default) { return PortConfigFloat("Render",Key,Default); }
+    float Cfg(char const* Key,float Default) { return NomadConfigFloat("Render",Key,Default); }
 }
 #endif
 
@@ -243,7 +243,7 @@ bool BlackHoleVisualReplaceAttached(FClientGameobj* Host,unsigned EffectId)
         static std::vector<unsigned> const Hidden=[] {
             std::vector<unsigned> Ids;
             char Buffer[512]={};
-            PortConfigString("Render","black_hole_hide_effects","bh_chunks, gf_bh_splash_new, gf_blackhole_splash",Buffer,sizeof(Buffer));
+            NomadConfigString("Render","black_hole_hide_effects","bh_chunks, gf_bh_splash_new, gf_blackhole_splash",Buffer,sizeof(Buffer));
             char* Context=nullptr;
             for(char* Token=strtok_s(Buffer,", ",&Context);Token;Token=strtok_s(nullptr,", ",&Context)) Ids.push_back(CreateID(Token));
             return Ids;
@@ -266,9 +266,9 @@ void BlackHoleVisualTick(FClientSolarGameobj* Host,float Dt)
     if(It==G_States.end() || !std::isfinite(Dt) || Dt<=0) return;
     FState& State=It->second;
     // The disc keeps the orientation it was claimed with and turns only by its own gas: the
-    // solar's spin would carry it round over the ring zone it sits in (port.ini
+    // solar's spin would carry it round over the ring zone it sits in (nomad_legacy_engine.ini
     // black_hole_follow_spin = 1 restores that).
-    static int const FollowSpin=PortConfigInt("Render","black_hole_follow_spin",0);
+    static int const FollowSpin=NomadConfigInt("Render","black_hole_follow_spin",0);
     if (FollowSpin)
         CopyTransform(State,Host);
     else
@@ -290,11 +290,11 @@ bool BlackHoleVisualThornHides(char const* TemplateName)
 #ifdef FREELANCER_RP9
     // The old core sphere and the flute (and the listed particle effects) stand inside the new picture (and the lens would pick
     // their image up again), so a cutscene leaves them out while the shader can run.
-    if(!TemplateName || PortConfigInt("Render","black_hole_visual",1)==0) return false;
+    if(!TemplateName || NomadConfigInt("Render","black_hole_visual",1)==0) return false;
     static std::vector<unsigned> const Hidden=[] {
         std::vector<unsigned> Ids;
         char Buffer[512]={};
-        PortConfigString("Render","black_hole_intro_hide","BlackHoleCore, BlackHoleFluteSmall, bh_chunks, gf_blackhole_splash",Buffer,sizeof(Buffer));
+        NomadConfigString("Render","black_hole_intro_hide","BlackHoleCore, BlackHoleFluteSmall, bh_chunks, gf_blackhole_splash",Buffer,sizeof(Buffer));
         char* Context=nullptr;
         for(char* Token=strtok_s(Buffer,", ",&Context);Token;Token=strtok_s(nullptr,", ",&Context)) Ids.push_back(CreateID(Token));
         return Ids;
@@ -309,7 +309,7 @@ bool BlackHoleVisualThornHides(char const* TemplateName)
 bool BlackHoleVisualThornClaim(FThornPsys* Psys,char const* EffectName)
 {
 #ifdef FREELANCER_RP9
-    if(!Psys || !EffectName || PortConfigInt("Render","black_hole_visual",1)==0) return false;
+    if(!Psys || !EffectName || NomadConfigInt("Render","black_hole_visual",1)==0) return false;
     bool const Ring=_stricmp(EffectName,"Intro_volcanoplanet_sun")==0;
     if(!Ring && BlackHoleVisualThornHides(EffectName)) return true; // listed sparks and chunks
     if(!Ring && _stricmp(EffectName,"gf_neutronstar")!=0) return false;
@@ -414,7 +414,7 @@ static void DrawHole(ICamera* Camera,FState& State)
     for (int R=0;R<3;++R)
         for (int C=0;C<3;++C)
             LocalEye[R]+=Rot[C][R]*float(double(Eye[C])-Centre[C]);
-    static int const Debug=PortConfigInt("Render","black_hole_debug",0);
+    static int const Debug=NomadConfigInt("Render","black_hole_debug",0);
     if (Debug)
     {
         static DWORD LastLog=0;
@@ -471,12 +471,12 @@ static void DrawHole(ICamera* Camera,FState& State)
     float const Dist=float(std::sqrt(DistanceSq));
     float const RadiusPx=Dist>Rb*Rh ? Rb*Rh/Dist/(std::fmax)(std::tan(Camera->GetFovYDeg()*.01745329252f),.05f)*.5f*float(Vp[3]-Vp[1]+1) : 1e6f;
     float const StepsLod=(std::fmin)(Steps,48.0f+RadiusPx*.25f);
-    // In space the disc fades out close to the eye, as a planetary ring's band does (port.ini
+    // In space the disc fades out close to the eye, as a planetary ring's band does (nomad_legacy_engine.ini
     // black_hole_near_fade = gone, whole: metres from the eye); the ring's own puffs show there.
     static float NearFade[4]={0,0,0,0};
     static bool const NearRead=[] {
         char Buffer[64]={};
-        PortConfigString("Render","black_hole_near_fade","1000, 3500, 0.33, 300",Buffer,sizeof(Buffer));
+        NomadConfigString("Render","black_hole_near_fade","1000, 3500, 0.33, 300",Buffer,sizeof(Buffer));
         std::sscanf(Buffer,"%f , %f , %f , %f",&NearFade[0],&NearFade[1],&NearFade[2],&NearFade[3]);
         return true;
     }();
@@ -523,7 +523,7 @@ static void DrawHole(ICamera* Camera,FState& State)
     FJumpHoleVertex const Quad[]={
         {{-1,1,0},0xffffffffu,{0,0}},{{1,1,0},0xffffffffu,{1,0}},
         {{-1,-1,0},0xffffffffu,{0,1}},{{1,-1,0},0xffffffffu,{1,1}}};
-    // Reduced resolution (port.ini black_hole_resolution, default 0.5 per side): the march goes
+    // Reduced resolution (nomad_legacy_engine.ini black_hole_resolution, default 0.5 per side): the march goes
     // to a smaller target cleared to alpha 0, then PSComposite brings it up depth-aware.
     static float const Resolution=(std::fmin)(1.0f,(std::fmax)(0.25f,Cfg("black_hole_resolution",0.5f)));
     if (Resolution<1 && !G_HalfTried)
@@ -632,7 +632,7 @@ bool BlackHoleVisualShipImmersion(float const* WorldPos,float* OutStrength,float
 {
 #ifdef FREELANCER_RP9
     // How deep a point sits in a space black hole's disc gas: 1 inside the slab of the disc
-    // (port.ini black_hole_slab_height, metres either side of the plane) between its inner and
+    // (nomad_legacy_engine.ini black_hole_slab_height, metres either side of the plane) between its inner and
     // outer radius, fading out over a slab height above it and towards the edges.
     static float const Rh=(std::fmax)(1.0f,Cfg("black_hole_horizon",650.0f));
     static float const Inner=Cfg("black_hole_disk_inner",3.0f)*Rh;

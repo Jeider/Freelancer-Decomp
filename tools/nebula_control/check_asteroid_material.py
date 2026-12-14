@@ -20,7 +20,7 @@ def main():
     (PROBE/'bin').mkdir(parents=True,exist_ok=True)
     shaders=PROBE/'DATA_EXTRA/SHADERS';shaders.mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/'DATA_EXTRA/SHADERS/surface_material.hlsl',shaders/'surface_material.hlsl')
-    shutil.copy2(Path('D:/Games/FL_MOD/bin/port.ini'),PROBE/'bin/port.ini')
+    shutil.copy2(Path('D:/Games/FL_MOD/bin/nomad_legacy_engine.ini'),PROBE/'bin/nomad_legacy_engine.ini')
     sources={p:mesh.digest(ROOT/p) for p in SOURCES}
     assets={};mat=mesh.DATA/'SOLAR/ASTEROIDS_MOD/ku_tgk/ast_ku_tgk.mat';assets[str(mat)]=mesh.digest(mat)
     library=mesh.leaves(mat.read_bytes())[1]

@@ -100,7 +100,7 @@ int SetShipAndLoadout(unsigned id,unsigned arch,EquipDescVector const&){Players[
 #include "cache.inc"
 
 // Dialogue host adapters; server exports above remain the actual production implementation.
-char const* PortLanguage(){return "ru";}
+char const* NomadLegacyLanguage(){return "ru";}
 bool CourierAvailable=true;
 bool TrainCourierCanStart(unsigned base){return CourierAvailable && base!=0;}
 bool OpenContentDataIni(char const* path,INI_Reader* r){return r->open(path,false);}

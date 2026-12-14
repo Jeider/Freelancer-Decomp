@@ -64,6 +64,8 @@ struct HUD_Status{
  void Slot12(){}void Update();void UpdateSpecialModeCaptions();
 };
 float shift=0,expectedPickShift=0;
+namespace HudSkills { void UpdateHostButton(HUD_Status*){} }
+namespace HudTilt { struct InputScope { explicit InputScope(void*){} }; }
 struct FWidescreenHudShiftScope{float previous;
  FWidescreenHudShiftScope(float value,bool):previous(shift){shift=value;}
  ~FWidescreenHudShiftScope(){shift=previous;}};

@@ -53,7 +53,7 @@ def main():
 bool generatedSource=true;int quality=3;
 namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const* n){return n && generatedSource;}}
 namespace GraphicsSettings {enum {Nebulae};int Get(int){return quality;}}
-int PortConfigInt(char const*,char const* key,int value){return !strcmp(key,"nebula_object_fog_shape_test")?1:value;}
+int NomadConfigInt(char const*,char const* key,int value){return !strcmp(key,"nebula_object_fog_shape_test")?1:value;}
 bool IsPlayerShipId(unsigned){return false;}bool G_SimplifyNebulaObjects=true;
 ''')
     # Preserve the existing queue stub's controllable trial flag.

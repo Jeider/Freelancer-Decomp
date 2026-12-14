@@ -80,7 +80,8 @@ bool GetAppearanceOverrideMaterial(unsigned long Index, void** Out);
 // draws only the ship, its effects and the jump tunnel; otherwise the queue DAT_00675360 is
 // refilled (spatial Fill, large solars, ManagerKind walks FUN_0051f7d0), sorted and drained
 // (FUN_0051f8d0, FUN_0051f950), the effects drawn (layer bit 0x100) and the clear colour set.
-void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2);
+// True only if this camera pass produced local shadow maps for the cockpit.
+bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2);
 
 // FUN_00537c30 — rebuild DAT_00678980 light XZ quadtree from gamelit list.
 void LightGridRebuild();
@@ -130,7 +131,8 @@ void SpaceDrawQueueRelease();
 void SpaceShadowSolarAdded(FClientGameobj* Object);
 void SpaceShadowSolarRemoved(FClientGameobj* Object);
 void SpaceShadowSolarChanged(FClientGameobj* Object, bool Moving = false);
-float SpacePlanetDrawOpacity();
+// Common background cover at the current camera, including free look.
+float GetSpaceFogOpacity();
 bool SpaceNativeNebulaObject(FClientGameobj* Object, FSpaceCamera* Camera);
 // First-person cockpit can be absent from the world's opaque hull queue.
 void SpaceSetCockpitGlintBounds(const float* Center,float Radius);

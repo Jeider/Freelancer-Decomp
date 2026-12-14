@@ -1,11 +1,12 @@
 """Execute current bar decisions and courier configuration against selected DATA.
 
-Production C++ bodies are compiled unchanged. INI I/O and the engine/controller
-boundary are adapted by vendor_fixture.h; this is not an in-game smoke test.
+Compile the bar and server issue paths against the installed Common.dll.
+The player, scene, controller registry and world are simulated.
 """
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -82,6 +83,8 @@ def main(data=DEFAULT_DATA, report=None):
         if errors:
             raise RuntimeError('\n'.join(errors))
         inputs.update(data / p for p in ('UNIVERSE/universe.ini', 'InitialWorld.ini',
+                      'MISSIONS/CargoRoute/route.ini', 'EQUIPMENT/comm_equip.ini',
+                      'EQUIPMENT/GENERATED/comm_equip.ini',
                       'MISSIONS/TrainCourier/courier.ini', 'MISSIONS/TrainCourier/catalog.ini',
                       'MISSIONS/TrainCourier/descriptions.ini'))
         sources = [ROOT / 'src/Content/RpgDialog.cpp', ROOT / 'src/Content/TrainCourier.cpp',
@@ -89,10 +92,23 @@ def main(data=DEFAULT_DATA, report=None):
                    Path(__file__), ROOT / 'tools/train_courier/vendor_fixture.h',
                    ROOT / 'tools/train_courier/test_vendor.cpp']
         inputs.update(sources)
+        runtime = ROOT / 'src/Server/cargo_route_runtime.inl'
+        route = ROOT / 'src/Content/CargoRoute.cpp'
+        inputs.update((runtime, route, data.parent / 'bin/Common.dll'))
+        inputs.update(ROOT / 'src/include' / name for name in
+                      ('cargo_route_config.h', 'cargo_route_bridge.h', 'cargo_route_state.h'))
         inputs.update(ROOT / p for p in ('tools/train_courier/check_orders.py',
                       'tools/train_courier/export.py', 'tools/nebula_control/build_asf_hq.py'))
         before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
         dialog, courier = (p.read_text(encoding='utf-8') for p in sources[:2])
+        server = runtime.read_text(encoding='utf-8')
+        content = route.read_text(encoding='utf-8')
+        # Stop at the next command. No world tick, save or UI operations run in the bar.
+        dispatch = function(server, 'int routeDispatch(')
+        issue = dispatch[:dispatch.index('    if(p.command==Command::Load)')] + '    return 0;\n}'
+        route_code = '\n'.join(function(server, marker) for marker in
+                               ('bool readRoute(', 'bool routeConfigure(', 'void routeDescribeOffer(', 'void routeDescribe('))
+        route_code += '\n' + issue + '\n' + function(content, 'CargoRoute::Result CargoRouteOffer(')
         native = '\n'.join(function(courier, name) + suffix for name, suffix in (
             ('struct Point ', ';'), ('Matrix pointOrientation(', ''), ('struct Config ', ';'),
             ('Point const* boardingPoint(', ''), ('bool TrainCourierCanStart(', '')))
@@ -109,6 +125,11 @@ def main(data=DEFAULT_DATA, report=None):
         with tempfile.TemporaryDirectory(prefix='run_', dir=out) as temp:
             temp = Path(temp)
             (temp / 'vendor_runtime.inc').write_text(native, encoding='utf-8')
+            (temp / 'vendor_route.inc').write_text(route_code, encoding='utf-8')
+            (temp / 'vendor_constructor.inc').write_text(function(content, 'RouteMission(unsigned const*'),
+                                                          encoding='utf-8')
+            (temp / 'vendor_cancel.inc').write_text(function(content, 'void CancelCargoRouteIssue('),
+                                                     encoding='utf-8')
             fixture = sources[-2].read_text(encoding='utf-8')
             prefix, boundaries = fixture.split('// BEGIN DIALOG BOUNDARIES\n')
             (temp / 'vendor_fixture.inc').write_text(prefix, encoding='utf-8')
@@ -117,17 +138,22 @@ def main(data=DEFAULT_DATA, report=None):
                     json.dumps(str(path.relative_to(data)).replace('\\', '/')) + ');' for base, path in owners)
             (temp / 'vendor_owners.inc').write_text(lines, encoding='utf-8')
             compiler, env = compiler_env()
+            env['PATH'] = str(data.parent / 'bin') + os.pathsep + env['PATH']
             evidence['compiler'] = str(compiler / 'cl.exe')
             exe = temp / 'check.exe'
             subprocess.run([str(compiler / 'cl.exe'), '/nologo', '/std:c++17', '/EHsc', '/O2', '/utf-8',
+                            '/MD', '/D_ITERATOR_DEBUG_LEVEL=1', '/D_CRT_SECURE_NO_WARNINGS',
                             '/I' + str(ROOT / 'src/include'), '/I' + str(temp),
-                            str(sources[-1]), '/Fo' + str(temp / 'check.obj'), '/Fe' + str(exe)],
+                            str(sources[-1]), '/Fo' + str(temp / 'check.obj'), '/Fe' + str(exe),
+                            '/link', '/LIBPATH:' + str(ROOT / 'bin'), 'Common.lib', 'dacom.lib'],
                            env=env, cwd=temp, check=True)
-            subprocess.run([str(exe), str(data)], cwd=temp, check=True)
+            subprocess.run([str(exe), str(data)], cwd=temp, env=env, check=True)
         after = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
         if before != after:
             raise RuntimeError('Inputs changed during checks; rerun against a stable DATA/source set')
-        evidence.update(status='passed', owners=len(owners), wagon_options=[2, 5, 10, 20], inputs=before)
+        evidence.update(status='passed', owners=len(owners), wagon_options=[2, 5, 10, 20],
+                        bismarck=dict(controller='CargoRoute', route='rh_bremen_delivery',
+                                      vehicle='ge_transport_player', containers=2), inputs=before)
     except Exception as exc:
         evidence.update(status='failed', error=str(exc))
         raise

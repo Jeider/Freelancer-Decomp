@@ -1,6 +1,7 @@
 #include "graphics_policy.h"
 #include "graphics_adapter.h"
 #include "common_misc.h"
+#include "nomad_config_path.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstdio>
@@ -20,11 +21,11 @@ namespace
             char folder[MAX_PATH]={}, path[MAX_PATH]={};
             if (GetUserDataPath(folder))
                 _snprintf_s(path,sizeof(path),_TRUNCATE,"%s\\PerfOptions.ini",folder);
-            char port[MAX_PATH]={};
-            GetModuleFileNameA(nullptr,port,MAX_PATH);
-            char const* executable=std::strrchr(port,'\\');
+            char engineIni[MAX_PATH]={};
+            DWORD const length=GetModuleFileNameA(nullptr,engineIni,MAX_PATH);
+            char const* executable=length && length<MAX_PATH ? std::strrchr(engineIni,'\\') : nullptr;
             bool const client=executable && _strnicmp(executable+1,"freelancer",10)==0;
-            if (char* slash=std::strrchr(port,'\\')) strcpy_s(slash+1,sizeof(port)-size_t(slash+1-port),"port.ini");
+            NomadConfigPath(engineIni);
             if (path[0]) {
                 AutoVersion=GetPrivateProfileIntA("Graphics","auto_profile_version",0,path);
                 GetPrivateProfileStringA("Graphics","auto_adapter","",AutoAdapter,sizeof(AutoAdapter),path);
@@ -39,14 +40,14 @@ namespace
                 // reset other manual choices just to initialize this addition.
                 if ((i==GraphicsSettings::Interiors || i==GraphicsSettings::Hair || i==GraphicsSettings::TradeLane || i==GraphicsSettings::Hyperspace || i==GraphicsSettings::CharacterGeometry) && gpu.Type==GraphicsAdapter::Integrated) value=0;
                 // Migrate existing synchronization/filtering preferences on first run.
-                if (i==GraphicsSettings::VSync) value=GetPrivateProfileIntA("Render","vsync",1,port)!=0;
-                if (i==GraphicsSettings::WeaponLights) value=GetPrivateProfileIntA("Render","weapon_lights",1,port)!=0;
+                if (i==GraphicsSettings::VSync) value=GetPrivateProfileIntA("Render","vsync",1,engineIni)!=0;
+                if (i==GraphicsSettings::WeaponLights) value=GetPrivateProfileIntA("Render","weapon_lights",1,engineIni)!=0;
                 if (i==GraphicsSettings::Anisotropy) {
-                    int af=int(GetPrivateProfileIntA("Render","anisotropy",16,port));
+                    int af=int(GetPrivateProfileIntA("Render","anisotropy",16,engineIni));
                     value=0;while (value<4 && (1<<(value+1))<=af) ++value;
                 }
                 if (i==GraphicsSettings::FpsLimit) {
-                    int fps=int(GetPrivateProfileIntA("Render","fps_limit",144,port));
+                    int fps=int(GetPrivateProfileIntA("Render","fps_limit",144,engineIni));
                     if (fps==0 || fps>180) value=GraphicsSettings::Maximum(i);
                     for(int index=1;index<=GraphicsSettings::Maximum(i);++index)
                         if (GraphicsSettings::Fps(index)==fps) value=index;

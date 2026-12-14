@@ -13,7 +13,7 @@ Do not describe this as a separate 4096-square map allocated for every NPC.
 
 The player's filter budget stays unchanged (currently 64 search / 192 filter).
 Other receivers are capped at shadow_world_search_samples=16 and
-shadow_world_filter_samples=32. These optional port.ini keys default to those
+shadow_world_filter_samples=32. These optional nomad_legacy_engine.ini keys default to those
 values. Existing lower user settings, adaptive distance quality, NPC moderate and
 simple tiers remain respected. Near maps still render all relevant casters so
 their shadows fall on the player's hull. This saves receiver work, not all near

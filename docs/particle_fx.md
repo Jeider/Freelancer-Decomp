@@ -2,7 +2,7 @@
 
 Not in the original game. Build flag `FreelancerParticleFx` (client and `alchemy.dll`); the
 soft particles themselves live in `RP9.dll` and need the Direct3D 9 pipeline with an INTZ scene
-depth. Everything is switched in `port.ini`:
+depth. Everything is switched in `nomad_legacy_engine.ini`:
 
 ```ini
 [Render]
@@ -12,7 +12,7 @@ cloud_sort = 1
 cloud_smooth_fade = 1
 ```
 
-The block above is an opt-in example. The workspace `bin/port.ini` has
+The block above is an opt-in example. The workspace `bin/nomad_legacy_engine.ini` has
 `soft_particles_effects = 0`. On 2026-10-27 the user's installed configuration was
 also set to 0 at their request, disabling this added fade for explosion/fire/smoke
 particles, including appearances using `XP_HERM`. Original ALE/texture data remain
@@ -58,7 +58,7 @@ cloud); the original game ignores them. They apply only with `FreelancerParticle
 [Clouds]
 puff_facing = individual   ; each puff faces the camera point with its own stable angle
 puff_spin = 0.5            ; degrees per second of slow rotation (0 = none)
-soft_fade = 2000           ; soft particle distance in metres for this cloud (0 = port.ini's)
+soft_fade = 2000           ; soft particle distance in metres for this cloud (0 = nomad_legacy_engine.ini's)
 far_fade = 0.55, 1.0       ; smooth far fade between these fractions of the puff sphere radius
 depth_tint = 20, 40, 110, 0.6     ; aerial perspective: colour (0..255) and strength (0..1)
 depth_tint_range = 11000, 22000   ; metres from the camera where the tint starts and is full
@@ -150,7 +150,7 @@ solar-core, nebula and ray-depth/border corrections.
 ## Camera-facing FLBeamAppearance (2026-10-30)
 
 Ordinary ALE beams now use one camera-facing ribbon and the existing material
-batcher. In executable-adjacent `port.ini`, `[Render] beam_camera_facing = 1`
+batcher. In executable-adjacent `nomad_legacy_engine.ini`, `[Render] beam_camera_facing = 1`
 is the default; `0` restores the original two crossed ribbons. Particle endpoint
 selection, width/colour/opacity ramps and animated atlas coordinates are retained.
 The ribbon uses two triangles per span, or four when the authored centre-vertex

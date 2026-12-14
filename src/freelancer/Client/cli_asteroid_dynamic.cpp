@@ -8,7 +8,7 @@
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"
 #include "nebula_fog_shape.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "solar_spheres.h" // SolarSunlitAt
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 #include <unordered_map>
 #endif
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include <cstdlib>
 #include <map>
 #endif
@@ -115,7 +115,7 @@ namespace
 #ifdef FREELANCER_RP9
 namespace
 {
-    // Port-only [DynamicAsteroids] band_thickness: the field's asteroids are kept in a slab of this
+    // Nomad Legacy Engine [DynamicAsteroids] band_thickness: the field's asteroids are kept in a slab of this
     // half-thickness around the zone's plane (a flat ring field) instead of on a sphere ahead of
     // the camera. Kept beside FCliDynamicAsteroid (whose size is fixed at 0xE8), keyed by it.
     std::unordered_map<FCliDynamicAsteroid const*, float>& DynamicBandThickness()
@@ -172,7 +172,7 @@ FCliDynamicAsteroidGameobj::FCliDynamicAsteroidGameobj(FCliDynamicAsteroid* Owne
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's dynastex.dll (docs/adoxa.md): a dynamic asteroid's hit_pts. Health is
+    // Nomad Legacy Engine, adoxa's dynastex.dll (docs/adoxa.md): a dynamic asteroid's hit_pts. Health is
     // rolled (+-10%) each time the asteroid is placed; the player's shots take their munition's
     // hull_damage off it, and only a shot that empties it breaks the asteroid.
     struct FDynastexHealth
@@ -247,13 +247,13 @@ void FCliDynamicAsteroidGameobj::Slot194(void const* A, void const* B, FClientGa
     Other->Slot1a0(A, D, this,
                    reinterpret_cast<void const*>(static_cast<uintptr_t>(SUBOBJ_ID_NONE)));
 #ifdef FREELANCER_ADOXA
-    // Port-only extension of dynastex (docs/adoxa.md, [dynastex] collision_damage = 1): the
+    // Nomad Legacy Engine extension of dynastex (docs/adoxa.md, [dynastex] collision_damage = 1): the
     // collision report every other gameobj makes (Slot1ac: the relative speed and both masses
     // through Collision::CalcCollisionDamage, sent as SPObjCollision against Other), so a ship
     // that rams a dynamic asteroid takes damage. Retail and the plugin skip it: the asteroid is
     // client-only and the dynamic-asteroid gameobj's slot 0x194 never reports.
-    static bool const S_bCollisionDamage = PortConfigInt("dynastex", "collision_damage", 0) != 0;
-    if (S_bCollisionDamage && PORT_PLUGIN_ON("dynastex"))
+    static bool const S_bCollisionDamage = NomadConfigInt("dynastex", "collision_damage", 0) != 0;
+    if (S_bCollisionDamage && NOMAD_PLUGIN_ON("dynastex"))
         Slot1ac(A, reinterpret_cast<void const*>(static_cast<uintptr_t>(SUBOBJ_ID_NONE)), Other, D);
 #endif
 
@@ -265,8 +265,8 @@ void FCliDynamicAsteroidGameobj::Slot194(void const* A, void const* B, FClientGa
         return;
 
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's dynastex.dll (0x005254d2): a shot that leaves health over 0 is absorbed.
-    if (PORT_PLUGIN_ON("dynastex"))
+    // Nomad Legacy Engine, adoxa's dynastex.dll (0x005254d2): a shot that leaves health over 0 is absorbed.
+    if (NOMAD_PLUGIN_ON("dynastex"))
     {
         std::map<FCliDynamicAsteroidGameobj const*, FDynastexHealth>::iterator const Found =
             DynastexHealth().find(this);
@@ -543,6 +543,7 @@ void CliDynamicAsteroidDestroy(FCliDynamicAsteroid* This)
 
 void CliDynamicAsteroidParseIni(FCliDynamicAsteroid* This, INI_Reader& Reader)
 {
+    int decorationLod = 0;
     // FUN_00525800 (RET 4). 0x00525824..0x00525998: the section's values.
     if (Reader.read_value())
     {
@@ -575,6 +576,10 @@ void CliDynamicAsteroidParseIni(FCliDynamicAsteroid* This, INI_Reader& Reader)
                 // 0x005258d0..0x005258dd: ftol.
                 This->CountIni = static_cast<int>(Reader.get_value_float(0));
             }
+            else if (Reader.is_value("decoration_lod"))
+            {
+                decorationLod = Reader.get_value_int(0);
+            }
             else if (Reader.is_value("placement_radius"))
             {
                 // 0x005258f2..0x00525903: the radius, and radius * 0.7 (double DAT_005cf0f8).
@@ -585,7 +590,7 @@ void CliDynamicAsteroidParseIni(FCliDynamicAsteroid* This, INI_Reader& Reader)
 #ifdef FREELANCER_RP9
             else if (Reader.is_value("band_thickness"))
             {
-                // Port-only: > 0 keeps the asteroids in a slab of this half-thickness (metres)
+                // Nomad Legacy Engine: > 0 keeps the asteroids in a slab of this half-thickness (metres)
                 // around the zone's plane, and centres the field on the camera.
                 float const Band = Reader.get_value_float(0);
                 if (Band > 0.0f)
@@ -649,9 +654,19 @@ void CliDynamicAsteroidParseIni(FCliDynamicAsteroid* This, INI_Reader& Reader)
         IMesh* Mesh = nullptr;
         IRenderableMesh* RMesh = nullptr;
         int const EngineIndex = static_cast<int>(This->Arch->EngineIndex);
+        auto* const handle = reinterpret_cast<void*>(static_cast<intptr_t>(EngineIndex));
+        // Only the zero-count visual recipe borrows a lower LOD. Both interfaces
+        // must describe the same level. Leave unrelated archetypes untouched.
+        int levels = 0, previousLod = 0;
+        bool const changedLod = decorationLod > 0 && This->CountIni == 0 &&
+            DALib::Renderer->GetArchetypeLodCount(handle, &levels) == 0 && decorationLod < levels &&
+            DALib::Renderer->GetArchetypeCurrentLod(handle, &previousLod) == 0 &&
+            DALib::Renderer->SetArchetypeLod(handle, decorationLod) == 0;
         if (DALib::Engine->QueryEngineComponent(EngineIndex, const_cast<char*>(Iids::Mesh),
                                                 reinterpret_cast<void**>(&Mesh)) < 0)
         {
+            if (changedLod)
+                DALib::Renderer->SetArchetypeLod(handle, previousLod);
             // 0x00525a54..0x00525a8b: no mesh block, whatever was handed out released, and
             // no vertex source descriptor.
             This->Mesh = nullptr;
@@ -668,12 +683,17 @@ void CliDynamicAsteroidParseIni(FCliDynamicAsteroid* This, INI_Reader& Reader)
             Mesh->GetFaceGroupMaterial(&This->Material);
         Mesh->GetFaceGroupPrimitiveType(&This->PrimitiveType);
         Mesh->CloseFaceGroup();
-        // 0x00525ac8..0x00525ad5: DALib::Renderer slot 13 (engine index, LOD 0).
-        DALib::Renderer->SetArchetypeLod(reinterpret_cast<void*>(static_cast<intptr_t>(EngineIndex)), 0);
-        // 0x00525ad8..0x00525aee: IRenderableMesh; the result is not tested.
+        // 0x00525ad8..0x00525aee: IRenderableMesh.
         DALib::Engine->QueryEngineComponent(EngineIndex,
                                             const_cast<char*>(Iids::RenderableMesh),
                                             reinterpret_cast<void**>(&RMesh));
+        if (changedLod)
+            DALib::Renderer->SetArchetypeLod(handle, previousLod);
+        if (!RMesh)
+        {
+            Mesh->Release();
+            return;
+        }
         // 0x00525af1..0x00525b12: the block, operator new(0x10) zeroed.
         FCliDynamicAsteroidMesh* const Block =
             static_cast<FCliDynamicAsteroidMesh*>(::operator new(sizeof(FCliDynamicAsteroidMesh)));
@@ -794,7 +814,7 @@ void CliDynamicAsteroidUpdate(FCliDynamicAsteroid* This, FSpaceCamera* Cam, floa
     Centre.y = OffsetY + CamPos[1];
     Centre.z = OffsetZ + CamPos[2];
 #ifdef FREELANCER_RP9
-    // Port-only band_thickness: the zone's plane through its centre (origin O, normal N = local Y,
+    // Nomad Legacy Engine band_thickness: the zone's plane through its centre (origin O, normal N = local Y,
     // in-plane U / V), and the camera itself as the centre of recycling and placement.
     float const BandThickness = This->Zone != nullptr ? DynamicBandOf(This) : 0.0f;
     float BandO[3] = {0.0f, 0.0f, 0.0f}, BandN[3] = {0.0f, 1.0f, 0.0f};
@@ -945,7 +965,7 @@ void CliDynamicAsteroidUpdate(FCliDynamicAsteroid* This, FSpaceCamera* Cam, floa
         }
 
 #ifdef FREELANCER_RP9
-        // Port-only band_thickness: this slot's point in the slab, decided before a gameobj is
+        // Nomad Legacy Engine band_thickness: this slot's point in the slab, decided before a gameobj is
         // made for it. The height target is bell-shaped about the plane; the point is on the
         // placement sphere about the camera at that height.
         Vector BandPlace;
@@ -990,9 +1010,9 @@ void CliDynamicAsteroidUpdate(FCliDynamicAsteroid* This, FSpaceCamera* Cam, floa
         {
             This->SlotPtrs[Index] = CliDynamicAsteroidSpawn(This);
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's dynastex.dll (0x00525eec): remember the archetype's hit_pts.
+            // Nomad Legacy Engine, adoxa's dynastex.dll (0x00525eec): remember the archetype's hit_pts.
             if (This->SlotPtrs[Index] != nullptr && This->SlotPtrs[Index]->GetObject() != nullptr &&
-                PORT_PLUGIN_ON("dynastex"))
+                NOMAD_PLUGIN_ON("dynastex"))
             {
                 FDynastexHealth Entry;
                 Entry.HitPts = This->SlotPtrs[Index]->GetObject()->get_archetype()->HitPts;
@@ -1095,7 +1115,7 @@ void CliDynamicAsteroidUpdate(FCliDynamicAsteroid* This, FSpaceCamera* Cam, floa
         }
 
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's dynastex.dll (0x0052610e): fresh health, +-10%, on every placement.
+        // Nomad Legacy Engine, adoxa's dynastex.dll (0x0052610e): fresh health, +-10%, on every placement.
         {
             std::map<FCliDynamicAsteroidGameobj const*, FDynastexHealth>::iterator const Found =
                 DynastexHealth().find(This->SlotPtrs[Index]);
@@ -1196,7 +1216,7 @@ void CliDynamicAsteroidDraw(FCliDynamicAsteroid* This, FSpaceCamera* Cam,
         This->Material->Bind(nullptr);
 
 #ifdef FREELANCER_RP9
-    // Port-only (IRPRockNormals): the [DynamicAsteroids] rocks of a field are drawn right here, as one
+    // Nomad Legacy Engine (IRPRockNormals): the [DynamicAsteroids] rocks of a field are drawn right here, as one
     // shared mesh and material through DrawIndexedPrimitiveVb, never through the scene's object list
     // or FMaterial::Submit, so neither the object scope nor the texture profile reaches them. Open
     // the scope for the whole group; ice, nomad, lair and dyson models keep their own shaders.
@@ -1344,11 +1364,11 @@ void CliDynamicAsteroidDraw(FCliDynamicAsteroid* This, FSpaceCamera* Cam,
         // 0x00526576..0x005265be: the material, then DrawIndexedPrimitiveVb(prim +0xac,
         // lock[0], lock[2], count +0xa4, the indices, their count, 0).
 #ifdef FREELANCER_RP9
-        // Port-only: the rocks are drawn here, not through the scene's object list, so the
+        // Nomad Legacy Engine: the rocks are drawn here, not through the scene's object list, so the
         // local-shadow receiver path never sees them. In a planet's (or ring's) shadow their
         // direct light (diffuse) drops to [Render] dynamic_asteroid_shadow_floor; ambient stays.
         static float const S_Floor = (std::max)(0.0f, (std::min)(1.0f,
-            PortConfigFloat("Render", "dynamic_asteroid_shadow_floor", 0.15f)));
+            NomadConfigFloat("Render", "dynamic_asteroid_shadow_floor", 0.15f)));
         float Lit[0x11];
         std::memcpy(Lit, MaterialBlock, sizeof(Lit));
         {

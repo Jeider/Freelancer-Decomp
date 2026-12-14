@@ -8,7 +8,7 @@
 #include "space_camera.h"
 #include "globals.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "nebula_volume.h"
 #include "render_ex.h"
 #include "win3d_render.h"
@@ -102,8 +102,8 @@ void CloakVisualDraw(FSpaceCamera* camera)
 #ifdef FREELANCER_RP9
     if(!camera||!DALib::Engine||!DALib::Renderer||!RenderEx::IsAvailable()||
        !GetGameOption(kGameOptEffectsGroup)||!GetGameOption(kGameOptObjectsGroup)||!GetGameOption(kGameOptShips)||
-       !PortConfigInt("Render","cloak_refraction",1))return;
-    const float strength=Clamp(PortConfigFloat("Render","cloak_refraction_strength",1),0,3);
+       !NomadConfigInt("Render","cloak_refraction",1))return;
+    const float strength=Clamp(NomadConfigFloat("Render","cloak_refraction_strength",1),0,3);
     if(!(strength>0))return;
     unsigned frame=GetClientFrameCount();
     if(frame!=LastFrame){

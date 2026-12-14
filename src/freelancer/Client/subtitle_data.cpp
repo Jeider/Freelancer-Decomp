@@ -1,4 +1,5 @@
 #include "subtitle_data.h"
+#include "common_id.h"
 #include <windows.h>
 #include <xmllite.h>
 #include <shlwapi.h>
@@ -34,6 +35,18 @@ namespace
         std::wstring text = value;
         r->MoveToElement();
         return text;
+    }
+    unsigned NicknameId(std::wstring const& name)
+    {
+        if (name.empty() || name.size() > 255)
+            throw std::runtime_error("Expected Voice and Msg nicknames");
+        std::string nickname;
+        for (auto c : name)
+        {
+            if (c < 33 || c > 126) throw std::runtime_error("Invalid Voice or Msg nickname");
+            nickname.push_back(static_cast<char>(c));
+        }
+        return CreateID(nickname.c_str());
     }
     double Time(std::wstring const& s)
     {
@@ -127,10 +140,17 @@ bool ReadXml(wchar_t const* path, Database& result, std::wstring& error)
         Entry entry;
         Part part;
         std::wstring key;
+        std::pair<unsigned, unsigned> voiceKey;
         auto finishEntry = [&]() {
             if (dynamic && entry.parts.empty()) throw std::runtime_error("Empty Dynamic entry");
             entry.text = Trim(entry.text);
-            if (!parsed.emplace(key, std::move(entry)).second) throw std::runtime_error("Duplicate AudioFile");
+            if (key.empty())
+            {
+                if (!parsed.voices.emplace(voiceKey, std::move(entry)).second)
+                    throw std::runtime_error("Duplicate Voice and Msg");
+            }
+            else if (!parsed.files.emplace(key, std::move(entry)).second)
+                throw std::runtime_error("Duplicate AudioFile");
             inside = false;
         };
         while ((hr = reader->Read(&type)) == S_OK)
@@ -146,9 +166,16 @@ bool ReadXml(wchar_t const* path, Database& result, std::wstring& error)
                 else if (root && depth == 1 && (name == L"Static" || name == L"Dynamic") && !inside)
                 {
                     entry = Entry{};
-                    key = AudioKey(Attr(reader.Get(), L"AudioFile"));
-                    if (key.empty()) throw std::runtime_error("Empty AudioFile");
-                    entry.area = Attr(reader.Get(), L"TextArea");
+                    key = AudioKey(Attr(reader.Get(), L"AudioFile", false));
+                    auto voice = Trim(Attr(reader.Get(), L"Voice", false));
+                    auto msg = Trim(Attr(reader.Get(), L"Msg", false));
+                    if (key.empty())
+                        voiceKey = {NicknameId(voice), NicknameId(msg)};
+                    else if (!voice.empty() || !msg.empty())
+                        throw std::runtime_error("Use either AudioFile or Voice and Msg");
+                    entry.area = Attr(reader.Get(), L"TextArea", !key.empty());
+                    if (key.empty() && entry.area.empty()) entry.area = L"Ingame";
+                    entry.followCamera = key.empty() && (entry.area == L"Ingame" || entry.area == L"Cinematic");
                     static wchar_t const* areas[] = {L"Debug", L"Cinematic", L"News", L"Ingame", L"Ingame_BG", L"Ingame_NN"};
                     if (std::none_of(std::begin(areas), std::end(areas), [&](auto a) { return entry.area == a; }))
                         throw std::runtime_error("Unknown TextArea");
@@ -186,7 +213,7 @@ bool ReadXml(wchar_t const* path, Database& result, std::wstring& error)
             }
         }
         if (FAILED(hr) || !root || inside || inPart) throw std::runtime_error("Malformed subtitle XML");
-        result.swap(parsed);
+        result = std::move(parsed);
         return true;
     }
     catch (std::exception const& e)

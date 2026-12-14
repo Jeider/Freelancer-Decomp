@@ -28,7 +28,7 @@
 #include "nn_text_scratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "rich_text_win.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h"           // port-only adoxa plugins (scroller)
+#include "nomad_plugins.h"           // Nomad Legacy Engine adoxa plugins (scroller)
 #endif
 #include "ship_view_control.h"
 #include "win3d.h"                  // Win3DFindByName, Win3DDeleteTree, Win3DGetMouseRay
@@ -40,7 +40,7 @@
 #include "common_misc.h"            // SinglePlayer
 #include "common_text.h"            // RenderDisplayList, StyleNode
 #ifdef FREELANCER_FLSHARP
-#include "common_flsharp.h"     // port-only FLSharp feature switches
+#include "common_flsharp.h"     // Nomad Legacy Engine FLSharp feature switches
 #endif
 
 #include <list>
@@ -889,9 +889,9 @@ void NnShipTrader::SelectRow(int Row)
         InfoValues->ClearContent();
         InfoValues->AppendContent(Text);
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's scroller (docs/adoxa.md; 0x004b8ee3 -> JMP +6): the values pane
+        // Nomad Legacy Engine, adoxa's scroller (docs/adoxa.md; 0x004b8ee3 -> JMP +6): the values pane
         // keeps its scroll bar, which scrolls the stats pane as well (rich_text_win.cpp).
-        if (!PORT_PLUGIN_ON("scroller"))
+        if (!NOMAD_PLUGIN_ON("scroller"))
 #endif
         InfoValues->SetAutoScrollbar(false);
     }
@@ -927,7 +927,7 @@ void NnShipTrader::SelectRow(int Row)
     {
         // 004b900a..004b904d: reputation (ids 0x61c).
 #ifdef FREELANCER_FLSHARP
-        // Port-only (FLSharp print_rep_requirements, PrintShipRepRequirement_Hook at
+        // Nomad Legacy Engine (FLSharp print_rep_requirements, PrintShipRepRequirement_Hook at
         // 0x004b9010): the ids formatted with the row's required reputation percentage.
         if (FlsharpFeatureEnabled("print_rep_requirements") && Selected >= 0 && Selected < RowCount)
         {

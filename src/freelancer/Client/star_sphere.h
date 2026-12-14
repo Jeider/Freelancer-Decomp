@@ -9,7 +9,6 @@
 #ifdef FREELANCER_RP9
 // Distance-sorted solar sprite, including suns culled by the retail field object queue.
 void StarSphereDrawNebulaBillboard(void* Sphere, void* Camera);
-void StarSpherePreparePlanetHalos(void* Camera, bool Enabled);
 #endif
 
 // Retail SunEffect / StarSphere — freelancer.exe PTR_FUN_005db658 (7 slots).

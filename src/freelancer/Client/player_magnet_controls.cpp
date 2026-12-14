@@ -17,7 +17,7 @@
 #include "nn_modal.h"
 #include "nn_text_control.h"
 #include "player_behavior.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "space_camera.h"
 #include "space_letterbox.h"
 #include "space_state.h"
@@ -256,7 +256,7 @@ void Draw(CETractor& tractor,FSpaceCamera* camera)
 bool InitHud(WinControl* host)
 {
     float zero[3]={},half[3]={.09f,.014f,0};
-    bool ru=_stricmp(PortLanguage(),"ru")==0;
+    bool ru=_stricmp(NomadLegacyLanguage(),"ru")==0;
     unsigned long white=0xffffffff;
     for (auto action:{Action::Align,Action::RotationGuides})
     {
@@ -296,7 +296,7 @@ void UpdateHud(WinControl* host,bool visible)
     auto* hint=dynamic_cast<NnTextControl*>(host->FindChild("MagnetRotateHint"));
     if (!hint) return;
     hint->SetProperty(1,!usable || !rotationGuides,0);if (!usable || !rotationGuides) return;
-    bool ru=_stricmp(PortLanguage(),"ru")==0;
+    bool ru=_stricmp(NomadLegacyLanguage(),"ru")==0;
     wchar_t text[96];
     if (drag.axis>=0) swprintf_s(text,L"%lc: %.0f\u00b0  |  Shift: x0.25",L"XYZ"[drag.axis],drag.angle*180/Pi);
     else if (hovered>=0) swprintf_s(text,ru ? L"%lc: \u0442\u044f\u043d\u0438\u0442\u0435 \u043a\u043e\u043b\u044c\u0446\u043e \u043c\u044b\u0448\u044c\u044e" : L"%lc: drag this ring",L"XYZ"[hovered]);

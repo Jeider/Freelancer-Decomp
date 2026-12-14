@@ -11,6 +11,7 @@ bool transportCargo(EquipDesc const& item, CargoLoading::CarrierSettings const& 
 
 bool parkTransport(State& s, CShip* player)
 {
+    if(boarding(s))return true;
     auto const& settings = CargoLoading::Settings(s.vehicleArch);
     auto* arch = Archetype::GetSolar(settings.boardingSolar);
     auto* world = SysDB_LookupSystem(player->PhysicsSystemId);
@@ -69,7 +70,10 @@ bool prepareTransport(State& s, CShip* player, T const& pose, unsigned trailerOv
     if (supplies && !seedDelivery(s,ids)) return false;
     arch->get_undamaged_collision_group_list(s.vehicle.Groups);
     s.parkedPose = native(pose);
-    if(settings.trailer) {
+    // Keep a partial creation in the same watchers when the world is not ready.
+    // Retrying must never overwrite a live wagon with another one.
+    if(!parkTransport(s,player))return false;
+    if(settings.trailer && !carrier(s)) {
         unsigned trailer=trailerOverride?trailerOverride:settings.trailer;
         auto* trailerArch=Archetype::GetShip(trailer);
         if(!trailerArch)return false;
@@ -79,7 +83,7 @@ bool prepareTransport(State& s, CShip* player, T const& pose, unsigned trailerOv
         s.carrier.watch(wagons);
         if(!wagons)return false;
     }
-    return parkTransport(s, player);
+    return carrier(s)!=nullptr;
 }
 
 void snapshotTransport(CEqObj* object, unsigned archetype, ShipCacheRecord& result)

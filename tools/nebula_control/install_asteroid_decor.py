@@ -31,8 +31,8 @@ def prepare():
     deps,count=base.verify_imports(('Server.dll','freelancer.exe'))
     files={GAME/'bin'/n:BUILD/'bin'/n for n in ('Server.dll','Server.pdb','freelancer.exe','freelancer.pdb')}
     files[GAME/'DATA_EXTRA/SHADERS/far_rocks.hlsl']=ROOT/'DATA_EXTRA/SHADERS/far_rocks.hlsl'
-    config=OUT/'port.ini';config.write_bytes(configuration((GAME/'bin/port.ini').read_bytes()))
-    files[GAME/'bin/port.ini']=config
+    config=OUT/'nomad_legacy_engine.ini';config.write_bytes(configuration((GAME/'bin/nomad_legacy_engine.ini').read_bytes()))
+    files[GAME/'bin/nomad_legacy_engine.ini']=config
     for name,h in check['cache_files'].items():
         p=OUT/'gpu_probe/cache'/name;assert base.digest(p)==h
         files[base.cache_path()/name]=p

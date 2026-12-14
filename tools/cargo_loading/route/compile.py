@@ -14,11 +14,13 @@ def main():
     compiler, env = compiler_env()
     units = [('Common/common_cargo_loading.cpp', 'COMMON_EXPORTS'),
              ('Server/server_cargo_loading.cpp', 'SERVER_EXPORTS'),
+             ('Server/server_gameobject.cpp', 'SERVER_EXPORTS'), ('Server/server_loot.cpp', 'SERVER_EXPORTS'),
              ('Server/server_pub.cpp', 'SERVER_EXPORTS'), ('Server/server_train_yard.cpp', 'SERVER_EXPORTS'),
              ('Content/CargoRoute.cpp', ''), ('Content/GameSupport.cpp', ''),
              ('Content/RpgDialog.cpp', ''), ('freelancer/Client/nn_cargo_contract.cpp', ''),
              ('freelancer/Client/nn_mission_vendor.cpp', ''),
              ('freelancer/Client/hud_target_panel.cpp', ''), ('freelancer/Client/player_cargo_loading.cpp', ''),
+             ('freelancer/Client/hud_status_core.cpp', ''), ('freelancer/Client/client_gameobj.cpp', ''),
              ('freelancer/Client/player_route.cpp', ''), ('freelancer/Client/hud_maneuvers.cpp', ''),
              ('freelancer/Client/space_state.cpp', '')]
     if len(sys.argv) > 1:
@@ -29,6 +31,8 @@ def main():
                    '/DWIN32', '/D_CRT_SECURE_NO_WARNINGS', '/D_ITERATOR_DEBUG_LEVEL=1', '/DFREELANCER_RPG_WORLD',
                    '/DFREELANCER_PLAYER_FLIGHT_ACTIONS',
                    '/I' + str(ROOT / 'src/include'), '/I' + str(ROOT / 'src/Common')]
+        if source.startswith('freelancer/'):
+            command.append('/DFREELANCER_MOD_PLUGINS')
         if export:
             command.append('/D' + export)
         command.append(str(ROOT / 'src' / source))

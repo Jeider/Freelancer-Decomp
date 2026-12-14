@@ -20,13 +20,13 @@ inline unsigned CreateID(char const* name) {
     unsigned id=2166136261u;for(;*name;++name)id=(id^unsigned(*name))*16777619u;return id;
 }
 inline std::map<std::string,std::string> config;
-inline void PortConfigString(char const*,char const* key,char const* fallback,char* out,unsigned size) {
+inline void NomadConfigString(char const*,char const* key,char const* fallback,char* out,unsigned size) {
     auto it=config.find(key);strncpy_s(out,size,it==config.end()?fallback:it->second.c_str(),_TRUNCATE);
 }
-inline int PortConfigInt(char const*,char const* key,int fallback) {
+inline int NomadConfigInt(char const*,char const* key,int fallback) {
     auto it=config.find(key);return it==config.end()?fallback:std::stoi(it->second);
 }
-inline float PortConfigFloat(char const*,char const* key,float fallback) {
+inline float NomadConfigFloat(char const*,char const* key,float fallback) {
     auto it=config.find(key);return it==config.end()?fallback:std::stof(it->second);
 }
 #define FDUMP(...) ((void)0)

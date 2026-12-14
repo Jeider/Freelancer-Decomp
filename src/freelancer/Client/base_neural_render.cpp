@@ -3,7 +3,7 @@
 #include "menu_universe_base.h"
 #include "render/IRPBaseNeural.h"
 #include "dalib.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "graphics_settings.h"
 #include "room_camera.h"
 #include "gf_script.h"
@@ -31,7 +31,7 @@ void BaseNeural::BeginScene()
     if(!Allowed||!Enabled()||!GetClientLocationCurrentBase()||!GetClientLocationCurrentRoom())return;
     if(!Pipeline&&DALib::Pipeline)DALib::Pipeline->QueryInterface(Iids::RPBaseNeural,reinterpret_cast<void**>(&Pipeline));
     if(!Pipeline)return;
-    float scale=PortConfigFloat("BaseNeural","supersample_scale",1.f);
+    float scale=NomadConfigFloat("BaseNeural","supersample_scale",1.f);
     if(!std::isfinite(scale)||scale<=1.f)return;
     Supersampling=Pipeline->BeginBaseSupersample(scale)==0;
 }
@@ -83,8 +83,8 @@ bool BaseNeural::FinishScene()
         { float d = Camera->Orient[i] - LastOrientation[i]; OrientationDelta += d*d; }
         F.reset |= PositionDelta > 4.f || OrientationDelta > .2f || std::fabs(Camera->HalfFovXDeg - LastFov) > 1.f;
     }
-    F.mode = PortConfigInt("BaseNeural", "mode", 1) == 2 ? BaseNeuralBridge::Neural : BaseNeuralBridge::Passthrough;
-    int const Timeout = PortConfigInt("BaseNeural", "result_deadline_ms", 50);
+    F.mode = NomadConfigInt("BaseNeural", "mode", 1) == 2 ? BaseNeuralBridge::Neural : BaseNeuralBridge::Passthrough;
+    int const Timeout = NomadConfigInt("BaseNeural", "result_deadline_ms", 50);
     F.timeout_ms = Timeout < 1 ? 1u : Timeout > 250 ? 250u : static_cast<unsigned>(Timeout);
     F.strength = StrengthPercent() / 100.f;
     int const Result = Pipeline->ProcessBaseNeural(&F);

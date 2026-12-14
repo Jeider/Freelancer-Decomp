@@ -17,7 +17,7 @@ def main():
     (PROBE/'bin').mkdir(parents=True,exist_ok=True)
     shaders=PROBE/'DATA_EXTRA/SHADERS';shaders.mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/'DATA_EXTRA/SHADERS/surface_material.hlsl',shaders/'surface_material.hlsl')
-    shutil.copy2(Path('D:/Games/FL_MOD/bin/port.ini'),PROBE/'bin/port.ini')
+    shutil.copy2(Path('D:/Games/FL_MOD/bin/nomad_legacy_engine.ini'),PROBE/'bin/nomad_legacy_engine.ini')
     assets={};mat=mesh.DATA/'SOLAR/ASTEROIDS_MOD/om15/ast_om15.mat'
     assets[str(mat)]=digest(mat);library=mesh.leaves(mat.read_bytes())[1]
     textures={mesh.crc(n.split('/')[-2]):b.rstrip(b'\0').decode('ascii') for n,_,b in library if n.lower().endswith('/dt_name')}

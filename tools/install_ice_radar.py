@@ -10,7 +10,7 @@ from install_hyperspace_tunnel import copy, digest, safe
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / 'src/obj/ice_radar_install'
-PORT = 'bin/port.ini'
+PORT = 'bin/nomad_legacy_engine.ini'
 HUD = 'DATA/INTERFACE/hud.ini'
 PAYLOAD = ('bin/freelancer.exe', 'bin/freelancer.pdb', 'bin/Shading.dll',
            'bin/Shading.pdb', 'bin/RP9.dll', 'bin/RP9.pdb',

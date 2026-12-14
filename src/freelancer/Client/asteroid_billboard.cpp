@@ -37,7 +37,7 @@
 #include <stdlib.h>
 #include <unordered_map>
 #include <vector>
-#include "port_config.h"
+#include "nomad_config.h"
 #include "asteroid_indexed_geometry.h"
 #include "solar_spheres.h"
 #endif
@@ -746,7 +746,7 @@ void BillboardEmitRock(FAsteroidBillboardBlock* /*Bb*/, FAsteroidBillboardRock* 
 #ifdef FREELANCER_RP9
 namespace
 {
-    // Port-only band mode state, beside the block (whose size is fixed), keyed by it.
+    // Nomad Legacy Engine band mode state, beside the block (whose size is fixed), keyed by it.
     struct FBillboardBand
     {
         float Thickness = 0.0f; // half-height of the slab around the zone's plane; 0 = no band
@@ -933,7 +933,7 @@ void BillboardDraw(FAsteroidBillboardBlock* Bb, FSpaceCamera* Camera,
     double const InnerSq = RadiusSq - FadeSq;
 
 #ifdef FREELANCER_RP9
-    // Port-only band mode: the rocks lie in a slab of +-Thickness around the zone's plane, spread
+    // Nomad Legacy Engine band mode: the rocks lie in a slab of +-Thickness around the zone's plane, spread
     // over the horizontal distances Near..Far from the camera's foot on the plane.
     FBillboardBand* Band = nullptr;
     {
@@ -1030,10 +1030,10 @@ void BillboardDraw(FAsteroidBillboardBlock* Bb, FSpaceCamera* Camera,
     // 0x0054edf6..0x0054ee3a: FUN_0054f9c0 inlined; three vertices per rock.
     int Deferred = 0;
 #ifdef FREELANCER_RP9
-    // Port-only: a rock in a planet's shadow keeps only billboard_shadow_floor of its colour. The
+    // Nomad Legacy Engine: a rock in a planet's shadow keeps only billboard_shadow_floor of its colour. The
     // factor is made once per rock where its alpha is final; the blended pass reuses it.
     static float const S_ShadowFloor =
-        (std::max)(0.0f, (std::min)(1.0f, PortConfigFloat("Render", "billboard_shadow_floor", 0.15f)));
+        (std::max)(0.0f, (std::min)(1.0f, NomadConfigFloat("Render", "billboard_shadow_floor", 0.15f)));
     static std::vector<float> S_RockLit;
     S_RockLit.assign(static_cast<size_t>((std::max)(Bb->RockCount, 0)), 1.0f);
 #endif

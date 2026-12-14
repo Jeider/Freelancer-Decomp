@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 STAGE = REPO / 'src/obj/planet_lod_install'
-CONFIG = 'bin/port.ini'
+CONFIG = 'bin/nomad_legacy_engine.ini'
 SHADER = 'DATA_EXTRA/SHADERS/planet_surface.hlsl'
 PAYLOAD = ('bin/freelancer.exe', 'bin/freelancer.pdb', 'bin/RP9.dll', 'bin/RP9.pdb',
            'bin/Shading.dll', 'bin/Shading.pdb', SHADER)

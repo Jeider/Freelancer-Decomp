@@ -28,7 +28,7 @@ def prepare():
     assert data['script']==base.digest(ROOT/'tools/nebula_control/audit_asteroid_fields.py')
     dependencies,count=base.verify_imports(('Server.dll','freelancer.exe'))
     resource=base.verify_resource(BUILD/'bin/freelancer.exe')
-    guards=[base.GAME/name for name in ('RP9.dll','RP9.pdb','Common.dll','Shading.dll','Content.dll','port.ini')]
+    guards=[base.GAME/name for name in ('RP9.dll','RP9.pdb','Common.dll','Shading.dll','Content.dll','nomad_legacy_engine.ini')]
     guards += list((GAME/'DATA_EXTRA/SHADERS').glob('*.hlsl'))
     guards += [GAME/'DATA_EXTRA/VOLUMETRIC/volumetric.ini']
     native=json.loads((OUT.parents[1]/'lod/native/om15_trial/installation.json').read_text())

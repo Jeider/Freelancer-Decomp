@@ -43,7 +43,7 @@ struct GameObject:IObjRW {''')
     stub+='''
 #include "procedural_asteroids.h"
 int decorationsOnly=0;
-int PortConfigInt(char const*,char const* key,int fallback){return !strcmp(key,"procedural_asteroid_decor_only")?decorationsOnly:fallback;}
+int NomadConfigInt(char const*,char const* key,int fallback){return !strcmp(key,"procedural_asteroid_decor_only")?decorationsOnly:fallback;}
 using DWORD=unsigned long;
 DWORD GetTickCount(){return 2000;}
 struct CHAT_ID {unsigned Id;explicit CHAT_ID(unsigned id):Id(id){}};

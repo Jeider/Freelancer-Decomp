@@ -10,6 +10,7 @@
 #include <vector>
 #include <limits>
 #include "../src/freelancer/Client/jumphole_visual_state.h"
+#include "../src/freelancer/Client/jumphole_visibility.h"
 #include "../src/freelancer/Client/jumphole_visual_geometry.h"
 #include "../src/freelancer/Client/tradelane_visual_noise.h"
 
@@ -27,6 +28,7 @@ static IDirect3DTexture9 *SceneColor,*SceneDepth;
 static IDirect3DVertexBuffer9* VB;
 static bool WarpEnabled=true,GlowEnabled=true,WallOnly=false,Beauty=false;
 static float Letterbox=1,Clock=3,BlockerDepth=0;
+static float LensWeight=1;
 static IDirect3DTexture9* Background;
 static IDirect3DVolumeTexture9* Noise;
 using Vertex = FJumpHoleVertex;
@@ -170,7 +172,14 @@ static void Draw() {
             Dev->SetSamplerState(sampler,D3DSAMP_MIPFILTER,D3DTEXF_NONE);
         }
         Dev->SetDepthStencilSurface(nullptr);Dev->SetRenderState(D3DRS_ZENABLE,FALSE);Dev->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);
+        float state[4];
+        if(LensWeight<1) {
+            Check(Dev->GetPixelShaderConstantF(0,state,1));
+            float lens[4]={state[0],state[1],state[2],state[3]*LensWeight};
+            Check(Dev->SetPixelShaderConstantF(0,lens,1));
+        }
         Geometry(JumpHoleLensVertexCount);Dev->SetTexture(0,nullptr);Dev->SetTexture(1,nullptr);
+        if(LensWeight<1) Check(Dev->SetPixelShaderConstantF(0,state,1));
     }
     // Production cloud uses sampled depth in both passes; proxy Z must not produce a false pass.
     Dev->SetDepthStencilSurface(nullptr);Dev->SetRenderState(D3DRS_ZENABLE,FALSE);Dev->SetRenderState(D3DRS_ALPHABLENDENABLE,TRUE);
@@ -281,6 +290,77 @@ static void CheckLifecycle() {
     Require(JumpHoleApproachStrength(true,.146f,-.438f,-28)>.99f,"authored docking mount reaches approach peak");Require(JumpHoleApproachStrength(true,0,0,-330)<JumpHoleApproachStrength(true,0,0,-168),"approach grows along authored docking path");
     Require(JumpHoleIngressEnvelope(0)>.8f&&JumpHoleIngressEnvelope(.08f)>.99f,"entry is visible immediately despite zero JumpOutTime");Require(JumpHoleIngressEnvelope(-1)==0&&JumpHoleIngressEnvelope(JumpHoleIngressDuration)==0&&JumpHoleIngressEnvelope(std::numeric_limits<float>::quiet_NaN())==0,"entry ends at production duration and rejects invalid age");
 }
+static void CheckWorldLod() {
+    CompileOptics();
+    Size(768,512);
+    float const hue[3]={.28f,1,.48f};
+    float palette[4]={};
+    Require(JumpHolePaletteMultiplier(hue,palette),"green hole palette");
+    auto render=[&](float distance,float gain,const char* name,bool blocker=false,bool bright=false) {
+        Camera(0,0,distance);
+        Params(0,3,0,gain);
+        auto lod=JumpHoleVisualLod(distance);
+        float blend[4]={0,0,1-lod.Funnel,1-lod.Optics};
+        Check(Dev->SetPixelShaderConstantF(6,blend,1));
+        Check(Dev->SetPixelShaderConstantF(7,palette,1));
+        WarpEnabled=CombinedOptics=lod.Optics>0;
+        LensWeight=lod.Optics;
+        OpticsParams(0,3,gain*lod.Optics);
+        OC[1]=0;
+        OC[23]=1;
+        memcpy(OC+44,palette,sizeof(palette));
+        return Render(name,bright||blocker,blocker);
+    };
+    for(int d:{8000,6400,4800,3300,2400,1600}) {
+        char name[64];
+        sprintf(name,"lod_%d",d);
+        auto image=render(float(d),1,name);
+        int pixels=0;
+        long long red=0,green=0,blue=0;
+        for(auto p:image) {
+            pixels+=(p&0xffffff)!=0;
+            red+=(p>>16)&255;
+            green+=(p>>8)&255;
+            blue+=p&255;
+        }
+        printf("distance %d: %d pixels, RGB totals %lld %lld %lld\n",d,pixels,red,green,blue);
+        Require(pixels>200&&green>red&&green>blue,"resolved glow keeps the source palette");
+        Require(Changes(image,render(float(d),1,nullptr))==0,"paused LOD is stable");
+        auto blocked=render(float(d),1,nullptr,true);
+        int leaks=0;
+        for(int y=H/4;y<3*H/4;++y) for(int x=W/4;x<3*W/4;++x)
+            leaks+=(blocked[y*W+x]&0xffffff)!=0xff00ff;
+        Require(leaks==0,"foreground occludes glow and optics");
+    }
+    for(float d:{1600.f,3200.f,6400.f}) {
+        auto before=render(d-1,1,nullptr);
+        auto after=render(d+1,1,nullptr);
+        int changed=Changes(before,after,12);
+        printf("boundary %.0f: %d pixels changed by >12 levels over 2m\n",d,changed);
+        Require(changed<W*H/1000,"no whole-image jump across either side of LOD");
+    }
+    auto hidden=render(7400,0,nullptr);
+    auto dim=render(7400,.35f,nullptr);
+    auto full=render(7400,1,nullptr);
+    long long half=0,all=0;
+    int residual=0;
+    for(size_t i=0;i<hidden.size();++i) {
+        residual+=(hidden[i]&0xffffff)!=0;
+        half+=(dim[i]>>8)&255;
+        all+=(full[i]>>8)&255;
+    }
+    Require(residual==0,"opaque fog hides distant cloud");
+    Require(all>0&&fabs(double(half)/all-.35)<.01,"distance glow responds to fog transmittance");
+    D3DLOCKED_RECT r;
+    Check(Background->LockRect(0,&r,nullptr,0));
+    for(int y=0;y<H;++y) memset((char*)r.pBits+y*r.Pitch,255,W*4);
+    Check(Background->UnlockRect(0));
+    auto flash=render(3300,1,"lod_flash",false,true);
+    int floor=255;
+    for(auto p:flash) floor=std::min(floor,int((p>>8)&255));
+    printf("3300m, white flash: darkest green channel %d\n",floor);
+    Require(floor>100&&floor<250,"bright backdrop remains visible inside the funnel");
+}
 int main(int argc,char**argv) {
     CheckLifecycle();if(argc>1&&strcmp(argv[1],"--lifecycle")==0)return 0;
     SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);CreateDirectoryA("src/obj/jumphole_check",nullptr);
@@ -296,6 +376,36 @@ int main(int argc,char**argv) {
     Dev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);Dev->SetRenderState(D3DRS_ZWRITEENABLE,FALSE);Dev->SetRenderState(D3DRS_ZFUNC,D3DCMP_LESSEQUAL);
     Dev->SetRenderState(D3DRS_ALPHATESTENABLE,FALSE);Dev->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_ONE);Dev->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
     Dev->SetRenderState(D3DRS_BLENDOP,D3DBLENDOP_ADD);Dev->SetRenderState(D3DRS_LIGHTING,FALSE);
+    if(argc>1&&strcmp(argv[1],"--lod")==0) {
+        CheckWorldLod();
+        return 0;
+    }
+    if(argc>1&&strcmp(argv[1],"--alignment")==0) {
+        CompileOptics();
+        OpticsMode=1;
+        for(int width:{1024,1366,1792}) {
+            Size(width,768);
+            for(float position:{-.52f,0.f,.52f}) {
+                Camera();
+                OpticsParams();
+                float const expected=W*.5f*(1+position);
+                // Translate the eye sideways in local space, with the cap at z=-240.
+                OC[16]=-position*OC[20]*(-240-OC[18]);
+                auto pixels=Render(nullptr,false);
+                int left=W,right=-1;
+                for(int y=0;y<H;++y) for(int x=0;x<W;++x)
+                    if(pixels[y*W+x]&0xffffff) {
+                        left=std::min(left,x);
+                        right=std::max(right,x);
+                    }
+                float const centre=.5f*(left+right);
+                printf("Viewport %dx%d  cap x %.2f  mirror x %.2f  offset %.2f px\n",
+                       W,H,expected,centre,centre-expected);
+                Require(right>left && fabsf(centre-expected)<6.f,"off-axis mirror stays inside the funnel");
+            }
+        }
+        return 0;
+    }
     if(argc>1&&strcmp(argv[1],"--opticsbench")==0) {
         CompileOptics();for(int size=0;size<2;++size){Size(size?3840:1920,size?2160:1080);Camera();OpticsParams();OpticsMode=1;Benchmark();MockShip=true;OpticsMode=2;OpticsParams(1);Benchmark();MockShip=false;}return 0;
     }

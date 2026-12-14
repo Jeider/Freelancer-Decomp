@@ -5,7 +5,7 @@
 #include "common_archetype.h"
 #include "engine_light.h"
 #include "globals.h" // GetClientElapsedTime
-#include "port_config.h"
+#include "nomad_config.h"
 #include "texture_panels.h"
 
 #include <algorithm>
@@ -129,7 +129,7 @@ namespace
 
     float ShadowReachFor(float Radius, float RingOuter)
     {
-        float const Default = PortConfigFloat("Render", "shadow_max_length", 200.0f);
+        float const Default = NomadConfigFloat("Render", "shadow_max_length", 200.0f);
         if (!(RingOuter > 0.0f))
             return Default;
         return (std::max)(Default, (RingOuter - Radius) * 1.15f + 500.0f);

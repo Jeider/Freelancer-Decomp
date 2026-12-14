@@ -45,7 +45,7 @@
 #include <windows.h>                 // CharUpperW (FUN_005b74d9)
 
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h"            // port-only adoxa plugins (territory, NoNavMap)
+#include "nomad_plugins.h"            // Nomad Legacy Engine adoxa plugins (territory, NoNavMap)
 #include "nn_arrival_text.h"         // TerritoryNavMapLabel / TerritoryNavMapHouses
 #include "common_ini.h"              // INI_Reader (nonavmap.ini)
 #endif
@@ -841,7 +841,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
             char const* Font = "SubHeader";
             unsigned Ids = 0x4e1u + static_cast<unsigned>(Index);
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's territory.dll (docs/adoxa.md; 0x00490358 / 0x004903b4 /
+            // Nomad Legacy Engine, adoxa's territory.dll (docs/adoxa.md; 0x00490358 / 0x004903b4 /
             // 0x00490410 / 0x0049046c): house_id 1249..1252 with NavMap = rewrites the label's
             // ids, position and font.
             if (FTerritoryNavMapHouse const* const House = TerritoryNavMapLabel(Index))
@@ -859,7 +859,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     }
 
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's territory.dll (docs/adoxa.md; 0x004904c4 JMP NavMap_Patch1,
+    // Nomad Legacy Engine, adoxa's territory.dll (docs/adoxa.md; 0x004904c4 JMP NavMap_Patch1,
     // navmap_houses): every other house with NavMap = becomes an unnamed, hidden label beside
     // them -- the faction labels' size, left aligned, centred.
     G_NavMapTerritoryLabels.clear();
@@ -1058,7 +1058,7 @@ bool NeuroNetNavMap::Slot23(unsigned Msg, unsigned A, unsigned B)
             for (int Index = 0; Index < 4; ++Index)
                 FactionLabels[Index]->SetProperty(1, 1, 0);
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's territory.dll (docs/adoxa.md; 0x00494806 NavMap_Patch3).
+            // Nomad Legacy Engine, adoxa's territory.dll (docs/adoxa.md; 0x00494806 NavMap_Patch3).
             NavMapTerritoryLabelsSetProperty(1, 1, 0);
 #endif
         }
@@ -1195,7 +1195,7 @@ void NeuroNetNavMap::InitialShow()
         {
             unsigned const Id = CurrentSystem->GetId();
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's NoNavMap.dll (docs/adoxa.md; 0x004911b7): the file's systems.
+            // Nomad Legacy Engine, adoxa's NoNavMap.dll (docs/adoxa.md; 0x004911b7): the file's systems.
             if (NoNavMapActive())
                 bNameHidden = NoNavMapListed(Id);
             else
@@ -1485,7 +1485,7 @@ namespace
         if (S_bRead)
             return S_Systems;
         S_bRead = true;
-        if (!PORT_PLUGIN_ON("NoNavMap"))
+        if (!NOMAD_PLUGIN_ON("NoNavMap"))
             return nullptr;
         INI_Reader Ini;
         if (!Ini.open("..\\data\\universe\\nonavmap.ini", false))

@@ -7,7 +7,7 @@
 #include "dataconfig_progress.h"
 #ifdef FREELANCER_ADOXA
 #include "adoxa_engclass.h" // engclass resource DLL
-#include "port_config.h"    // PortLanguageString
+#include "nomad_config.h"    // NomadLegacyLanguageString
 #endif
 
 #include "client_debris.h" // LoadDebrisArchFile (FUN_00530d20)
@@ -234,17 +234,17 @@ bool LoadClientIniData(char const* IniPath)
         }
 
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's engclass.dll (docs/adoxa.md; ResDll_Hook at 0x005b0fad): the
+        // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; ResDll_Hook at 0x005b0fad): the
         // plugin pushed its own module onto the ids module list after the [Resources] DLLs
         // and shifted its strings by the index. The port loads the language's copy of that
-        // DLL as resources only (port.ini [Language.<code>] engclass_resources; the mod has
+        // DLL as resources only (nomad_legacy_engine.ini [Language.<code>] engclass_resources; the mod has
         // engclass.dll in Russian and engclass_en.dll in English) -- its DllMain patches
         // retail addresses and must never run. A failed load still registers the null
         // handle, as FUN_005b0c30 does for a [Resources] DLL.
         if (EngclassOn())
         {
             char EngclassPath[MAX_PATH];
-            PortLanguageString("engclass_resources", "engclass.dll", EngclassPath,
+            NomadLegacyLanguageString("engclass_resources", "engclass.dll", EngclassPath,
                                sizeof(EngclassPath));
             if (EngclassPath[0] == '\0')
                 strcpy(EngclassPath, "engclass.dll");

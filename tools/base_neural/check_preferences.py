@@ -22,9 +22,9 @@ common=(ROOT/'src/Common/graphics_settings.cpp').read_text().replace('#include "
 common=common.split('#include "common_reputation.h"')[0].replace('#include "graphics_adapter.h"','')
 common=common.replace('client ? GraphicsAdapter::Detect() : GraphicsAdapter::Info{}','GraphicsAdapter::Detect()')
 common=common.replace('bool const client=executable && _strnicmp(executable+1,"freelancer",10)==0;','(void)executable;')
-grade=(ROOT/'src/freelancer/Client/color_grade_preferences.cpp').read_text().replace('#include "common_misc.h"','').replace('#include "port_config.h"','')
+grade=(ROOT/'src/freelancer/Client/color_grade_preferences.cpp').read_text().replace('#include "common_misc.h"','').replace('#include "nomad_config.h"','')
 prefs=(ROOT/'src/freelancer/Client/base_neural_preferences.cpp').read_text().replace('#include "common_misc.h"','')
-prefs=prefs.replace('#include "port_config.h"','')
+prefs=prefs.replace('#include "nomad_config.h"','')
 prefs='#define Preferences NeuralPreferencesState\n#define State NeuralState\n'+prefs+'\n#undef Preferences\n#undef State\n'
 ui=(ROOT/'src/freelancer/Client/nn_preferences_graphics.cpp').read_text()
 ui=ui[ui.index('namespace\n{'):]
@@ -32,7 +32,7 @@ perf=(ROOT/'src/freelancer/Client/perf_options.cpp').read_text()
 save=perf[perf.index('void SavePerfOptions('):]
 extra=r'''
 #include "base_neural_preferences.h"
-float __cdecl PortConfigFloat(char const*,char const*,float){return 1.f;}
+float __cdecl NomadConfigFloat(char const*,char const*,float){return 1.f;}
 '''
 checks=r'''
 void Write(char const* text){FILE* f=fopen("PerfOptions.ini","w");assert(f);fputs(text,f);fclose(f);}

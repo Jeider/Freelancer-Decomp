@@ -19,7 +19,7 @@
 нужны; код есть и в сборке `FreelancerDlss5=0`.
 
 Пользовательское значение: `[ColorGrade] preset=0..3` в `PerfOptions.ini`.
-Начальное значение можно задать одноимённым параметром в `bin/port.ini`;
+Начальное значение можно задать одноимённым параметром в `bin/nomad_legacy_engine.ini`;
 по умолчанию 0. Цветовые параметры пресетов: `src/RP9/ColorGradeShader.h`.
 Подписи RU/EN лежат в NameResources.dll и кеше Pythonlancer `text/static.py`.
 

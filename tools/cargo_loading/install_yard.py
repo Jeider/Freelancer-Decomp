@@ -53,7 +53,7 @@ def main():
         old[dst]=dst.read_bytes();new[dst]=src.read_bytes()
     solar=base.safe(GAME/'DATA/SOLAR/cargo_transports.ini',GAME)
     old[solar]=solar.read_bytes();new[solar]=(OUT/'transports/DATA/SOLAR/cargo_transports.ini').read_bytes()
-    config=base.safe(GAME/'bin/port.ini',GAME)
+    config=base.safe(GAME/'bin/nomad_legacy_engine.ini',GAME)
     old[config]=config.read_bytes()
     new[config]=section_key(section_key(old[config],b'CargoLoadingTest',b'enabled',b'1'),b'CargoLoadingTest',b'vehicle',b'all')
     print('Verified 10-file update: runtime, parked archetypes and all three test vehicles')

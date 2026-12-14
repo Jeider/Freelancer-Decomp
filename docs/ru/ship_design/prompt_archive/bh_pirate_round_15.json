@@ -1,0 +1,212 @@
+{
+  "title": "BHP56–58 · самостоятельные тяжёлые крылья Barracuda",
+  "round": "round_15",
+  "date": "2026-12-12",
+  "branch": "pirate",
+  "topic": "bh_family",
+  "user_direction": "слишком. всё-таки нужно явно выделение. откатывай. и попробуй сделать тяжелый блок. такой же тежелый как морда ската в грузовике. то е сть в эту сторону иди\nто есть не нужно сливать крыло. оно должно явно выделяться\nмы же freelancer делаем",
+  "tool": "image_gen.imagegen",
+  "source_models": [
+    {
+      "label": "elite",
+      "path": "D:/Games/FL_MOD/DATA/ships/bounty_hunter/bh_elite/bh_elite.cmp",
+      "sha256": "3976a10e59e6a3f639c5bb69ac0e0e0eaaa3abee6f87f633ab7c70023a4b4172"
+    },
+    {
+      "label": "mat",
+      "path": "D:/Games/FL_MOD/DATA/ships/liberty/li_playerships.mat",
+      "sha256": "3977b98d4f55ccb9625fe0e8d3bf3b90d0609b3ec968277cff895c69631deeb8"
+    },
+    {
+      "label": "bh_pir_freighter Refit 01",
+      "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/assets/bh_pir_freighter.cmp",
+      "sha256": "9308f9ec69825958d34cfcbeac4e6362b1fe5d3071370ee706cd5c61b7d1ded6"
+    }
+  ],
+  "preferred_parent": "BHP37",
+  "parent_art": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+  "parent_sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea",
+  "approved_body_id": "BHP37",
+  "scope": "bh_elite",
+  "selected": false,
+  "selected_ids": [],
+  "current_ids": [
+    "BHP56",
+    "BHP57",
+    "BHP58"
+  ],
+  "status": "rejected_by_user",
+  "user_review": "один хуже другого\nтогда давай просто поиграйся с крылом в рамках 37. чтобы они назад уходили. и не были руками которые смотрят вперёд\nможно допустим сделать два верхних крыла чтобы они выходили из плавного корпуса\nа боковые крылья все-таки должны п оходить на оригинальные корабли",
+  "next_gallery": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/index.html",
+  "expected_count": 3,
+  "wing_selection": null,
+  "test_omit_ventral_tail": false,
+  "separate_lateral_wings": true,
+  "rejected_round_14": [
+    "BHP52",
+    "BHP53",
+    "BHP54",
+    "BHP55"
+  ],
+  "wing_pair_count": 1,
+  "wing_root_location": "one compact support on each side with daylight before and behind it",
+  "layout_reference": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_13/bh_pirate_BHP49_elite.png",
+  "wing_source": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+  "generations": [
+    {
+      "id": "BHP56",
+      "title": "Носовые секции «Ската»",
+      "parent": "BHP37",
+      "idea": "Установить на коротких опорах два тяжёлых крыла по форме наружных секций грузовика. Широкий лоб со срезом, утопленная панель, продольное ребро и видимый торец каждой детали.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_13/bh_pirate_BHP49_elite.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png"
+        ],
+        "transparent_background": false,
+        "prompt": "Edit image 1 directly. Keep the central fuselage, vents, glass, engines and fins of the middle BHP37 Barracuda in reference 3. Replace BOTH of the thin, pointed lateral plates in image 1 entirely. Label BHP56  BARRACUDA.\nFreelancer 2003 Bounty Hunter ship design, buildable early 2000s game geometry. The brief is to turn each side wing into a SEPARATE HEAVY ARMOURED WING BLOCK whose shape and weight come directly from the OUTER THIRD of the broad nose of the gray Stingray freighter in image 2. Use that thick freighter wing as the donor. Extract just the port and starboard wing blocks. Fit them to a BARRACUDA fighter. No cargo box or side engines. This is a vertical space fighter, in flight with wings out.\nABSOLUTE PRIORITY: a deep strip of background must be clearly visible between either wing block and the body at BOTH ends of the wing. Each whole independent block is connected solely by one distinct short dark metal rectangular pivot link at the block's inner middle, lower than the cockpit. In plan view leave a gap about one quarter of a canopy wide along the straight inboard edge of each block, broken only by the chunky small central mounting neck. Each block has its OWN complete outline, raised pale edge, deep separate front and side faces and dark underside. No wing surface transitioning into the chassis, no fillets, no blended roots or flowing fairings joining the parts. One independent, mirror-matched, rigid foldable block on each side.\nKeep the BHP37 Barracuda fighter body: narrow high central teardrop, identical dark blue cockpit glass with silver frames, deep vertical green chin clearly projecting in FRONT of the two wing blocks, raised S-shaped silver cheek line, high dorsal fin, isolated lower blade sloping forward leaving daylight behind the chin, two dark circular engines directly one above the other at the rear. Ordinary Liberty player ship palette. Study the muted cool gray tiled armor, dark graphite solid rails, local faded periwinkle corner pieces, grayed teal panels, simple rectangular recessed details, subtle wear in image 2. Finite beveled planes and angled cuts visible in the silhouette, mildly rounded edges only. Readable structures and directional panel texture. Avoid slick smooth organic surfacing, glowing strips, greeble clutter, extra arms, guns, added engines, spikes, pipes or framework. No wrap across the nose. No extension forward past the nose.\nA crisp 3:2 landscape game asset sheet on neutral cool grey with three matching full views. Left two thirds one dominant front three-quarter just above the nose looking down enough to see the tops and the thickness of the blocks. Upper right rear three-quarter slightly from BELOW to show the dark undersides, exposed connecting pivots and both stacked nozzles. Lower right true overhead plan with nose UP, showing a gap each side of the fighter. Fit each view fully with background space between views. No text except the requested ID and BARRACUDA in small charcoal type at top left.\nBHP56 design. Scale the left and right wedge-shaped outer nose blocks of the second image directly onto the reference 1 pivots. A very broad bluff front, stepped raised inboard spine, exposed recessed black rectangular cooling slats in each deep chamfered FRONT face with a muted lavender angled end cap at its outer corner, exactly like the freighter. One little dark inset on each top surface. Chunky but very compact. In plan the broad front edge of each wing recedes slightly as it goes outwards. Ends are clipped and squared-off; the widest part is FORWARD abreast of the rear edge of the glass, the outside edge tapers diagonally back to a narrower squared heel two thirds along the ship. The front blocks start level with the middle of the canopy; stop the rear of the wings well before the nozzles. Each wing is as wide as the central fuselage, half the length of the hull and approximately half the height of the canopy glass in thickness. The broad horizontal front faces should read like two pieces of the Stingray's prow flanking an upright chin. Keep a little bit of the original BHP37 grille visible deep on the side of the central hull. Strong contrast between the freighter's chunky pale wing blocks and dark narrow central body."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_13/bh_pirate_BHP49_elite.png",
+          "sha256": "c11ee1f6e9d0479e0d47bf973753c198ceedb6eea19993f8506a8e547aeb4210"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+          "sha256": "8d7ba2003fd2e97ad53e778897e1cf08f6c2f7b7fe5f6ad9c686a27b5bf72da0"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-07438c8e-ac85-4e7f-8b92-167a39959df4.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_15/bh_pirate_BHP56_elite.png",
+        "sha256": "addc10ae57d8076de4e530482fb0d312342ae9c289e27da29b00f0f8ea180ef1",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Тяжёлый передний торец с утопленной решёткой и срезанным внешним углом. На коротком узком штоке блок выглядит подвешенным. На борту вернулась решётка BHP37.",
+      "status": "generated",
+      "disposition": "awaiting_user_review"
+    },
+    {
+      "id": "BHP57",
+      "title": "Ступенчатое крыло",
+      "parent": "BHP37",
+      "idea": "Расширить крыло поперёк, сохранить глубокий внутренний блок и понизить наружный край одной крупной ступенью. Борт за опорой закрыт.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/nose.jpg"
+        ],
+        "transparent_background": false,
+        "prompt": "Extract the middle column BARRACUDA from image 1 ONLY. Rebuild that single ship with a new pair of wings. Image 3 is the top detail of the freighter nose in a different paint color; look at the relief and angular cut into the outer end of each very substantial front wing, ignore all its orange paint. Use only the gray colorway of the first two references. Label BHP57   BARRACUDA.\nFreelancer 2003 Bounty Hunter ship design, buildable early 2000s game geometry. The brief is to turn each side wing into a SEPARATE HEAVY ARMOURED WING BLOCK whose shape and weight come directly from the OUTER THIRD of the broad nose of the gray Stingray freighter in image 2. Use that thick freighter wing as the donor. Extract just the port and starboard wing blocks. Fit them to a BARRACUDA fighter. No cargo box or side engines. This is a vertical space fighter, in flight with wings out.\nABSOLUTE PRIORITY: a deep strip of background must be clearly visible between either wing block and the body at BOTH ends of the wing. Each whole independent block is connected solely by one distinct short dark metal rectangular pivot link at the block's inner middle, lower than the cockpit. In plan view leave a gap about one quarter of a canopy wide along the straight inboard edge of each block, broken only by the chunky small central mounting neck. Each block has its OWN complete outline, raised pale edge, deep separate front and side faces and dark underside. No wing surface transitioning into the chassis, no fillets, no blended roots or flowing fairings joining the parts. One independent, mirror-matched, rigid foldable block on each side.\nKeep the BHP37 Barracuda fighter body: narrow high central teardrop, identical dark blue cockpit glass with silver frames, deep vertical green chin clearly projecting in FRONT of the two wing blocks, raised S-shaped silver cheek line, high dorsal fin, isolated lower blade sloping forward leaving daylight behind the chin, two dark circular engines directly one above the other at the rear. Ordinary Liberty player ship palette. Study the muted cool gray tiled armor, dark graphite solid rails, local faded periwinkle corner pieces, grayed teal panels, simple rectangular recessed details, subtle wear in image 2. Finite beveled planes and angled cuts visible in the silhouette, mildly rounded edges only. Readable structures and directional panel texture. Avoid slick smooth organic surfacing, glowing strips, greeble clutter, extra arms, guns, added engines, spikes, pipes or framework. No wrap across the nose. No extension forward past the nose.\nA crisp 3:2 landscape game asset sheet on neutral cool grey with three matching full views. Left two thirds one dominant front three-quarter just above the nose looking down enough to see the tops and the thickness of the blocks. Upper right rear three-quarter slightly from BELOW to show the dark undersides, exposed connecting pivots and both stacked nozzles. Lower right true overhead plan with nose UP, showing a gap each side of the fighter. Fit each view fully with background space between views. No text except the requested ID and BARRACUDA in small charcoal type at top left.\nBHP57 design: a laterally WIDE, squat trapezoidal shoulder block, each one made of a deep armored root and a lower outboard step as ONE continuous thick, strongly beveled polygonal casting. A clear two-level silhouette viewed head-on. A short thick dark teal underside and pale silver top. One raised longitudinal graphite spine forms the high part next to the air gap; it slopes down onto a wide rectangular forward face. In the front face an inset panel with one deep horizontal shadow line, framed on both ends. The outer half of the same block steps down to a lower but still very substantial clipped cornflower corner like the freighter, projecting OUT TO THE SIDE. The planform is like a broad axe head with a blunt leading edge and its outer corner in line with the middle of the ship. It has a deep chamfer across the rear outer corner. Overall span between outer ends approximately 1.15 times hull length. Chord of the wings 43 percent of body length. Both blocks shifted to the middle of the body, well aft of the chin. Inner front corners level with the REAR of the canopy. No projecting arms. The deep blocks are mounted low on short sturdy crosspins with exposed air gaps. Central hull is smooth sided under the silver cheek ridge, no black grille on the side. The two side units do not touch the silhouette of the face in the top view. Emphasize how each independent piece can rotate downward on its own exposed wide stub."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+          "sha256": "8d7ba2003fd2e97ad53e778897e1cf08f6c2f7b7fe5f6ad9c686a27b5bf72da0"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/nose.jpg",
+          "sha256": "4f574f32805631e9cb67a3cb1cd58559b385c69bca06045f0b341e620334866c"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-e25f45ef-d8db-4a53-a608-9182f1618eb7.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_15/bh_pirate_BHP57_elite.png",
+        "sha256": "bcc86544e89cdf574b84c56331c90d3eea4c44aff2da48a28515ac6bff17a608",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Широкая гранёная секция с тёмным продольным ребром и глухой нишей спереди. Боковая поверхность корпуса закрыта. Тонкая опора видна и снизу.",
+      "status": "generated",
+      "disposition": "awaiting_user_review"
+    },
+    {
+      "id": "BHP58",
+      "title": "Наклонное крыло на широкой опоре",
+      "parent": "BHP56",
+      "idea": "Убрать тонкий шток, сократить зазор и дать крылу широкое поворотное основание. При сохранении тяжёлого лба вытянуть задний скос и опустить наружный край как у родной Barracuda.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_15/bh_pirate_BHP56_elite.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg"
+        ],
+        "transparent_background": false,
+        "prompt": "Use case: localized spacecraft design edit. The first supplied BHP56 sheet is the edit target. The second image is the Bounty Hunter Stingray freighter nose to sample the armor construction from. The third is the original 2003 Freelancer Barracuda in flight, look at its FRONT view to see the slight downward slope of its left and right wings and how the roots support them. Change heading on the first sheet to \"BHP58   BARRACUDA\". Preserve its same three projections and central fighter, paint, glazing, upper sail, lower blade and two stacked round exhausts, compact tall proportions, restrained utilitarian style of the original game. No changes to the middle ship. Change both folding wings ONLY.\nThe whole idea: take the heavy wings of BHP56 and turn them into very distinctive SLOPING FACETED TRAPEZOID WINGS on stout fold joints like the game. BOTH wings cant DOWN about 18 degrees from horizontal as they go away from the hull, like aircraft anhedral. From behind they should both clearly slope down, with tips at the level of the bottom of the lower engine. A moderately broad, solid wing that tapers in thickness from deep at the root to about half that thickness at its blunt outside rim. Redesign each leading edge from the freighter reference. Make its inner shoulder deep, prominent and a little further forward, shaped like the half nose of the second image. The formerly rectangular front face is now swept diagonally BACK toward the outside with a dark narrow inset rectangular louver strip occupying just the middle third. A visible raised charcoal bar on the inboard edge of the wing runs the length of the shoulder, and an offset, slightly recessed top panel beside the rail. The trailing portion stretches aft and tapers to a clipped heel. Trim the outer corners with big planar bevels. A subdued periwinkle patch at the wingtip. Central nose still sticks out well in front. Above all they read as wings with heavy leading edges, not rectangular engine pods.\nRemove the toothpick connector on both sides. REPLACE it with a much wider short charcoal trapezoidal pivot housing below the curved cheek spanning about HALF the fore-aft length of the wing, integrated into the SIDE of the hull and ending at a pronounced straight deep dividing seam along the inner face of the wing. Decrease the distance from each wing to the body by half. Each wing is still a COMPLETELY DISTINCT piece with pale armored end walls and a dark separation cut against the darker mount. In the top view show a short open slot fore and aft of the new wide center pivot. No continuous skin joining the wing and body, no smooth blended surfaces. No stalks. No tubing, guns, canards, extra engines or prongs. One independent wing per side. In plan view broadest forward behind the cockpit, long sloping trailing bevel runs diagonally toward rear. All three views show the exact same assembly in flight. Wide 3:2 sheet, crisp painted alloy texture of reference 2, neutral gray studio background."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_15/bh_pirate_BHP56_elite.png",
+          "sha256": "addc10ae57d8076de4e530482fb0d312342ae9c289e27da29b00f0f8ea180ef1"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+          "sha256": "8d7ba2003fd2e97ad53e778897e1cf08f6c2f7b7fe5f6ad9c686a27b5bf72da0"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg",
+          "sha256": "634000d5a2e631a8ce6b1b2581e8d7e3e5c2afaea69cd101ab10df55c25804d6"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-af1c8318-616e-4779-98de-f31194042372.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_15/bh_pirate_BHP58_elite.png",
+        "sha256": "155874d272e8719857626615048fa7c83ea9dc7aff0bbc33ed575be5b6be1b3f",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Широкая тёмная опора, утолщённое основание крыла и скос к наружной кромке. На виде сзади виден наклон вниз. Под изгибом борта оставлена узкая решётка.",
+      "status": "generated",
+      "disposition": "awaiting_user_review"
+    }
+  ],
+  "supplementary_views": [],
+  "actual_calls": 3,
+  "display_outputs": [
+    "BHP56",
+    "BHP57",
+    "BHP58"
+  ],
+  "call_order": [
+    "BHP56",
+    "BHP57",
+    "BHP58"
+  ],
+  "side_exhaust_by_concept": {
+    "BHP56": true,
+    "BHP57": false,
+    "BHP58": true
+  },
+  "display_map": {
+    "BHP56": "BHP56",
+    "BHP57": "BHP57",
+    "BHP58": "BHP58"
+  },
+  "correction_history": "BHP56 and BHP57 separate the two outer blocks of the Stingray forebody. BHP58 is a local edit of BHP56 to replace the slender lateral connector with a short, broad pivot housing and add anhedral."
+}

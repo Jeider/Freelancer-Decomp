@@ -15,7 +15,7 @@
 
 #include "space_camera.h"
 #ifdef FREELANCER_DBG_OPTIONS
-#include "dbg_chase_camera.h" // port-only beta chase camera
+#include "dbg_chase_camera.h" // Nomad Legacy Engine beta chase camera
 #endif
 #include "space_camera_third.h"
 #include "space_camera_first.h"
@@ -25,7 +25,7 @@
 #include "space_camera_static.h"
 #include "space_camera_docking.h"
 #include "space_camera_death.h"
-#include "space_camera_game.h" // GetCameraShakeAmount (port-only precise_view pause)
+#include "space_camera_game.h" // GetCameraShakeAmount (Nomad Legacy Engine precise_view pause)
 #include "space_app.h"       // G_SpaceApp (DAT_00678b98)
 #include "player_spawn.h"
 #include "client_objdb.h"
@@ -40,7 +40,7 @@
 #include "globals.h"         // g_client.window (DAT_0067eca0), G_RenderSurfaceWidth/Height
 #include "player_behavior.h" // GetPlayerObjRW (the DAT_00679744 - 8 read, FUN_0054baf0)
 #include "star_sys.h"        // StarSysGetFogColor (FUN_005552e0)
-#include "widescreen.h"      // port-only Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
+#include "widescreen.h"      // Nomad Legacy Engine Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
 #ifdef FREELANCER_JFLP
 #include "win3d.h"           // Win3DGetCamera (DAT_0067dbf8), jflp's WinCamera test
 #endif
@@ -51,7 +51,7 @@
 #include "common_server.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
 #include "x86math.h"         // I3DMathEngine::InverseTransform (slot 0x3c)
 #ifdef FREELANCER_PRECISE_RENDER
-#include "port_config.h"
+#include "nomad_config.h"
 #include "port_precise_view.h"
 #include <windows.h>
 #endif
@@ -192,7 +192,7 @@ namespace
             // as a float local and the unrounded one feeds FPATAN for +0x9c; the X plane and
             // XScale use the unrounded tangent, the Y plane and YScale the stored float.
 #ifdef FREELANCER_JFLP
-            // Port-only (jflp.dll Fovx_Hook on the atof at 0x0040f617): fovx is always the
+            // Nomad Legacy Engine (jflp.dll Fovx_Hook on the atof at 0x0040f617): fovx is always the
             // default -- 54.432 for the Win3D camera DAT_0067dbf8, 70 for the rest -- unless the
             // value is non-zero and ends in '!' ("fovx = 70!"). jflp then widens it for the
             // surface (calc_fovx); here the Hor+ factor below does that, so the 4:3 angle stays.
@@ -206,7 +206,7 @@ namespace
             Cam->HalfFovXDeg = static_cast<float>(HalfFovX);
             double TanX = tan(HalfFovX * static_cast<double>(kDegreesToRadians));
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-            // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
+            // Nomad Legacy Engine Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
             TanX *= SpaceCameraHorPlusScale(Cam);
 #endif
             const double TanY = TanX / static_cast<double>(Cam->Aspect);
@@ -235,7 +235,7 @@ namespace
             const double TanX = TanY * static_cast<double>(Cam->Aspect);
             const float TanXStored = static_cast<float>(TanX);
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-            // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from.
+            // Nomad Legacy Engine Hor+: +0x98 is the 4:3 angle the widened tangent came from.
             Cam->HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(Cam));
 #else
             Cam->HalfFovXDeg = TangentToDegrees(TanX);
@@ -318,7 +318,7 @@ void SpaceCameraSetHalfFovX(FSpaceCamera* Cam, float HalfFovXDeg)
 
     double TanX = tan(static_cast<double>(HalfFovXDeg) * static_cast<double>(kDegreesToRadians));
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
+    // Nomad Legacy Engine Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
     TanX *= SpaceCameraHorPlusScale(Cam);
 #endif
     const double TanY = TanX / static_cast<double>(Cam->Aspect);
@@ -339,7 +339,7 @@ void SpaceCameraSetFovY(FSpaceCamera* Cam, float FovYDeg)
     const double TanY = tan(static_cast<double>(FovYDeg) * static_cast<double>(kDegreesToRadians));
     const double TanX = TanY * static_cast<double>(Cam->Aspect);
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from.
+    // Nomad Legacy Engine Hor+: +0x98 is the 4:3 angle the widened tangent came from.
     Cam->HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(Cam));
 #else
     Cam->HalfFovXDeg = TangentToDegrees(TanX);
@@ -380,7 +380,7 @@ bool SpaceCameraSetViewport(FSpaceCamera* Cam, const int* ViewRect4)
     // X plane / XScale with the unrounded tangent, Y plane / YScale with the stored float.
     double TanX = tan(static_cast<double>(Cam->HalfFovXDeg) * static_cast<double>(kDegreesToRadians));
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
+    // Nomad Legacy Engine Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
     TanX *= SpaceCameraHorPlusScale(Cam);
 #endif
     const double TanY = TanX / static_cast<double>(AspectStored);
@@ -714,7 +714,7 @@ FSpaceCamera* SwitchSpaceCameraMode(const char* ModeName, void* AttachTarget)
 #ifdef FREELANCER_DBG_OPTIONS
     else if (strcmp(Name, "chase") == 0)
     {
-        // Port-only: the beta's ChaseCamera (beta Space::SetCamera 0x00529950 "chase" branch:
+        // Nomad Legacy Engine: the beta's ChaseCamera (beta Space::SetCamera 0x00529950 "chase" branch:
         // the "Arrow" cursor, the draw latch off). It lives outside the controller.
         FSpaceCamera* const Chase = DbgChaseCamera();
         if (Chase == nullptr)
@@ -779,6 +779,20 @@ void ReleaseSpaceCameraControllerParts()
 FSpaceCamera* GetActiveSpaceCamera()
 {
     return G_SpaceApp.ActiveCamera;
+}
+
+bool IsSpaceCinematic()
+{
+    // bSpaceReady stays set until launch releases player control. Docking can
+    // also take control without a dedicated camera hardpoint.
+    if (G_SpaceApp.bSpaceReady || G_SpaceApp.bDockingPending)
+        return true;
+
+    // Act_RevertCam can restore the player camera while the script latch is set.
+    auto* camera = GetActiveSpaceCamera();
+    return camera == CameraForSlot(kSpaceCameraScript) ||
+           camera == CameraForSlot(kSpaceCameraStatic) ||
+           camera == CameraForSlot(kSpaceCameraDocking);
 }
 
 void RaiseActiveSpaceCameraCut()
@@ -1130,9 +1144,9 @@ float const* DACOM_API FSpaceCamera::GetViewTransform()
 
         this->bViewDirty = 0;
 #ifdef FREELANCER_PRECISE_RENDER
-        // Port-only: port.ini [Render] precise_view (port_precise_view.h).
+        // Nomad Legacy Engine: nomad_legacy_engine.ini [Render] precise_view (port_precise_view.h).
         static PortRegisterViewFn const S_Register = []() -> PortRegisterViewFn {
-            if (PortConfigInt("Render", "precise_view", 0) == 0)
+            if (NomadConfigInt("Render", "precise_view", 0) == 0)
                 return nullptr;
             HMODULE const Math = GetModuleHandleA("x86math.dll");
             return Math != nullptr ? reinterpret_cast<PortRegisterViewFn>(GetProcAddress(Math, PORT_REGISTER_VIEW_EXPORT))

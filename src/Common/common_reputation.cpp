@@ -6,7 +6,7 @@
 
 #include "common_reputation.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "common_ini.h"
 #include <string>
 #endif
@@ -70,9 +70,9 @@ namespace CmnReputation
             return;
 
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's storyfactions.dll (docs/adoxa.md): DATA\storyfactions.ini replaces
+        // Nomad Legacy Engine, adoxa's storyfactions.dll (docs/adoxa.md): DATA\storyfactions.ini replaces
         // the built-in list -- every value name of its first section, when there is one.
-        if (PORT_PLUGIN_ON("storyfactions"))
+        if (NOMAD_PLUGIN_ON("storyfactions"))
         {
             INI_Reader Reader;
             if (Reader.open("..\\data\\storyfactions.ini", false))

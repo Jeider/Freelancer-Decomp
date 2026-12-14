@@ -102,7 +102,7 @@ float RockHash(float Seed, float K)
     return frac(sin(Seed * K + K * 0.618) * 43758.5453);
 }
 
-float4 Relief : register(c8);        // x relief strength (far_rocks_relief; 0 = off)
+float4 Relief : register(c8);        // x rock relief, y scrap metal gloss
 float4 MeshFog : register(c9);       // near, end, mode (0 off / 1 native / 2 surface scatter), form contrast
 float4 MeshFogColour : register(c10);// rgb fog, rim strength
 float4 MeshFogLight : register(c11); // toward sun, view space
@@ -259,20 +259,20 @@ float4 PSMesh(MeshInterp In, float2 Pixel : VPOS) : COLOR0
                     (1.0 - 0.35 * ReliefCrack * ReliefW);
     float3 Colour = Albedo * lerp(0.85, 1.1, In.FadeJitterSolid.y) *
                     (AmbientLight.rgb + SunLight.rgb * Light);
-    float FogCoverage=1;
-    if(MeshFog.z>.5 && In.FadeJitterSolid.w<1.5)
+    [branch] if (Relief.y > 0)
+    {
+        float3 H = V + L;
+        float nh = saturate(dot(N, H) * rsqrt(max(dot(H, H), .0001)));
+        float plate = saturate(dot(Albedo, float3(.3, .6, .1)));
+        float shine = Relief.y * saturate(dot(N, L)) * pow(nh, 16) * (.07 + .22 * plate);
+        Colour += SunLight.rgb * shine;
+    }
+    if(MeshFog.z>.5 && MeshFog.z<3.5 && In.FadeJitterSolid.w<1.5)
     {
         float Keep=saturate((MeshFog.y-In.ToEye.z)/max(MeshFog.y-MeshFog.x,.001));
         if(MeshFog.z>1.5)
         {
-            // Smooth optical thickness; the old fog end is a scale, not a
-            // clipping plane. Radial distance avoids fog changing on camera turns.
-            float Path=max(0,(length(In.ToEye)-MeshFog.x)/max(MeshFog.y-MeshFog.x,.001));
-            Keep=exp2(-2*Path*Path/(Path+.35));
-            // Thin the existing depth-writing grid, retaining material contrast
-            // on covered samples. Effective material transmission is still Keep.
-            FogCoverage=Keep/max(Keep,.55);
-            Keep=max(Keep,.55);
+            Keep=saturate((MeshFog.y-length(In.ToEye))/max(MeshFog.y-MeshFog.x,.001));
         }
         else clip(Keep-.001);
         float Facing=saturate((dot(N,MeshFogLight.xyz)+.35)/1.35);
@@ -282,7 +282,7 @@ float4 PSMesh(MeshInterp In, float2 Pixel : VPOS) : COLOR0
         float3 FogColour=MeshFogColour.rgb*(1+4*Form*(1-Form)*(MeshFog.w*(2*Facing-1)+MeshFogColour.w*Rim));
         Colour=lerp(FogColour,Colour,Keep);
     }
-    float Alpha = lerp(1.0, Sample.a, TexTint[0].w) * In.FadeJitterSolid.x * FogCoverage;
+    float Alpha = lerp(1.0, Sample.a, TexTint[0].w) * In.FadeJitterSolid.x;
     if (In.NebulaCoverage > .5)
     {
         float threshold=MeshCoverageThreshold(Pixel);

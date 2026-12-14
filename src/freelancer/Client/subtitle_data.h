@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -9,11 +10,17 @@ namespace NativeSubtitles
     struct Entry
     {
         std::wstring area;
+        bool followCamera = false;
         std::wstring text;
         std::vector<Part> parts;
         std::wstring At(double seconds) const;
     };
-    using Database = std::unordered_map<std::wstring, Entry>;
+    struct Database
+    {
+        std::unordered_map<std::wstring, Entry> files;
+        // Same IDs as FVoiceProfile and FVoiceMsg, independent of the selected WAV.
+        std::map<std::pair<unsigned, unsigned>, Entry> voices;
+    };
     struct Playback
     {
         Entry const* entry;

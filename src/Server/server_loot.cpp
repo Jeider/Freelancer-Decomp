@@ -9,6 +9,7 @@
 // src/include/server_gameobject.h; its constructor, find, get_type_bits and cloot live in
 // server_gameobject.cpp.
 
+#include "server_cargo_loading.h"
 #include "../include/server_gameobject.h"
 #include "cargo_loading.h"
 #include "../include/adoxa_healing.h" // port-only adoxa healing
@@ -160,6 +161,7 @@ bool Loot::destroy(int Kind, unsigned int ObjId)
     Event.OwnerPlayer = 0;
     Event.Kind = Kind;
     Event.Position = get_position();
+    if (Kind == 1) CargoLoadingDestroyed(Event.ObjId);
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDestroyed, &Event);
 
     // .text:06cf270e CALL FUN_06cee630 -- GameObject's destroy; its result is not used.

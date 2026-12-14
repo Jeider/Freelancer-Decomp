@@ -129,8 +129,8 @@ bool ProceduralAsteroidClientReceive(unsigned sender,unsigned size,void const* b
     }
     return true;
 }
-bool ProceduralAsteroidClientRecipe(unsigned zone,unsigned& seed,unsigned& models,unsigned& revision) {
-    if(!P::EnabledField(System,zone,CreateID))return false;
+bool ProceduralAsteroidClientRecipe(unsigned zone,unsigned& seed,unsigned& models,unsigned& revision,bool proceduralDebris) {
+    if(!proceduralDebris && !P::EnabledField(System,zone,CreateID))return false;
     auto& f=Fields[zone]; // Subscribe only when this near field is in camera range.
     if(!f.State.ready)return false;
     seed=f.State.recipe.seed;models=f.State.recipe.models;revision=f.Revision;return true;

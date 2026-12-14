@@ -15,9 +15,50 @@
 #include "common_id.h"          // CreateID
 #include "common_ini.h"         // INI_Reader
 #include "common_server.h"      // pub::GetBaseID, pub::GF::*
+#ifdef FREELANCER_LANGUAGE
+#include "nomad_config.h"
+#include "readfile.h"
+#endif
 
 #include <cstring>
 #include <stdlib.h>
+
+#ifdef FREELANCER_LANGUAGE
+namespace
+{
+    bool ReadEnglishAction(INI_Reader& Reader, FCharacterEncounterAction& Action)
+    {
+        if (Reader.is_value("action_en"))
+            Action.Type = 2;
+        else if (Reader.is_value("walkup_en"))
+            Action.Type = 1;
+        else if (Reader.is_value("greet_en"))
+            Action.Type = 0;
+        else if (Reader.is_value("offer_en"))
+            Action.Type = 3;
+        else if (Reader.is_value("decision_en"))
+            Action.Type = 4;
+        else if (Reader.is_value("accept_en"))
+            Action.Type = 5;
+        else if (Reader.is_value("decline_en") || Reader.is_value("reject_en"))
+            Action.Type = 6;
+        else
+            return false;
+
+        if (Reader.is_value_empty(0))
+            return false;
+        char const* Path = Reader.get_value_string();
+        if (!Path || !*Path || strlen(Path) >= sizeof(Action.Text.Data))
+            return false;
+        DWORD const Attributes = pub::GetDataPath()->GetPathAttributes(Path);
+        if (!Attributes || Attributes == INVALID_FILE_ATTRIBUTES || (Attributes & FILE_ATTRIBUTE_DIRECTORY))
+            return false;
+
+        Action.Text = Path;
+        return true;
+    }
+}
+#endif
 
 // FUN_06ed4420 (06ed4420-06ed446b). +0x00 / +0x04 are left unset, as in retail.
 FCharacterEncounter::FCharacterEncounter()
@@ -52,6 +93,9 @@ bool FCharacterEncounter::Load(char const* Path)
     bool const bOpened = OpenContentDataIni(Path, &Reader);
     if (!bOpened || !Reader.read_header())
         return bOpened;
+#ifdef FREELANCER_LANGUAGE
+    bool const English = _stricmp(NomadLegacyVoice(), "en") == 0;
+#endif
     do
     {
         if (Reader.is_header("CharacterEncounter"))
@@ -65,6 +109,15 @@ bool FCharacterEncounter::Load(char const* Path)
                 FCharacterEncounterAction Action;
                 Action.Text.Length = 0;
                 Action.Text.Data[0] = '\0';
+#ifdef FREELANCER_LANGUAGE
+                // FindActionText takes the first match. An available English script
+                // takes priority over the ordinary key in either INI order.
+                if (English && ReadEnglishAction(Reader, Action))
+                {
+                    Actions.insert(Actions.begin(), Action);
+                    continue;
+                }
+#endif
                 bool bAction = true;
                 if (Reader.is_value("Location"))
                 {

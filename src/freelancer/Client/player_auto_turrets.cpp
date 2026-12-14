@@ -15,7 +15,7 @@
 #include "common_iface.h"
 #include "common_physys.h"
 #include "common_misc.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -210,7 +210,7 @@ namespace
 
     float ConfigFloat(char const* key, float fallback, float low, float high)
     {
-        float const value = PortConfigFloat("AutoTurrets", key, fallback);
+        float const value = NomadConfigFloat("AutoTurrets", key, fallback);
         return std::isfinite(value) ? (std::max)(low, (std::min)(high, value)) : fallback;
     }
     float RandomUnit(MemberState& m)
@@ -260,7 +260,7 @@ PlayerTurretRules::Behavior BehaviorFor(CEGun const* /*gun*/)
         b.spreadDegrees = ConfigFloat("spread_degrees", b.spreadDegrees, 0, 30);
         b.searchSeconds = ConfigFloat("search_interval", b.searchSeconds, 0.05f, 10);
         b.targetHoldSeconds = ConfigFloat("target_hold_time", b.targetHoldSeconds, 0, 60);
-        b.reservePercent = (std::min)(90u, unsigned((std::max)(0, PortConfigInt("AutoTurrets", "reserve_percent", 35))));
+        b.reservePercent = (std::min)(90u, unsigned((std::max)(0, NomadConfigInt("AutoTurrets", "reserve_percent", 35))));
         return b;
     }();
     auto behavior = defaults;
@@ -271,7 +271,7 @@ void SetFocused(bool value) { focused = value; if (!value) ResetAttacks(); }
 
 bool Enabled()
 {
-    static bool const enabled = PortConfigInt("AutoTurrets", "enabled", 0) != 0;
+    static bool const enabled = NomadConfigInt("AutoTurrets", "enabled", 0) != 0;
     return enabled;
 }
 

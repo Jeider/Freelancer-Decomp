@@ -53,9 +53,16 @@ int main(int argc,char**argv){
   for(auto address:{D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_ADDRESSW})Check(d->SetSamplerState(1,address,march?D3DTADDRESS_WRAP:D3DTADDRESS_CLAMP));
   Check(d->SetPixelShader(march?ps:composite));Check(d->SetRenderState(D3DRS_ALPHABLENDENABLE,march?0:1));Check(d->SetRenderState(D3DRS_COLORWRITEENABLE,march?15:7));
   if(march)Check(d->SetPixelShaderConstantF(0,&c[0][0],112));
-  else {float p[26][4]={};memcpy(p[0],c[0],16);p[1][0]=LW;p[1][1]=LH;p[1][2]=1.f/LW;p[1][3]=1.f/LH;
+  else {float p[28][4]={};
+#ifdef CHECK_FOREGROUND_FOG
+   p[26][0]=repairDepth?1.f:0.f;p[26][1]=c[89][3];p[26][2]=c[17][3]>.5f?0.f:c[10][1];
+   memcpy(p[25],c[108],16);
+   p[27][0]=c[106][0];p[27][1]=c[106][1]>0?1.f/c[106][1]:0;p[27][2]=c[106][1];
+   if(c[108][3]>0) p[24][3]=c[11][0]*(1+c[45][3]);
+#endif
+   memcpy(p[0],c[0],16);p[1][0]=LW;p[1][1]=LH;p[1][2]=1.f/LW;p[1][3]=1.f/LH;
    p[2][0]=.5f/W;p[2][1]=.5f/H;p[2][2]=.06f;memcpy(p[3],tone,16);memcpy(p[4],c[1],16);memcpy(p[5],c[2],16);memcpy(p[6],c[3],48);memcpy(p[14],c[93],64);
-   memcpy(p[19],c[6],64);p[19][3]=1;Check(d->SetPixelShaderConstantF(0,&p[0][0],26));Check(d->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_ONE));Check(d->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_SRCALPHA));}
+   memcpy(p[19],c[6],64);p[19][3]=1;Check(d->SetPixelShaderConstantF(0,&p[0][0],28));Check(d->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_ONE));Check(d->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_SRCALPHA));}
   Check(d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,q,sizeof(q[0])));
  };
  auto transmission=[&](){Check(d->GetRenderTargetData(low,read));D3DLOCKED_RECT lock;Check(read->LockRect(&lock,nullptr,D3DLOCK_READONLY));std::vector<float>row(LW*4);double sum=0,square=0;

@@ -6,7 +6,7 @@ Disable for a launch with environment variable FREELANCER_HITCH_LOG=0.
 
 Heavy synchronous legacy dumps are off by default. To investigate collision hulls
 or sun halo visibility, explicitly set collision_dump=1 or sun_halo_dump=1 in
-port.ini [Diagnostics] and restart. Do not use those dumps for frame-time baselines.
+nomad_legacy_engine.ini [Diagnostics] and restart. Do not use those dumps for frame-time baselines.
 
 The client starts logging on its first tick. All modules share one QPC clock and
 one asynchronous CSV writer. Producers only copy to a bounded queue; they never

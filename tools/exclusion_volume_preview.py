@@ -108,7 +108,7 @@ def inputs():
         C(0,1.00001,-1.00001,1); C(1,0,0,1,1); C(2,1,.625,.5/384,.5/240)
         C(3,1); C(4,0,1); C(5,0,0,1); C(7,1/40000); C(8,0,1/40000); C(9,0,0,1/40000)
         C(10,56,10000,1.4,1); C(11,-math.log(val('haze_transmittance_at_fog_distance',.18))*.8/distance,sigma,200)
-        C(12,0,1,0,stretch-1); C(13,.31,.42,.17,1/(scale*4)); C(14,.6,.1,.4,1/(detail*8)); C(15,.23,.7,.5,1/(scale*2))
+        C(12,0,1,0,stretch-1); C(13,.31,.42,.17,1/(scale*4)); C(14,.6,.1,.4,1/(detail*8)); C(15,.23,.7,.5,1/(scale*2*max(.05,val('warp_scale',1))))
         C(17,scale*.95,120,1500,0); C(18,*[x/max(f)*.9 for x in f],1)
         C(19,*[x*.14 for x in f],1/200); C(20,*[x*.06 for x in f],.6)
         C(21,*[x*.7 for x in a],sigma*2*detail); C(22,*[x*.7 for x in b],1/1380)

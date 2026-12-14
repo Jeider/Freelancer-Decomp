@@ -4,7 +4,7 @@
 // developed by Digital Anvil.
 // Author: Giperion.
 
-// Port-only: the beta's console. See dbg_console.h.
+// Nomad Legacy Engine: the beta's console. See dbg_console.h.
 
 #include "hud_tilt.h"
 #include "player_action_counters.h"
@@ -37,7 +37,7 @@
 #include "common_misc.h"       // SinglePlayer, GetUserDataPath
 #include "common_server_types.h" // CHARACTER_ID
 #include "common_universe.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "port_console_api.h"
 #include "port_console_parse.h"
 #include "common_reputation.h"
@@ -331,7 +331,7 @@ namespace
         char Path[512] = {};
         GetUserDataPath(Path);
         char Folder[64];
-        PortConfigString("ModServer", "account_folder", "Accts", Folder, sizeof(Folder));
+        NomadConfigString("ModServer", "account_folder", "Accts", Folder, sizeof(Folder));
         std::strncat(Path, "\\", sizeof(Path) - std::strlen(Path) - 1);
         std::strncat(Path, Folder, sizeof(Path) - std::strlen(Path) - 1);
         std::strncat(Path, "\\SinglePlayer\\", sizeof(Path) - std::strlen(Path) - 1);
@@ -682,7 +682,7 @@ namespace
 
     void CmdGodmode(char const* Args)
     {
-        // Port-only: godmode [1|0] -- the player's ship takes no damage (the mission scripts'
+        // Nomad Legacy Engine: godmode [1|0] -- the player's ship takes no damage (the mission scripts'
         // invulnerability). Nothing toggles. A new ship (after landing or dying) starts mortal.
         static bool S_bOn = false;
         FPortConsoleServerFn const Server = ServerConsole();
@@ -706,7 +706,7 @@ namespace
 
     void CmdBlackHole(char const* Args)
     {
-        // Port-only: bh <bits> switches parts of the black hole shader off to find an artefact.
+        // Nomad Legacy Engine: bh <bits> switches parts of the black hole shader off to find an artefact.
         int const Mode = std::atoi(Args);
         BlackHoleVisualSetDebug(Mode);
         Printf("Black hole debug %d: 1 depth off, 2 one layer, 4 no 2nd bands/smoke, 8 no haze/vortices, 16 no lensed bg.", Mode);

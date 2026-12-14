@@ -3,7 +3,7 @@ $stage = $PSScriptRoot
 $game = 'D:\games\FL_MOD'
 $manifest = Get-Content -LiteralPath (Join-Path $stage 'manifest.json') -Raw | ConvertFrom-Json
 if ([IO.Path]::GetFullPath($manifest.game) -ne $game) { throw 'Unexpected game root' }
-$allowed = @('bin/freelancer.exe', 'bin/freelancer.pdb', 'bin/port.ini',
+$allowed = @('bin/freelancer.exe', 'bin/freelancer.pdb', 'bin/nomad_legacy_engine.ini',
     'DATA/INTERFACE/HUD/EXTRA/HUD_drasticevade.3db',
     'DATA/INTERFACE/HUD/EXTRA/HUD_turntoface.3db',
     'DATA/INTERFACE/HUD/EXTRA/hud_mnvrstrafe.3db',

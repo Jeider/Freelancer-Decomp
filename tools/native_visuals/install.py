@@ -37,7 +37,7 @@ def main():
         (STAGE/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
         copy(ROOT/'tools/native_visuals/README.txt',STAGE/'README.txt')
         print('Prepared',len(items),'files:',STAGE)
-        print('Game files unchanged. port.ini and XML are not overwritten.')
+        print('Game files unchanged. nomad_legacy_engine.ini and XML are not overwritten.')
         return
 
     manifest=json.loads((STAGE/'manifest.json').read_text(encoding='utf-8'))

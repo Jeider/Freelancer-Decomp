@@ -12,7 +12,7 @@ SOURCES=('src/freelancer/Client/hud_targetable_objects.cpp','src/include/common_
 
 def prepare():
     dependencies,count=base.verify_imports(('freelancer.exe',))
-    guards={n:base.digest(base.GAME/n) for n in ('Server.dll','Common.dll','RP9.dll','port.ini')}
+    guards={n:base.digest(base.GAME/n) for n in ('Server.dll','Common.dll','RP9.dll','nomad_legacy_engine.ini')}
     plan={'installed':False,'game_launched':False,'cache_cleared':False,
         'sources':{n:base.digest(ROOT/n) for n in SOURCES},'dependencies':dependencies,'guards':guards,
         'verified_imports':count,'embedded_animation_bytes':base.verify_resource(BUILD/'bin/freelancer.exe'),

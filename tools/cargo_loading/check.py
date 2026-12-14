@@ -32,6 +32,8 @@ SOURCES=('src/Common/common_cargo_loading.cpp','src/Common/cargo_loading_math.h'
          'tools/cargo_loading/install.py','tools/cargo_loading/check_transport.py',
          'tools/cargo_loading/transport_fixture.h','tools/cargo_loading/test_transport.cpp')
 SOURCES+=('tools/cargo_loading/camera_fixture.h','tools/cargo_loading/test_camera.cpp')
+SOURCES+=('tools/cargo_loading/test_transfer_equipment.cpp',)
+SOURCES+=('tools/cargo_loading/spawn_fixture.h','tools/cargo_loading/test_spawn.cpp')
 SOURCES+=('src/freelancer/Client/space_scene_obj_draw.cpp','tools/cargo_loading/check_surface.py',
           'tools/cargo_loading/surface_fixture.h','tools/cargo_loading/test_surface.cpp')
 SOURCES+=('tools/cargo_loading/check_delivery.py','tools/cargo_loading/delivery_fixture.h',

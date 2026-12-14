@@ -14,7 +14,7 @@
 
 ## Включение
 
-Собрать **Common, Server и freelancer** с параметром MSBuild `/p:FreelancerEquipmentSlots=1` — он определяет `FREELANCER_EQUIPMENT_SLOTS`. В `port.ini` рядом с исполняемым файлом:
+Собрать **Common, Server и freelancer** с параметром MSBuild `/p:FreelancerEquipmentSlots=1` — он определяет `FREELANCER_EQUIPMENT_SLOTS`. В `nomad_legacy_engine.ini` рядом с исполняемым файлом:
 
 ```ini
 [Equipment]

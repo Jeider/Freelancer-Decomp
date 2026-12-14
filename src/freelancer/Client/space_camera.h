@@ -179,6 +179,7 @@ FSpaceCamera* SwitchSpaceCameraMode(const char* ModeName, void* AttachTarget);
 
 // The camera FUN_00549e70 last selected, or null before the first successful switch.
 FSpaceCamera* GetActiveSpaceCamera();
+bool IsSpaceCinematic();
 
 // FUN_0054bc30 / FUN_0054bc40 / FUN_0054bc50 (cdecl, `MOV EAX,imm / RET`) -- the addresses of
 // the first-person (0x00678ba4), third-person (0x00678d48) and turret (0x00678f60) cameras

@@ -134,9 +134,10 @@ void Request(unsigned player,unsigned size,void const* bytes) {
     Send(player,Packet(f,P::End,sub.token));
 }
 bool Load(StarSystem& system,Universe::IZone const& zone,std::vector<Field> const& recipes,
-          std::vector<Universe::IZone const*> const& exclusions,std::vector<Universe::IZone const*> const& loot) {
-    // Explicit opt-in for this prototype; there is no dependency on a nebula.
-    if(!P::EnabledField(zone.GetSystem(),zone.GetId(),CreateID))return false;
+          std::vector<Universe::IZone const*> const& exclusions,std::vector<Universe::IZone const*> const& loot,
+          bool proceduralDebris=false) {
+    // The debris recipe opts in on both peers. Older debris fields keep forward spawning.
+    if(!proceduralDebris && !P::EnabledField(zone.GetSystem(),zone.GetId(),CreateID))return false;
     if(recipes.empty()||recipes.size()>P::MaxModels)return false;
     std::vector<PlayerField> models;
     for(auto const& recipe:recipes){
@@ -153,7 +154,7 @@ bool Load(StarSystem& system,Universe::IZone const& zone,std::vector<Field> cons
     f.owner=&system;f.zone=&zone;f.system=zone.GetSystem();f.zoneId=zone.GetId();
     f.seed=recipes.front().seed^zone.GetId();if(!f.epoch)f.epoch=++Epoch;
     f.models=std::move(models);f.subscribers.clear();f.anchors.clear();f.candidates.clear();
-    f.decorationsOnly=PortConfigInt("Render","procedural_asteroid_decor_only",0)!=0;
+    f.decorationsOnly=NomadConfigInt("Render","procedural_asteroid_decor_only",0)!=0;
     LoadNebulae(f,system.SystemInfo->GetFile());
     FDUMP(0x100004,"ProceduralAsteroids: system %u zone %u, %u models, 6/km3, physics clear 2000/2400m nebula 1000/1200m, retained %u records",
           f.system,f.zoneId,unsigned(f.models.size()),unsigned(f.states.size()));

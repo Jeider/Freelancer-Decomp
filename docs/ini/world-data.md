@@ -149,7 +149,7 @@ enables it; `gravity_radius = 20000`, `gravity_reference_radius = 5000`,
 `gravity_acceleration = 60`, `gravity_softening = 650`,
 `gravity_max_acceleration = 300`, `gravity_edge_fraction = 0.2` are the defaults.
 Distances are metres and accelerations m/s^2. Settings belong to the system and
-object, with no `port.ini` dependency. See [black hole physics](../black_hole.md)
+object, with no `nomad_legacy_engine.ini` dependency. See [black hole physics](../black_hole.md)
 for limits, examples and validation.
 
 **`[Object]` as read for the reputation table** (`LoadOneObjectSection`). The loop stops reading a section as soon as `ids_name`, `nickname` and `group` are all set. A section without `nickname` is skipped.

@@ -9,7 +9,7 @@ family='dyson' if '--dyson' in sys.argv else 'beast'
 if '--dyson' in sys.argv:sys.argv.remove('--dyson')
 key=(family+'_relief').encode('ascii')
 deployment.STAGE=deployment.REPO/f'src/obj/{family}_relief/max_strength_install'
-CONFIG='bin/port.ini'
+CONFIG='bin/nomad_legacy_engine.ini'
 deployment.PAYLOAD=(CONFIG,)
 deployment.SCOPE=f'{family.upper()} maximum supported bump strength: [Render] {family}_relief = 2.0; shader and geometry unchanged'
 # A runtime strength constant does not invalidate shader bytecode or its cache.

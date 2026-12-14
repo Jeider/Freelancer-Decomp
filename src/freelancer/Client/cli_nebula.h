@@ -50,12 +50,12 @@ void NebulaCloudsUpdate(FNebulaClouds* Clouds, void* Camera, float Dt, float Vis
 void NebulaCloudsDestroy(FNebulaClouds* Clouds, unsigned char Flags);
 
 #ifdef FREELANCER_PARTICLE_FX
-// Port-only [Clouds] keys (docs/particle_fx.md), kept beside the retail 0x12c block.
+// Nomad Legacy Engine [Clouds] keys (docs/particle_fx.md), kept beside the retail 0x12c block.
 struct FCloudsPortParams
 {
     bool bIndividualFacing; // puff_facing = individual
     float SpinDegPerSec;    // puff_spin
-    float SoftFade;         // soft_fade (metres; 0 = the port.ini default)
+    float SoftFade;         // soft_fade (metres; 0 = the nomad_legacy_engine.ini default)
     float FarFadeStart;     // far_fade (fractions of the puff sphere radius; 0, 0 = retail)
     float FarFadeEnd;
     float DepthTint[3];     // depth_tint r, g, b (0..1)
@@ -64,8 +64,8 @@ struct FCloudsPortParams
     float DepthTintFar;
     float ScatterStrength;  // sun_scatter (0 = off)
     float ScatterG;         // sun_scatter 2nd value, forward bias -0.9..0.9
-    float RotationStep;     // puff_rotation_step (degrees; < 0 = not set, use port.ini)
-    float RotationRange;    // puff_rotation_range (degrees; < 0 = not set, use port.ini)
+    float RotationStep;     // puff_rotation_step (degrees; < 0 = not set, use nomad_legacy_engine.ini)
+    float RotationRange;    // puff_rotation_range (degrees; < 0 = not set, use nomad_legacy_engine.ini)
     bool bLayer;            // layer (0 = this clouds object keeps the retail sphere of puffs)
     float LayerCell;        // layer_cell (metres; < 0 = not set, from the puff size)
     float LayerDensity;     // layer_density (< 0 = not set, 1.5)

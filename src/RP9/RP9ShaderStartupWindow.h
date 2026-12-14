@@ -1,5 +1,6 @@
 #pragma once
 #include "RP9StartupAnimation.h"
+#include "../include/nomad_config_path.h"
 #include <cstdio>
 #include <cstring>
 
@@ -74,9 +75,7 @@ public:
     // The demo uses the exact production window, with an explicitly labelled simulated progress.
     explicit Window(bool Show=true,bool IsDemo=false,bool EnableAnimation=true):Demo(IsDemo) {
         char Path[MAX_PATH]={},Language[16]={};
-        DWORD Length=GetModuleFileNameA(nullptr,Path,MAX_PATH);
-        if(char* Slash=Length && Length<MAX_PATH ? strrchr(Path,'\\') : nullptr) {
-            strcpy(Slash+1,"port.ini");
+        if (NomadConfigPath(Path)) {
             GetPrivateProfileStringA("Language","language","",Language,sizeof(Language),Path);
         }
         if(const char* Switch=strstr(GetCommandLineA(),"-lang"))

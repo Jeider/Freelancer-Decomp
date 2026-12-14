@@ -6,7 +6,7 @@
 
 #pragma once
 
-// Port-only Direct3D 9 extensions of the render pipeline (RP9.dll). Retail has nothing like
+// Nomad Legacy Engine Direct3D 9 extensions of the render pipeline (RP9.dll). Retail has nothing like
 // this: RP8.dll (Direct3D 8, the retail pipeline) does not answer these IIDs, so a consumer
 // QueryInterfaces the pipeline for Iids::RenderPipelineEx / Iids::RPDrawEx and, on failure,
 // keeps its old (fixed-function) algorithm unchanged. See docs/re/rp9.md, "Ex extensions".
@@ -212,10 +212,10 @@ struct IRenderPipelineEx : IDAComponent
     // runs through a shader that does what the fixed-function stage 0 and fog would, and fades
     // the fragment out where it nears the scene depth. Anything else, or no INTZ scene depth,
     // draws as before. Kind: one of ERPExSoftKind; the fade distance of each kind comes from
-    // port.ini [Render] (docs/particle_fx.md).
+    // nomad_legacy_engine.ini [Render] (docs/particle_fx.md).
     virtual GENRESULT DACOM_API SetSoftParticles(unsigned long Kind) = 0;
     // Overrides the current kind's fade distance (metres; 0 = the kind's own) until the next
-    // SetSoftParticles. A kind switched off in port.ini is switched on by a positive value.
+    // SetSoftParticles. A kind switched off in nomad_legacy_engine.ini is switched on by a positive value.
     virtual GENRESULT DACOM_API SetSoftParticleFade(float Metres) = 0;
 
     // A static vertex buffer, filled once with Data (Bytes long) and drawn many times by

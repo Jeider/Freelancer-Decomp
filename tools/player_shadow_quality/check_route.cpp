@@ -91,6 +91,38 @@ int main(){
  // casts on the station even when both static near/far maps contain no blocker.
  fill(e->ShadowMaps[0],1);fill(e->ShadowMaps[2],.25f);
  Require(render(1)==station,"moving ship casts detailed shadow on nearby station");
+ // The same map must light the player while its silhouette darkens a station.
+ fill(e->ShadowMaps[2],2.25f);
+ Require(render(131)==npc && render(1)==station,"player ignores own depth only");
+ Check(pipe->SetCockpitSurface(1));
+ unsigned cabinLit=render(131);
+ fill(e->ShadowMaps[2],1);
+ Require(render(131)==cabinLit,"own hull cannot darken the cockpit");
+ fill(e->ShadowMaps[2],-.25f);
+ unsigned cabinNpc=render(131);
+ Require(cabinLit>cabinNpc+80,"NPC can shadow cockpit");
+ fill(e->ShadowMaps[2],2.25f);fill(e->ShadowMaps[0],.25f);
+ unsigned cabinStation=render(131);
+ Require(cabinStation==cabinNpc,"station still shadows cockpit through own moving hull");
+ const float ambient=e->CockpitAmbient;
+ e->CockpitAmbient=0;
+ unsigned cabinDark=render(131);
+ Require(cabinStation>=cabinDark+18 && cabinStation<=cabinDark+22,"cockpit keeps its own ambient in shadow");
+ e->CockpitAmbient=ambient;
+ // A missing moving map combines casters in cascade 0. Check the soft
+ // blocker search as well as the single-sample comparison above.
+ e->ShadowReadyMask=3;fill(e->ShadowMaps[0],2.25f);e->ShadowLightAngle=2;
+ Require(render(131)==cabinLit,"combined near map ignores player in soft filter");
+ Check(pipe->SetCockpitSurface(0));
+ Require(render(1)==station,"player casts onto station with combined near map");
+ Check(pipe->SetCockpitSurface(1));
+ fill(e->ShadowMaps[0],.25f);
+ Require(render(131)==cabinStation,"external shadow remains in combined near map");
+ e->ShadowReadyMask=7;e->ShadowLightAngle=0;
+ Check(pipe->SetCockpitSurface(0));
+ Require(render(131)==player,"cabin light does not leak to the exterior");
+ printf("Cockpit: clear or own hull %u, NPC %u, station %u, cabin light off %u\n",cabinLit,cabinNpc,cabinStation,cabinDark);
+ fill(e->ShadowMaps[0],1);fill(e->ShadowMaps[2],.25f);
  // Keep projections fixed while moving the test's radial cutoff across this
  // pixel. The default radii apply these same transitions at 120..150 metres.
  e->ShadowNearRadius=.4f;unsigned distant=render(1);
@@ -100,6 +132,9 @@ int main(){
  e->ShadowNearRadius=20;
  fill(e->ShadowMaps[2],1);fill(e->ShadowMaps[1],.25f);
  Require(render(3)<npc-80,"NPC far-map shadows still work");
+ fill(e->ShadowMaps[1],2.25f);
+ Require(render(3)<npc-80,"player casts a full-length shadow on NPCs in far map");
+ fill(e->ShadowMaps[1],.25f);
  e->ShadowNearRadius=.4f;Require(render(1)<distant-80,"distant station far-map shadows still work");
  // A small ship-shaped moving depth footprint must retain nose/wings and
  // clear space between them on the station with soft filtering enabled.
@@ -126,6 +161,32 @@ int main(){
  Check(pipe->SetSurfaceShader(RPSurfaceAuto,0,-1));Require(!pipe->ExSurfaceBegin(),"greenhouse scope does not leak to other transparent materials");
  rs(D3DRS_ALPHABLENDENABLE,0);
  pipe->ExShadowRelease();Require(!e->ShadowMaps[0] && !e->ShadowMaps[1] && !e->ShadowMaps[2],"shadow teardown");
+ // Exercise the real caster shader and true hardware depth. The external
+ // occluder is closer to the sun, even when the player is submitted last.
+ e->ShadowResolution[0]=e->ShadowResolution[1]=64;e->bShadowFrameValid=true;
+ auto depth=[&](unsigned flags,float z){
+  Check(pipe->SetLocalShadowCaster(flags));
+  Require(pipe->ExShadowDrawBegin(),"caster accepted");
+  for(auto& v:quad)v.z=z;
+  Check(d->DrawPrimitiveUP(D3DPT_TRIANGLELIST,2,quad,sizeof(Vertex)));
+ };
+ for(unsigned cascade:{0u,1u,2u}){
+  Check(d->BeginScene());Check(pipe->BeginLocalShadowMap(cascade));
+  if(cascade==1)depth(IRPLocalShadows::ShortCaster,.25f);
+  depth(IRPLocalShadows::PlayerCaster,.5f);
+  if(cascade==2)depth(0,.125f);
+  Check(pipe->EndLocalShadowMap());Check(d->EndScene());
+  Require(!e->ShadowCasterFlags,"caster flags reset on map close");
+  IDirect3DSurface9 *map=nullptr,*cpu=nullptr;
+  Check(e->ShadowMaps[cascade]->GetSurfaceLevel(0,&map));
+  Check(d->CreateOffscreenPlainSurface(64,64,D3DFMT_R32F,D3DPOOL_SYSTEMMEM,&cpu,nullptr));
+  Check(d->GetRenderTargetData(map,cpu));Check(cpu->LockRect(&lock,nullptr,D3DLOCK_READONLY));
+  float stored=((float*)((char*)lock.pBits+32*lock.Pitch))[32];
+  cpu->UnlockRect();cpu->Release();map->Release();
+  printf("Cascade %u stored depth %g\n",cascade,stored);
+  Require(stored==(cascade==0?2.5f:cascade==1?-.25f:.125f),"player, NPC and ordinary caster encoding");
+ }
+ pipe->ExShadowRelease();
  puts("PASS: player 8K/full filter, nearby station silhouettes, radial fade, world budget, NPC tiers, scope reset, cleanup");
  read->Release();target->Release();pipe->ExReleaseAllGpu();pipe->Device_=nullptr;pipe->DeviceReady_=0;delete pipe;
  d->SetTexture(0,nullptr);base.Texture->Release();d->Release();api->Release();DestroyWindow(window);

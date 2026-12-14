@@ -29,14 +29,12 @@
 #include "game_options.h"
 #include "globals.h"
 #ifdef FREELANCER_RP9
-#include "nebula_volume.h" // NebulaVolume::NoteStarGlow (port-only Direct3D 9 nebula)
-#include "port_config.h"
+#include "nebula_volume.h" // NebulaVolume::NoteStarGlow (Nomad Legacy Engine Direct3D 9 nebula)
+#include "nomad_config.h"
 #include "render_ex.h"
-#include "render/IRPPlanetSurface.h"
 #include <unordered_map>
-#include "space_scene_obj_draw.h" // the controller already draws its burn-through sprite
 #endif
-#include "hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "hud_widescreen.h"   // Nomad Legacy Engine (FREELANCER_WIDESCREEN_SUPPORT)
 #include "pixel_format.h" // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "player_behavior.h"
 #include "render/IRenderPipeline.h"
@@ -45,7 +43,7 @@
 #include "space_camera.h"
 #include "space_scene_obj_draw.h"
 #include "star_sys.h"
-#include "texture_panels.h" // TexturePanelsRayTransmittance (port-only)
+#include "texture_panels.h" // TexturePanelsRayTransmittance (Nomad Legacy Engine)
 #include "client_gameobj.h"  // FClientGameobj::Slot178 (the ship haze aura)
 #include "screen_quad_state.h"
 #include "solar_spheres.h"   // SolarSunlitAt
@@ -363,7 +361,6 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     {
         SolarNebulaTransition Fade;
         SolarNebulaTransition DiscFade;
-        SolarNebulaTransition BodyFade;
         double CachedTime = -1.0;
         float CameraPosition[3] = {};
         float CachedValue = 0.0f;
@@ -374,13 +371,11 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 
     float SolarNebulaImmersion()
     {
-        if(GetSpaceFieldEnclosure()==0) return 0.0f;
-        auto* Field=static_cast<FNebulaEffect*>(GetSpaceFieldController());
-        return Field ? std::fmax(0.0f,std::fmin(1.0f,Field->GetFloat294())) : 0.0f;
+        return GetSpaceFogOpacity();
     }
     float SolarVisualImmersion()
     {
-        static const float Seconds = std::fmax(0.0f, PortConfigFloat("Render", "sun_nebula_fade_seconds", 3.0f));
+        static const float Seconds = std::fmax(0.0f, NomadConfigFloat("Render", "sun_nebula_fade_seconds", 3.0f));
         float const Weight = GSolarOpticalImmersion.Update(SolarNebulaImmersion(), GetClientElapsedTime(),
                                                           Seconds * 0.25f, Seconds);
         return SolarNebulaSmoothUnit(Weight);
@@ -424,7 +419,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // Leaving a nebula the line to the sun clears within a frame or two and the sun popped in.
         // Let the eye adjust: Through rises at most 1/sun_nebula_fade_seconds per second, and falls
         // four times faster. A gap resumes the fade; destruction clears per-sun history.
-        static const float RiseSeconds = std::fmax(0.0f, PortConfigFloat("Render", "sun_nebula_fade_seconds", 3.0f));
+        static const float RiseSeconds = std::fmax(0.0f, NomadConfigFloat("Render", "sun_nebula_fade_seconds", 3.0f));
         // The basic disc should become readable before optical rays. Reuse the
         // same segment sample, with its own extinction/response (0.75 s default).
         // Preserve the existing optical history and immersion below unchanged.
@@ -470,18 +465,17 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     {
         auto* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
         return Controller != nullptr && GetSpaceFieldEnclosure() != 0 &&
-            PortConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
+            NomadConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
             !NebulaVolume::ReplacesFogOverlay(Controller) &&
             NebulaVolume::SunLightScale(Camera->GetPosition()) >= 0.0f;
     }
     float SolarNativeBodyFade(FStarSphere const* Sphere, ICamera* Camera)
     {
-        const float Sampled = SolarBasicSunFade(Sphere, Camera);
+        // The body shares the background transition. Only enhanced optics adapt over time.
         auto* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
-        // Native bright body follows the visible veil, independently of enhanced rays.
-        const float Target = Controller != nullptr && !NebulaVolume::ReplacesFogOverlay(Controller)
-            ? 1.0f - SolarNebulaImmersion() : Sampled;
-        return GSolarNebulaStates[Sphere].BodyFade.Update(Target, GetClientElapsedTime(), 0.75f, 0.375f);
+        if (Controller && !NebulaVolume::ReplacesFogOverlay(Controller))
+            return 1.0f - SolarNebulaImmersion();
+        return SolarBasicSunFade(Sphere, Camera);
     }
     void DrawBasicSolarBillboard(FStarSphere* Sphere, void* Camera, float Alpha, float Size)
     {
@@ -504,18 +498,18 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     }
     float SolarOpticsStrength()
     {
-        return std::fmax(0.0f,std::fmin(2.0f,PortConfigFloat("Render","sun_optics_strength",1.0f)));
+        return std::fmax(0.0f,std::fmin(2.0f,NomadConfigFloat("Render","sun_optics_strength",1.0f)));
     }
     float SolarStructuredStrength()
     {
         const float Clear=1.0f-SolarVisualImmersion();
         return SolarOpticsStrength()*Clear*Clear;
     }
-    // port.ini [Render] sun_alive (0..2, 1 default; 0 = the retail still sun): how much the
+    // nomad_legacy_engine.ini [Render] sun_alive (0..2, 1 default; 0 = the retail still sun): how much the
     // authored spines and corona move. Everything stays the star's own; only its motion is new.
     float SolarAliveAmount()
     {
-        static const float Amount=std::fmax(0.0f,std::fmin(2.0f,PortConfigFloat("Render","sun_alive",1.0f)));
+        static const float Amount=std::fmax(0.0f,std::fmin(2.0f,NomadConfigFloat("Render","sun_alive",1.0f)));
         return Amount;
     }
     // Smooth, never-repeating-looking wobble in -1..1: two sines at incommensurate rates.
@@ -527,7 +521,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     // is then neither simulated nor drawn.
     bool SolarCoronaEnabled()
     {
-        static const bool Enabled=PortConfigInt("Render","sun_corona",1)!=0;
+        static const bool Enabled=NomadConfigInt("Render","sun_corona",1)!=0;
         return Enabled;
     }
     // A per-sun phase so neighbouring stars do not move in step.
@@ -548,7 +542,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         IObjRW* const PlayerRw = static_cast<IObjRW*>(GetPlayerObjRW());
         if (PlayerRw != nullptr
 #ifdef FREELANCER_RP9
-            && PortConfigInt("Render", "sun_field_spines", 1) == 0
+            && NomadConfigInt("Render", "sun_field_spines", 1) == 0
 #endif
         )
         {
@@ -583,7 +577,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #ifdef FREELANCER_RP9
         // adoxa retail patches 0x111BA5 / 0x111C80: keep nebula occlusion, but do not
         // suppress spines merely because a lane or ordinary asteroid field is crossed.
-        if (PortConfigInt("Render", "sun_field_spines", 1) != 0)
+        if (NomadConfigInt("Render", "sun_field_spines", 1) != 0)
             return 0.0f;
 #endif
 
@@ -1755,7 +1749,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
                     // The style of the nebula the camera is in may ask for its own (walker: the sun
                     // glows through the dust).
                     const float HaloStrength=NebulaVolume::SunNebulaHalo(
-                        std::fmax(0.0f,std::fmin(.5f,PortConfigFloat("Render","sun_nebula_halo",.12f))));
+                        std::fmax(0.0f,std::fmin(.5f,NomadConfigFloat("Render","sun_nebula_halo",.12f))));
                     DrawScaled(Halo,Strength*Weight*HaloStrength);
                 }
             }
@@ -2022,10 +2016,13 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #ifdef FREELANCER_RP9
         // The ordinary disc AND authored glow receive the visible veil/composite
         // once, without an extra opaque-zone approximation or optical-ray delay.
-        // The native late callback retains its existing attenuation.
+        // Without volume rendering the late callback already carries the
+        // controller's burn-through intensity in A, including in the core.
         const bool BasicSprite = GbSolarBasicSpritePass;
-        const float NebulaFade=GbSolarPostBurnthrough || BasicSprite ? 1.0f : SolarSunFade(this,static_cast<ICamera*>(Cam));
-        const float DiscFade=GbSolarPostBurnthrough || BasicSprite ? 1.0f : SolarBasicSunFade(this,static_cast<ICamera*>(Cam));
+        const bool NativeBurn = GetSpaceFieldEnclosure()!=0 && !NebulaVolume::IsFrameActive();
+        const bool Direct = GbSolarPostBurnthrough || BasicSprite || NativeBurn;
+        const float NebulaFade = Direct ? 1.0f : SolarSunFade(this,static_cast<ICamera*>(Cam));
+        const float DiscFade = Direct ? 1.0f : SolarBasicSunFade(this,static_cast<ICamera*>(Cam));
         const bool RetainedFog = !GbSolarPostBurnthrough && SolarDiscBehindRetainedFog(static_cast<ICamera*>(Cam));
         const bool BasicBehindVeil = RetainedFog && BasicSprite;
         const bool DrawDisc = !GbSolarPostBurnthrough && (!RetainedFog || BasicSprite);
@@ -2194,7 +2191,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         }
 
 #ifdef FREELANCER_RP9
-        // Port-only: the Direct3D 9 volumetric nebula composites after this sprite, which has no
+        // Nomad Legacy Engine: the Direct3D 9 volumetric nebula composites after this sprite, which has no
         // depth; it is told where the glow is (nebula_volume.cpp). A no-op while inactive.
         if (!BasicBehindVeil && this->StarGlow->Field48 != 0)
         {
@@ -2225,7 +2222,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         const float SunScale = NebulaVolume::SunLightScale(static_cast<ICamera*>(Cam)->GetPosition());
         if (SunScale >= 0.0f)
         {
-            if (PortConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
+            if (NomadConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
                 !GbNebulaSolarBillboardPass)
                 return;
             FNebulaEffect* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
@@ -2238,10 +2235,10 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
                 return;
             }
             // With the compatibility switch off retain the existing native route.
-            if (Controller != nullptr && PortConfigInt("Render", "sun_nebula_burnthrough", 1) == 0)
+            if (Controller != nullptr && NomadConfigInt("Render", "sun_nebula_burnthrough", 1) == 0)
                 return;
             float Size = 1.0f;
-            if (Controller != nullptr && PortConfigInt("Render", "sun_nebula_burnthrough", 1) != 0)
+            if (Controller != nullptr && NomadConfigInt("Render", "sun_nebula_burnthrough", 1) != 0)
             {
                 const float Burn = std::fmax(0.0f, std::fmin(Controller->GetFloat2C4(), 1.0f));
                 const float Weight = Burn < 0.999f ?
@@ -2477,7 +2474,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 
         float Shown = 1.0f - this->ZoneOcclusion;
 #ifdef FREELANCER_RP9
-        // Port-only: a planet ring between the camera and the sun dims it.
+        // Nomad Legacy Engine: a planet ring between the camera and the sun dims it.
         Shown *= TexturePanelsRayTransmittance(Camera->GetPosition(), OwnerPos, Radius);
 #endif
         // 0x005123d0..0x005123f6: spines on screen and DAT_00613471 -> FUN_00510160(Cam, this,
@@ -2522,7 +2519,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // (without +0x64) is what the flare receives.
         double FadedExt = (1.0 - this->ZoneOcclusion) * Dt;
 #ifdef FREELANCER_RP9
-        // Port-only: a planet ring between the camera and the sun dims the flare and the rays.
+        // Nomad Legacy Engine: a planet ring between the camera and the sun dims the flare and the rays.
         FadedExt *= TexturePanelsRayTransmittance(static_cast<ICamera*>(Cam)->GetPosition(),
                                                   OwnerGetWorldPos(this->Owner), this->Radius);
         FadedExt *= FlareNebulaFade;
@@ -2537,14 +2534,14 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 
 #ifdef FREELANCER_RP9
         const float LaneRays = TradeLaneVisualSunRayScale();
-        if(PortConfigInt("Render","sun_rays",1)!=0 && this->StarGlow && LaneRays>0)
+        if(NomadConfigInt("Render","sun_rays",1)!=0 && this->StarGlow && LaneRays>0)
         {
             ICamera* const Camera=static_cast<ICamera*>(Cam);
             int const* Vp=Camera->GetViewport();
             const float W=static_cast<float>(Vp[2]-Vp[0]+1),H=static_cast<float>(Vp[3]-Vp[1]+1);
             const float DiscScale=this->StarCenter ? this->StarCenter->Scale : this->StarGlow->Scale*.08f;
             const float Radius=std::fmax(.012f,std::fmin(.12f,this->PixelScale*DiscScale/H));
-            const float Strength=std::fmax(0.0f,std::fmin(4.0f,PortConfigFloat("Render","sun_ray_strength",1.5f)));
+            const float Strength=std::fmax(0.0f,std::fmin(4.0f,NomadConfigFloat("Render","sun_ray_strength",1.5f)));
             if(W>0 && H>0)
                 RenderEx::DrawSolarRays((this->ScreenX-Vp[0])/W,(this->ScreenY-Vp[1])/H,
                     Radius,Strength*Faded*this->Intensity*SolarStructuredStrength()*LaneRays,this->StarGlow->InnerColor,W/H,std::fmax(Camera->GetZNear(),-this->WorldPos[2]-this->Radius));
@@ -2556,7 +2553,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
             int const* Vp=Camera->GetViewport();
             const float W=static_cast<float>(Vp[2]-Vp[0]+1),H=static_cast<float>(Vp[3]-Vp[1]+1);
             const float DiscScale=this->StarCenter ? this->StarCenter->Scale : this->StarGlow->Scale*.08f;
-            const float Strength=std::fmax(0.0f,std::fmin(4.0f,PortConfigFloat("Render","sun_corona_strength",0.35f)));
+            const float Strength=std::fmax(0.0f,std::fmin(4.0f,NomadConfigFloat("Render","sun_corona_strength",0.35f)));
             if(W>0 && H>0)
                 RenderEx::DrawSolarCorona((this->ScreenX-Vp[0])/W,(this->ScreenY-Vp[1])/H,
                     // The visible core is about half the rays' disc scale.
@@ -2628,7 +2625,7 @@ void Win3DBindModelview(void* ObjectOrNull, float const* Matrix12)
     FTransform Local;
     float const* Src = Matrix12; // 004226d1..004226d5
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only: without a camera the matrix is the modelview as it stands (the Win3D camera
+    // Nomad Legacy Engine: without a camera the matrix is the modelview as it stands (the Win3D camera
     // is the identity), so a shifted HUD window's shear goes onto it here.
     float Sheared[12];
     if (ObjectOrNull == nullptr && WidescreenHudShearModelview(Matrix12, Sheared))
@@ -3480,7 +3477,7 @@ float StarSphereMaxGlowScale(FStarSphere const* Sphere)
 #ifdef FREELANCER_RP9
 void StarSphereDrawNebulaBillboard(void* Sphere, void* Camera)
 {
-    if (Camera == nullptr || PortConfigInt("Render", "sun_nebula_burnthrough", 1) == 0 ||
+    if (Camera == nullptr || NomadConfigInt("Render", "sun_nebula_burnthrough", 1) == 0 ||
         NebulaVolume::SunLightScale(static_cast<ICamera*>(Camera)->GetPosition()) < 0.0f)
         return;
     GbNebulaSolarBillboardPass = true;
@@ -3490,7 +3487,7 @@ void StarSphereDrawNebulaBillboard(void* Sphere, void* Camera)
 
 bool StarSphereReplacesAttachedEffect(void const* Owner)
 {
-    static const bool Corona = PortConfigInt("Render", "sun_corona", 1) != 0;
+    static const bool Corona = NomadConfigInt("Render", "sun_corona", 1) != 0;
     return Corona && StarSphereIsListedOwner(Owner);
 }
 
@@ -3507,7 +3504,7 @@ bool StarSphereIsListedOwner(void const* Owner)
 
 float StarSphereAttachedEffectVisibility(void const* Owner, void* Camera)
 {
-    static const int Enabled = PortConfigInt("Render", "sun_attached_effect_occlusion", 1);
+    static const int Enabled = NomadConfigInt("Render", "sun_attached_effect_occlusion", 1);
     if (Owner == nullptr || Camera == nullptr || Enabled == 0)
         return 1.0f;
     FStarSphereList* const List = StarSphereList();
@@ -3530,7 +3527,7 @@ float StarSphereAttachedEffectVisibility(void const* Owner, void* Camera)
         const unsigned long Tick=GetTickCount();
         auto Inserted=G_SolarAleFade.emplace(Sphere,FSolarAleFade{Visible,Tick});
         FSolarAleFade& Fade=Inserted.first->second;
-        const float Seconds=std::fmax(.03f,std::fmin(1.0f,PortConfigFloat("Render","sun_effect_fade",.15f)));
+        const float Seconds=std::fmax(.03f,std::fmin(1.0f,NomadConfigFloat("Render","sun_effect_fade",.15f)));
         const float Step=std::fmin(.25f,static_cast<float>(Tick-Fade.Tick)*.001f)/Seconds;
         Fade.Tick=Tick;
         Fade.Alpha=ApproachFloat(Fade.Alpha,Visible,Step,Step);
@@ -3599,46 +3596,6 @@ namespace
     }
 }
 
-void StarSpherePreparePlanetHalos(void* Cam, bool Enabled)
-{
-    IRPPlanetSurface* Surface=nullptr;
-    if(!DALib::Pipeline || DALib::Pipeline->QueryInterface(Iids::RPPlanetSurface,reinterpret_cast<void**>(&Surface))<0 || !Surface) return;
-    FRPPlanetSunHalos Halos={};
-    ICamera* Camera=static_cast<ICamera*>(Cam);
-    auto* Controller=static_cast<FNebulaEffect*>(GetSpaceFieldController());
-    // Match the retained native veil's existing broad post-volume halo.
-    if(Enabled && Camera && Controller && NebulaVolume::IsFrameActive() &&
-       !NebulaVolume::ReplacesFogOverlay(Controller) && SolarNebulaImmersion()>0 && G_StarBillboardEnabled)
-    {
-        memcpy(Halos.View12,Camera->GetViewTransform(),sizeof(Halos.View12));
-        memcpy(Halos.Eye,Camera->GetPosition(),sizeof(Halos.Eye));
-        const float Burn=std::fmax(0.0f,std::fmin(1.0f,Controller->GetFloat2C4()));
-        const float Gain=std::fmax(0.0f,PortConfigFloat("Render","sun_burnthrough_gain",2.0f));
-        const float Size=(Controller->GetFloat2C8()>0 ? Controller->GetFloat2C8() : 1.0f) *
-            std::fmax(0.0f,PortConfigFloat("Render","sun_burnthrough_size_gain",1.5f));
-        auto* List=StarSphereList();
-        for(auto* N=List && List->Sentinel ? List->Sentinel->Next : nullptr;
-            N && N!=List->Sentinel && Halos.Count<3;N=N->Next)
-        {
-            auto* S=N->Sphere;
-            if(!S || !S->StarGlow || !S->StarGlow->Field48 || !S->SunBody) continue;
-            float World[3],X=0,Y=0,Depth=0;
-            memcpy(World,&S->Owner->get_position(),sizeof(World));
-            if(!static_cast<unsigned char>(Camera->Project(&X,&Y,&Depth,World))) continue;
-            auto* Shape=reinterpret_cast<FTexShape const*>(S->StarGlow->Field48);
-            auto& H=Halos.Suns[Halos.Count++];
-            memcpy(H.Position,&S->Owner->get_position(),sizeof(H.Position));
-            H.Radius=S->Radius*S->StarGlow->Scale*Size;
-            H.Opacity=std::fmin(1.0f,Burn*Gain)*SolarNebulaImmersion();
-            if(S->StarGlow->Field4C==0) H.Opacity=-H.Opacity;
-            H.Texture=ResolveShapeTextureHandle(Shape);
-            H.Uv[0]=Shape->U0;H.Uv[1]=Shape->V0;H.Uv[2]=Shape->U1;H.Uv[3]=Shape->V1;
-        }
-    }
-    Surface->SetPlanetSunHalos(&Halos);
-    Surface->Release();
-}
-
 void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
 {
     // The authored sun is drawn with the scene, before the nebula composite, which attenuates it
@@ -3648,7 +3605,7 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
     // weaker the more nebula lies on the way to the sun but never gone (sun_halo_floor).
     ICamera* const Camera = static_cast<ICamera*>(Cam);
     // Opt-in: avoid synchronous diagnostic writes during ordinary flight.
-    static bool const S_DiagEnabled = PortConfigInt("Diagnostics", "sun_halo_dump", 0) != 0;
+    static bool const S_DiagEnabled = NomadConfigInt("Diagnostics", "sun_halo_dump", 0) != 0;
     static double S_DiagNext = 0.0;
     const bool bDiag = S_DiagEnabled && GetClientElapsedTime() >= S_DiagNext;
     if (bDiag)
@@ -3662,11 +3619,11 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
     FStarSphereList* const List = StarSphereList();
     if (List == nullptr || List->Sentinel == nullptr)
         return;
-    const float Floor = std::fmax(0.0f, std::fmin(1.0f, PortConfigFloat("Render", "sun_halo_floor", 0.25f)));
+    const float Floor = std::fmax(0.0f, std::fmin(1.0f, NomadConfigFloat("Render", "sun_halo_floor", 0.25f)));
     // The nebula the camera is in supplies the burn-through; seen through one from outside,
-    // port.ini's stands in.
-    float Burn = std::fmax(0.0f, std::fmin(1.0f, PortConfigFloat("Render", "sun_blocked_halo", 0.5f)));
-    float Size = std::fmax(0.0f, PortConfigFloat("Render", "sun_blocked_halo_size", 1.0f));
+    // nomad_legacy_engine.ini's stands in.
+    float Burn = std::fmax(0.0f, std::fmin(1.0f, NomadConfigFloat("Render", "sun_blocked_halo", 0.5f)));
+    float Size = std::fmax(0.0f, NomadConfigFloat("Render", "sun_blocked_halo_size", 1.0f));
     FNebulaEffect* const Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
     if (Controller != nullptr && SolarNebulaImmersion() > 0.0f)
     {
@@ -3675,7 +3632,7 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
     }
     // sun_burnthrough_size_gain on top of the nebula's sun_burnthrough_scaler (retail's size of
     // the glow through the fog): a halo over the lit volume reads smaller than over flat fog.
-    static const float SizeGain = std::fmax(0.0f, PortConfigFloat("Render", "sun_burnthrough_size_gain", 1.5f));
+    static const float SizeGain = std::fmax(0.0f, NomadConfigFloat("Render", "sun_burnthrough_size_gain", 1.5f));
     Size *= SizeGain;
     if (bDiag)
         FDUMP(0x100002, "SUNDIAG burn %.3f size %.3f controller %p\n", Burn, Size, Controller);
@@ -3683,8 +3640,7 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
         return;
     // After the volume, before transparent fields, effects and the cockpit.
     // Flush geometry while its normal depth range is still active. Test each
-    // halo at its sun's depth: faded planets behind it still write depth, but
-    // must not cut dark holes in the glow. Closer opaque objects still occlude.
+    // halo at its sun's depth against the opaque foreground of this pass.
     DALib::MaterialBatcher->FlushAll(1u);
     int SavedDepth = 0, SavedWrite = 0, SavedFunc = 0;
     // Win3DDisable(GL_FOG) clears all seven values; Win3DEnable(GL_FOG)
@@ -3729,7 +3685,7 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
         // bright fog): only seen through one from outside does the thickness weigh.
         // sun_burnthrough_gain lifts it: an additive sprite over a lit fog needs more than
         // retail's 0.4 over its flat fog colour.
-        static const float Gain = std::fmax(0.0f, PortConfigFloat("Render", "sun_burnthrough_gain", 2.0f));
+        static const float Gain = std::fmax(0.0f, NomadConfigFloat("Render", "sun_burnthrough_gain", 2.0f));
         const float Thickness = SolarNebulaImmersion() > 0.0f ? 1.0f : std::fmax(Floor, Through);
         float Strength = std::fmin(1.0f, Burn * Gain) * Thickness * (1.0f - SolarNebulaFade(Through));
         // With a retained native veil the ordinary glow is present again below
@@ -3750,7 +3706,7 @@ void StarSphereDrawNebulaHalo(void* Cam, float SceneFar)
         Sphere->DrawBillboard(Cam, Strength * NebulaVolume::SunHaloOpacity(), Size);
         GbSolarPostBurnthrough = false;
         const float Shafts = NebulaVolume::SunShaftStrength() * Strength * TradeLaneVisualSunRayScale();
-        if (Shafts > 0.001f && PortConfigInt("Render", "sun_rays", 1) != 0)
+        if (Shafts > 0.001f && NomadConfigInt("Render", "sun_rays", 1) != 0)
         {
             int const* Vp = Camera->GetViewport();
             const float W = (float)(Vp[2] - Vp[0] + 1), H = (float)(Vp[3] - Vp[1] + 1);
@@ -3785,8 +3741,8 @@ void NebulaShipAuraDraw(ICamera* Camera)
     float Fog[3] = {};
     float Immersion = 0.0f, Strength = 0.0f, Size = 0.0f;
     if (!NebulaVolume::ShipAuraInfo(Fog, &Immersion, &Strength, &Size,
-                                    PortConfigFloat("Render", "ship_haze_aura", 0.0f),
-                                    PortConfigFloat("Render", "ship_haze_aura_size", 2.5f)))
+                                    NomadConfigFloat("Render", "ship_haze_aura", 0.0f),
+                                    NomadConfigFloat("Render", "ship_haze_aura_size", 2.5f)))
         return;
     if (!(Immersion > 0.0f) || !(Strength > 0.0f) || !(Size > 0.0f))
         return;

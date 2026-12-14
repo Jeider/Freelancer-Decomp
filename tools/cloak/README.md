@@ -68,7 +68,7 @@ cloak timers, targeting, radar and collisions retain their existing behavior.
 Own-ship refraction is omitted in first-person view. Scene depth rejects foreground
 objects both at the destination pixel and over the displaced sampling footprint.
 
-Optional settings in `bin/port.ini` (these defaults apply when absent):
+Optional settings in `bin/nomad_legacy_engine.ini` (these defaults apply when absent):
 
 ```ini
 [Render]

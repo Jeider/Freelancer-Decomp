@@ -38,7 +38,7 @@ def main():
 #include <string>
 #include <vector>
 bool sp=false, campaign=false, plugin=true;
-#define PORT_PLUGIN_ON(name) plugin
+#define NOMAD_PLUGIN_ON(name) plugin
 namespace CampaignServer {bool Enabled(){return campaign;}}
 struct State {};
 std::map<unsigned,std::unique_ptr<State>> players;
@@ -69,7 +69,7 @@ std::vector<FRankDiff> const& RankDiffs(){static std::vector<FRankDiff> rows={{0
 '''
     code += block(policy.read_text(encoding='utf-8'), 'namespace ServerNpcScaling')
     code += '\nint LoadedLevel(int Level) {\n'
-    code += block(loader.read_text(encoding='utf-8'), 'if (PORT_PLUGIN_ON("MatchPlayer")')
+    code += block(loader.read_text(encoding='utf-8'), 'if (NOMAD_PLUGIN_ON("MatchPlayer")')
     code += '\nreturn Level;}\n'
     text = cargo.read_text(encoding='utf-8')
     code += block(text, 'bool __cdecl NpcArchFitsShipLine(') + '\n'

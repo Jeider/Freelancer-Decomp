@@ -46,7 +46,7 @@
 
 ## Управление и файлы
 
-В `bin/port.ini`, секция `[Render]`, доступны значения по умолчанию:
+В `bin/nomad_legacy_engine.ini`, секция `[Render]`, доступны значения по умолчанию:
 
 ```ini
 surface_shaders = 1

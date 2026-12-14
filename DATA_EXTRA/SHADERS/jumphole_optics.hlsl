@@ -56,7 +56,9 @@ float4 PSOpticsWorld(Interp In,float2 Pixel:VPOS):COLOR0
     if(Target.w<=0) return Base;
     float SceneZ=DistanceAt(UV);
     if(SceneZ<200) return Base;
-    float2 Screen=(UV-Bounds.xy)/max(Bounds.zw-Bounds.xy,.000001)*2-1;
+    // Bounds are texel centres. Restore the full D3D9 viewport span for
+    // unprojection so the mirror and the volume proxy share pixel centres.
+    float2 Screen=(UV-Bounds.xy)/(Bounds.zw-Bounds.xy+Target.xy)*2-1;
     float3 ViewRay=normalize(float3(Screen.x*Camera.x,-Screen.y*Camera.y,1));
     float3 Ray=float3(dot(ViewRay,LocalRow[0].xyz),dot(ViewRay,LocalRow[1].xyz),dot(ViewRay,LocalRow[2].xyz));
     float2 Span=Sphere(Ray,max(1,Camera.z));

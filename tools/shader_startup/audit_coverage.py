@@ -102,7 +102,7 @@ def main():
     prefs=configparser.RawConfigParser(strict=False)
     prefs.read(GAME/'SAVE/PerfOptions.ini',encoding='utf-8-sig')
     port=configparser.RawConfigParser(strict=False,inline_comment_prefixes=(';',))
-    port.read(GAME/'bin/port.ini',encoding='utf-8-sig')
+    port.read(GAME/'bin/nomad_legacy_engine.ini',encoding='utf-8-sig')
     report = {'runtime_file_stages':len(unique),'sites':records,'missing_file_stages':missing,
               'manifest_sha256':hashlib.sha256(manifest.encode()).hexdigest(),
               'current_preferences':{k:prefs.getint('Graphics',k,fallback=3) for k in

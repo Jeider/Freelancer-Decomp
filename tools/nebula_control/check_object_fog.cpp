@@ -69,7 +69,7 @@ int main(int argc,char**argv){
   R((before>>24)==(after>>24),"authored alpha unchanged");
 #ifdef SURFACE_SCATTER_CHECK
   if(keep==1)R(delta(before,after)<=2,"clear air unchanged");
-  else if(keep==0)R(delta(before,after)>=5,"surface scattering continues past native fog end");
+  else if(keep==0)R(delta(before,after)<=2,"surface reaches the fog colour at native fog end");
 #else
   if(keep==.5f)R(delta(before,after)>=5,"partial fog shows form shading");
   else R(delta(before,after)<=2,"clear and opaque fog endpoints unchanged");
@@ -86,8 +86,8 @@ int main(int argc,char**argv){
  rs(D3DRS_FOGSTART,bits(10));rs(D3DRS_FOGEND,bits(11));float reference=contrast();R(reference>50,"albedo test contrast");
  float previous=1;
  for(float path:{.2f,.6f,1.f,2.f,4.f}){rs(D3DRS_FOGSTART,bits(0));rs(D3DRS_FOGEND,bits(.5f/path));
-  float measured=contrast()/reference,expected=exp2f(-2*path*path/(path+.35f));
-  R(fabsf(measured-expected)<.025f && measured<previous,"RP9 route follows smooth optical transmission");previous=measured;
+  float measured=contrast()/reference,expected=(std::max)(0.f,1.f-path);
+  R(fabsf(measured-expected)<.025f && measured<=previous+.01f,"configured fog range attenuates material colour");previous=measured;
   printf("PASS RP9 surface path %.1f transmission %.4f expected %.4f\n",path,measured,expected);
  }
  setAlbedo(0xbfa0c080);

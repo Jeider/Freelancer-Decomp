@@ -20,7 +20,7 @@
 #include "common_server.h"
 #include "common_universe.h"
 #include "common_misc.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "server_cobject.h"
 #include "train_courier_bridge.h"
 #include "train_courier_state.h"
@@ -125,7 +125,7 @@ struct Config {
         reader.close();
         // Follow the voice-over setting (including -voice), just like the bar.
         // Old single-voice configurations keep their original fallback.
-        char const* language=PortVoice();
+        char const* language=NomadLegacyVoice();
         if(!std::strcmp(language,"ru") && voiceRu)voice=voiceRu;
         else if(!std::strcmp(language,"en") && voiceEn)voice=voiceEn;
         composedAudio=composedAudio || voice==CreateID("atc_leg_m01_new");

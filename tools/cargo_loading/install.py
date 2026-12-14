@@ -1,4 +1,4 @@
-"""Install verified code and a narrow port.ini test toggle; never writes DATA or launches."""
+"""Install verified code and a narrow nomad_legacy_engine.ini test toggle; never writes DATA or launches."""
 from pathlib import Path
 import argparse
 import json
@@ -35,7 +35,7 @@ def configuration(data, delivery=False):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--delivery',action='store_true',help='Install the prepared rear-intake test and localized resources')
-    parser.add_argument('--code-only',action='store_true',help='Preserve port.ini and install only verified binaries and symbols')
+    parser.add_argument('--code-only',action='store_true',help='Preserve nomad_legacy_engine.ini and install only verified binaries and symbols')
     parser.add_argument('--test-stand',action='store_true',help='Explicitly enable the preserved cargo test stand')
     args=parser.parse_args()
     if args.code_only and (args.delivery or args.test_stand):parser.error('--code-only cannot enable test stands')
@@ -59,7 +59,7 @@ def main():
         assert base.digest(destination)==values['before'],'Installed binary changed: '+name
         assert base.digest(source)==values['after'],'Staged binary changed: '+name
         old[destination]=destination.read_bytes();new[destination]=source.read_bytes()
-    ini=base.safe(GAME/'port.ini',GAME)
+    ini=base.safe(GAME/'nomad_legacy_engine.ini',GAME)
     if args.delivery or args.test_stand:
         old[ini]=ini.read_bytes();new[ini]=configuration(old[ini],args.delivery)
     resources=None
@@ -94,6 +94,6 @@ def main():
             path=base.safe(Path(values['staged']),OUT/'delivery/resources')
             if path.suffix.lower()=='.dll':manifest['cleaned_bytes']+=path.stat().st_size;path.unlink()
     (OUT/'installed.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    print('Installed verified game modules; port.ini '+('updated' if args.delivery or args.test_stand else 'preserved')+'; cleaned',manifest['cleaned_bytes'],'bytes')
+    print('Installed verified game modules; nomad_legacy_engine.ini '+('updated' if args.delivery or args.test_stand else 'preserved')+'; cleaned',manifest['cleaned_bytes'],'bytes')
 
 if __name__=='__main__':main()

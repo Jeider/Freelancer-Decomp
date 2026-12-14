@@ -23,7 +23,7 @@ def prepare():
     assert base.digest(BUILD/'bin/RP9.dll')==report['binary']
     for name,h in report['sources'].items():assert base.digest(ROOT/name)==h,name
     dependencies,count=base.verify_imports(('RP9.dll',))
-    guarded=[GAME/'bin'/n for n in ('freelancer.exe','freelancer.pdb','Common.dll','Server.dll','Content.dll','port.ini')]
+    guarded=[GAME/'bin'/n for n in ('freelancer.exe','freelancer.pdb','Common.dll','Server.dll','Content.dll','nomad_legacy_engine.ini')]
     guarded += [GAME/'DATA_EXTRA/VOLUMETRIC/volumetric.ini',GAME/'DATA/UNIVERSE/SYSTEMS_MOD/OMEGA15/om15.ini',
                 GAME/'DATA/SOLAR/ASTEROIDS_MOD/GENERATED/om15_ast1_asteroids.ini']
     guarded += list((GAME/'DATA/SOLAR/NEBULA_MOD/GENERATED').glob('gen_om15_*_nebula.ini'))

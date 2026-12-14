@@ -22,7 +22,7 @@ def prepare():
     dependencies,count=base.verify_imports(('Server.dll','freelancer.exe'))
     resource=base.verify_resource(BUILD/'bin/freelancer.exe')
     guards=[GAME/'bin'/name for name in ('Common.dll','Content.dll','RP9.dll','RP9.pdb','RemoteClient.dll','RemoteServer.dll',
-             'port.ini','freelancer.ini','D3D9.dll','dgVoodoo.conf')]
+             'nomad_legacy_engine.ini','freelancer.ini','D3D9.dll','dgVoodoo.conf')]
     guards += [GAME/'DATA/UNIVERSE/universe.ini',GAME/'DATA/SOLAR/solararch.ini',GAME/'DATA/SOLAR/dasteroidarch.ini',
                GAME/'DATA_EXTRA/VOLUMETRIC/volumetric.ini']
     for system,folder in (('om15','OMEGA15'),('om7','OMEGA7'),('rh_stut','RH_STUTTGART')):

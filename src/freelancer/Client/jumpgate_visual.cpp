@@ -15,7 +15,7 @@
 #include "common_visible_draw.h"
 #include "nebula_volume.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render_ex.h"
 #include "win3d_render.h"
 #include "DALib.h"
@@ -60,7 +60,7 @@ namespace
     bool Eligible(FClientSolarGameobj* Host)
     {
         unsigned Type = 0;
-        if (!Host || !PortConfigInt("Render", "jumpgate_visual", 1) ||
+        if (!Host || !NomadConfigInt("Render", "jumpgate_visual", 1) ||
             Host->get_type(Type) != 0 || !(Type & 0x40u)) return false;
         CObject const* Obj = Host->cobject();
         if (!Obj || !Obj->Archetype || Obj->Archetype->get_id() != CreateID("jumpgate")) return false;
@@ -340,7 +340,7 @@ void JumpGateVisualDraw(FSpaceCamera* Camera)
 void JumpGateVisualRenderStartup()
 {
 #ifdef FREELANCER_RP9
-    if(PortConfigInt("Render","jumpgate_visual",1))Prepare();
+    if(NomadConfigInt("Render","jumpgate_visual",1))Prepare();
 #endif
 }
 void JumpGateVisualRenderShutdown()
@@ -370,7 +370,7 @@ bool JumpGateVisualMatchesTransit(FJumpShipEffect const* Effect)
     // The ordinary gate's vortex and launch stars share the upcoming tunnel palette.
     // The full launch flash is retained alongside the stars and world-space portal.
     return Effect && G_Transit==Effect && Effect->Ship &&
-        PortConfigInt("Render","jumpgate_visual",1) && GetGameOption(kGameOptParticles) &&
+        NomadConfigInt("Render","jumpgate_visual",1) && GetGameOption(kGameOptParticles) &&
         (Effect->Ship->Field_0x158==1 || Effect->Ship->Field_0x158==2);
 #else
     return false;

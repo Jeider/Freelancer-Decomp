@@ -45,7 +45,7 @@
 #include <windows.h>
 
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins (territory)
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins (territory)
 #include "common_ini.h"   // INI_Reader (territory.ini)
 #include "font_string.h"  // FFontString::bMultiLine (the caption's Font::String)
 #include <stdlib.h>
@@ -100,12 +100,12 @@ namespace
 }
 
 #ifdef FREELANCER_ADOXA
-// Port-only, adoxa's territory.dll v1.03 (docs/adoxa.md): the system entry caption and the Nav
+// Nomad Legacy Engine, adoxa's territory.dll v1.03 (docs/adoxa.md): the system entry caption and the Nav
 // Map houses customised by DATA\UNIVERSE\territory.ini. The plugin read the file once at load
-// (DllMain) and patched Freelancer.exe; here it is read on first use. The file name is port.ini
+// (DllMain) and patched Freelancer.exe; here it is read on first use. The file name is nomad_legacy_engine.ini
 // [Language.<code>] territory_ini (default territory.ini, relative to DATA\UNIVERSE): the mod's
 // Russian and English territory DLLs differed only in that name (territory.ini / territ_en.ini).
-// Strings are converted with [Settings] codepage; without one, port.ini [Language.<code>]
+// Strings are converted with [Settings] codepage; without one, nomad_legacy_engine.ini [Language.<code>]
 // territory_codepage, else the system ANSI code page (CP_ACP) as the plugin's default.
 namespace
 {
@@ -268,11 +268,11 @@ namespace
         if (S_bRead)
             return S_Data;
         S_bRead = true;
-        if (!PORT_PLUGIN_ON("territory"))
+        if (!NOMAD_PLUGIN_ON("territory"))
             return nullptr;
 
         char Name[MAX_PATH];
-        PortLanguageString("territory_ini", "territory.ini", Name, sizeof(Name));
+        NomadLegacyLanguageString("territory_ini", "territory.ini", Name, sizeof(Name));
         char Path[MAX_PATH + 32];
         _snprintf(Path, sizeof(Path), "..\\data\\universe\\%s", Name);
         Path[sizeof(Path) - 1] = '\0';
@@ -283,7 +283,7 @@ namespace
 
         FTerritoryData* const Data = new FTerritoryData;
         char CodePage[32];
-        if (PortLanguageString("territory_codepage", "", CodePage, sizeof(CodePage)) != 0 &&
+        if (NomadLegacyLanguageString("territory_codepage", "", CodePage, sizeof(CodePage)) != 0 &&
             CodePage[0] != '\0')
             Data->CodePage = TerritoryParseCodePage(CodePage);
 
@@ -430,7 +430,7 @@ namespace
     void ArrivalUpper(wchar_t* Text)
     {
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's territory.dll (docs/adoxa.md; 0x0045af5b / 0x0045b0d9 / 0x0045b143
+        // Nomad Legacy Engine, adoxa's territory.dll (docs/adoxa.md; 0x0045af5b / 0x0045b0d9 / 0x0045b143
         // / 0x0045b279): [Settings] caps = false turned each PUSH 0x0066fc60 into 0x0066fc5e --
         // the empty string before the text -- so the caption keeps its case.
         FTerritoryData const* const Data = TerritoryData();
@@ -473,7 +473,7 @@ bool NnArrivalText::Create(Win3D* NewParent, void* Data)
     Caption->Flags = static_cast<unsigned char>(Caption->Flags & 0xfc);
 
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's territory.dll v1.02+ (docs/adoxa.md; 0x0045ac3e JMP 0x0045acb1): with
+    // Nomad Legacy Engine, adoxa's territory.dll v1.02+ (docs/adoxa.md; 0x0045ac3e JMP 0x0045acb1): with
     // any territory defined, the caption's Font::String is multi-line (+0x30 = 1) so a '^' in a
     // format breaks the line.
     {
@@ -628,7 +628,7 @@ void NnArrivalText::ShowSystemArrival(bool bResetDelay)
     int const SystemIds = PlayerSystemStridName();
 
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's territory.dll v1.03 (docs/adoxa.md; 0x0045b020 JMP Territory_Patch): a
+    // Nomad Legacy Engine, adoxa's territory.dll v1.03 (docs/adoxa.md; 0x0045b020 JMP Territory_Patch): a
     // system territory.ini names (by nickname, then strid_name) gets its own house / format.
     FTerritoryData const* const Territory = TerritoryData();
     FTerritory Ter;

@@ -31,7 +31,7 @@ def check(shaders_installed=True,cases='asteroid_relief_range_cases.inl',gpu_tim
         if shaders_installed:
             assert perf.base.digest(ROOT/'DATA_EXTRA/SHADERS'/name)==perf.base.digest(perf.GAME/'DATA_EXTRA/SHADERS'/name)
         shutil.copy2(ROOT/'DATA_EXTRA/SHADERS'/name,shaders/name)
-    shutil.copy2(perf.GAME/'bin/port.ini',PROBE/'bin/port.ini')
+    shutil.copy2(perf.GAME/'bin/nomad_legacy_engine.ini',PROBE/'bin/nomad_legacy_engine.ini')
     assets={};mat=mesh.DATA/'SOLAR/ASTEROIDS_MOD/ku_tgk/ast_ku_tgk.mat';assets[str(mat)]=mesh.digest(mat)
     library=mesh.leaves(mat.read_bytes())[1]
     textures={mesh.crc(n.split('/')[-2]):b.rstrip(b'\0').decode('ascii') for n,_,b in library if n.lower().endswith('/dt_name')}

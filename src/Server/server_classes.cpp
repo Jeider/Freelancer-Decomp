@@ -10,13 +10,13 @@
 #include "../include/equipment_slots.h"
 #endif
 #ifdef FREELANCER_MOD_PLUGINS
-#include "../include/port_config.h" // port-only mod server patches
+#include "../include/nomad_config.h" // Nomad Legacy Engine mod server patches
 #endif
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "../include/common_adoxa_api.h"
 #endif
-#include "../include/adoxa_healing.h" // port-only adoxa healing
+#include "../include/adoxa_healing.h" // Nomad Legacy Engine adoxa healing
 #include "../include/common_net.h"
 #include "../include/common_physys.h"
 #include "../include/common_ivp_real_object.h" // IVP_Real_Object +0x1c/+0xa4 (StarSystem_MpCollisionFilter)
@@ -49,7 +49,7 @@
 #include "server_solar_animation.h"
 #include "../include/md5hash.h"      // MD5HASH_API: Server exports its implicit members like retail
 #ifdef FREELANCER_FLSHARP
-#include "../include/common_flsharp.h" // port-only FLSharp feature switches
+#include "../include/common_flsharp.h" // Nomad Legacy Engine FLSharp feature switches
 #endif
 #include <windows.h>
 #include <mmsystem.h>
@@ -412,10 +412,10 @@ static void InitServerAccount(CPlayerAccount& ServerAccount, unsigned int& OutSe
     char UserDataPath[260];
     GetUserDataPath(UserDataPath);
 #ifdef FREELANCER_MOD_PLUGINS
-    // Port-only: [ModServer] account_folder (the mod's server.dll renamed .data:06d8d204
+    // Nomad Legacy Engine: [ModServer] account_folder (the mod's server.dll renamed .data:06d8d204
     // "Accts" to "Acct3").
     char AccountFolder[64];
-    PortConfigString("ModServer", "account_folder", "Accts", AccountFolder, sizeof(AccountFolder));
+    NomadConfigString("ModServer", "account_folder", "Accts", AccountFolder, sizeof(AccountFolder));
     const char* SubDir = IsMPServer() ? "Accts\\MultiPlayer" : AccountFolder;
 #else
     const char* SubDir = IsMPServer() ? "Accts\\MultiPlayer" : "Accts";
@@ -1011,7 +1011,7 @@ namespace {
     // The transaction-type filter here (0 or 2) is the same "the base sells
     // it" test pub::Market::GetCommoditiesForSale applies at .text:06d12ec4.
 #ifdef FREELANCER_FLSHARP
-    // Port-only (FLSharp ship_buy_kick_fix): does a ship package the base sells list ArchId
+    // Nomad Legacy Engine (FLSharp ship_buy_kick_fix): does a ship package the base sells list ArchId
     // in any of its addon lists?
     bool BaseShipPackageCarries(BaseData const& Data, unsigned int ArchId) {
         for (std::map<unsigned int, MarketGoodInfo>::const_iterator It = Data.Market.begin();
@@ -1112,7 +1112,7 @@ namespace {
                 }
             }
 #ifdef FREELANCER_FLSHARP
-            // Port-only (FLSharp ship_buy_kick_fix, .text:06d4feeb): re-buying the ship the
+            // Nomad Legacy Engine (FLSharp ship_buy_kick_fix, .text:06d4feeb): re-buying the ship the
             // player already flies keeps the snapshot's archetype, so the new package's
             // equipment looked cheated and the player was kicked on launch. An item one of
             // the base's ship packages carries counts as sold here.
@@ -4088,7 +4088,7 @@ int PlayerDB::create_account(const SLoginInfo& Info) {
 // Returns true on success, false on failure.
 // ===========================================================================
 bool PlayerDB::create_new_character(const SCreateCharacterInfo& Info, unsigned int SessionId) {
-    // (w4-server-guards) removed two port-only entry exits: a session-range /
+    // (w4-server-guards) removed two Nomad Legacy Engine entry exits: a session-range /
     // null-array test and a wcstombs "empty narrow name" test. Retail's entry
     // (06d53fd0 .. 06d54108) goes straight to FUN_06d46370 on the wide name
     // (06d54025), _makepath/_strlwr and the map lookup; the only early return
@@ -6766,7 +6766,7 @@ unsigned int StarSystem::scan_objects(unsigned int* OutIds, unsigned int MaxCoun
 //   .text:06cf515e  45        INC  EBP
 // Every caller in StarSystem passes 0xffffffff, so in practice it counts the
 // nodes whose object reports ANY type bit at all. node->Data is dereferenced
-// unguarded, as in retail (the null test the port-only FSystemObjectEntry
+// unguarded, as in retail (the null test the Nomad Legacy Engine FSystemObjectEntry
 // bridge needed is gone with the bridge, 2026-09-24).
 // ===========================================================================
 unsigned int ObjectList::count_type(unsigned int Mask) const
@@ -6985,7 +6985,7 @@ void StarSystem::load_solars()
     {
         do
         {
-            // Port-only: the walk sees every live CSolar, not just this system's. A solar of
+            // Nomad Legacy Engine: the walk sees every live CSolar, not just this system's. A solar of
             // the system just left that someone still holds (a target, say) survives that
             // system's unload while its physics world -- and its body -- is destroyed; wrapped
             // here it would be updated through the dangling body (crash in
@@ -7797,9 +7797,9 @@ void StarSystem::add_player(unsigned int SessionId)
 // .rdata:06d66af0 = 0x4bbebc20 = 2.5e7, .rdata:06d66af4 = 0x4cbebc20 = 1.0e8.
 // They are 2500^2, 5000^2 and 10000^2.
 #ifdef FREELANCER_MOD_PLUGINS
-// Port-only: [ModServer] view_radius_sq_scale (the mod's server.dll multiplied both by 10).
-static float const kViewRadiusSqUnowned = 6.25e6f * PortConfigFloat("ModServer", "view_radius_sq_scale", 1.0f);
-static float const kViewRadiusSqStranger = 2.5e7f * PortConfigFloat("ModServer", "view_radius_sq_scale", 1.0f);
+// Nomad Legacy Engine: [ModServer] view_radius_sq_scale (the mod's server.dll multiplied both by 10).
+static float const kViewRadiusSqUnowned = 6.25e6f * NomadConfigFloat("ModServer", "view_radius_sq_scale", 1.0f);
+static float const kViewRadiusSqStranger = 2.5e7f * NomadConfigFloat("ModServer", "view_radius_sq_scale", 1.0f);
 #else
 static float const kViewRadiusSqUnowned = 6.25e6f;    // .rdata:06d66aec
 static float const kViewRadiusSqStranger = 2.5e7f;    // .rdata:06d66af0
@@ -12279,10 +12279,10 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
         else
         {
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's moors.dll (06d00a6b): with more than one dock object, a ship
+            // Nomad Legacy Engine, adoxa's moors.dll (06d00a6b): with more than one dock object, a ship
             // without can_use_berths launches from the last one (the moor), not the first.
             GameObject* Ring = Rings.front();
-            if (Rings.size() > 1u && PORT_PLUGIN_ON("moors"))
+            if (Rings.size() > 1u && NOMAD_PLUGIN_ON("moors"))
             {
                 unsigned int ShipArchId = 0;
                 pub::Player::GetShipID(PlayerId, ShipArchId);

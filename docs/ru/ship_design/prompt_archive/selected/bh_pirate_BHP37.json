@@ -1,0 +1,53 @@
+{
+  "ship": "bh_pirate",
+  "concept_id": "BHP37",
+  "title_ru": "Плечо над корнем крыла",
+  "status": "accepted_as_selected_concept",
+  "selected_by": "user",
+  "user_evidence": "ох какое же это всё уродство. зафиксируй bhp37 как финал. и хватит на этом с этим кораблём",
+  "date": "2026-12-13",
+  "tool": "image_gen.imagegen",
+  "transparent_background": false,
+  "prompt": "Use case: stylized-concept. Design a believable more powerful factory variant of the three Freelancer Bounty Hunter small spacecraft in reference 1. Title BHP37. Capture a very specific middle ground — instantly the Piranha, Barracuda and Hammerhead with their peculiar vertical fishlike profiles and forked wings, but with a truly substantial new central fuselage, handsome generous curves and confidently machined surfaces. Preserve about three quarters of the old silhouette. Study the grey SIDE diagrams in reference 1. The cabin is HIGH at the front of a compact, horizontal upper back. A deep rounded bow drops below the cabin. Behind it a visible diagonal slit of empty space separates the belly from the swept ventral blade. Keep that beautifully distinctive silhouette.\nSingle main design change: replace the old thin straight rectangular side strip with a pronounced broad, curved shoulder sweeping diagonally from just BEHIND the cockpit DOWN towards the wing pivot. Its underside frames a recessed swept-back trapezoidal shadow pocket with one bank of short dark louvers. That shoulder tapers back into a deep, tight sculpted engine cowl. Make the real solid body about a quarter beefier relative to the glass: a strong upper back and thicker, shorter, muscular tapered chin with a clipped end. A strong long fillet at the base of each vertical blade. Preserve the separate thin outer part of each blade. Rounded shell volumes meet sharp bevels and purposeful steps. One integrated body. No split decks, no square cargo mass, no side engines. No skinny sticks.\nRef 2 is the exact locked glass: existing dark-blue curved front pane with low central point, large round blue side panes and thin pewter frame. Same physical size in all classes. Keep it high, on the very front of the upper hull, with open sky above. Refs 3 and 4 are only for how to render our Liberty li_playerships materials: softly radiused transitions, light warm silver panels framing a dark desaturated teal body, sparse slate periwinkle accents, embossed service panels, small functional cutouts, subtly mottled game texture. No literal copying of the freighter shape.\nThree columns, same design lineage. LEFT PIRANHA wingless, one rear circular nozzle, tall single upper blade just behind the pilot and a substantial long lower fin angling forward from the underside of the rear engine. Center BARRACUDA adds a second smaller round engine BELOW the first at the lower fin root. A pair of wide-rooted flat tapered wings project distinctly FORWARD past the glass from halfway up the hull and form an open U in plan view. A clear fold seam, downsloped clipped ends. Preserve open air between each blade and nose. Right HAMMERHEAD, largest of the same family. Thicker shoulder and engine supports. Same two vertically spaced round rear nozzles, more imposing forward wings with stepped broad blunt tips, modest dark indigo tip panels. Both upper and lower vertical fin tips bend FORWARD in a short chisel-like return as in ref 1. Long, low wings, no gun barrels. No loadout, no decoration, no open framework.\nBeautiful professional full-color early 2000s space simulator design painting, dimensional soft studio key and rich ambient occlusion, controlled crisp detail. Horizontal 3:2 sheet, evenly lit cool light grey background. Just SIX complete spacecraft. First row: three large forward 3/4 views slightly elevated, noses toward lower left, showing the canopies, shoulders and wing plan. Second row: matching three full rear 3/4 views from the opposite end at the same scale, showing the side profile, fin roots and exhaust spacing. No cut tips, all in flight. Small discreet column headings \"PIRANHA\", \"BARRACUDA\", \"HAMMERHEAD\" and tiny \"BHP37\". No other words or graphics.",
+  "prompt_sha256": "9bedb6e0e5efa38aadf301ca8463c83fae807dc1e0d6974d67ce037a051d219b",
+  "prompt_file": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/prompts.json",
+  "actual_call": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/BHP37.json",
+  "references": [
+    {
+      "order": 1,
+      "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/family_comparison.jpg",
+      "sha256": "2b7aef2046b9db1e8dff3aef01d229efdd368820d5fd64fd528fa96739732d4c"
+    },
+    {
+      "order": 2,
+      "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/references/glazing_only/native_glazing_frame.jpg",
+      "sha256": "845ebd407a9f878772d7f534a5cc39aa5c32a9ebf8c6381909e3da49180b6998"
+    },
+    {
+      "order": 3,
+      "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/front.jpg",
+      "sha256": "8d7ba2003fd2e97ad53e778897e1cf08f6c2f7b7fe5f6ad9c686a27b5bf72da0"
+    },
+    {
+      "order": 4,
+      "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/flank.jpg",
+      "sha256": "f28b79005e2e5eca6cc244a375419b149ea2e70079d4510cbcf1162450e8cb07"
+    }
+  ],
+  "selected_output": {
+    "original_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+    "sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea"
+  },
+  "selection_scope": {
+    "scope": "Original BHP37 family sheet, all three ships, including the original wings, fins and engine layout.",
+    "primary_model": "bh_pirate_family",
+    "primary_row": "all_three_columns",
+    "model_status": "final_concept_only",
+    "mixing_policy": "Use the original BHP37 sheet as drawn. Later wing experiments are closed. BHP37_VIEWS_R1 is supplementary only.",
+    "cockpit_policy": "Preserve native BH glazing and frame; approximate generated windows are not approved replacement geometry.",
+    "implementation_started": false,
+    "variant": "pirate",
+    "latest_user_evidence": "ох какое же это всё уродство. зафиксируй bhp37 как финал. и хватит на этом с этим кораблём"
+  },
+  "supplementary_view": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/BHP37_VIEWS_R1.png"
+}

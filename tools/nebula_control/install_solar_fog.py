@@ -23,7 +23,7 @@ def prepare():
     for name,h in checks['binaries'].items():assert base.digest(BUILD/'bin'/name)==h,name
     dependencies,count=base.verify_imports()
     resource=base.verify_resource(BUILD/'bin/freelancer.exe')
-    guards=[GAME/'bin'/n for n in ('Common.dll','Server.dll','Content.dll','port.ini','D3D9.dll','dgVoodoo.conf')]
+    guards=[GAME/'bin'/n for n in ('Common.dll','Server.dll','Content.dll','nomad_legacy_engine.ini','D3D9.dll','dgVoodoo.conf')]
     guards += [GAME/'DATA_EXTRA/VOLUMETRIC/volumetric.ini',GAME/'DATA/UNIVERSE/universe.ini']
     for system,folder in (('om15','OMEGA15'),('om7','OMEGA7'),('rh_stut','RH_STUTTGART')):
         guards += [GAME/f'DATA/UNIVERSE/SYSTEMS_MOD/{folder}/{system}.ini']

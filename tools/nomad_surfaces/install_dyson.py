@@ -6,7 +6,7 @@ from pathlib import Path
 import install as deployment
 
 deployment.STAGE=deployment.REPO/'src/obj/dyson_bump/install'
-CONFIG='bin/port.ini'
+CONFIG='bin/nomad_legacy_engine.ini'
 deployment.PAYLOAD=('bin/RP9.dll','bin/RP9.pdb','bin/Shading.dll','bin/Shading.pdb',
                     'DATA_EXTRA/SHADERS/surface_material.hlsl',CONFIG)
 deployment.SCOPE='Single-layer Dyson brick bump: dyson_shader=1, dyson_relief=1; BEAST and Lair keep their own profiles/settings'

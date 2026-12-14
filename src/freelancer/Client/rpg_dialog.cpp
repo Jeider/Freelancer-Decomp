@@ -17,7 +17,7 @@
 #include "space_letterbox.h"
 #include "common_goods.h"
 #include "common_misc.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "gf_script.h"
 #include "room_control.h"
 #include "character_info.h"
@@ -83,7 +83,7 @@ namespace
             char Name[32];
             sprintf_s(Name, "%s_%02u.thn", Role ? "player" : "vendor", Step + 1);
             std::string const File = "SCRIPTS\\RPG\\" + GestureGroup + "\\gestures\\" + Name;
-            std::string const Full = std::string(PortExeDirectory()) + "..\\DATA\\" + File;
+            std::string const Full = std::string(NomadExeDirectory()) + "..\\DATA\\" + File;
             if (GetFileAttributesA(Full.c_str()) == INVALID_FILE_ATTRIBUTES) return;
             auto* Entry = new FGfScriptEntry;
             malloc_strcpy(&Entry->ScriptFile, File.c_str());
@@ -115,11 +115,11 @@ namespace
             auto Fragment = reinterpret_cast<FragmentFn>(GetProcAddress(Content(), "RpgDialogFragment"));
             std::string Id = Fragment ? Fragment(DialogId, NodeId, ChoiceIndex, GetPlayerConnectionId()) : "";
             if (Id.empty()) return false;
-            std::string Language = _stricmp(PortVoice(), "ru") == 0 ? "ru" : "en";
+            std::string Language = _stricmp(NomadLegacyVoice(), "ru") == 0 ? "ru" : "en";
             std::string File = "SCRIPTS\\RPG\\" + SceneGroup + "\\" + Language + "\\" + Id + ".thn";
-            std::string Full = std::string(PortExeDirectory()) + "..\\DATA\\" + File;
+            std::string Full = std::string(NomadExeDirectory()) + "..\\DATA\\" + File;
             auto AudioExists = [&](char const* Lang) {
-                std::string const Audio = std::string(PortExeDirectory()) + "..\\DATA\\AUDIO\\" +
+                std::string const Audio = std::string(NomadExeDirectory()) + "..\\DATA\\AUDIO\\" +
                     (!strcmp(Lang, "ru") ? "MOD" : "MOD_ENG") + "\\RPG\\" + SceneGroup + "\\" + Id +
                     (ChoiceIndex < 0 ? "_l001_vendor.wav" : "_l001_player.wav");
                 return GetFileAttributesA(Audio.c_str()) != INVALID_FILE_ATTRIBUTES;

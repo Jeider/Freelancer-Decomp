@@ -9,10 +9,10 @@
 
 #include "dealer_equip_stats.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "common_mod_plugins_api.h" // port-only MultiCruise
-#include "port_plugins.h"
+#include "common_mod_plugins_api.h" // Nomad Legacy Engine MultiCruise
+#include "nomad_plugins.h"
 #endif
-#include "adoxa_healing.h" // port-only adoxa healing
+#include "adoxa_healing.h" // Nomad Legacy Engine adoxa healing
 
 #include "ids_rdl.h"
 #include "ids_strings.h"
@@ -21,7 +21,7 @@
 #include "common_archetype.h"
 #include "common_goods.h"
 #ifdef FREELANCER_FLSHARP
-#include "common_flsharp.h"     // port-only FLSharp feature switches
+#include "common_flsharp.h"     // Nomad Legacy Engine FLSharp feature switches
 #endif
 
 #include <cstdio>
@@ -241,7 +241,7 @@ namespace
         EmitClassAndLevel(OutRdl, Hp, bEmitLabels, bEmitValues);
 
 #ifdef FREELANCER_FLSHARP
-        // Port-only (FLSharp shield_capacity_fix, the ftol at 0x0048505b): the online capacity,
+        // Nomad Legacy Engine (FLSharp shield_capacity_fix, the ftol at 0x0048505b): the online capacity,
         // max_capacity - ftol(offline_threshold * max_capacity), at least 0.
         if (FlsharpFeatureEnabled("shield_capacity_fix"))
         {
@@ -426,7 +426,7 @@ namespace
     }
 
 #ifdef FREELANCER_JFLP
-    // Port-only: jflp.dll's Stats (Jason Hood; Stats_Hook on the five classes it added to the
+    // Nomad Legacy Engine: jflp.dll's Stats (Jason Hood; Stats_Hook on the five classes it added to the
     // jump table at 0x004840c9), docs/jflp.md. The lines go to the shared line buffer and leave
     // through the retail tail 0x004854c0 (append Len chars). MultiCruise is not loadable in the
     // port, so the engine's cruise speed line stays blank as jflp leaves it without that DLL.
@@ -508,8 +508,8 @@ namespace
             JflpStatInt(Stats, 1699, TopSpeed * Engine->ReverseFraction, 1760); // Reverse Speed
             JflpStatInt(Stats, 1755, Engine->PowerDrawFactor, 0);               // Energy Drain
 #ifdef FREELANCER_MOD_PLUGINS
-            // Port-only, the mod's MultiCruise.dll: jflp's "Cruise Speed: %d m/s" line.
-            if (PORT_PLUGIN_ON("MultiCruise"))
+            // Nomad Legacy Engine, the mod's MultiCruise.dll: jflp's "Cruise Speed: %d m/s" line.
+            if (NOMAD_PLUGIN_ON("MultiCruise"))
                 JflpStatInt(Stats, 1703, ModEngineCruiseSpeed(Engine), 1760);  // Cruise Speed
             else
 #endif
@@ -609,7 +609,7 @@ void BuildDealerEquipmentStatText(RenderDisplayList& OutRdl, unsigned ArchId, bo
     case Archetype::AClassScanner:
     case Archetype::AClassTractor:
     case Archetype::AClassArmor:
-        BuildJflpStats(OutRdl, Equip, bEmitLabels, bEmitValues); // port-only, jflp.dll Stats
+        BuildJflpStats(OutRdl, Equip, bEmitLabels, bEmitValues); // Nomad Legacy Engine, jflp.dll Stats
         break;
 #endif
     default:

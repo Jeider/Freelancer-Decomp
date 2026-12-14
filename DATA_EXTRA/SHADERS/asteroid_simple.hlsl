@@ -79,6 +79,7 @@ float4 TexTint : register(c0);
 float4 PixelAmbient : register(c5);
 float4 PixelSun : register(c6);
 float4 PixelSunView : register(c7);
+float4 Relief : register(c8); // y: scrap metal gloss
 float4 MeshFog : register(c9);
 float4 MeshFogColour : register(c10);
 float4 MeshFogLight : register(c11);
@@ -100,26 +101,26 @@ float4 PSLite(Interp In,float2 Pixel : VPOS) : COLOR0
     float alpha=In.Coverage.x*sample.a;
     float keep=1;
     bool paint=MeshFog.z>2.5;
-    if(MeshFog.z>.5) {
+    bool materialFog=MeshFog.z>.5 && MeshFog.z<3.5;
+    if(materialFog) {
         keep=saturate((MeshFog.y-abs(In.ViewPosition.z))/max(MeshFog.y-MeshFog.x,.0001));
         if(paint) {
-            keep=RockFogTransmission(In.ViewPosition,MeshFog.xy)*In.Coverage.x;
-            alpha=sample.a;
+            keep=RockFogTransmission(In.ViewPosition,MeshFog.xy);
         }
         else if(MeshFog.z>1.5) {
-            float path=max(0,(length(In.ViewPosition)-MeshFog.x)/max(MeshFog.y-MeshFog.x,.0001));
-            keep=exp2(-2*path*path/(path+.35));
-            alpha*=keep/max(keep,.55);
-            keep=max(keep,.55);
+            keep=ObjectMaterialTransmission(In.ViewPosition,MeshFog.xy);
         }
     }
-    bool dither=!paint && (In.Coverage.z>.5 || MeshFog.z>1.5);
+    // Without an MRT the solid pass can still transition at its spawn/LOD edge.
+    // PSFogComposite passes unit appearance and resolves that edge against the sky.
+    bool dither=In.Coverage.z>.5 || (MeshFog.z>1.5 && In.Coverage.x<1);
+    if(paint)clip(sample.a-.5);
     if(dither) {
         float threshold=CoverageThreshold(Pixel);
         if(In.Coverage.y>.5)threshold=1-threshold;
-        clip(alpha-threshold);
+        clip((paint?In.Coverage.x:alpha)-threshold);
     }
-    else if(In.Coverage.w>.5)clip(sample.a-.5);
+    else if(!paint && In.Coverage.w>.5)clip(sample.a-.5);
     [branch] if(RockStyle3.z>.5) {
         float radius=In.RadiusJitter.x;
         float scale=clamp(radius/250,1,8);
@@ -133,6 +134,13 @@ float4 PSLite(Interp In,float2 Pixel : VPOS) : COLOR0
         float3 light=PixelAmbient.rgb+PixelSun.rgb*saturate(dot(N,PixelSunView.xyz));
         colour=sample.rgb*TexTint.rgb*light*cavity*In.RadiusJitter.y;
     }
+    [branch] if(Relief.y>0) {
+        float3 H=V+PixelSunView.xyz;
+        float nh=saturate(dot(N,H)*rsqrt(max(dot(H,H),.0001)));
+        float plate=saturate(dot(sample.rgb*TexTint.rgb,float3(.3,.6,.1)));
+        float shine=Relief.y*saturate(dot(N,PixelSunView.xyz))*pow(nh,16)*(.07+.22*plate);
+        colour+=PixelSun.rgb*shine;
+    }
     float ObsidianA2=ObsidianRoughness(N,sample.rgb);
     [branch] if(RockStyle2.y>1.5) {
         // Same finish as the physical replacement, before all nebula/range fades.
@@ -141,7 +149,7 @@ float4 PSLite(Interp In,float2 Pixel : VPOS) : COLOR0
         float shine=ObsidianHighlight(N,V,PixelSunView.xyz,ObsidianA2,RockStyle2.w)*RockStyle3.x;
         colour=ObsidianFinish(colour,PixelSun.rgb*shine);
     }
-    if(MeshFog.z>.5) {
+    if(materialFog) {
         float facing=saturate((dot(N,MeshFogLight.xyz)+.35)/1.35);
         float rim=1-saturate(dot(N,V));rim=rim*rim*rim*facing;
         float form=sqrt(keep);
@@ -155,15 +163,13 @@ float4 PSLite(Interp In,float2 Pixel : VPOS) : COLOR0
 // Whole opaque silhouette, same visibility law as the native physical object.
 // Mode 3 already preserves authored alpha holes and has no screen-door fade.
 struct FogCompositePixel { float4 Colour : COLOR0; float4 Mask : COLOR1; };
-#include "object_fog_visibility.hlsli"
 FogCompositePixel PSFogComposite(Interp In,float2 Pixel : VPOS)
 {
     FogCompositePixel Out;
-    float Coverage=ObjectFogVisibility(In.ViewPosition,MeshFog.xy,In.Coverage.x);
     // Appearance fades belong in the composite, not in the material's fog tint.
     Interp Surface=In; Surface.Coverage.x=1;
     Out.Colour=PSLite(Surface,Pixel);
     float Depth=In.BufferDepth.w/(In.BufferDepth.x/In.BufferDepth.y-In.BufferDepth.z);
-    Out.Mask=float4(saturate(Coverage),Depth,0,1);
+    Out.Mask=float4(saturate(In.Coverage.x),Depth,0,1);
     return Out;
 }

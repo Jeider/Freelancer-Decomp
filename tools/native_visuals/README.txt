@@ -21,7 +21,7 @@ Ingame_NN > Ingame_BG > Debug; at equal priority the newest active sound wins.
 Only one caption is displayed at a time; lower-priority sources retain their
 timelines and can become visible when the foreground sound finishes.
 
-port.ini next to the running freelancer.exe:
+nomad_legacy_engine.ini next to the running freelancer.exe:
   [Subtitles]
   enabled = 1
   font = Normal
@@ -34,8 +34,8 @@ subtitles.xml, then ../BUILDS/<language>_<difficulty>/EXE/subtitles.xml, then
 ../EXE/subtitles.xml. The first existing file is authoritative; a parse error is
 logged and does not silently load another language. Config/entries load once.
 Restart after editing XML. Missing XML is logged; no placeholder text is drawn.
-The supplied installer does not overwrite game language or other port.ini values.
-The workspace port.ini selects font = ConfirmPlayerText: this existing fonts.ini
+The supplied installer does not overwrite game language or other nomad_legacy_engine.ini values.
+The workspace nomad_legacy_engine.ini selects font = ConfirmPlayerText: this existing fonts.ini
 nickname uses Arial at fixed_height 0.035 in the mod's font variants. The font
 setting takes a nickname, not a Windows font family name. The compiled fallback
 remains Normal when no explicit setting is supplied.
@@ -65,7 +65,7 @@ viewport, HDR and render states are preserved.
 Defaults above. Nodes match comma-separated, case-insensitive substrings of ALE
 Node_Name. Examples: laser,maingun or ku_laser_01_proj.app. A single * selects
 every additive FLBeamAppearance, including engine trails: use intentionally.
-The workspace port.ini selects * for broad in-game testing. Set the game's
+The workspace nomad_legacy_engine.ini selects * for broad in-game testing. Set the game's
 beam_volume_nodes back to laser to restore the initial filter, or beam_volume
 to 0 for legacy ribbons. Restart the game after changing these settings.
 Only ONE/ONE and SRCALPHA/ONE materials use this path. RP8, older RP9, unavailable

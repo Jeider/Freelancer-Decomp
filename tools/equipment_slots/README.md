@@ -11,7 +11,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/equipment_slots/ch
 ```
 
 The script builds a small executable in `src/obj/equipment_slots_tests` and writes **its own**
-port.ini beside that executable. It runs in separate processes with the runtime option on
+nomad_legacy_engine.ini beside that executable. It runs in separate processes with the runtime option on
 and off. Deliberately invalid fixtures print rejection messages; the final PASS lines and
 zero exit code indicate success. An assertion failure is an error, never an expected result.
 

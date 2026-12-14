@@ -1,4 +1,4 @@
-# Freelancer Decomp
+# Nomad Legacy Engine
 
 A reverse-engineered reimplementation of the **Freelancer** (2003) game client and its engine
 DLLs, built from source with a modern Visual Studio. Every module the game loads is built from
@@ -40,7 +40,7 @@ The output goes to `bin\`, which already holds the runtime configuration (`DACOM
 
 ### Optional features
 
-Port-only features are build switches in `src/Freelancer.Diagnostics.props` (also on the VS
+Nomad Legacy Engine features are build switches in `src/Freelancer.Diagnostics.props` (also on the VS
 property page *Freelancer diagnostics*), or `/p:<Name>=0|1` on the MSBuild command line:
 
 | Property | Default | What it does |
@@ -53,9 +53,9 @@ property page *Freelancer diagnostics*), or `/p:<Name>=0|1` on the MSBuild comma
 | `FreelancerFlplusplus` | 1 | flplusplus.dll behaviour: `flplusplus.ini` (LOD / render distance, save and screenshot folders, ship preview zoom), private fonts from `fonts.ini [FontFiles]`, PNG screenshots, FLSpew timestamps, mouse wheel in lists ([docs/flplusplus.md](docs/flplusplus.md)) |
 | `FreelancerFlsharp` | 1 | FLSharp.dll fixes switched by `FLSharp.ini`: flight control toggles on spawn, weapon animations, flash on every barrel, waypoint and dealer fixes, crash fixes (saves, dealers, server filter, alchemy), post-game deadlock, ship re-buy kick, smoother multiplayer updates ([docs/flsharp.md](docs/flsharp.md)) |
 | `FreelancerDbgOptions` | 1 | The beta's debug options window on Ctrl+Shift+O, with the `[OUTLINES]` drawing of collision hulls, physical spheres, shields and phantoms; the beta's console (`` ` ``, `TimeScale` slows the game) and chase camera with hardpoint display (Ctrl+Shift+C) ([docs/dbg_options.md](docs/dbg_options.md)) |
-| `FreelancerAdoxa` | 1 | adoxa's plugins, each switched in `port.ini [Plugins]`: burn, chklootvol, ShieldOffline, LaneSpeed, JumpOutPt, criticalhit, DamagePerFire, EquipDrag, dynastex, healing, moors, storyfactions, dock_key, AmmoLimit, MatchJob, MatchPlayer, callsign, TurretZoom, scroller, numeric, territory, NoNavMap, engclass ([docs/adoxa.md](docs/adoxa.md)) |
-| `FreelancerModPlugins` | 1 | Other mod plugins: MultiCruise, Invisibility, Interceptor, PowerDamage, the wing animation system that replaces AnimKey, and a mod's server.dll patches (`port.ini [ModServer]`) ([docs/mod_plugins.md](docs/mod_plugins.md)) |
-| `FreelancerLanguage` | 1 | One build for every language: `port.ini [Language]` (or `-lang:xx`) picks the client ini, resources.dll, plugin texts and per-language data overlays ([docs/language.md](docs/language.md)) |
+| `FreelancerAdoxa` | 1 | adoxa's plugins, each switched in `nomad_legacy_engine.ini [Plugins]`: burn, chklootvol, ShieldOffline, LaneSpeed, JumpOutPt, criticalhit, DamagePerFire, EquipDrag, dynastex, healing, moors, storyfactions, dock_key, AmmoLimit, MatchJob, MatchPlayer, callsign, TurretZoom, scroller, numeric, territory, NoNavMap, engclass ([docs/adoxa.md](docs/adoxa.md)) |
+| `FreelancerModPlugins` | 1 | Other mod plugins: MultiCruise, Invisibility, Interceptor, PowerDamage, the wing animation system that replaces AnimKey, and a mod's server.dll patches (`nomad_legacy_engine.ini [ModServer]`) ([docs/mod_plugins.md](docs/mod_plugins.md)) |
+| `FreelancerLanguage` | 1 | One build for every language: `nomad_legacy_engine.ini [Language]` (or `-lang:xx`) picks the client ini, resources.dll, plugin texts and per-language data overlays ([docs/language.md](docs/language.md)) |
 | `FreelancerBetaLabel` | 0 | The "Beta" label in the corner of the screen |
 | `FreelancerEnableTickProfile` | 0 | On-screen frame profiler |
 
@@ -64,13 +64,13 @@ property page *Freelancer diagnostics*), or `/p:<Name>=0|1` on the MSBuild comma
 ```
 src\          Visual Studio solution (Freelancer.sln) — all source code
 bin\          Release output + the runtime configuration files
-DATA_EXTRA\   the port's own data (RP9 shaders, volumetric.ini), next to the game's DATA
+DATA_EXTRA\   engine data (RP9 shaders, volumetric.ini), next to the game's DATA
 EBUEula.dll   retail EULA dialog, loaded as ..\EBUEula.dll with ..\EULA.rtf (as the retail game)
 EXE\          gundll.dll — the retail GUN client (multiplayer server list), loaded as ..\exe\gundll.dll
 docs\         documentation (English; Russian translation in docs\ru)
 ```
 
-`EBUEula.dll` and `gundll.dll` are the only retail binaries the port uses unchanged: they are
+`EBUEula.dll` and `gundll.dll` are the only retail binaries the engine uses unchanged: they are
 third-party components of the original game and have not been reimplemented.
 
 ## License

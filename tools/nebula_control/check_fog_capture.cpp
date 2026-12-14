@@ -14,7 +14,7 @@ int main(int argc,char** argv) {
     Check(d->GetRenderTarget(0,&scene));
     Check(d->CreateRenderTarget(16,16,D3DFMT_X8R8G8B8,D3DMULTISAMPLE_NONE,0,FALSE,&low,nullptr));
     Rp9FogCapture::Scope(512);
-    if(Rp9FogCapture::Get().Enabled)return 4; // default off with no port.ini
+    if(Rp9FogCapture::Get().Enabled)return 4; // default off with no nomad_legacy_engine.ini
     Rp9FogCapture::BeforeVolume(scene);Rp9FogCapture::Present(d);
     if(Rp9FogCapture::Get().Count!=0)return 5;
     Rp9FogCapture::Get().Enabled=true;

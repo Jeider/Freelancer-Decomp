@@ -24,7 +24,7 @@ def stage():
         shutil.copy2(installer.OUT/'on/bin'/name,target)
         rows.append({'relative':relative,'before':installer.sha(installer.GAME/relative),'after':installer.sha(target)})
     for relative,section,values in (
-        ('bin/port.ini','BaseNeural',{'enabled':'0','supersample_scale':'1.0'}),
+        ('bin/nomad_legacy_engine.ini','BaseNeural',{'enabled':'0','supersample_scale':'1.0'}),
         ('bin/neural/host64/ReShade.ini','RenoDX.DLSS5',{'NRSkinStructure':'1'})):
         source=installer.GAME/relative;target=installer.PAYLOAD/relative;target.parent.mkdir(parents=True,exist_ok=True)
         target.write_bytes(update(source.read_bytes(),section,values))

@@ -1,5 +1,5 @@
 #include "base_neural_preferences.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "common_misc.h"
 #include <windows.h>
 #include <cmath>
@@ -15,7 +15,7 @@ namespace
         Preferences()
         {
             saved=BaseNeural::DefaultStrengthPercent();
-            savedEnabled=PortConfigInt("BaseNeural","enabled",0)==1;
+            savedEnabled=NomadConfigInt("BaseNeural","enabled",0)==1;
             char directory[MAX_PATH]={},path[MAX_PATH]={},text[64]={};
             if(GetUserDataPath(directory))
             {
@@ -35,7 +35,7 @@ namespace
 
 int BaseNeural::DefaultStrengthPercent()
 {
-    float value=PortConfigFloat("BaseNeural","blend_strength",.35f);
+    float value=NomadConfigFloat("BaseNeural","blend_strength",.35f);
     if(!std::isfinite(value))value=.35f;
     value=value<0?0:value>1?1:value;
     return static_cast<int>(std::lround(value*100));

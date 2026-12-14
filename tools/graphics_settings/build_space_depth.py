@@ -16,7 +16,7 @@ SOURCES=(
     'src/RP9/RP9AtmosphereScene.inl','src/RP9/RP9ShaderManifest.h',
     'src/freelancer/Client/space_scene_obj_draw.cpp','src/freelancer/Client/star_sphere.cpp',
     'src/freelancer/Client/tradelane_visual.cpp','src/freelancer/Client/tradelane_visual.h',
-    'src/freelancer/Client/tradelane_exit_light.h','src/Common/port_config.cpp',
+    'src/freelancer/Client/tradelane_exit_light.h','src/Common/nomad_config.cpp',
     'DATA_EXTRA/SHADERS/planet_atmosphere.hlsl','DATA_EXTRA/SHADERS/tradelane_corridor.hlsl',
     'DATA_EXTRA/SHADERS/surface_material.hlsl')
 

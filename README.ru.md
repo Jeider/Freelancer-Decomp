@@ -1,4 +1,4 @@
-# Freelancer Decomp
+# Nomad Legacy Engine
 
 Восстановленная реверс-инжинирингом реализация игрового клиента **Freelancer** (2003) и его
 движковых DLL, собираемая из исходников современной Visual Studio. Каждый модуль, который
@@ -55,9 +55,9 @@ English: [README.md](README.md). Документация: [docs/ru/README.md](d
 | `FreelancerFlplusplus` | 1 | Поведение flplusplus.dll: `flplusplus.ini` (LOD / дальность прорисовки, папки сохранений и скриншотов, зум превью корабля), приватные шрифты из `fonts.ini [FontFiles]`, PNG-скриншоты, метки времени в FLSpew, колесо мыши в списках ([docs/ru/flplusplus.md](docs/ru/flplusplus.md)) |
 | `FreelancerFlsharp` | 1 | Исправления FLSharp.dll, переключаемые `FLSharp.ini`: переключатели управления при появлении корабля, анимации оружия, вспышка на всех стволах, исправления путевых точек и торговцев, падения (сейвы, торговцы, фильтр серверов, alchemy), зависание после выхода, кик за повторную покупку корабля, плавные обновления в мультиплеере ([docs/ru/flsharp.md](docs/ru/flsharp.md)) |
 | `FreelancerDbgOptions` | 1 | Окно отладочных опций беты по Ctrl+Shift+O с отрисовкой `[OUTLINES]`: оболочки столкновений, физические сферы, щиты и фантомы; консоль беты (`` ` ``, `TimeScale` замедляет игру) и камера на объект с показом хардпоинтов (Ctrl+Shift+C) ([docs/ru/dbg_options.md](docs/ru/dbg_options.md)) |
-| `FreelancerAdoxa` | 1 | Плагины adoxa, каждый включается в `port.ini [Plugins]`: burn, chklootvol, ShieldOffline, LaneSpeed, JumpOutPt, criticalhit, DamagePerFire, EquipDrag, dynastex, healing, moors, storyfactions, dock_key, AmmoLimit, MatchJob, MatchPlayer, callsign, TurretZoom, scroller, numeric, territory, NoNavMap, engclass ([docs/ru/adoxa.md](docs/ru/adoxa.md)) |
-| `FreelancerModPlugins` | 1 | Другие плагины мода: MultiCruise, Invisibility, Interceptor, PowerDamage, система анимации крыла вместо AnimKey и правки server.dll мода (`port.ini [ModServer]`) ([docs/ru/mod_plugins.md](docs/ru/mod_plugins.md)) |
-| `FreelancerLanguage` | 1 | Одна сборка для всех языков: `port.ini [Language]` (или `-lang:xx`) выбирает ini клиента, resources.dll, тексты плагинов и слои данных языка ([docs/ru/language.md](docs/ru/language.md)) |
+| `FreelancerAdoxa` | 1 | Плагины adoxa, каждый включается в `nomad_legacy_engine.ini [Plugins]`: burn, chklootvol, ShieldOffline, LaneSpeed, JumpOutPt, criticalhit, DamagePerFire, EquipDrag, dynastex, healing, moors, storyfactions, dock_key, AmmoLimit, MatchJob, MatchPlayer, callsign, TurretZoom, scroller, numeric, territory, NoNavMap, engclass ([docs/ru/adoxa.md](docs/ru/adoxa.md)) |
+| `FreelancerModPlugins` | 1 | Другие плагины мода: MultiCruise, Invisibility, Interceptor, PowerDamage, система анимации крыла вместо AnimKey и правки server.dll мода (`nomad_legacy_engine.ini [ModServer]`) ([docs/ru/mod_plugins.md](docs/ru/mod_plugins.md)) |
+| `FreelancerLanguage` | 1 | Одна сборка для всех языков: `nomad_legacy_engine.ini [Language]` (или `-lang:xx`) выбирает ini клиента, resources.dll, тексты плагинов и слои данных языка ([docs/ru/language.md](docs/ru/language.md)) |
 | `FreelancerBetaLabel` | 0 | Надпись «Beta» в углу экрана |
 | `FreelancerEnableTickProfile` | 0 | Экранный профайлер кадра |
 
@@ -66,13 +66,13 @@ English: [README.md](README.md). Документация: [docs/ru/README.md](d
 ```
 src\          решение Visual Studio (Freelancer.sln) — весь исходный код
 bin\          результат Release-сборки + файлы конфигурации
-DATA_EXTRA\   собственные данные порта (шейдеры RP9, volumetric.ini) рядом с DATA игры
+DATA_EXTRA\   данные движка (шейдеры RP9, volumetric.ini) рядом с DATA игры
 EBUEula.dll   retail-диалог лицензии, грузится как ..\EBUEula.dll вместе с ..\EULA.rtf (как в оригинале)
 EXE\          gundll.dll — retail-клиент GUN (список серверов мультиплеера), грузится как ..\exe\gundll.dll
 docs\         документация (английская; русский перевод — в docs\ru)
 ```
 
-`EBUEula.dll` и `gundll.dll` — единственные retail-бинарники, которые порт использует без
+`EBUEula.dll` и `gundll.dll` — единственные retail-бинарники, которые движок использует без
 изменений: это сторонние компоненты оригинальной игры, они не переписывались.
 
 ## Лицензия

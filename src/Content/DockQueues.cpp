@@ -11,7 +11,7 @@
 // dock-type tests read the last four (GIdCanUseBerths .. GIdCanUseLargeMoors).
 #include "ContentStaticIds.h"
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "../include/server_playerdb.h" // Players (dock_key)
 #include "common_ini.h"
 #include "common_archetype.h"
@@ -824,7 +824,7 @@ int __cdecl TryStartDocking(unsigned int SystemId, unsigned int const* ShipId,
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's dock_key.dll v1.01 (docs/adoxa.md; hooked at 06f6c958): DATA\dock_key.ini
+    // Nomad Legacy Engine, adoxa's dock_key.dll v1.01 (docs/adoxa.md; hooked at 06f6c958): DATA\dock_key.ini
     // [locked_docks] key = <equipment>, docks = <dock>..., mounted = <bool> (default true: the key
     // must be mounted). A locked dock opens for a player whose ship carries its key. The plugin
     // read the first player's equipment for every ship; here it is the docking player's.
@@ -936,7 +936,7 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* ClassIds, int c
 
 #ifdef FREELANCER_ADOXA
     bool bLocked = IsGateLockedForShip(*ShipId, *DockTargetId);
-    if (bLocked && PORT_PLUGIN_ON("dock_key") && DockKeyUnlocks(*DockTargetId, Player))
+    if (bLocked && NOMAD_PLUGIN_ON("dock_key") && DockKeyUnlocks(*DockTargetId, Player))
         bLocked = false;
     if (!bCourierReturn && (bLocked || (Player != nullptr && !bPlayerMayDock)))
 #else

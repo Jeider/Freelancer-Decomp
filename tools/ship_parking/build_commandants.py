@@ -76,14 +76,9 @@ def sources():
 
 
 def prepare():
-    from managers.parking_commandants import assign_registry,plan
+    from managers.parking_commandants import plan
     from tools.data_folder import DataFolder
-    rows=json.loads((OUT/'source_bases.json').read_text(encoding='utf-8'))
-    rows=[{k:v for k,v in row.items() if k not in ('contact','cls','bar','story','shipdealer')}
-          for row in rows if row['shipdealer']]
-    for row in rows:
-        row['name_ru']=row['name_ru'].replace('+','');row['name_en']=row['name_en'].replace('+','')
-    registry=assign_registry(PROJECT,rows)
+    registry=json.loads((PROJECT/'story/rpg/parking_commandants.json').read_text(encoding='utf-8'))
     files,scripts,report=plan(PROJECT,DataFolder(root=GAME),registry)
     stage=DataFolder(root=OUT/'stage')
     for name,content in files.items(): stage.sync_data_file(name,content)
@@ -96,7 +91,6 @@ def prepare():
             saved=OUT/'scenario_backups'/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')/path.name
             saved.parent.mkdir(parents=True,exist_ok=True);saved.write_bytes(path.read_bytes())
         path.write_bytes(content)
-    (PROJECT/'story/rpg/parking_commandants.json').write_text(json.dumps(registry,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (OUT/'coverage.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     (OUT/'plan.json').write_text(json.dumps({n:hashlib.sha256(c).hexdigest() for n,c in files.items()},indent=2))
     (OUT/'scenarios_changed.json').write_text(json.dumps(changed))

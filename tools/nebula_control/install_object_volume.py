@@ -30,7 +30,7 @@ def prepare():
     dependencies, count = base.verify_imports(('freelancer.exe',))
     guards = {**checks['guards'], **{str(GAME / 'bin' / name): optional(GAME / 'bin' / name)
               for name in ('RP9.dll', 'RP9.pdb', 'Server.dll', 'Content.dll', 'Common.dll',
-                           'D3D9.dll', 'dgVoodoo.conf', 'port.ini')}}
+                           'D3D9.dll', 'dgVoodoo.conf', 'nomad_legacy_engine.ini')}}
     plan = {'files': {name: {'before': base.digest(GAME / 'bin' / name),
                             'after': base.digest(BUILD / 'bin' / name)} for name in FILES},
             'sources': checks['sources'], 'checks': base.digest(OUT / 'checks.json'),

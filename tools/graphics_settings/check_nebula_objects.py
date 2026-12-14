@@ -34,7 +34,7 @@ struct FClientGameobj {
  int get_id(){return Id;}float Slot178(Vector& out){out=Center;return Radius;}
 };
 bool IsPlayerShipId(int id){return id==1;}
-int PortConfigInt(char const*,char const*,int value){return value;}
+int NomadConfigInt(char const*,char const*,int value){return value;}
 '''
 tests=r'''
 int main(){

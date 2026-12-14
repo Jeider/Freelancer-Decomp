@@ -12,6 +12,9 @@ int main() {
     Packet p;p.anchor=50;
     assert(CargoLoadingShipTransfer(&p,0)==-1); // ordinary docking stays outside the stand
     p.anchor=2;enabled=false;assert(CargoLoadingShipTransfer(&p,0)==0);enabled=true;
+    routeActive=true;testRoute.saved.active=false;
+    assert(CargoLoadingShipTransfer(&p,0)==0 && stand.boarding.get()==&parked);
+    testRoute.saved.active=true;routeActive=false;
     p.player=2;assert(CargoLoadingShipTransfer(&p,0)==0);p.player=1;
     stand.active.watch(&parked);assert(CargoLoadingShipTransfer(&p,0)==0);stand.active.watch(nullptr);
     assert(CargoLoadingShipTransfer(&p,0)==1 && p.purpose==Purpose::CargoBoard);
@@ -71,6 +74,11 @@ int main() {
     testYard=Yard();CargoLoading::settings.trailer=55;
     CEqObj wagons;wagons.Id=700;driven.Id=701;current=&driven;
     stand.onboard=driven.Id;stand.carrier.watch(&wagons);
+    stand.player.watch(&driven);
+    Packet leave;leave.returning=true;leave.source=driven.Id;
+    assert(CargoLoadingShipTransfer(&leave,3)==1 && !stand.parkedCoupled);
+    CmnTrain::Couple(&driven,&wagons);
+    assert(CargoLoadingShipTransfer(&leave,3)==1 && stand.parkedCoupled && !CmnTrain::coupled);
     CmnTrain::Couple(&driven,&wagons);
     TrainYard::Packet query;query.player=1;query.operation=1;
     assert(TrainYardBridge(&query)==1 && query.trailer==700 && query.coupled && spawnCount==0);

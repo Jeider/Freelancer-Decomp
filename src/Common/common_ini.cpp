@@ -11,7 +11,7 @@
 #include "dacom.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
 #ifdef FREELANCER_LANGUAGE
-#include "port_config.h" // port-only language data overlay
+#include "nomad_config.h" // Nomad Legacy Engine language data overlay
 #endif
 
 #include <ctype.h>
@@ -519,7 +519,7 @@ INI_Reader::~INI_Reader()
 #ifdef FREELANCER_LANGUAGE
 namespace
 {
-    // Port-only (docs/language.md): port.ini [Voice.<code>] data_overlay (else [Language.<code>])
+    // Nomad Legacy Engine (docs/language.md): nomad_legacy_engine.ini [Voice.<code>] data_overlay (else [Language.<code>])
     // = one or more folders (comma separated, relative to the exe) laid out like DATA; {difficulty}
     // expands to the upper-case [Language] difficulty. An ini under ..\DATA\ that exists in an
     // overlay is read from there instead -- the per-voice-language mission and system inis the
@@ -532,11 +532,11 @@ namespace
         {
             S_bRead = 1;
             char Template[1024];
-            if (PortVoiceString("data_overlay", "", Template, sizeof(Template)) == 0)
-                PortLanguageString("data_overlay", "", Template, sizeof(Template));
+            if (NomadLegacyVoiceString("data_overlay", "", Template, sizeof(Template)) == 0)
+                NomadLegacyLanguageString("data_overlay", "", Template, sizeof(Template));
             char Difficulty[16];
             unsigned Length = 0;
-            strncpy(Difficulty, PortDifficulty(), sizeof(Difficulty) - 1);
+            strncpy(Difficulty, NomadDifficulty(), sizeof(Difficulty) - 1);
             Difficulty[sizeof(Difficulty) - 1] = '\0';
             _strupr(Difficulty);
             for (char const* Cursor = Template; *Cursor != '\0' && Length + 1 < sizeof(S_Overlays);)
@@ -581,7 +581,7 @@ namespace
         return Path;
     }
 
-    // Port-only (docs/language.md): the voice-over language is chosen apart from the interface
+    // Nomad Legacy Engine (docs/language.md): the voice-over language is chosen apart from the interface
     // language. An ini under ...\audio\ named <stem>_<code>.ini, <code> one of [Voice] codes
     // (default "ru,en"), is read as <stem>_<voice>.ini when that file exists -- so any client ini
     // lists the audio files once and [Language] voice picks the set.
@@ -593,8 +593,8 @@ namespace
         if (!S_bRead)
         {
             S_bRead = 1;
-            strncpy(S_Voice, PortVoice(), sizeof(S_Voice) - 1);
-            PortConfigString("Voice", "codes", "ru,en", S_Codes, sizeof(S_Codes));
+            strncpy(S_Voice, NomadLegacyVoice(), sizeof(S_Voice) - 1);
+            NomadConfigString("Voice", "codes", "ru,en", S_Codes, sizeof(S_Codes));
         }
         if (S_Voice[0] == '\0' || Path == nullptr)
             return Path;

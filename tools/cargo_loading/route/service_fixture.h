@@ -1,6 +1,8 @@
 #include "cargo_route_config.h"
 #include "cargo_route_bridge.h"
 #include "cargo_route_save.h"
+#include "train_courier_bridge.h"
+#include <fstream>
 #include "common_id.h"
 #include <cassert>
 #include <cstdio>
@@ -12,32 +14,130 @@ struct V {
     double length() const {return std::sqrt(x*x+y*y+z*z);}
 };
 V v(Vector const& value) {return {value.x,value.y,value.z};}
+struct EquipDesc {};
+struct EquipDescVector {EquipDesc* Begin=nullptr;EquipDesc* End=nullptr;};
+struct CECargo {
+    unsigned short id=0;
+    unsigned count=63;
+    bool gasShell=false;
+    static CECargo* cast(CECargo* cargo) {return cargo;}
+    CECargo* GetContainer() {return this;}
+    unsigned short GetID() const {return id;}
+    void SetCount(unsigned units) {count=units;}
+};
 struct CShip {
+    struct {
+        CECargo cargo[28];
+        CECargo* FindByID(unsigned short id) {
+            if(id<101 || id>128)return nullptr;
+            return &cargo[id-101];
+        }
+    } EquipManager;
+    void get_equip_desc_list(EquipDescVector&) {}
     unsigned Id=10,PhysicsSystemId=0;
     Vector WorldPosition{};
+    bool jumping=false;
+    bool is_jumping() const {return jumping;}
     float health=100;
     float get_hit_pts() const {return health;}
 };
 CShip player,terminal;
 bool terminalPresent=true,carrierPresent=true;
+struct FSimpleWatcher {
+    CShip* object=nullptr;
+    CShip* get() const{return object;}
+    void watch(CShip* obj){object=obj;}
+};
+struct YardState {
+    unsigned system=0,onboard=10,vehicleArch=0,vehicle=0,parkedPose=0;
+    bool parkedCoupled=false,parkingPending=false,leaving=false;
+    FSimpleWatcher active,boarding,carrier;
+};
+using State=YardState;
 struct Runtime {
-    CargoRoute::State saved;
-    CargoRoute::Config config;
+    CargoRoute::State saved,pendingContract;
+    CargoRoute::Config config,pendingConfig;
+    std::vector<CargoRoute::Config> alternatives;
+    YardState pendingVehicle;
+    bool critical=false,restoreControl=false,restoring=false,jumpArrived=false;
     unsigned owner=0;
+    std::string snapshot;
 } runtime;
 Runtime& routeRuntime() {return runtime;}
-struct YardState {unsigned onboard=10;};
 struct Yard {YardState vehicles[1];} storage;
 Yard& yard() {return storage;}
-CShip* carrier(YardState const&) {return carrierPresent?&player:nullptr;}
+CShip* boarding(YardState const& s) {return s.boarding.get();}
+CShip* carrier(YardState const& s) {return s.onboard ? (carrierPresent?&player:nullptr) : s.carrier.get();}
 CShip* playerShip(unsigned id) {return id==1?&player:nullptr;}
 CShip* routeObject(std::string const& name) {
-    return terminalPresent && name=="terminal"?&terminal:nullptr;
+    return terminalPresent && (name=="terminal" || name=="rh_biz_01_tr_point1" || name=="om15_66" ||
+        name=="om15_02_tr_point1" || name=="sig13_52" || name=="sig13_05_tr_point1")?&terminal:nullptr;
 }
-void routeDescribe(CargoRoute::Packet& p) {
-    p.active=runtime.owner==p.player;p.accepted=runtime.saved.accepted;
-    p.outcome=unsigned(runtime.saved.outcome);
-    auto* step=runtime.saved.current();
-    auto* port=step?runtime.config.port(step->terminal):nullptr;
-    p.objective=port?CreateID(port->object.c_str()):0;
+struct T {Vector p;};
+bool routeFrame(CargoRoute::Port const&,T&){return false;}
+Vector routeVector(std::array<float,3> const& p){return {p[0],p[1],p[2]};}
+Vector native(Vector p){return p;}
+namespace pub {namespace Reputation {void GetReputationGroup(unsigned&,char const*){}}}
+namespace CargoLoading {int Settings(unsigned){return 1;}}
+bool transportCargo(EquipDesc const&,int){return false;}
+void cleanup(YardState& s,bool){s=YardState{};s.onboard=0;}
+void vanish(FSimpleWatcher& w){w.watch(nullptr);}
+void routeCapture(){}
+CargoRoute::Config supply,minerRoute,gasRoute;
+bool readRoute(CargoRoute::Config& config,char const* file) {
+    if(std::string(file)=="matilda.ini")config=minerRoute;
+    else if(std::string(file)=="eberbach.ini")config=gasRoute;
+    else config=supply;
+    return !config.ports.empty();
+}
+#include "miner_fixture.h"
+bool prepareOk=true,leaveOk=true;
+CShip loco,wagon;
+bool routePrepareVehicle(YardState& s,CShip*,CargoRoute::Config const& config) {
+    s.onboard=0;s.vehicleArch=CreateID(config.vehicle.c_str());s.boarding.watch(&loco);s.carrier.watch(&wagon);
+    return prepareOk;
+}
+bool leaveTransport(YardState& s,CShip*) {s.leaving=leaveOk;return leaveOk;}
+
+struct CLoot { unsigned box=0; } held;
+bool holding(CShip*,CLoot*& cargo) {cargo=&held;return held.box!=0;}
+CargoRoute::Box* routeBox(CLoot* cargo) {return runtime.saved.find(cargo->box);}
+
+unsigned routePlayer=1, attempts=0, restores=0, suspends=0, jumpTarget=0;
+bool attached=true;
+CShip* ship(FSimpleWatcher const& watcher) {return watcher.get();}
+namespace CmnTrain { CShip* Trailer(CShip*) {return attached?&wagon:nullptr;} }
+namespace Universe {
+struct System { char const* GetNickname() const {return "om15";} } destination;
+System* get_system(unsigned id) {return id==CreateID("om15")?&destination:nullptr;}
+}
+namespace pub {
+namespace Player {void GetShip(unsigned,unsigned& id) {id=player.Id;}}
+namespace SpaceObj {int GetJumpTarget(unsigned,unsigned& id,unsigned&) {id=jumpTarget;return 0;}}
+}
+int TrainCourierBridge(TrainCourier::Packet* p) {
+    using Op=TrainCourier::Operation;
+    assert(p->player==routePlayer);
+    p->result=1;
+    if(p->operation==Op::Register)return 1;
+    if(p->operation==Op::SuspendCargo) {
+        assert(attached && p->system==jumpTarget);
+        ++suspends;attached=false;
+        return 1;
+    }
+    assert(p->operation==Op::ResumeCargo);
+    ++attempts;
+    p->result=attempts!=1;
+    p->coupled=attempts>=3;
+    p->trailer=attempts==3?77:wagon.Id;
+    attached=attempts>=4;
+    return 1;
+}
+bool routeRestoreVehicles(CShip*) {
+    assert(runtime.restoring && runtime.saved.fleet.inTransit);
+    assert(!storage.vehicles[0].carrier.get());
+    storage.vehicles[0].carrier.watch(&wagon);
+    runtime.restoring=false;
+    ++restores;
+    return true;
 }

@@ -21,7 +21,7 @@
 #include "../include/DALib.h"
 #include "../include/dacom.h"
 #include "../include/runtime_hitch_log.h"
-#include "../include/port_config.h"
+#include "../include/nomad_config.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -501,8 +501,17 @@ void LoadField(StarSystem& system, char const* file, Universe::IZone const& zone
     std::vector<Field> fields;
     std::vector<Universe::IZone const*> exclusions;
     std::vector<Universe::IZone const*> lootZones;
+    bool proceduralDebris = false;
     while (reader.read_header()) {
-        if (reader.is_header("ServerDynamicAsteroids")) {
+        if (reader.is_header("FarRocks")) {
+            bool debris = false;
+            bool enabled = false;
+            while (reader.read_value()) {
+                if (reader.is_value("type")) debris = _stricmp(reader.get_value_string(), "debris") == 0;
+                else if (reader.is_value("procedural_debris")) enabled = reader.get_value_int(0) != 0;
+            }
+            proceduralDebris = debris && enabled;
+        } else if (reader.is_header("ServerDynamicAsteroids")) {
             Field f;
             while (reader.read_value()) {
                 if (reader.is_value("asteroid")) f.archetype = CreateID(reader.get_value_string());
@@ -543,7 +552,7 @@ void LoadField(StarSystem& system, char const* file, Universe::IZone const& zone
     // Common tests named loot zones before the field-wide fallback.
     std::stable_partition(lootZones.begin(), lootZones.end(),
         [&](Universe::IZone const* candidate) { return candidate != &zone; });
-    if(Proc::Load(system,zone,fields,exclusions,lootZones))return;
+    if(Proc::Load(system,zone,fields,exclusions,lootZones,proceduralDebris))return;
     for (auto field : fields) {
         if (!field.fromPlayer) { Populate(system, zone, field, exclusions, budget); continue; }
         field.offset = (std::min)(field.offset, field.radius*(field.forwardFormation ? 0.9f : 0.7f));

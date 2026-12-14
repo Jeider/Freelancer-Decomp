@@ -38,7 +38,7 @@ float4 EclipseCaster : register(c9);  // eclipse: caster centre (view), radius
 float4 EclipseSun : register(c10);     // eclipse: sun centre (view), radius
 float4 EclipseControl : register(c11); // eclipse: x range behind the caster, y strength, w on
 
-// A planet eclipsing this one (port.ini planet_eclipses): the fraction of the sun left at a
+// A planet eclipsing this one (nomad_legacy_engine.ini planet_eclipses): the fraction of the sun left at a
 // view-space point. The sun and the caster are discs in the sky of that point; where the caster
 // covers the sun fully there is umbra, a soft penumbra where it covers part of it.
 float Eclipse(float3 P)

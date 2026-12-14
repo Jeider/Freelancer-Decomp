@@ -8,7 +8,7 @@
 #include "hud_target.h"
 #include "common_cequip.h"
 #include "common_misc.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "DALib.h"
 #include "engine/engbase.h"
 #include "win3d_engine_submit.h"
@@ -28,7 +28,7 @@ namespace
     FButtonMontageTile* originals[Controls] = {};
     unsigned short rowIds[10] = {};
 
-    bool Russian() { return _stricmp(PortLanguage(), "ru") == 0; }
+    bool Russian() { return _stricmp(NomadLegacyLanguage(), "ru") == 0; }
     bool Bind(HUD_Status* host)
     {
         if (owner) return owner == host;

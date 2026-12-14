@@ -89,7 +89,7 @@ def prepare():
     assert base.digest(base.GAME / 'freelancer.exe') == exports['installed_client_sha256']
     guards = [base.GAME / name for name in
               ('Common.dll', 'Common.pdb', 'Server.dll', 'Server.pdb', 'Content.dll',
-               'RP9.dll', 'RP9.pdb', 'Shading.dll', 'port.ini')]
+               'RP9.dll', 'RP9.pdb', 'Shading.dll', 'nomad_legacy_engine.ini')]
     guards += list((base.GAME.parent / 'DATA_EXTRA/SHADERS').glob('*.hlsl'))
     plan = dict(installed=False, game_launched=False, cache_cleared=False,
                 sources=built['sources'], dependencies=built['dependencies'],

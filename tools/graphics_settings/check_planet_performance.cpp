@@ -1,4 +1,5 @@
 #include "RP9Ex.h"
+#include "../../src/include/nomad_config_path.h"
 #include <d3dx9.h>
 #include <chrono>
 #include <cstdio>
@@ -92,7 +93,7 @@ int main(){
  auto clock=e->PlanetClockStart.QuadPart;
  p->ExPlanetResetMaterials();R(e->PlanetMaterials.empty()&&e->AtmosphereMaterials.empty()&&e->AtmosphereDraws.empty()&&!e->AtmosphereMaterialName,"world reset releases material identities");
  C(p->SetPlanetSurface(&a));R(e->PlanetClockStart.QuadPart==clock,"initialization does not restart gas animation");
- char path[MAX_PATH];GetModuleFileNameA(nullptr,path,MAX_PATH);strcpy(strrchr(path,'\\')+1,"port.ini");
+ char path[MAX_PATH];R(NomadConfigPath(path),"resolve engine configuration");
  R(WritePrivateProfileStringA("Render","planet_relief","11",path)!=0,"write fixture setting");
  R(WritePrivateProfileStringA("Render","atmosphere_exclude","watblu",path)!=0,"write fixture exclusions");
  C(p->ReloadExPrograms());C(p->SetPlanetSurface(&a));C(p->SetPlanetAtmosphere(&at));

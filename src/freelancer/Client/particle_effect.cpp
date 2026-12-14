@@ -26,7 +26,7 @@
 #include "globals.h"             // ShouldSkipLocalServerTick (FUN_0042d740)
 #include "menu_sound_arch.h"
 #include "perf_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "space_camera.h"
 #include "space_scene_obj_draw.h" // the field controller DAT_00675244 / 0067524c / 00675248
 
@@ -613,7 +613,7 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
     if (This->FxEffect != nullptr)
     {
 #ifdef FREELANCER_RP9
-        // Port-only: a sun's ALE gives way to the port's corona; nothing to simulate.
+        // Nomad Legacy Engine: a sun's ALE gives way to the port's corona; nothing to simulate.
         if (StarSphereReplacesAttachedEffect(EffectWatchedObject(This)))
             return 1;
 #endif

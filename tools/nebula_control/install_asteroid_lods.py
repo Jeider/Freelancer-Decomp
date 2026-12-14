@@ -25,7 +25,7 @@ def prepare():
     guards.update(check['assets'])
     # The previous no-hide material is the fallback; keep it and the diagnostic switch intact.
     assert base.digest(GAME/'DATA_EXTRA/SHADERS/far_rocks.hlsl')==sources['DATA_EXTRA/SHADERS/far_rocks.hlsl']
-    assert b'procedural_asteroid_decor_only = 1' in (GAME/'bin/port.ini').read_bytes()
+    assert b'procedural_asteroid_decor_only = 1' in (GAME/'bin/nomad_legacy_engine.ini').read_bytes()
     for name,h in check['cache_files'].items():
         src=OUT/'probe/cache'/name;assert base.digest(src)==h
         target=base.cache_path()/name

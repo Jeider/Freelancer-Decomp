@@ -87,7 +87,7 @@ also checks staged selection, tab changes, unavailable controls and persistence.
 Release Win32 and both harnesses passed. Installed package:
 `src/obj/flight_actions_install/20261030_101308`; backup:
 `BACKUP/codex_flight_actions_20261030_102729_681`. All seven payloads and four DLL
-dependencies were hash-verified; `port.ini` was preserved byte-for-byte. The
+dependencies were hash-verified; `nomad_legacy_engine.ini` was preserved byte-for-byte. The
 drop-down's appearance still needs an in-game check.
 
 Drop-down visibility fix (2026-10-30): preferences keeps its Position at zero
@@ -103,7 +103,7 @@ and active/visible flags in both UI harnesses now match Win3D.
 Release Win32 and both UI harnesses passed. Installed package:
 `src/obj/flight_actions_install/20261030_104553`; backup:
 `BACKUP/codex_flight_actions_20261030_104626_145`. All seven payloads and four DLL
-dependencies were hash-verified; `port.ini` was preserved byte-for-byte. Live
+dependencies were hash-verified; `nomad_legacy_engine.ini` was preserved byte-for-byte. Live
 appearance after this correction remains to be checked in game.
 
 Resolution-style Interface selectors installed (2026-10-30): both tabs use
@@ -119,7 +119,7 @@ appearance still needs an in-game check.
 
 Navigation also contains Standard/Avoid obstacles route generation, F2 route following
 and automatic base docking. They are global preferences saved to `navigation.ini` in
-the user data directory, with `port.ini [Navigation]` as installation defaults.
+the user data directory, with `nomad_legacy_engine.ini [Navigation]` as installation defaults.
 They are available before loading a game. Edits survive tab changes and are
 committed by Apply; Cancel discards them. Defaults affects only the active tab.
 F2 includes waypoint passage, trade-lane entry and jumps through gates/holes.
@@ -181,7 +181,7 @@ world-HUD and maneuver/camera checks passed, as did Release Win32. The
 departure fixtures use simplified guard spheres, not a live physics capture.
 Installed package: `src/obj/flight_actions_install/20261030_022426`; backup:
 `BACKUP/codex_flight_actions_20261030_022456_589`. All seven payloads and four
-DLL dependencies verified; `port.ini` preserved byte-for-byte. Live flight and
+DLL dependencies verified; `nomad_legacy_engine.ini` preserved byte-for-byte. Live flight and
 the marker's on-screen appearance still need an in-game check.
 
 Object-arrival correction (2026-10-30): map refinement previously sent a
@@ -216,7 +216,7 @@ dependencies hash-verified; installed settings preserved.
 
 All these settings use the native save `interface` word. Bits 20..21 encode radar
 auto-show (0 manual, 1 any, 2 hostile); bits 22..23 store auto-turrets disabled and
-an explicit-value marker; bits 24..28 encode reserve / 5 + 1 (zero uses `port.ini`).
+an explicit-value marker; bits 24..28 encode reserve / 5 + 1 (zero uses `nomad_legacy_engine.ini`).
 The master switch gates automatic fire without changing individual gun selection
 or activation. The native cockpit flag (bit 3) is restored in both directions on
 space entry, so loading an external-view save clears a previous cockpit preference.
@@ -696,7 +696,7 @@ remains pending.
 
 Build with `FreelancerPlayerFlightActions=1` (`FREELANCER_PLAYER_FLIGHT_ACTIONS`).
 The diagnostics sheet enables the feature; builds without that sheet default to 0.
-`port.ini [FlightActions] enabled=0` disables
+`nomad_legacy_engine.ini [FlightActions] enabled=0` disables
 an enabled build; missing `enabled` means 1. Freeflight gets the expanded
 Cruise + clockwise spiral + engine-kill 180-degree turn + reverse/strafe strip.
 Go To gets Cruise + sine weave. The weave supplements the active Go To autopilot;
@@ -749,7 +749,7 @@ makes that action unavailable. There is no invulnerability or recharge cheat.
 
 Reverse/strafe holds the starting orientation and applies full reverse throttle
 with native strafe, starting left immediately. It switches right after
-`port.ini [FlightActions] reverse_strafe_interval` seconds, then left after the
+`nomad_legacy_engine.ini [FlightActions] reverse_strafe_interval` seconds, then left after the
 same interval, indefinitely. The default is 2.0 seconds; any finite positive
 value is accepted, invalid values fall back to 2.0. Restart after changing the
 config. This action has no duration limit, obstruction veto or frame-stall

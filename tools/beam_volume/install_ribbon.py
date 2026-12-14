@@ -9,7 +9,7 @@ sys.path.insert(0,str(root/'tools/nomad_surfaces'))
 import install as deployment
 
 deployment.STAGE=root/'src/obj/beam_volume/ribbon_install'
-CONFIG='bin/port.ini'
+CONFIG='bin/nomad_legacy_engine.ini'
 deployment.PAYLOAD=('bin/alchemy.dll','bin/alchemy.pdb','bin/RP9.dll','bin/RP9.pdb',CONFIG)
 deployment.SCOPE='Single camera-facing ALE ribbon with native batching; volume beams opt-in by node name'
 

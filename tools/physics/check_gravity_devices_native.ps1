@@ -11,7 +11,7 @@ Copy-Item -LiteralPath (Join-Path $built 'Common.dll') -Destination $out
 $env:INCLUDE="$vc/include;$sdk/Include/$v/ucrt;$sdk/Include/$v/shared;$sdk/Include/$v/um;$repo/src/include;C:/DXSDK/Include"
 $env:LIB="$vc/lib/x86;$sdk/Lib/$v/ucrt/x86;$sdk/Lib/$v/um/x86;$built"
 $env:PATH="D:/games/FL_MOD/bin;$env:PATH"
-[IO.File]::WriteAllText((Join-Path $out 'port.ini'), "[Equipment]`r`ninternal_classes=1`r`n")
+[IO.File]::WriteAllText((Join-Path $out 'nomad_legacy_engine.ini'), "[Equipment]`r`ninternal_classes=1`r`n")
 Push-Location $out
 try {
     & "$vc/bin/Hostx64/x86/cl.exe" /nologo /std:c++17 /W4 /EHsc /MD /D_ITERATOR_DEBUG_LEVEL=1 /D_CRT_SECURE_NO_WARNINGS (Join-Path $PSScriptRoot 'check_gravity_devices_native.cpp') /Fecheck.exe /link Common.lib dacom.lib

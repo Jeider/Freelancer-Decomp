@@ -6,7 +6,7 @@
 
 #pragma once
 
-// Port-only (no retail counterpart): the ray-marched volumetric nebula, on the Direct3D 9 render
+// Nomad Legacy Engine (no retail counterpart): the ray-marched volumetric nebula, on the Direct3D 9 render
 // extensions (render/IRenderPipelineEx.h, RP9.dll). Retail draws the inside of a nebula as a
 // fullscreen fog quad, per-object linear D3D fog and interior puff billboards, and its outside
 // as axis-locked billboards ("bits"), two crossing fill sheets and the per-nebula far-bucket
@@ -47,6 +47,7 @@ namespace NebulaVolume
     // file and cloud style. Planet-ring companions retain their separate path.
     bool UsesMaterialFog(FNebulaEffect const* Nebula);
     bool UsesPaintedAsteroidFog(FNebulaEffect const* Nebula);
+    float SolarMaterialFogEnd(FNebulaEffect* Nebula, float const* Eye, float const* Centre);
 
     // Optional [Volumetric] file= in a planet-ring INI. This companion is rendered only
     // by RP9: it never enters the retail field-controller list and leaves ring puffs alone.
@@ -102,7 +103,7 @@ namespace NebulaVolume
     // Includes zone edges and exclusion fog ranges; not a reconstruction of cloud noise.
     float EffectVisibility(float const* From, float const* To);
     // The camera is inside a drawn nebula: its fog colour (0..1), immersion (0..1) and the
-    // style's ship_haze_aura / ship_haze_aura_size (port.ini defaults when the style has none).
+    // style's ship_haze_aura / ship_haze_aura_size (nomad_legacy_engine.ini defaults when the style has none).
     bool ShipAuraInfo(float* OutFogRgb, float* OutImmersion, float* OutStrength, float* OutSize,
                       float DefaultStrength, float DefaultSize);
     void DimBackground(ICamera* Camera); // sky only, before world geometry
@@ -134,10 +135,10 @@ namespace NebulaVolume
     // (Gameobj +0x38) and asteroid fields with contains_fog_zone (CliAsteroidAmbientPass hands
     // it the field controller), so asteroids inside the volume lose their D3D fog too.
     bool ReplacesObjectFog(FNebulaEffect const* Nebula);
-    // Surface-only trial: use the already prepared depth-aware volume for objects
-    // in Omega-15 on medium/high. Unlike ReplacesObjectFog this must NEVER select
-    // background restoration, far planes, visibility queues or cloud replacements.
+    // Depth fog for ordinary nebulae on medium/high. The object-only switch
+    // leaves background, culling, planets and cloud replacement independent.
     bool UsesVolumeForObjectSurfaces(FNebulaEffect const* Nebula);
+    bool UsesForegroundObjectFog(FNebulaEffect const* Nebula);
     bool ReplacesFogOverlay(FNebulaEffect const* Nebula);
     bool ReplacesClouds(FNebulaEffect const* Nebula);
     // FNebulaEffect::DrawBoltsPass -> NebulaDrawBolts (the exterior billboards, FUN_00507ed0) and
@@ -181,6 +182,8 @@ namespace NebulaVolume
     // FClientSolarGameobj::Slot188 (planets and moons; the far bucket draws them without a depth
     // test): their bounding sphere ends the volume's rays like the scene depth would.
     void NoteOpaqueSphere(float const* WorldCentre, float Radius);
+    // Discard the analytic counterparts when the exterior depth is cleared.
+    void ClearExteriorSpheres();
     // CliAsteroidTickOne's extended cube walk (AsteroidSpawnReach): its cubes fade out between
     // FadeEnd - FadeBand and FadeEnd (view depth, m) and still write depth while translucent;
     // the volume adds the medium behind them for the part they let through.

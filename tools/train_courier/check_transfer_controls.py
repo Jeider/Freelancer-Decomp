@@ -21,7 +21,7 @@ def controls():
 #define FREELANCER_FLSHARP
 #define FREELANCER_ADOXA
 bool sp=true, disableLevel=true, flightFix=true, hudAutoLevel=false;
-#define PORT_PLUGIN_ON(name) (disableLevel)
+#define NOMAD_PLUGIN_ON(name) (disableLevel)
 bool SinglePlayer(){return sp;}
 bool FlsharpFeatureEnabled(char const*){return flightFix;}
 struct Watchable{}; struct IObjRW:Watchable{};
@@ -91,7 +91,7 @@ def docking():
 #include <cmath>
 #define FREELANCER_RPG_WORLD
 #define FREELANCER_ADOXA
-#define PORT_PLUGIN_ON(name) false
+#define NOMAD_PLUGIN_ON(name) false
 enum{DOCK_HOST_RESPONSE_0,DOCK_HOST_RESPONSE_1,DOCK_HOST_RESPONSE_2,DOCK_HOST_RESPONSE_3,DOCK_HOST_RESPONSE_4,DOCK_HOST_RESPONSE_5};
 bool sp=true, returnAllowed=true, parked=true, mayDock=true, locked=false, playerPresent=true;
 float attitude=1,speed=0;int terminalResponse=4;unsigned messages=0;
@@ -111,9 +111,17 @@ struct Packet{unsigned player=0,launchSolar=0;Operation operation;int result=0;}
 using BridgeFn=int(*)(Packet*);
 }
 int bridge(TrainCourier::Packet* p){p->result=parked;return 1;}
+namespace CargoLoadingTest {
+enum class Command { Query };
+char const* Export = "cargo";
+struct Packet { unsigned player = 0, carrier = 0; Command command; bool canBoard = false; };
+using Bridge = int(*)(Packet*);
+}
 using HMODULE=void*;
 HMODULE GetModuleHandleA(char const*){return reinterpret_cast<void*>(1);}
-void* GetProcAddress(void*,char const*){return reinterpret_cast<void*>(&bridge);}
+void* GetProcAddress(void*,char const* name){
+    return name == TrainCourier::BridgeExport ? reinterpret_cast<void*>(&bridge) : nullptr;
+}
 namespace pub{
 bool SinglePlayer(){return sp;}
 unsigned GetNicknameId(char const*){return 1;}
@@ -151,10 +159,52 @@ int main(){
 '''
 
 
+def detached_effect():
+    source = (ROOT / 'src/freelancer/Client/effect_base.cpp').read_text(encoding='utf-8')
+    methods = [block(source, name) for name in (
+        'void EffectFreezeToWorld(', 'void FEffectBase::Kill()', 'void EffectKill(')]
+    return r'''
+#include <cassert>
+#include <cstdio>
+struct FEffectBase {
+    int EngineIndex = 42;
+    unsigned char Flags08 = 0;
+    bool owner = false, linked = false, baked = false;
+    void Kill();
+};
+void EffectKill(FEffectBase*);
+FEffectBase* EffectWatchedObject(FEffectBase* e) { return e->owner ? e : nullptr; }
+void EffectTypeListLink(FEffectBase* e) { e->linked = true; }
+void EffectBakeInstance(FEffectBase* e) {
+    assert(e->owner && e->EngineIndex == 42);
+    e->EngineIndex = -1;
+    e->baked = true;
+}
+''' + '\n'.join(methods) + r'''
+int main() {
+    FEffectBase lost;
+    EffectFreezeToWorld(&lost);
+    assert(lost.EngineIndex == -1 && lost.linked && (lost.Flags08 & 2) && !lost.baked);
+    EffectFreezeToWorld(&lost);
+    FEffectBase killed;
+    EffectKill(&killed);
+    assert(killed.EngineIndex == -1 && killed.linked && (killed.Flags08 & 2) && !killed.baked);
+    FEffectBase live;
+    live.owner = true;
+    EffectFreezeToWorld(&live);
+    assert(live.baked && !live.linked && !live.Flags08);
+    EffectKill(&live);
+    assert(live.linked && (live.Flags08 & 2));
+    puts("PASS effect detach and kill after ship removal, repeated detach, and live world transform");
+}
+'''
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     compiler, env = compiler_env()
-    for name, code in [('controls', controls()), ('return_docking', docking())]:
+    for name, code in [('controls', controls()), ('return_docking', docking()),
+                       ('detached_effect', detached_effect())]:
         (OUT/(name+'.cpp')).write_text(code, encoding='utf-8')
         subprocess.run([str(compiler/'cl.exe'), '/nologo', '/EHsc', '/std:c++17',
                         name+'.cpp', '/Fe:'+name+'.exe'], cwd=OUT, env=env, check=True)

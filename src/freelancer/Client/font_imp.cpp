@@ -364,6 +364,25 @@ bool FontImp::Init(FFontDesc const& Desc)
     return true;
 }
 
+ScaledFont::ScaledFont(IFont& Source, int Percent)
+{
+    // Scale the resolved face so the original resolution and aspect correction
+    // runs only once. The atlas and word wrapping both use the new GDI metrics.
+    SetName(Source.GetName());
+    LogFont = *Source.GetLogFont();
+    FixedHeight = Source.GetFixedHeight() * Percent / 100.f;
+    Dc = CreateCompatibleDC(nullptr);
+    if (Dc && Realize(MulDiv(LogFont.lfHeight, Percent, 100)))
+        InitLineHeight = Metrics.tmHeight;
+}
+
+ScaledFont::~ScaledFont()
+{
+    // The font is selected into its private DC. Release the DC first.
+    if (Dc) DeleteDC(Dc);
+    if (Font) DeleteObject(Font);
+}
+
 char const* FontImp::Slot00()
 {
     // LAB_00416550 -- LEA EAX,[ECX+0x4c]

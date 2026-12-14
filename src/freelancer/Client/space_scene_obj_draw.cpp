@@ -13,7 +13,7 @@
 #include "runtime_hitch_log.h"
 #include "cockpit_effect_brightness.h"
 #ifdef FREELANCER_DBG_OPTIONS
-#include "dbg_options.h" // port-only beta DBG_OPTIONS window
+#include "dbg_options.h" // Nomad Legacy Engine beta DBG_OPTIONS window
 #endif
 
 #include "alchemy.h"
@@ -54,17 +54,17 @@
 #include "hud_waypoint.h"   // HudWaypointGetObjectCount / HudWaypointGetObject (FUN_004c83c0 / 83e0)
 #include "menu_ui_draw.h"
 #ifdef FREELANCER_RP9
-#include "nebula_volume.h"  // NebulaVolume (port-only Direct3D 9 volumetric nebula)
+#include "nebula_volume.h"  // NebulaVolume (Nomad Legacy Engine Direct3D 9 volumetric nebula)
 #endif
 #include "part_cache.h"
 #include "space_camera.h"
 #include "space_camera_game.h"
 #include "solar_spheres.h"
 #ifdef FREELANCER_RP9
-#include "far_rocks.h"    // FarRocksDrawAll (port-only)
-#include "field_dust.h"   // FieldDustDraw (port-only)
-#include "space_layers.h" // SpaceLayersDraw (port-only)
-#include "space_haze.h"   // SpaceHazeDraw (port-only)
+#include "far_rocks.h"    // FarRocksDrawAll (Nomad Legacy Engine)
+#include "field_dust.h"   // FieldDustDraw (Nomad Legacy Engine)
+#include "space_layers.h" // SpaceLayersDraw (Nomad Legacy Engine)
+#include "space_haze.h"   // SpaceHazeDraw (Nomad Legacy Engine)
 #endif
 #include "player_behavior.h"
 #include "render/IRPShipNormals.h"
@@ -72,11 +72,11 @@
 #include "player_spawn.h"
 #include "perf_options.h"
 #if defined(FREELANCER_RP9)
-#include "port_config.h"
+#include "nomad_config.h"
 #include "nebula_fog_shape.h"
 #endif
 #ifdef FREELANCER_RP9
-#include "render_ex.h"      // RenderEx::AfterSpaceScene (port-only Direct3D 9 extensions)
+#include "render_ex.h"      // RenderEx::AfterSpaceScene (Nomad Legacy Engine Direct3D 9 extensions)
 #endif
 #include "screen_quad_state.h"
 #include "space_scene_draw.h"
@@ -124,7 +124,7 @@
 #include <vector>
 #include <windows.h>
 #ifdef FREELANCER_FLPLUSPLUS
-#include "common_flplusplus.h" // port-only lod_scale (render distance)
+#include "common_flplusplus.h" // Nomad Legacy Engine lod_scale (render distance)
 #endif
 
 // ============================================================================
@@ -146,29 +146,6 @@
 
 namespace
 {
-#ifdef FREELANCER_RP9
-    float G_PlanetDrawOpacity=1;
-    bool IsRevealPlanet(FClientGameobj* Go)
-    {
-        if(!Go || Go->ManagerKind!=2) return false;
-        unsigned Type=0;Go->get_type(Type);return (Type&3u)!=0;
-    }
-    float PlanetOpacity(FClientGameobj* Go,FSpaceCamera* Cam)
-    {
-        if(!IsRevealPlanet(Go) || !Cam) return 1;
-        auto* Field=static_cast<FNebulaEffect*>(GetSpaceFieldController());
-        if(!Field || GetSpaceFieldEnclosure()==0 || NebulaVolume::ReplacesObjectFog(Field)) return 1;
-        unsigned EncloseBits=0;unsigned ObjectField=Go->Slot18c(&EncloseBits);
-        float ObjectDepth=0;memcpy(&ObjectDepth,&EncloseBits,sizeof(ObjectDepth));
-        // Objects belonging to this nebula retain their ordinary local fog.
-        // This fade replaces the on/off boundary for planets outside it.
-        if(reinterpret_cast<void*>(uintptr_t(ObjectField))==Field && ObjectDepth>0) return 1;
-        // Use the SAME geometric depth as SelectFieldControllers' core gate.
-        // GetFloat294 uses FogDistance + FogNear and is still below one when
-        // that gate closes. It also holds the previous update's camera sample.
-        return NebulaVisibility::OpacityAtDepth(Field->ZoneExteriorFactor(Cam->GetPosition()));
-    }
-#endif
     // DAT_006752f0.. — five growable pointer vectors (sort walks until > 0x675343).
     constexpr unsigned kDrawBucketCount = 5;
     constexpr unsigned kObjDbTypeMask = 0xfdffu;
@@ -179,7 +156,7 @@ namespace
     // DAT_006164d0 default (FUN_00410130); distance gate in FUN_0051f2c0.
     float G_SpaceDrawRange = 20000.0f;
 #ifdef FREELANCER_RP9
-    // Port-only: the field controller's exclusion shell waits for the volumetric composite.
+    // Nomad Legacy Engine: the field controller's exclusion shell waits for the volumetric composite.
     bool GbExclusionShellAfterVolume = false;
 #endif
 
@@ -297,6 +274,10 @@ namespace
     // 4c: 0=none, 1=partial, 2=fully inside. 44: selected field object. 48: radius². 30: best score.
     int G_FieldEnclosure = 0;
     FNebulaEffect* G_FieldController = nullptr;
+#ifdef FREELANCER_RP9
+    // One geometric camera sample for the background, cloud panels and sun.
+    float G_FieldFogOpacity = 0.0f;
+#endif
     float G_FieldRadiusSq = 0.0f;
     // DAT_00675230 is seeded at load by the static initializer LAB_0051b2d0 (XC 0x0060fa08):
     // DAT_006164d0 * DAT_006164d0, where DAT_006164d0 was already set to 20000 by LAB_00410120
@@ -457,6 +438,9 @@ namespace
                                               G_SpaceDrawRange);
         G_FieldController = nullptr;
         G_FieldEnclosure = 0;
+#ifdef FREELANCER_RP9
+        G_FieldFogOpacity = 0.0f;
+#endif
         G_FieldRadiusSq = 0.0f;
 
         // 0x0051b74b..0x0051b77a: [EFFECTS] and NEBULA.
@@ -537,6 +521,9 @@ namespace
             if (Enclose >= 1.0f)
             {
                 G_FieldEnclosure = 2;
+#ifdef FREELANCER_RP9
+                G_FieldFogOpacity = 1.0f;
+#endif
                 G_FieldController = Field;
                 const double Radius = Field->GetFloat2B0();
                 G_FieldRadiusSq = static_cast<float>(Radius * Radius);
@@ -552,6 +539,11 @@ namespace
                 if (G_FieldController != nullptr)
                     PushNebulaZItem(G_FieldBestScore, G_FieldController);
                 G_FieldEnclosure = 1;
+#ifdef FREELANCER_RP9
+                // Finish the cover before the core drops exterior objects and
+                // changes the far plane. The last fifth is already opaque.
+                G_FieldFogOpacity = 1.0f - NebulaVisibility::OpacityAtDepth(Enclose, 0.0f, 0.8f);
+#endif
                 G_FieldController = Field;
                 const double Radius = Field->GetFloat2B0();
                 G_FieldRadiusSq = static_cast<float>(Radius * Radius);
@@ -1075,11 +1067,8 @@ namespace
             using FSlot38 = float(__thiscall*)(void*);
             using FSlot30 = float const*(__thiscall*)(void*, float*);
 #ifdef FREELANCER_RP9
-            // Port-only: while the Direct3D 9 volumetric nebula draws this nebula's inside
-            // (nebula_volume.cpp) it fogs the object by its depth; the D3D fog stays off (the
-            // FUN_00421ed0(0xb60) above). The ambient lerp above is kept.
-            // Nebula material fog needs the authored parameters even
-            // when the existing volume also composites over the object depth.
+            // Set the authored range for ordinary materials. The foreground volume
+            // selects depth-fogged rocks and solar hulls in GameobjUpdateDrawLighting.
             if (NebulaFogShapeScope(Nebula) || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))
 #endif
             {
@@ -1183,17 +1172,31 @@ namespace
         StarSysApplyObjectLighting(&Pos.x, Radius, Camera, Self->DrawStateA, Self->DrawStateB,
                                    Flag);
 #ifdef FREELANCER_RP9
-        if ((IsServerAsteroidType(Type) || NebulaFogSolarHull(Self->ManagerKind,Type)) && NebulaFogShapeScope(G_FieldController) &&
-            G_FieldController && G_FieldEnclosure != 0 &&
-            GetGameOption(kGameOptNebula) && GetGameOption(kGameOptLighting))
+        if (!(IsServerAsteroidType(Type) || NebulaFogSolarHull(Self->ManagerKind,Type)) ||
+            !GetGameOption(kGameOptNebula) || !GetGameOption(kGameOptLighting))
+            return;
+
+        // Exterior hulls already receive the camera's fog in the background pass.
+        bool const CameraFog = G_FieldEnclosure != 0 && NebulaFogShapeScope(G_FieldController) &&
+            (reinterpret_cast<FNebulaEffect*>(uintptr_t(Self->DrawStateA))==G_FieldController ||
+             NebulaVolume::ReplacesObjectFog(G_FieldController));
+        auto const* Nebula = CameraFog ? G_FieldController :
+            reinterpret_cast<FNebulaEffect const*>(uintptr_t(Self->DrawStateA));
+        if (NebulaVolume::UsesForegroundObjectFog(Nebula))
         {
-            // Match the local mesh layer: entering a clear pocket at the OBJECT
-            // must not suddenly expand its fog range while the camera stays in
-            // gas. Keep the object's lighting, changing only the fog parameters.
+            // Opaque depth ends the existing gas integration at the visible face.
+            Win3DDisable(kWin3DFog);
+        }
+        else if (CameraFog)
+        {
+            // Procedural rocks share the decoration layer's range at handoff.
+            // Stations also account for clear gas along the approach.
+            float const* Eye = static_cast<ICamera*>(Camera)->GetPosition();
+            float const End = IsServerAsteroidType(Type) ? G_FieldController->FogFactor(Eye) :
+                NebulaVolume::SolarMaterialFogEnd(G_FieldController, Eye, &Pos.x);
             float FogColour[3];
             FogApplyColorAndRange(G_FieldController->CopyFogRgb(FogColour),
-                G_FieldController->GetFloat2AC(),
-                G_FieldController->FogFactor(static_cast<ICamera*>(Camera)->GetPosition()));
+                G_FieldController->GetFloat2AC(), End);
         }
 #endif
     }
@@ -1412,13 +1415,12 @@ namespace
         }
 
 #ifdef FREELANCER_RP9
-        if (Bucket == 0 && G_FieldController && G_FieldEnclosure != 0 && NebulaFogShapeScope(G_FieldController))
+        if (VolumeFog && Bucket == 0 && G_FieldController && G_FieldEnclosure != 0 && NebulaFogShapeScope(G_FieldController))
         {
             unsigned Type = 0;
             Go->get_type(Type);
-            // A clear-zone solid object otherwise precedes DrawFogOverlay:
-            // the depthless cover erases its material, retaining a fog-coloured
-            // depth silhouette. Pixel-fog hulls belong after that cover.
+            // Only volume-only fields bypass the normal local/exterior split above.
+            // Keep their rock and hull material pass in the local queue.
             if (IsServerAsteroidType(Type) || NebulaFogSolarHull(Go->ManagerKind,Type)) Bucket = 1;
         }
 #endif
@@ -1935,7 +1937,7 @@ namespace
         auto Empty=[&]() -> IRPWeaponGlints* {
             Tracking.Clear();Glints->BeginWeaponGlints(nullptr,nullptr);Glints->Release();return nullptr;
         };
-        if(!PortConfigInt("Render","weapon_glints",1) || !PortConfigInt("Render","surface_shaders",0) ||
+        if(!NomadConfigInt("Render","weapon_glints",1) || !NomadConfigInt("Render","surface_shaders",0) ||
            GetGameOption(kGameOptProjectiles)==0) return Empty();
         int Kind=3;
         FClientGameobj* ProjectileHead=ClientObjDb_GetKindHead(&Kind);
@@ -1948,12 +1950,12 @@ namespace
         static std::vector<Shot> Shots;Shots.clear();
         if(Shots.capacity()<256) Shots.reserve(256);
         RPWeaponGlintSelection Selection;
-        Selection.Begin((unsigned)PortConfigInt("Render","weapon_glint_groups",8),GetPlayerShipId());
+        Selection.Begin((unsigned)NomadConfigInt("Render","weapon_glint_groups",8),GetPlayerShipId());
         float const* Eye=Camera->GetPosition();
-        double Range=std::fmax(100.0,std::fmin(1000.0,PortConfigInt("Render","weapon_glint_distance",1000)));
+        double Range=std::fmax(100.0,std::fmin(1000.0,NomadConfigInt("Render","weapon_glint_distance",1000)));
         float const* View=Camera->GetViewTransform();
         RPWeaponGlintCoverage Coverage;
-        float Influence=(float)std::fmax(5.0,std::fmin(100.0,PortConfigFloat("Render","weapon_glint_radius",22.5f)));
+        float Influence=(float)std::fmax(5.0,std::fmin(100.0,NomadConfigFloat("Render","weapon_glint_radius",22.5f)));
         for(auto const& Bucket:G_Buckets) for(auto* Node:Bucket.Nodes)
         {
             auto* Item=dynamic_cast<FZItemGameObject*>(Node);if(!Item) continue;
@@ -2047,9 +2049,9 @@ namespace
     FNpcShipShadowRanges const& NpcShipShadowRanges()
     {
         static FNpcShipShadowRanges const Ranges = {
-            PortConfigFloat("Render", "shadow_npc_full_distance", 100.0f),
-            PortConfigFloat("Render", "shadow_npc_moderate_distance", 300.0f),
-            PortConfigFloat("Render", "shadow_npc_simple_distance", 500.0f)};
+            NomadConfigFloat("Render", "shadow_npc_full_distance", 100.0f),
+            NomadConfigFloat("Render", "shadow_npc_moderate_distance", 300.0f),
+            NomadConfigFloat("Render", "shadow_npc_simple_distance", 500.0f)};
         return Ranges;
     }
 
@@ -2068,7 +2070,7 @@ namespace
         // Preserve the old close-range material tiers. Distance is to the hull,
         // not the centre, so large nearby ships do not lose their detail early.
         float Range=Go->ManagerKind==2 ?
-            float(PortConfigInt("Render","surface_static_full_distance",4000)) : 500.f;
+            float(NomadConfigInt("Render","surface_static_full_distance",4000)) : 500.f;
         return std::sqrt(X*X+Y*Y+Z*Z)-Radius>std::fmax(0.f,Range);
     }
 
@@ -2149,18 +2151,19 @@ namespace
             // has a filled sphere.
             if ((Type & 3u) == 0) continue;
             auto* Arch = static_cast<Archetype::Solar*>(Go->Object->get_archetype());
-            if (!Arch || !(Arch->SolarRadius >= 200.f) || !std::isfinite(Arch->SolarRadius))
+            if (!Arch || !(Arch->SolarRadius > 0) || !std::isfinite(Arch->SolarRadius))
                 continue;
             Vector Center = Go->get_position();
             if (!std::isfinite(Center.x)) continue;
-            VisibleDraw::AddOccluder(Center.x, Center.y, Center.z, Arch->SolarRadius);
+            if (Arch->SolarRadius >= 200.f)
+                VisibleDraw::AddOccluder(Center.x, Center.y, Center.z, Arch->SolarRadius);
         }
     }
 
     IRPLocalShadows* BuildLocalShadows(FSpaceCamera* Cam)
     {
         RuntimeHitchScope Hitch("render_phase", "local shadow maps");
-        if(PortConfigInt("Render","local_shadows",0)==0 || PortConfigInt("Render","surface_shaders",0)==0)
+        if(NomadConfigInt("Render","local_shadows",0)==0 || NomadConfigInt("Render","surface_shaders",0)==0)
             return nullptr;
         IRPLocalShadows* Shadows=nullptr;
         if(DALib::Pipeline->QueryInterface(Iids::RPLocalShadows,reinterpret_cast<void**>(&Shadows))<0 || !Shadows)
@@ -2188,13 +2191,13 @@ namespace
         struct Caster {FClientGameobj* Go;float Distance;float Perpendicular;float Radius;bool Short;FShadowSolar* Solar;};
         static std::vector<Caster> Casters;
         Casters.clear();
-        bool UseCache=PortConfigInt("Render","shadow_static_cache",1)!=0 && DALib::Engine;
+        bool UseCache=NomadConfigInt("Render","shadow_static_cache",1)!=0 && DALib::Engine;
         BeginShadowSolarSelection();
-        static const int ShadowDebug=PortConfigInt("Render","shadow_debug",0);
+        static const int ShadowDebug=NomadConfigInt("Render","shadow_debug",0);
         float const ShadowSceneRadius=(float)(std::fmax(1000.0,std::fmin(15000.0,
-            PortConfigInt("Render","shadow_scene_radius",5000))));
+            NomadConfigInt("Render","shadow_scene_radius",5000))));
         float const ShadowNearRadius=(float)(std::fmax(100.0,std::fmin(1500.0,
-            PortConfigInt("Render","shadow_near_radius",150))));
+            NomadConfigInt("Render","shadow_near_radius",150))));
         // Casters is refilled every frame. RenderInstance is a geometry submit:
         // it does not call GameObject Slot188, sweep effects or update simulation.
         int const Kinds[]={1,2,7,9}; // Ships, solars, loose CargoPods, dynamic asteroids.
@@ -2220,13 +2223,13 @@ namespace
                     Radius=Arch->SolarRadius;
                     Center=Go->get_position();
                 }
-                // Port-only: a planet_eclipses caster shadows ships all the way to its receiver.
+                // Nomad Legacy Engine: a planet_eclipses caster shadows ships all the way to its receiver.
                 float Eclipse[3];
                 if(PlanetEclipseShipShadow(Go,Eclipse))
                     Shadows->AddLocalShadowEclipse(&Center.x,Radius,Eclipse[0],Eclipse[1]);
                 else
                 {
-                    // Port-only: a ringed planet's shadow reaches its ring (the long eclipse).
+                    // Nomad Legacy Engine: a ringed planet's shadow reaches its ring (the long eclipse).
                     float RingReach=SolarRingShadowReach(&Center.x,Radius);
                     float SunSphere[4];
                     if(RingReach>0 && FindSystemSunSphere(SunSphere))
@@ -2271,14 +2274,15 @@ namespace
         auto const& Fixed=G_ShadowFixed;
         auto const& Live=G_ShadowLive;
         bool SplitNear=UseCache && Fixed.size()+Live.size()>=32;
-        float Reach=(float)(std::max)(1,(std::min)(200,PortConfigInt("Render","shadow_max_length",200)));
+        float Reach=(float)(std::max)(1,(std::min)(200,NomadConfigInt("Render","shadow_max_length",200)));
         auto DrawCaster=[&](Caster const& C)
         {
             bool const PlayerShip=C.Go->ManagerKind==1 && IsPlayerShipId(C.Go->get_id());
             // Diagnostics: [Render] shadow_debug = 1 keeps the player's ship out of the shadow maps.
             if(ShadowDebug==1 && PlayerShip) return;
             // The flag covers the batch flush, where the batched depth draws are issued.
-            if(C.Short) Shadows->SetLocalShadowCaster(1u);
+            if(PlayerShip) Shadows->SetLocalShadowCaster(IRPLocalShadows::PlayerCaster);
+            else if(C.Short) Shadows->SetLocalShadowCaster(IRPLocalShadows::ShortCaster);
             if(C.Go->ManagerKind==9)
                 CliDynamicAsteroidDrawShadow(static_cast<FCliDynamicAsteroidGameobj*>(C.Go),Cam);
             else
@@ -2302,7 +2306,7 @@ namespace
                                                 1.0f,Flags,nullptr,nullptr);
             }
             DALib::MaterialBatcher->FlushAll(1u);
-            if(C.Short) Shadows->SetLocalShadowCaster(0u);
+            if(PlayerShip || C.Short) Shadows->SetLocalShadowCaster(0u);
         };
         auto NearCaster=[&](Caster const& C)
         {return C.Perpendicular<=C.Radius+ShadowNearRadius*1.5f+4.0f;};
@@ -2387,7 +2391,7 @@ namespace
         ((FNebulaEffect*)Object)->DrawFogShell(Cam);
         ((FNebulaEffect*)Object)->DrawBoltsPass(Cam);
 #ifdef FREELANCER_RP9
-        // Port-only: a nebula the Direct3D 9 volumetric nebula draws from beyond the opaque
+        // Nomad Legacy Engine: a nebula the Direct3D 9 volumetric nebula draws from beyond the opaque
         // scene's far plane is ray-marched here, in this bucket's painter order (its retail
         // fill sheets and bits above are then left out by their own gates). A no-op otherwise.
         NebulaVolume::DrawBackground((FNebulaEffect*)Object, AsCamera(Cam));
@@ -2411,7 +2415,7 @@ namespace
     // bToggleDepthRs, RS 7 = 1 and RS 0xe = 1 (the last as a tail jump, 0x0051f8c5). No test of
     // the bucket index, a node, the pipeline or the batcher.
 #ifdef FREELANCER_RP9
-    // Port-only: planet eclipses. port.ini [Render] planet_eclipses = caster:receiver[,...] (solar
+    // Nomad Legacy Engine: planet eclipses. nomad_legacy_engine.ini [Render] planet_eclipses = caster:receiver[,...] (solar
     // nicknames): while the receiver planet is drawn, RP9 shades it (surface and atmosphere) with
     // the caster's shadow, cast from the system's sun; the shadow reaches the receiver's far side.
     struct FPlanetEclipsePair
@@ -2427,7 +2431,7 @@ namespace
             return Pairs;
         bRead = true;
         char Text[512] = {};
-        PortConfigString("Render", "planet_eclipses", "", Text, sizeof(Text));
+        NomadConfigString("Render", "planet_eclipses", "", Text, sizeof(Text));
         FDUMP(0x100002, "planet eclipse: planet_eclipses \"%s\"\n", Text);
         char* Next = Text;
         while (*Next != '\0')
@@ -2525,7 +2529,7 @@ namespace
             // [Render] planet_eclipse_strength: how much of the sunlight the caster takes (1 = all,
             // leaving the system ambient -- nearly black in a dark system; 0.7 keeps 30% of the sun).
             static const float EclipseStrength =
-                std::fmax(0.0f, std::fmin(1.0f, PortConfigFloat("Render", "planet_eclipse_strength", 0.7f)));
+                std::fmax(0.0f, std::fmin(1.0f, NomadConfigFloat("Render", "planet_eclipse_strength", 0.7f)));
             Eclipse.Strength = EclipseStrength;
             // RP9 draws planets through a modelview: it needs the camera to bring these to view space.
             ICamera* const Camera = AsCamera(Cam);
@@ -2547,15 +2551,14 @@ namespace
         size_t const Count = Nodes.size();
 #ifdef FREELANCER_RP9
         IRPLocalShadows* SurfaceScope=G_LocalShadows;
-        unsigned const CameraFogScope=G_FieldEnclosure!=0 ? NebulaFogShapeScope(G_FieldController) : 0;
+        bool const Local = Bucket==1 || Bucket==4 || NebulaVolume::ReplacesObjectFog(G_FieldController);
+        unsigned const CameraFogScope=G_FieldEnclosure!=0 && Local ? NebulaFogShapeScope(G_FieldController) : 0;
         bool const CameraFogPaint=CameraFogScope && NebulaVolume::UsesPaintedAsteroidFog(G_FieldController);
         IRPShipNormals* ShipNormals=nullptr;
         if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPShipNormals,reinterpret_cast<void**>(&ShipNormals));
         IRPRockNormals* RockNormals=nullptr;
         if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPRockNormals,reinterpret_cast<void**>(&RockNormals));
         bool OwnSurfaceScope=false;
-        IRPPlanetSurface* PlanetScope=nullptr;
-        if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPPlanetSurface,reinterpret_cast<void**>(&PlanetScope));
         if(!SurfaceScope && DALib::Pipeline)
         {
             if(DALib::Pipeline->QueryInterface(Iids::RPLocalShadows,reinterpret_cast<void**>(&SurfaceScope))>=0 && SurfaceScope)
@@ -2571,7 +2574,7 @@ namespace
             }
 #ifdef FREELANCER_RP9
             FClientGameobj* Go=nullptr;
-            if(SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals || PlanetScope)
+            if(SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals)
             {
                 FZItemGameObject* Item=dynamic_cast<FZItemGameObject*>(Nodes[I]);
                 Go=Item ? static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object)) : nullptr;
@@ -2633,7 +2636,7 @@ namespace
                 }
                 RockNormals->SetRockNormalScope(RockClass,RockRadius);
                 // rock_debug = 1: every big object (any kind) once, with the class it was given.
-                static const bool RockDebug=PortConfigInt("Render","rock_debug",0)!=0;
+                static const bool RockDebug=NomadConfigInt("Render","rock_debug",0)!=0;
                 if(RockDebug && Go && Go->Object)
                 {
                     static std::set<std::string> Logged;
@@ -2659,7 +2662,7 @@ namespace
             if(SurfaceScope)
             {
                 unsigned Receiver=G_LocalShadows && LocalShadowEligible(Go) ? (Go->ManagerKind==1 ? 3u : 1u) : 0u;
-                if(Receiver==3u && IsPlayerShipId(Go->get_id())) Receiver|=128u;
+                if(Receiver==3u && IsPlayerShipId(Go->get_id())) Receiver=IRPLocalShadows::PlayerReceiver;
                 if(Receiver==3u && IsNpcShip(Go))
                 {
                     Vector Center; const float Radius=std::fmax(0.0f,Go->Slot178(Center));
@@ -2670,14 +2673,14 @@ namespace
                     unsigned Type=0;Go->get_type(Type);
                     // GUNBOAT / CRUISER / CAPITAL: use the same detailed local
                     // maps as a station wall. Small NPC ships keep their route.
-                    if(Receiver && (Type&0x2c0000u) && PortConfigInt("Render","shadow_close_hulls",1))
+                    if(Receiver && (Type&0x2c0000u) && NomadConfigInt("Render","shadow_close_hulls",1))
                         Receiver|=8192u;
                 }
                 if(Go && Go->ManagerKind==2)
                 {
-                    static const float FullDistance=static_cast<float>(PortConfigInt("Render","surface_static_full_distance",4000));
-                    static const float OffDistance=static_cast<float>(PortConfigInt("Render","surface_static_off_distance",20000));
-                    static const bool Instances=PortConfigInt("Render","surface_instancing",0)!=0;
+                    static const float FullDistance=static_cast<float>(NomadConfigInt("Render","surface_static_full_distance",4000));
+                    static const float OffDistance=static_cast<float>(NomadConfigInt("Render","surface_static_off_distance",20000));
+                    static const bool Instances=NomadConfigInt("Render","surface_instancing",0)!=0;
                     Vector Center; const float Radius=std::fmax(0.0f,Go->Slot178(Center));
                     const float* Eye=Cam->GetPosition();
                     const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
@@ -2733,12 +2736,12 @@ namespace
             }
 #endif
 #ifdef FREELANCER_RP9
-            // Port-only: effects drawn earlier in the scene (alchemy particles, effect
+            // Nomad Legacy Engine: effects drawn earlier in the scene (alchemy particles, effect
             // batches, billboards) leave CULLMODE none; retail sets it once per frame. Without
             // culling a two-sided material's second pass (flipped cull, negated normals) shows
             // its inside face on top. Every node starts from the scene's default.
             DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, 2);
-            // Port-only: a configured planet eclipse on this planet (planet_eclipses).
+            // Nomad Legacy Engine: a configured planet eclipse on this planet (planet_eclipses).
             IRPPlanetSurface* EclipseScope = nullptr;
             if (!PlanetEclipsePairs().empty() && DALib::Pipeline != nullptr)
             {
@@ -2752,16 +2755,10 @@ namespace
                     EclipseScope = nullptr;
                 }
             }
-            if(PlanetScope) {
-                G_PlanetDrawOpacity=PlanetOpacity(Go,Cam);
-                PlanetScope->SetPlanetOpacity(G_PlanetDrawOpacity);
-            }
 #endif
             Nodes[I]->Draw(Cam);
             DALib::MaterialBatcher->FlushAll(1u);
 #ifdef FREELANCER_RP9
-            G_PlanetDrawOpacity=1;
-            if(PlanetScope) PlanetScope->SetPlanetOpacity(1);
             if (EclipseScope != nullptr)
             {
                 EclipseScope->SetPlanetEclipse(nullptr);
@@ -2777,7 +2774,6 @@ namespace
         if(OwnSurfaceScope) SurfaceScope->Release();
         if(ShipNormals) ShipNormals->Release();
         if(RockNormals) RockNormals->Release();
-        if(PlanetScope) PlanetScope->Release();
 #endif
         if (bToggleDepthRs)
         {
@@ -2801,12 +2797,20 @@ namespace
         DrainBucket(Cam, 2, true);
     }
 
+#ifdef FREELANCER_RP9
+    bool HasExteriorVeil()
+    {
+        return G_FieldEnclosure == 1 && NebulaVolume::IsActiveFor(G_FieldController) &&
+               !NebulaVolume::ReplacesFogOverlay(G_FieldController);
+    }
+#endif
+
     // FUN_0051f950 (thiscall on the queue DAT_00675360, RET 4; Cam; caller 0x0051c6f4) -- the
     // near drain around the field controller DAT_00675244. Every near/far switch is
     // FUN_0040fb60(Cam, Cam vt+0x20 GetZNear(), far) with far = DAT_00610534 (250000) or the
     // queue's +8 (DAT_00675368). No test of the camera, the pipeline, the controller's vtable
     // entries, a star entry or its slot.
-    void DrainMeshAndAsteroids(FSpaceCamera* Cam,bool SunHalo)
+    void DrainMeshAndAsteroids(FSpaceCamera* Cam)
     {
         typedef void(__thiscall* FFieldCamSlot)(void* Self, FSpaceCamera* C);
         typedef float(__thiscall* FFieldFloatSlot)(void* Self);
@@ -2839,13 +2843,13 @@ namespace
             // FUN_00520170, drain 3.
             DrainBucket(Cam, 0, false);
 #ifdef FREELANCER_RP9
-            // Port-only: the field's far look as lit rocks (in place of the retail band), before
+            // Nomad Legacy Engine: the field's far look as lit rocks (in place of the retail band), before
             // the rings, the haze and the near field so they depth-test against it.
             FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure);
 #endif
             TexturePanelsDrawAll(Cam);
 #ifdef FREELANCER_RP9
-            // Port-only: the fullscreen haze, then world-anchored sprite layers; not inside a nebula.
+            // Nomad Legacy Engine: the fullscreen haze, then world-anchored sprite layers; not inside a nebula.
             SpaceHazeDraw(Camera, G_DrawCtxZFar);
             SpaceLayersDraw(Camera);
 #endif
@@ -2858,9 +2862,26 @@ namespace
         DrainBucket(Cam, 0, false);
 #ifdef FREELANCER_RP9
         FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure);
+        if (G_FieldFogOpacity < 1.0f)
+        {
+            // Keep the same depth tests as in open space. The veil itself
+            // fades the exterior, including puffs behind the rocks.
+            if (HasExteriorVeil())
+            {
+                TexturePanelsDrawLightClouds(Cam, 1.0f);
+                SpaceHazeDraw(Camera, G_DrawCtxZFar);
+                SpaceLayersDraw(Camera);
+            }
+            CliAsteroidDrawExteriorBillboards(Cam);
+        }
 #endif
         DrainBucket(Cam, 3, false);
+    }
 
+    // The controller covers the completed exterior before local objects are drawn.
+    void DrainNebulaInterior(FSpaceCamera* Cam,bool SunHalo)
+    {
+        ICamera* const Camera = AsCamera(Cam);
         // 0x0051fa8a..0x0051fac7: partial enclosure (== 1) -- far, controller vt+0x10, pass far.
         if (G_FieldEnclosure == 1)
         {
@@ -2871,6 +2892,17 @@ namespace
 
         // 0x0051facc..0x0051fad6: controller vt+0x0c(Cam).
         G_FieldController->DrawFogOverlay(Cam);
+#ifdef FREELANCER_RP9
+        // The exterior has finished testing against its own opaque depth.
+        // Leave its colour under the veil. Otherwise distant silhouettes
+        // punch holes in the local volume and the late solar glow.
+        if (HasExteriorVeil() && G_FieldFogOpacity > 0.0f)
+        {
+            DALib::MaterialBatcher->FlushAll(1u);
+            DALib::Pipeline->ClearBuffers(2u, nullptr); // depth only, preserve viewport range
+            NebulaVolume::ClearExteriorSpheres();
+        }
+#endif
 
         // 0x0051fad9..0x0051fb3a: FUN_0050c620's star list, head->next until the sentinel.
         // Arguments are evaluated right to left: B = controller vt+0x2c() is pushed first,
@@ -2882,12 +2914,16 @@ namespace
             FStarSphere* const Star = Node->Sphere;
             float const B = G_FieldController->GetFloat2C8();
             float const Scale28 = G_FieldController->GetFloat2C4();
+#ifdef FREELANCER_RP9
+            float const Factor24 = GetSpaceFogOpacity();
+#else
             float const Factor24 = G_FieldController->GetFloat294();
+#endif
             float const A = static_cast<float>(static_cast<double>(Factor24) * Scale28);
 #ifdef FREELANCER_RP9
             // The explicit sorted node emitted one continuous, source-scaled sprite in this mode,
             // including inside fields where the retail object queue drops the sun's solar.
-            if (PortConfigInt("Render", "sun_nebula_burnthrough", 1) == 0 ||
+            if (NomadConfigInt("Render", "sun_nebula_burnthrough", 1) == 0 ||
                 !NebulaVolume::ReplacesFogOverlay(G_FieldController))
 #endif
                 Star->DrawBillboard(Cam, A, B);
@@ -2899,6 +2935,11 @@ namespace
             CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
             G_FieldController->DrawBoltsPass(Cam);
             CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
+#ifdef FREELANCER_RP9
+            // Volume-only profiles have no overlay to fade their puffs.
+            if (NebulaVolume::ReplacesFogOverlay(G_FieldController))
+                TexturePanelsDrawLightClouds(Cam, 1.0f - G_FieldFogOpacity);
+#endif
         }
 
         // 0x0051fb7e..0x0051fbb4: drain 1, controller vt+0x18, FUN_00520170, drain 4, controller
@@ -2908,7 +2949,7 @@ namespace
 #endif
         DrainBucket(Cam, 1, false);
 #ifdef FREELANCER_RP9
-        // Port-only: under the volumetric nebula the shell is drawn after the composite (see
+        // Nomad Legacy Engine: under the volumetric nebula the shell is drawn after the composite (see
         // the volume below): it writes no depth, so the clouds beyond it were laid over it and
         // the exclusion bubble's wall vanished.
         GbExclusionShellAfterVolume = NebulaVolume::ReplacesClouds(G_FieldController);
@@ -2917,16 +2958,12 @@ namespace
         G_FieldController->DrawExclusionShell(Cam);
         CliAsteroidTickFields(Cam);
 #ifdef FREELANCER_RP9
-        // Local mesh asteroids are opaque scene objects. The earlier far-rock
-        // pass is covered by DrawFogOverlay's depthless fullscreen quad: drawing
-        // them there erased their material but retained depth, leaving flat fog
-        // silhouettes. Keep the native background cover, then draw this layer
-        // with the ordinary asteroids before the depth-aware volume composite.
+        // Only fields belonging to this nebula go above the background cover.
         FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure, FarRocksPass::LocalObjects);
 #endif
         DrainBucket(Cam, 4, false);
 #ifdef FREELANCER_RP9
-        // Port-only: the volumetric nebula (nebula_volume.cpp) replaces the interior puffs.
+        // Nomad Legacy Engine: the volumetric nebula (nebula_volume.cpp) replaces the interior puffs.
         if (!NebulaVolume::ReplacesClouds(G_FieldController))
 #endif
             G_FieldController->DrawCloudsPanels(Cam);
@@ -3182,7 +3219,7 @@ namespace
             float const* const CamPos = Cam->GetPosition();
             FTransform const* const View = (FTransform const*)Cam->GetViewTransform();
 #ifdef FREELANCER_RP9
-            // Port-only: far pieces are painted (no depth test) by their centre's distance, as is
+            // Nomad Legacy Engine: far pieces are painted (no depth test) by their centre's distance, as is
             // the ring's planet -- a piece whose centre lay beyond the planet's went down first and
             // the planet covered it, also where it passes in front: a hard seam at the piece's
             // edge. With the RP9 ring every far piece sorts after its planet; planet_ring.hlsl
@@ -3192,7 +3229,7 @@ namespace
                 Vector const& RingPos = Zone->GetPos();
                 float const RingCentre[3] = {RingPos.x, RingPos.y, RingPos.z};
                 float Planet[4];
-                if (PortConfigInt("Render", "planet_rings", 1) != 0 &&
+                if (NomadConfigInt("Render", "planet_rings", 1) != 0 &&
                     FindHostPlanetSphere(RingCentre, Zone->GetSize().y, Planet))
                 {
                     double const Px = static_cast<double>(Planet[0]) - CamPos[0];
@@ -3595,7 +3632,7 @@ namespace
 
 }
 
-void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
+bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 {
     // FUN_0051c200 (thiscall on the camera, RET 8). No test of `this`: the callers -- GameCamera
     // slot 0x78, FUN_0051b250 and the first-person scene slot FUN_00518420 -- run on a live
@@ -3677,7 +3714,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
                 Gc->ClearColor[2] = B2;
             }
             Cam->FlagBC = 0;
-            return;
+            return false;
         }
     }
 
@@ -3689,8 +3726,9 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     G_DrawCtxParam2 = Param2;
     SelectFieldControllers(Cam);
     bool KeepDistantScene = false;
+    bool ShadowsReady = false;
 #ifdef FREELANCER_RP9
-    // Port-only: which nebulae the Direct3D 9 volumetric nebula draws this frame, from inside
+    // Nomad Legacy Engine: which nebulae the Direct3D 9 volumetric nebula draws this frame, from inside
     // and from outside (nebula_volume.cpp); the opaque scene outside a nebula's core is drawn
     // out to DAT_006164d4. A no-op on RP8 and with no nebula in range.
     CliAsteroidBeginVolumeFrame();
@@ -3730,7 +3768,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
         if (Far > G_SpaceDrawFar)
             Far = G_SpaceDrawFar;
 #ifdef FREELANCER_RP9
-        // Port-only: the volumetric nebula's thinner haze would show objects popping in at
+        // Nomad Legacy Engine: the volumetric nebula's thinner haze would show objects popping in at
         // retail's clamp; while it is drawn the plane goes out to where its haze hides
         // everything (nebula_volume.cpp). Unchanged on RP8 / with the volume off.
         Far = NebulaVolume::InsideFarPlane(Far, G_SpaceDrawFar);
@@ -3755,7 +3793,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             Geometry::Sphere Query;
             Query.Radius = kObjDbFillRange;
 #ifdef FREELANCER_FLPLUSPLUS
-            // Port-only (flplusplus patch_lodranges: DAT_00613ec8 = 10000 * lod_scale).
+            // Nomad Legacy Engine (flplusplus patch_lodranges: DAT_00613ec8 = 10000 * lod_scale).
             float const LodScale = FlplusplusGetConfig().LodScale;
             if (FlplusplusScaleApplies(LodScale))
                 Query.Radius = kObjDbFillRange * LodScale;
@@ -3764,7 +3802,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             // Port equivalent of the executable's DAT_00613ec8 patch (file offset 0x213ec8).
             // This expands candidate collection only; each object's mesh LOD still applies.
             static float const SolarDrawDistance =
-                PortConfigFloat("Render", "solar_draw_distance", kObjDbFillRange);
+                NomadConfigFloat("Render", "solar_draw_distance", kObjDbFillRange);
             if (SolarDrawDistance > Query.Radius && SolarDrawDistance <= 500000.0f)
                 Query.Radius = SolarDrawDistance;
 #endif
@@ -3852,7 +3890,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 
     // 0x0051c69a..0x0051c6b3: FUN_0051eda0 sorts; Pipeline vt+0xf0 (0x16, 2).
 #ifdef FREELANCER_RP9
-    if (PortConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
+    if (NomadConfigInt("Render", "sun_nebula_burnthrough", 1) != 0 &&
         NebulaVolume::SunLightScale(Camera->GetPosition()) >= 0.0f)
     {
         FStarSphereList* const List = StarSphereList();
@@ -3866,8 +3904,12 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             Vector const& Pos = N->Sphere->Owner->get_position();
             float const* Eye = Camera->GetPosition();
             const double X = (double)Pos.x - Eye[0], Y = (double)Pos.y - Eye[1], Z = (double)Pos.z - Eye[2];
-            Node->DistSq = (float)(X * X + Y * Y + Z * Z);
-            G_Buckets[2].Nodes.push_back(Node);
+            // Use the same near/far split as EnqueueObject. Always putting the
+            // sun in bucket 2 let a more distant planet in bucket 0 cover it.
+            const double DistSq = X * X + Y * Y + Z * Z;
+            Node->DistSq = static_cast<float>(DistSq);
+            const unsigned Bucket = DistSq >= double(G_SpaceDrawRange) * G_SpaceDrawRange ? 2u : 0u;
+            G_Buckets[Bucket].Nodes.push_back(Node);
         }
     }
 #endif
@@ -3876,7 +3918,9 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 #ifdef FREELANCER_RP9
     CollectVisibleOccluders();
     G_LocalShadows=BuildLocalShadows(Cam);
+    ShadowsReady = G_LocalShadows != nullptr;
     G_WeaponGlints=BuildWeaponGlints(Cam);
+    bool LocalPlanets=false;
     IRPPlanetAtmosphereScene* AtmosphereScene=nullptr;
     if(Pipe->QueryInterface(Iids::RPPlanetAtmosphereScene,reinterpret_cast<void**>(&AtmosphereScene))>=0 && AtmosphereScene)
     {
@@ -3892,7 +3936,6 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
                 auto* Item=dynamic_cast<FZItemGameObject*>(Node);if(!Item) continue;
                 auto* Go=static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object));
                 if(!Go || Go->ManagerKind!=2 || !Go->Object) continue;
-                if(PlanetOpacity(Go,Cam)<1) continue;
                 unsigned Type=0;Go->get_type(Type);if(!(Type&3u)) continue;
                 auto* Arch=static_cast<Archetype::Solar*>(Go->Object->get_archetype());
                 if(!Arch || !(Arch->SolarRadius>0)) continue;
@@ -3901,6 +3944,8 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
                 float Sphere[4]={View[0]*D[0]+View[1]*D[1]+View[2]*D[2],
                     View[3]*D[0]+View[4]*D[1]+View[5]*D[2],
                     -(View[6]*D[0]+View[7]*D[1]+View[8]*D[2]),Arch->SolarRadius};
+                if (&Bucket==&G_Buckets[1] || &Bucket==&G_Buckets[4])
+                    LocalPlanets=true;
                 AtmosphereScene->AddPlanetAtmosphereOccluder(Sphere);
             }
         }
@@ -3910,7 +3955,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     // 0x0051c6b9..0x0051c6e0: the background star sphere, unless the camera sits fully inside a
     // nebula (DAT_0067524c == 2), BACKGROUND (option 0x19) is off, or layer bit 0 is clear.
 #ifdef FREELANCER_RP9
-    // Port-only: while the volumetric nebula is drawn with real_background, also fully inside
+    // Nomad Legacy Engine: while the volumetric nebula is drawn with real_background, also fully inside
     // (its haze fogs the stars with distance instead).
     if ((G_FieldEnclosure != 2 || NebulaVolume::ShowsRealBackground()) &&
         GetGameOption(kGameOptBackgroundGroup) != 0 && (LayerFlags & 1u) != 0)
@@ -3925,18 +3970,37 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 
     {
         RuntimeHitchScope Hitch("render_phase", "special background objects");
-#ifdef FREELANCER_RP9
-        StarSpherePreparePlanetHalos(Cam,(LayerFlags & 0x100u)!=0);
-#endif
         DrainBucket2Special(Cam);   // FUN_0051f8d0
     }
+#ifdef FREELANCER_RP9
+    const bool DustBehindVeil = HasExteriorVeil();
+#endif
     {
         RuntimeHitchScope Hitch("render_phase", "opaque objects and asteroids");
-        DrainMeshAndAsteroids(Cam,(LayerFlags & 0x100u)!=0); // FUN_0051f950
+        DrainMeshAndAsteroids(Cam); // FUN_0051f950
+#ifdef FREELANCER_RP9
+        // At the boundary the sky, distant solars and their atmospheres form
+        // one image. A deferred shell drawn after the veil would shine through.
+        if (AtmosphereScene && G_FieldEnclosure==1 && !NebulaVolume::ReplacesFogOverlay(G_FieldController))
+        {
+            AtmosphereScene->CompositePlanetAtmospheres();
+            // A planet in the local queue still needs its own depth-tested shell.
+            if (!LocalPlanets || AtmosphereScene->BeginPlanetAtmosphereScene(Camera->GetZNear(),Far)<0)
+            {
+                AtmosphereScene->Release();
+                AtmosphereScene=nullptr;
+            }
+        }
+        // Field dust stops at the rocks' depth. After the exterior depth
+        // clear it would light entire silhouettes even at near-zero cover.
+        if (DustBehindVeil && G_FieldFogOpacity < 1.0f)
+            FieldDustDraw(Camera, Camera->GetZNear(), Far, G_FieldEnclosure);
+#endif
+        if (G_FieldEnclosure!=0)
+            DrainNebulaInterior(Cam,(LayerFlags & 0x100u)!=0);
     }
 #ifdef FREELANCER_RP9
     if(AtmosphereScene) {AtmosphereScene->CompositePlanetAtmospheres();AtmosphereScene->Release();}
-    StarSpherePreparePlanetHalos(Cam,false);
     if(G_LocalShadows) {G_LocalShadows->SetLocalShadowReceiver(0);G_LocalShadows->Release();G_LocalShadows=nullptr;}
     // Retain this camera frame's immutable spots for the subsequent cockpit pass.
     // Receiver participation is off until explicitly scoped to the cockpit mesh.
@@ -3944,15 +4008,15 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 #endif
 
 #ifdef FREELANCER_RP9
-    // Port-only: the volumetric nebula over the opaque scene, before the effects (which retail
+    // Nomad Legacy Engine: the volumetric nebula over the opaque scene, before the effects (which retail
     // also draws over its fog). The scene above was drawn with near = GetZNear, far = Far.
-    // The field dust first: the nebula then composites over it.
-    FieldDustDraw(Camera, Camera->GetZNear(), Far, G_FieldEnclosure);
+    if (!DustBehindVeil)
+        FieldDustDraw(Camera, Camera->GetZNear(), Far, G_FieldEnclosure);
     {
         RuntimeHitchScope Hitch("render_phase", "nebula volume");
         NebulaVolume::Draw(Camera, Camera->GetZNear(), Far);
     }
-    // Background fog glow uses the intact opaque depth. Foreground transparent
+    // Fog glow tests against local opaque depth. Foreground transparent
     // geometry/effects and the first-person cockpit are composited afterwards.
     if ((LayerFlags & 0x100u) != 0) StarSphereDrawNebulaHalo(Cam, Far);
     NebulaVolume::CompositeObjectFade();
@@ -3996,8 +4060,10 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             // time, -1), FUN_00421ed0(0xb60).
             CameraSetNearFar(Cam, Camera->GetZNear(), Far);
             BlackHoleVisualDraw(Cam);
-            SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), -1);
+            // Explosions and other particles do not write scene depth. Composite the
+            // hole first so its cloud and lens cannot cover or refract the foreground.
             JumpHoleVisualDraw(Cam);
+            SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), -1);
             JumpGateVisualDraw(Cam);
             TradeLaneVisualDraw(Cam);
             Win3DDisable(kWin3DFog);
@@ -4006,7 +4072,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
         // empty 0x00401e90 on FirstPerson. Port camera slots take `this` explicitly (__stdcall).
         ((FGameCamera*)Cam)->ScaleEnvironmentEffects();
 #ifdef FREELANCER_DBG_OPTIONS
-        // Port-only: the beta's [OUTLINES] (FUN_005167a0) over the finished scene.
+        // Nomad Legacy Engine: the beta's [OUTLINES] (FUN_005167a0) over the finished scene.
         DbgOutlinesDraw(Camera);
 #endif
     }
@@ -4023,7 +4089,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     unsigned char ClearB = SpaceColor[2];
     if (G_FieldController != nullptr)
     {
-        // Port-only (FREELANCER_RP9): with the volumetric nebula's real_background the clear
+        // Nomad Legacy Engine (FREELANCER_RP9): with the volumetric nebula's real_background the clear
         // stays the space colour; FillFogRgb still runs (it advances the background-lightning
         // timer and rand()).
         if (G_FieldController->GetFloat294() >= 1.0f)
@@ -4063,6 +4129,7 @@ void SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
         ShipWarpVisualDraw(Cam);
     }
     Cam->FlagBC = 0; // 0x0051c894
+    return ShadowsReady;
 }
 
 void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
@@ -4074,7 +4141,7 @@ void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Pa
     SpaceObjDrawPass(Cam, LayerFlags, Param2); // 0x0051b26e..0x0051b270
 
 #ifdef FREELANCER_RP9
-    // Port-only (no retail counterpart): the Direct3D 9 extension passes that need the finished
+    // Nomad Legacy Engine (no retail counterpart): the Direct3D 9 extension passes that need the finished
     // 3D scene and its depth, before the HUD clears the depth buffer below. A no-op on RP8.
     RenderEx::AfterSpaceScene();
 #endif
@@ -4112,7 +4179,7 @@ void SpaceEnvFxBeginCockpitPass(FSpaceCamera* Cam)
         FStarSphere* const Item = N->Sphere;
         if (G_FieldEnclosure == 2
 #ifdef FREELANCER_RP9
-            && PortConfigInt("Render", "sun_nebula_burnthrough", 1) == 0
+            && NomadConfigInt("Render", "sun_nebula_burnthrough", 1) == 0
 #endif
         )
         {
@@ -4189,7 +4256,6 @@ float GetSpaceFieldRadiusSq()
 void SpaceDrawQueueRelease()
 {
 #ifdef FREELANCER_RP9
-    G_PlanetDrawOpacity=1;
     ResetShadowSolarSelection();
 #endif
     // FUN_0051fbc0 (no arguments): Heap::Shrink on DAT_00675350 then DAT_00675340
@@ -4217,7 +4283,10 @@ void SpaceShadowSolarAdded(FClientGameobj* Object) {RegisterShadowSolar(Object);
 void SpaceShadowSolarRemoved(FClientGameobj* Object) {ForgetShadowSolar(Object);}
 void SpaceShadowSolarChanged(FClientGameobj* Object, bool Moving) {ChangeShadowSolar(Object,Moving);}
 
-float SpacePlanetDrawOpacity() {return G_PlanetDrawOpacity;}
+float GetSpaceFogOpacity()
+{
+    return G_FieldController ? G_FieldFogOpacity : 0.0f;
+}
 
 void SpaceSetCockpitGlintBounds(const float* Center,float Radius)
 {
@@ -4236,7 +4305,7 @@ bool SpaceNativeNebulaObject(FClientGameobj* Object,FSpaceCamera* Camera)
 #endif
 
 #ifdef FREELANCER_RP9
-// Port-only: how far behind its surface a planet_eclipses caster's shadow reaches (to the far side
+// Nomad Legacy Engine: how far behind its surface a planet_eclipses caster's shadow reaches (to the far side
 // of its receiver), or 0 when Go casts none. For SolarSunlitAt (solar_spheres.cpp).
 float PlanetEclipseCasterReach(FClientGameobj* Go)
 {

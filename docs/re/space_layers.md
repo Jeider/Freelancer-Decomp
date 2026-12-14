@@ -4,7 +4,7 @@ World-anchored layers of camera-facing sprites, each in its own distance shell a
 space has parallax between the star sphere and the ship. One mechanism serves faint far veils (3-30 km),
 near dust and debris (30-400 m), a sparse star-point layer, etc. Code: `Client/space_layers.cpp`.
 
-Switch: `port.ini [Render] space_layers = 1`; also off with the Effects game option off. Drawn once per
+Switch: `nomad_legacy_engine.ini [Render] space_layers = 1`; also off with the Effects game option off. Drawn once per
 frame right after `TexturePanelsDrawAll` in the no-field-enclosure path (not inside a nebula).
 
 ## Data
@@ -70,7 +70,7 @@ c3..c5 camera rows, c6..c9 shell origin + D/scale, c10 shell metres, c11/c12 col
 params, c14 lighting, c15 sun direction + shell count).
 
 Drawn in `SpaceObjDrawPass` right before `SpaceLayersDraw`, only without a field enclosure.
-Gate: `[Render] space_haze` (bin/port.ini, default 1), the effects game option, a parsed
+Gate: `[Render] space_haze` (bin/nomad_legacy_engine.ini, default 1), the effects game option, a parsed
 `[SpaceHaze]` in the current system ini (the last one wins) and `RenderEx::IsAvailable()`.
 
 `[SpaceHaze]` keys (all optional): `color` r,g,b 0..255 [120,150,200]; `color_b` [= color];

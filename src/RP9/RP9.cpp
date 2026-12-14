@@ -12,6 +12,7 @@
 // Where Direct3D 9 cannot reproduce RP8 exactly the code says "RP9-GAP:"; docs/re/rp9.md lists
 // them with the D3D8 -> D3D9 translation table.
 #include "RP9.h"
+#include "../include/nomad_config_path.h"
 #include "RP9UserGraphics.h"
 #include "RP9D3DLoader.h"
 #include "RP9Ex.h"
@@ -1302,13 +1303,13 @@ FDirectX9::~FDirectX9()
     FormatCatalogBegin_ = nullptr;
     FormatCatalogEnd_ = nullptr;
     FormatCatalogCap_ = nullptr;
-    // RP9 Ex (port-only): ShutdownPipeline above released the GPU objects; free the handles.
+    // RP9 Ex (Nomad Legacy Engine): ShutdownPipeline above released the GPU objects; free the handles.
     ExDestroyAll();
     delete Ex_;
     Ex_ = nullptr;
 }
 
-// RP8: FDirectX8::QueryLocal (the same eight IIDs as RP8, plus the two port-only Direct3D 9
+// RP8: FDirectX8::QueryLocal (the same eight IIDs as RP8, plus the two Nomad Legacy Engine Direct3D 9
 // extensions RP8 does not answer -- render/IRenderPipelineEx.h)
 GENRESULT FDirectX9::QueryLocal(const char* Iid, void** Out)
 {
@@ -2897,7 +2898,7 @@ void FDirectX9::ApplyPostDeviceHelpers()
     StreamCache_.Reset();
     // D3D9 only: a created or reset D3D8 device holds SetIndices(NULL, 0).
     DeviceBaseVertex_ = 0;
-    // (Removed: a port-only SetPipelineState(8, 0xff101820) "dark space sky" clear colour,
+    // (Removed: a Nomad Legacy Engine SetPipelineState(8, 0xff101820) "dark space sky" clear colour,
     // SetPipelineState(9, 1.0f) and SetPerspective(60, aspect, 1, 50000) -- none of them is in
     // FUN_06d08811; CLEAR_COLOR / CLEAR_ZDEPTH come from [RenderPipeline] and the callers.)
 }
@@ -2928,7 +2929,7 @@ void FDirectX9::UnbindTextureHandle(void* Handle)
     }
 }
 
-// ---- RP9 Ex helpers on the RP8-mirrored caches (port-only; callers in RP9Ex.cpp) ----
+// ---- RP9 Ex helpers on the RP8-mirrored caches (Nomad Legacy Engine; callers in RP9Ex.cpp) ----
 
 // The D3D8 texture-stage numbers whose state D3D9 keeps per sampler (see
 // Rp9SamplerStateFromTss): the entries an Ex sampler binding can change behind the cache.
@@ -3264,7 +3265,7 @@ GENRESULT DACOM_API FDirectX9::ShutdownPipeline()
     // adapter vector (06d07b1a..06d08147: the inlined resize(0) -- its grow branch is dead),
     // release the device and IDirect3D8. +0x1A8 is left as it is.
     DestroyGpuResources();
-    // RP9 Ex (port-only): shaders and managed volume textures die with the device; their
+    // RP9 Ex (Nomad Legacy Engine): shaders and managed volume textures die with the device; their
     // bytecode / texel data stays for a later device.
     ExReleaseAllGpu();
     std::vector<FRp9Adapter>& Adapters = Adapters_;
@@ -3600,7 +3601,7 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
     D3DSWAPEFFECT SwapEffect9 = (D3DSWAPEFFECT)(SwapEffect);
     UINT PresentInterval9 = PresentInterval;
     if (Ex_ != nullptr)
-        Ex_->bWindowed = Windowed != FALSE; // port-only: the windowed gamma pass
+        Ex_->bWindowed = Windowed != FALSE; // Nomad Legacy Engine: the windowed gamma pass
     if (Windowed != FALSE)
     {
         if (SwapEffect == kD3d8SwapEffectCopyVsync)
@@ -3613,15 +3614,13 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
     }
     else if (SwapEffect == kD3d8SwapEffectCopyVsync)
         SwapEffect9 = D3DSWAPEFFECT_COPY;
-    // Port-only benchmark override. Keep the retail mode's synchronization
+    // Nomad Legacy Engine benchmark override. Keep the retail mode's synchronization
     // unless explicitly disabled; the client's software limit is independent.
-    char PortIni[MAX_PATH]={}; GetModuleFileNameA(nullptr,PortIni,MAX_PATH);
-    char* PortSlash=strrchr(PortIni,'\\');
-    if(PortSlash && (PortSlash-PortIni)+1+sizeof("port.ini")<=sizeof(PortIni))
+    char EngineIni[MAX_PATH]={};
+    if (NomadConfigPath(EngineIni))
     {
-        strcpy(PortSlash+1,"port.ini");
-        Rp9DeviceCalls().Enabled=GetPrivateProfileIntA("Render","state_cache",0,PortIni)!=0;
-        PresentInterval9=Rp9UserGraphics("vsync",float(GetPrivateProfileIntA("Render","vsync",1,PortIni)))>.5f
+        Rp9DeviceCalls().Enabled=GetPrivateProfileIntA("Render","state_cache",0,EngineIni)!=0;
+        PresentInterval9=Rp9UserGraphics("vsync",float(GetPrivateProfileIntA("Render","vsync",1,EngineIni)))>.5f
             ? D3DPRESENT_INTERVAL_ONE : D3DPRESENT_INTERVAL_IMMEDIATE;
     }
     D3DPRESENT_PARAMETERS Present;
@@ -3637,7 +3636,7 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
     Present.Windowed = Windowed;
     Present.EnableAutoDepthStencil = TRUE;
     Present.AutoDepthStencilFormat = Depth;
-    // RP9 Ex (port-only): a picked 24-bit depth format on an adapter with INTZ becomes an INTZ
+    // RP9 Ex (Nomad Legacy Engine): a picked 24-bit depth format on an adapter with INTZ becomes an INTZ
     // depth texture created right after the device (IRenderPipelineEx::GetSceneDepth), so no
     // auto depth-stencil is made. AutoDepthStencilFormat keeps the picked format: the mode
     // blob's depth/stencil bits and the ZBIAS scale below are the same either way.
@@ -3650,7 +3649,7 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
     Present.PresentationInterval = PresentInterval9;
     if (Device_ == nullptr)
     {
-        // Port-only: finish the shader animation before exclusive fullscreen shows this window.
+        // Nomad Legacy Engine: finish the shader animation before exclusive fullscreen shows this window.
         Hr = ExPrepareShaderCache();
         if (Hr < 0)
             return (GENRESULT)(Hr);
@@ -3697,7 +3696,7 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
         }
     }
 
-    // RP9 Ex (port-only): the explicit depth surface (INTZ) and the Ex D3DPOOL_DEFAULT
+    // RP9 Ex (Nomad Legacy Engine): the explicit depth surface (INTZ) and the Ex D3DPOOL_DEFAULT
     // resources DestroyGpuResources released. Without INTZ and Ex objects this does nothing.
     Hr = ExCreateDeviceResources(bIntzDepth, Depth);
     if (Hr < 0)
@@ -3755,7 +3754,7 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
 // RP8: FDirectX8::DestroyGpuResources
 GENRESULT DACOM_API FDirectX9::DestroyGpuResources()
 {
-    // RP9 Ex (port-only): an open Ex pass is ended, the INTZ depth and the Ex render targets
+    // RP9 Ex (Nomad Legacy Engine): an open Ex pass is ended, the INTZ depth and the Ex render targets
     // (D3DPOOL_DEFAULT) are released before a Reset. Nothing to do when Ex was never used.
     ExReleaseDeviceResources();
     // 06d09988: stream cache +0x138 = {0, 0, 0, -1, 0}.
@@ -3840,11 +3839,11 @@ GENRESULT DACOM_API FDirectX9::SwapBuffers()
         "swap_buffers() called outside of create_buffers/destroy_buffers", 2442);
     if (Ready != GR_OK)
         return Ready;
-    // Port-only: [Render] fxaa = 2 filters the finished frame, HUD included, then the GPU
+    // Nomad Legacy Engine: [Render] fxaa = 2 filters the finished frame, HUD included, then the GPU
     // frame timers close this frame and open the next.
     if (Ex_ != nullptr && !Ex_->QualitySmaaEnabled && Ex_->QualityFxaaMode == 2)
         ExApplyFrameAntialiasing();
-    ExApplyWindowedGamma(); // port-only: the game's gamma while windowed
+    ExApplyWindowedGamma(); // Nomad Legacy Engine: the game's gamma while windowed
     ExDrawWarmupOverlay();
     ExGpuFrameBoundary();
     Rp9FogCapture::Present(Device_);
@@ -3943,10 +3942,10 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitive(unsigned long Prim, unsigned
     FlushDrawState(Device);
     // ExShadowDrawBegin is a no-op returning true outside an opened shadow map.
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
-    const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
-    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    const bool bPlanet = ExPlanetSurfaceBegin(); // Nomad Legacy Engine planet surface (RP9Ex.cpp)
+    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // Nomad Legacy Engine planet atmosphere (RP9Ex.cpp)
     if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
-    const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
+    const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // Nomad Legacy Engine soft particles (RP9Ex.cpp)
     const bool bSurface = !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
@@ -4692,7 +4691,7 @@ unsigned int FDirectX9::ExCollectSurfaceLights(D3DLIGHT9* Out, unsigned int Capa
     return Count;
 }
 
-// Port-only: the point light closest to WorldPosition among every light the game has added,
+// Nomad Legacy Engine: the point light closest to WorldPosition among every light the game has added,
 // enabled or not (a draw with no lighting of its own sees whatever the last object left on).
 bool FDirectX9::ExFindPointLightNear(const float* WorldPosition, D3DLIGHT9* Out)
 {
@@ -5475,11 +5474,11 @@ GENRESULT DACOM_API FDirectX9::DrawPrimitive(unsigned long Prim, unsigned int Fv
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
     const unsigned int PrimCount = PrimCountFromVerts(Prim, Count);
     const unsigned int Stride = VertexStrideFromFvf(Fvf);
-    const bool bRing = ExRingBegin(); // port-only planet rings (RP9Ex.cpp)
-    const bool bPlanet = !bRing && ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
-    const bool bAtmosphere = !bRing && !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    const bool bRing = ExRingBegin(); // Nomad Legacy Engine planet rings (RP9Ex.cpp)
+    const bool bPlanet = !bRing && ExPlanetSurfaceBegin(); // Nomad Legacy Engine planet surface (RP9Ex.cpp)
+    const bool bAtmosphere = !bRing && !bPlanet && ExAtmosphereBegin(); // Nomad Legacy Engine planet atmosphere (RP9Ex.cpp)
     if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
-    const bool bSoft = !bRing && !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
+    const bool bSoft = !bRing && !bPlanet && !bAtmosphere && ExSoftBegin(); // Nomad Legacy Engine soft particles (RP9Ex.cpp)
     const bool bSurface = !bRing && !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet && !bRing)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
@@ -5532,8 +5531,8 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveUp(unsigned long Prim, unsign
     FlushDrawState(Device_);
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
     const unsigned int Stride = VertexStrideFromFvf(Fvf);
-    const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
-    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    const bool bPlanet = ExPlanetSurfaceBegin(); // Nomad Legacy Engine planet surface (RP9Ex.cpp)
+    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // Nomad Legacy Engine planet atmosphere (RP9Ex.cpp)
     if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
     const bool bBeam = !bPlanet && !bAtmosphere && ExCodeBeamBegin();
     const bool bSoft = !bBeam && !bPlanet && !bAtmosphere && ExSoftBegin();
@@ -5584,10 +5583,10 @@ GENRESULT DACOM_API FDirectX9::DrawPrimitiveVb(unsigned long Prim, void* Vb, uns
     StreamCache_.SelectVertexStream((FRp9Vb*)Vb, 0);
     FlushDrawState(Device_);
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
-    const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
-    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    const bool bPlanet = ExPlanetSurfaceBegin(); // Nomad Legacy Engine planet surface (RP9Ex.cpp)
+    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // Nomad Legacy Engine planet atmosphere (RP9Ex.cpp)
     if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
-    const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
+    const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // Nomad Legacy Engine soft particles (RP9Ex.cpp)
     const bool bSurface = !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
@@ -5660,10 +5659,10 @@ GENRESULT DACOM_API FDirectX9::DrawIndexedPrimitiveVb(unsigned long Prim, void* 
     FlushDrawState(Device_);
     // The compiled and GPU-tested hook is a no-op outside a shadow-map pass.
     if (!ExShadowDrawBegin()) return GR_OK; // No draw: keep the bound stream for subsequent material passes.
-    const bool bPlanet = ExPlanetSurfaceBegin(); // port-only planet surface (RP9Ex.cpp)
-    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // port-only planet atmosphere (RP9Ex.cpp)
+    const bool bPlanet = ExPlanetSurfaceBegin(); // Nomad Legacy Engine planet surface (RP9Ex.cpp)
+    const bool bAtmosphere = !bPlanet && ExAtmosphereBegin(); // Nomad Legacy Engine planet atmosphere (RP9Ex.cpp)
     if(bAtmosphere && Ex_->bAtmosphereQueued) return GR_OK;
-    const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // port-only soft particles (RP9Ex.cpp)
+    const bool bSoft = !bPlanet && !bAtmosphere && ExSoftBegin(); // Nomad Legacy Engine soft particles (RP9Ex.cpp)
     const bool bSurface = !bPlanet && !bAtmosphere && !bSoft && ExSurfaceBegin();
     if (!bSurface && !bSoft && !bAtmosphere && !bPlanet)
         ExSurfaceRelease(); // a fixed-function draw after a surface draw
@@ -7127,7 +7126,7 @@ GENRESULT DACOM_API FDirectX9::SetGammaFunction(unsigned int ChannelMask, float 
                                                 float Brightness, float Contrast, float Bias)
 {
     // Gamma calculations retain double intermediates and float storage boundaries.
-    // Port-only: the curve is kept for the windowed gamma pass (D3D9 ignores the ramp in a window).
+    // Nomad Legacy Engine: the curve is kept for the windowed gamma pass (D3D9 ignores the ramp in a window).
     if (Ex_ != nullptr && Gamma > 0.0f)
     {
         Ex_->Gamma[0] = (float)(1.0 / (double)(Gamma));
@@ -7346,7 +7345,7 @@ GENRESULT DACOM_API FDirectX9::PrintScreen(void* ParentFileSystem, const char* F
         GetClientRect(Window, SourceRect);
         MapWindowPoints(Window, nullptr, (POINT*)(SourceRect), 2);
     }
-    // Port-only: the front buffer's data does not go through the hardware gamma ramp, so a
+    // Nomad Legacy Engine: the front buffer's data does not go through the hardware gamma ramp, so a
     // fullscreen shot (ramp enabled) gets the game's curve here. A windowed frame already went
     // through the windowed gamma pass before it was presented.
     if (ModeFlags[1] != 0 && Ex_ != nullptr && ((DeviceReady_ >> 1) & 1) != 0 &&

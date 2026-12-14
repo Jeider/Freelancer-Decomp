@@ -1,0 +1,248 @@
+{
+  "title": "BHP59–62 · боковые крылья Barracuda направлены к корме",
+  "round": "round_16",
+  "date": "2026-12-12",
+  "branch": "pirate",
+  "topic": "bh_family",
+  "user_direction": "один хуже другого\nтогда давай просто поиграйся с крылом в рамках 37. чтобы они назад уходили. и не были руками которые смотрят вперёд\nможно допустим сделать два верхних крыла чтобы они выходили из плавного корпуса\nа боковые крылья все-таки должны п оходить на оригинальные корабли",
+  "tool": "image_gen.imagegen",
+  "source_models": [
+    {
+      "label": "elite",
+      "path": "D:/Games/FL_MOD/DATA/ships/bounty_hunter/bh_elite/bh_elite.cmp",
+      "sha256": "3976a10e59e6a3f639c5bb69ac0e0e0eaaa3abee6f87f633ab7c70023a4b4172"
+    },
+    {
+      "label": "mat",
+      "path": "D:/Games/FL_MOD/DATA/ships/liberty/li_playerships.mat",
+      "sha256": "3977b98d4f55ccb9625fe0e8d3bf3b90d0609b3ec968277cff895c69631deeb8"
+    }
+  ],
+  "preferred_parent": "BHP37",
+  "parent_art": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+  "parent_sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea",
+  "approved_body_id": "BHP37",
+  "scope": "bh_elite",
+  "selected": false,
+  "selected_ids": [],
+  "current_ids": [
+    "BHP59",
+    "BHP60",
+    "BHP61",
+    "BHP62"
+  ],
+  "status": "rejected_by_user",
+  "expected_count": 4,
+  "wing_selection": null,
+  "test_omit_ventral_tail": false,
+  "separate_lateral_wings": true,
+  "rejected_round_15": [
+    "BHP56",
+    "BHP57",
+    "BHP58"
+  ],
+  "lateral_wing_pair_count": 1,
+  "wing_root_location": "BHP37 below the curved cheek on each flank",
+  "wing_source": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg",
+  "upper_wing_count": {
+    "BHP59": 1,
+    "BHP60": 2,
+    "BHP61": 2,
+    "BHP62": 2
+  },
+  "wing_direction": "aft",
+  "generations": [
+    {
+      "id": "BHP59",
+      "title": "Один верхний плавник",
+      "parent": "BHP37",
+      "idea": "Сохранить верх BHP37. Поменять местами короткий и длинный скосы родного бокового крыла bh_elite. Узкие концы уходят за сопла.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg"
+        ],
+        "transparent_background": false,
+        "prompt": "Create a restrained 3-view production art plate for a single Bounty Hunter Barracuda starfighter in Freelancer. In IMAGE ONE use only the center column labelled BARRACUDA, BHP37, in front three-quarter and rear three-quarter. Keep this exact fighter body untouched. IMAGE TWO is the original in-game bh_elite, showing the construction of the lower side wings to preserve. ONLY CHANGE FROM BHP37: mount those two thin side wing plates so their long tapered ends run BACKWARDS on the two sides of the engines. Their long ends must point toward the EXHAUSTS. Place all wing area on the rear two thirds of the ship.\nThink of taking the elongated pentagonal plates from the TOP view in image 2 and reversing them end for end on the same lateral pivots. The straight inner edges run lengthwise with daylight between the blades and exhausts. The short diagonal end of each plate is now its front. The thickest broad flat polygonal part with clipped outer shoulder sits on a short chunky pivot just BELOW the black side louvers at midbody. The long back half tapers elegantly as it trails beyond the engines, ending in a small flat blunt end cap with pale lavender paint. Biggest priority is that the two slim trailing tips extend aft BEYOND the two engine rings by about 20 percent of the fuselage length. In the top view with glass at 12 o'clock and engine at 6, the two long flat wing tips reach towards 5 and 7 o'clock at the BOTTOM OF THE IMAGE, framing empty air aft of the engine. Keep a little outward splay. The entire front third of the fighter, including the cockpit and chin, must project freely ahead of the wings. No wing surface beside the canopy. No spikes at the nose. A single distinct angular plate at each side with a broad mounting tab, slightly tilted down to the outside like the native front view, slim flat panelled skin and modest edge thickness, broad center and a subtly doglegged outer rim. Deep gray-green and pale silver panels break up the surface like the game reference. Not pods, no thick blocks, no conventional jet wings or additional equipment.\nRetain precisely the BHP37 middle column's short, upright central hull, curved dark three-pane canopy with pewter frames, very deep teal chin, silver S-curve cheek over small horizontal side louvers, top yellow service pad, ONE upper dorsal fin with sloping leading edge, one slim separate forward-raked ventral fin below with the gap behind the chin, two dark round nozzles one ABOVE the other. Exact toned-down cool teal, pewter and periwinkle accents of BHP37. Grounded mid-detail hard-surface period game art. Keep the segmented faceted metal forms, texture scale, small access panels and gentle wear of image 1. No guns.\nLandscape 3:2 light cool gray sheet. Small charcoal \"BHP59   BARRACUDA\" top left. Show the whole same fighter three times with ample clearance. Large front three-quarter on left, nose toward bottom LEFT and the tapering wings going away behind to upper RIGHT. Smaller matching rear three-quarter at upper right showing wing tips reaching past the engines towards the viewer. True orthographic plan, nose UP, lower right showing twin slim tails of the lower wings at the BOTTOM and unobstructed nose at the TOP. No other text or craft, consistent scale relationships and geometry."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg",
+          "sha256": "634000d5a2e631a8ce6b1b2581e8d7e3e5c2afaea69cd101ab10df55c25804d6"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-b87193da-e987-47d8-96b4-caca5133361d.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP59_elite.png",
+        "sha256": "407f818ec80d554c09254f82ea0b744fbd32e62063ad9985d8796e637ae02db6",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Контрольный вариант с исходным верхним плавником. Боковые пластины изогнуты по краю и сужаются за соплами. Вспомогательный вид сверху преувеличивает длину.",
+      "status": "generated",
+      "disposition": "rejected_by_user"
+    },
+    {
+      "id": "BHP60",
+      "title": "Парные верхние крылья",
+      "parent": "BHP59",
+      "idea": "Развести два верхних крыла узкой буквой V от плавных плеч BHP37. Сохранить развёрнутую назад боковую пластину с характерным изломом bh_elite, добавить ширины у корня.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP59_elite.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg"
+        ],
+        "transparent_background": false,
+        "prompt": "Edit the first image which is the BHP59 Barracuda turnaround. Keep its three views, positions, proportions and materials. The middle column BHP37 in image 2 is the exact body reference, and the 3rd image is the classic in-game bh_elite for the silhouette and panel language of the SIDE WINGS only. New proposal in the original Freelancer style. The main change is a matched pair of UPPER wings, clearly spaced and coming directly up out of the curved top shoulders. This is a fighter with EXACTLY TWO upper wings, TWO separate lower lateral wings trailing behind, ONE unchanged slender forward-raked ventral fin and two round engines stacked vertically. Remove the single central dorsal fin entirely. Place the two upper wing roots out on either side of the upper deck, one on the left rising silver shoulder, one on the right, behind the canopy. Smooth rounded shoulders of the central hull flow up INTO THESE TWO UPPER ROOTS ONLY, as sculpted curved metal with no mounting boxes. Leave a clearly visible open centerline valley between the two upper wings above the upper engine. Tips go up, out and aft. Clear silhouettes of both upper wings in EVERY view.\nKeep BHP37 tall narrow body, wrap of the rising silver side band, small recessed grille, upright deep teal chin, canopy of three deep blue glass sections with silver frames, yellow service pad, two centerline engines one above the other and lower blade just as in image 1. Old painted metal panels in pearly silver, desaturated gray green and faded periwinkle, simple planes with chamfered edges and worn panel textures. Lower side wings are SEPARATE flat hinged angular plates below the side louvers at the original height like the game reference. Thin pale rim, dark green angular panels and a short lavender cap. Preserve those plates pointing BACK toward the engines as in image 1, use the characteristic wide polygonal outer knuckle and single long taper of the original game wing from image 3 REVERSED so the long tips go behind. Nose and front third stay completely free. No heavy pods, no thick blocks, no extensions reaching forward alongside cockpit. Don't blend these lower plates into the hull. No other fins or wings or weapons.\nMaintain layout from image 1, light grey background, 3:2 landscape. Large front 3/4 with nose lower LEFT at left, smaller rear 3/4 with nozzles visible at upper right, actual vertical overhead TOP with cockpit at TOP at lower right. Middle remaining between top fins is smooth and bare. No tall spike projecting from nose in overhead view. Keep the nose blunt as seen in the front 3/4 and both round engines exactly one ABOVE the other. Label upper left as requested. All three views show the identical aircraft with clear margins.\nLabel \"BHP60   BARRACUDA\". Two HIGH, fairly upright upper wings with separate roots and a narrow open V between them as viewed from behind. Each is like the familiar tall BHP37 single upper sail, 85% of its height, with a swept leading edge, a clipped short straight top edge and nearly vertical back edge. Slightly narrower than the single sail. Each leans OUTWARDS about 23 degrees from vertical so their tips separate. Roots merge smoothly into the curved shoulders but retain the high straight trapezoid fin outline. Keep the two near-parallel flat lower side wings as in the first sheet but broaden each polygonal knuckle and add a broad dark teal triangular panel at the fold, very much like the native game plate. Slightly trim the length past the engine so the clipped wing ends extend about one engine diameter behind the nozzles."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP59_elite.png",
+          "sha256": "407f818ec80d554c09254f82ea0b744fbd32e62063ad9985d8796e637ae02db6"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg",
+          "sha256": "634000d5a2e631a8ce6b1b2581e8d7e3e5c2afaea69cd101ab10df55c25804d6"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-647280c2-7e3b-41f5-b6a5-1ae989dc598b.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP60_elite.png",
+        "sha256": "f4ecbffea0bc1f8ba1e7c0813180bbb5cab80de0bff36c5c83488bc53540c0a6",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Два высоких крыла плавно выходят из плеч. Длинные боковые консоли с широкой площадкой и срезанным концом ближе всего к силуэту штатной Barracuda.",
+      "status": "generated",
+      "disposition": "rejected_by_user"
+    },
+    {
+      "id": "BHP61",
+      "title": "Широкий развал и короткая консоль",
+      "parent": "BHP59",
+      "idea": "Сделать верхние крылья ниже, шире и сильнее развести наружу. У боковых крыльев расширить среднюю площадку и укоротить узкие хвосты до среза двигателей.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP59_elite.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg"
+        ],
+        "transparent_background": false,
+        "prompt": "Edit the first image which is the BHP59 Barracuda turnaround. Keep its three views, positions, proportions and materials. The middle column BHP37 in image 2 is the exact body reference, and the 3rd image is the classic in-game bh_elite for the silhouette and panel language of the SIDE WINGS only. New proposal in the original Freelancer style. The main change is a matched pair of UPPER wings, clearly spaced and coming directly up out of the curved top shoulders. This is a fighter with EXACTLY TWO upper wings, TWO separate lower lateral wings trailing behind, ONE unchanged slender forward-raked ventral fin and two round engines stacked vertically. Remove the single central dorsal fin entirely. Place the two upper wing roots out on either side of the upper deck, one on the left rising silver shoulder, one on the right, behind the canopy. Smooth rounded shoulders of the central hull flow up INTO THESE TWO UPPER ROOTS ONLY, as sculpted curved metal with no mounting boxes. Leave a clearly visible open centerline valley between the two upper wings above the upper engine. Tips go up, out and aft. Clear silhouettes of both upper wings in EVERY view.\nKeep BHP37 tall narrow body, wrap of the rising silver side band, small recessed grille, upright deep teal chin, canopy of three deep blue glass sections with silver frames, yellow service pad, two centerline engines one above the other and lower blade just as in image 1. Old painted metal panels in pearly silver, desaturated gray green and faded periwinkle, simple planes with chamfered edges and worn panel textures. Lower side wings are SEPARATE flat hinged angular plates below the side louvers at the original height like the game reference. Thin pale rim, dark green angular panels and a short lavender cap. Preserve those plates pointing BACK toward the engines as in image 1, use the characteristic wide polygonal outer knuckle and single long taper of the original game wing from image 3 REVERSED so the long tips go behind. Nose and front third stay completely free. No heavy pods, no thick blocks, no extensions reaching forward alongside cockpit. Don't blend these lower plates into the hull. No other fins or wings or weapons.\nMaintain layout from image 1, light grey background, 3:2 landscape. Large front 3/4 with nose lower LEFT at left, smaller rear 3/4 with nozzles visible at upper right, actual vertical overhead TOP with cockpit at TOP at lower right. Middle remaining between top fins is smooth and bare. No tall spike projecting from nose in overhead view. Keep the nose blunt as seen in the front 3/4 and both round engines exactly one ABOVE the other. Label upper left as requested. All three views show the identical aircraft with clear margins.\nLabel \"BHP61   BARRACUDA\". Two lower, WIDELY SPLAYED UPPER WINGS. A low wide V like a butterfly tail, each wing inclined UP about 40 degrees from the horizontal, with a very broad swept base growing in an elegant fillet from the curved metal above the side vents. The two slim upper tips reach just behind the upper engine. From the front their span is approximately three canopy widths. Rounded gentle shoulder transitions become crisp, flat, faceted sails with obliquely clipped tips and one single muted blue accent panel. No center fin. Emphasize how each upper wing grows up almost organically from the S curve of the silver shoulder, then becomes a discrete swept planar shape. A clear wide valley between them above the engine.\nIMPORTANT LOWER WING VARIATION: significantly SHORTEN the two lower side wings of reference 1 and INCREASE their width. Cut off the long slender prongs aft of the engine. Their tapered rear tips should now terminate LEVEL WITH THE NOZZLES. In top view the fighter has a compact silhouette. Restore the original native bh_elite broad central polygon with flat tops, dark rectangular panel, small bevels and lavender clipped caps. The front corners start alongside the BACK edge of cockpit, the broad hinge shoulder protrudes out almost a whole body width per side, then long straight edges taper down and BACK, ending just outside each engine at the plane of the exhausts. Distinct from upper pair. Low side pair is flatter, canted DOWN a little and spans 30 percent wider than upper pair."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP59_elite.png",
+          "sha256": "407f818ec80d554c09254f82ea0b744fbd32e62063ad9985d8796e637ae02db6"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/bh_pirate_BHP37_family.png",
+          "sha256": "15322dbb14e7ce76c10b2f62a08c859e5399e9cdb9c79ee394cbf8c3364a97ea"
+        },
+        {
+          "order": 3,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/native_flight.jpg",
+          "sha256": "634000d5a2e631a8ce6b1b2581e8d7e3e5c2afaea69cd101ab10df55c25804d6"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-afc9b4a9-3d6c-4b1d-94ca-ecfad4c74548.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP61_elite.png",
+        "sha256": "49cdbc733904fb2700489814b963fbd4cf844dc12667b155db22d2bddb55bcf2",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Пара верхних крыльев сильнее разведена. Боковая пара короткая. На малом виде сверху верхняя пара ошибочно направлена вперёд. Ориентироваться на перспективы.",
+      "status": "generated",
+      "disposition": "rejected_by_user"
+    },
+    {
+      "id": "BHP62",
+      "title": "Парный верх и продольные боковые крылья",
+      "parent": [
+        "BHP61",
+        "BHP60"
+      ],
+      "idea": "Взять верхние крылья из перспективы BHP61, а нижние боковые пластины из BHP60. Вместо противоречивого рисунка сверху дать вид строго с кормы.",
+      "request": {
+        "referenced_image_paths": [
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP61_elite.png",
+          "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP60_elite.png"
+        ],
+        "transparent_background": false,
+        "prompt": "Precise part swap on these two Barracuda concept drawings. Make one consistent design. ONLY consult the two three-quarter pictures of each ship. Ignore the bottom right thumbnail of both sheets. First image BHP61 is the exact body, canopy, ventral blade, engine stack AND THE TWO UPPER WINGS to preserve, including the graceful upward transition on each shoulder and the rear lean of its V-shaped dorsal pair. Remove the short flat triangular lateral wings below the black louvers of this first ship. Attach the TWO LOWER LATERAL WINGS of BHP60, the SECOND IMAGE, instead. Keep their distinct bolted flat root below the louvers, broad elbow and characteristic long straight rear taper. Those two LOWER wings run BACK along the engines, each with a wide teal inset and pale panel border exactly like the second reference. Their rear ends should be blunt and trail just a short distance BEHIND the engines, about half an exhaust diameter past them. Keep these lower wing roots as wide as those in the first sheet so there is clear air between them and both sides of the nozzles at the back. Maintain their thin section, and slope down very gently from the hinge. In front view lower pair slightly wider than upper pair. No part of any wing comes forward beside the nose or windshield. No pointing limbs. All four wings swept to the rear. Only upper pair smoothly flows out of the curved top of the shoulders. No central upper fin. Exactly one belly blade as in image 1. Maintain the familiar tall narrow green chin, same segmented silver framed dark blue cockpit windows and all other original detailing of the two supplied ships. Two vertically stacked nozzles on centerline. No weapons, no new details or parts. Keep the texture palette and balance of fine matt aged metal panels of the references.\nLabel \"BHP62    BARRACUDA\" at top left in original small charcoal type. Keep same 3:2 landscape sheet and grey studio background. Show the whole fighter three times with clean margins as in the two references. At left a big front three quarter. Upper right a rear three quarter from higher above so you see the aft direction and outline of the lower blades on either side of the engines. For lower right show a perfectly symmetric DIRECT REAR END ORTHOGRAPHIC view, camera sitting directly behind ship looking into two stacked exhaust bells, one dark circle above the other. From that rear camera we see the two swept upper fins inclined diagonally up left and up right in an open V, side wings seen edge-on slightly downward, and a single thin vertical lower keel. All ship views must show the exact same configuration. NO top view this time."
+      },
+      "ordered_references": [
+        {
+          "order": 1,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP61_elite.png",
+          "sha256": "49cdbc733904fb2700489814b963fbd4cf844dc12667b155db22d2bddb55bcf2"
+        },
+        {
+          "order": 2,
+          "path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP60_elite.png",
+          "sha256": "f4ecbffea0bc1f8ba1e7c0813180bbb5cab80de0bff36c5c83488bc53540c0a6"
+        }
+      ],
+      "output": {
+        "original_path": "C:/Users/Freel/.codex/generated_images/01a1e6a7-c264-7af2-b492-60ed1b9d3daf/exec-fca2c321-05cb-4d2d-ba20-e9151d224c22.png",
+        "workspace_path": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_16/bh_pirate_BHP62_elite.png",
+        "sha256": "338665e73bac73452cfba750c6c1447b15e661306a4ad7949854d02bb2cf6d98",
+        "size": [
+          1536,
+          1024
+        ]
+      },
+      "review": "Разведённая пара BHP61 сочетается с более длинным боковым крылом. Внизу справа дан вид строго с кормы. Длина бокового крыла на заднем ракурсе меньше, чем на главном.",
+      "status": "generated",
+      "disposition": "rejected_by_user"
+    }
+  ],
+  "supplementary_views": [],
+  "actual_calls": 4,
+  "display_outputs": [
+    "BHP59",
+    "BHP60",
+    "BHP61",
+    "BHP62"
+  ],
+  "call_order": [
+    "BHP59",
+    "BHP60",
+    "BHP61",
+    "BHP62"
+  ],
+  "display_map": {
+    "BHP59": "BHP59",
+    "BHP60": "BHP60",
+    "BHP61": "BHP61",
+    "BHP62": "BHP62"
+  },
+  "correction_history": "BHP59 establishes the aft plate orientation with a single upper sail. BHP60 and BHP61 fork from it. BHP62 uses the perspectives of BHP61 and BHP60 with an axial stern view replacing the misleading BHP61 plan.",
+  "user_review": "ох какое же это всё уродство. зафиксируй bhp37 как финал. и хватит на этом с этим кораблём",
+  "final_selection": "BHP37",
+  "concept_experiments": "closed",
+  "selected_gallery": "D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/concepts/round_07/index.html"
+}

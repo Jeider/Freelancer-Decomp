@@ -32,7 +32,7 @@ Hardware depth test and additive ONE/ONE blending remain, with depth writes off.
 Fog attenuates additive light to black, so transparent polygon edges cannot add
 a fog-coloured rectangle. Native crossed geometry/angle dependence is retained.
 
-Optional port.ini [Render] controls (read at device creation; no config edits needed):
+Optional nomad_legacy_engine.ini [Render] controls (read at device creation; no config edits needed):
   code_beam_shader = 1       ; 0 selects the original renderer
   code_beam_strength = 1     ; range 0..2, default 1
   code_beam_ripple = 0.045    ; range 0..0.15, default 0.045

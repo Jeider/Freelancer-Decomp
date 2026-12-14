@@ -16,7 +16,7 @@ python tools/nomad_surfaces/install.py --apply
 
 `generate.py` requires NumPy/Pillow and reads original mod textures from `D:/games/FL_MOD`. It does not edit them. `build.py` preserves the current enabled FL_MOD compile-time feature set. GPU checks require a desktop-capable D3D9 HAL. `NOMAD_QUICK=1` skips only the expensive unrelated-bytecode regression while tuning; omit it for final validation. The baseline for that check is the pre-edit working-tree shader in `src/obj/nomad_surfaces/baseline/DATA_EXTRA/SHADERS/surface_material.hlsl`; on a fresh checkout, provide the intended pre-change baseline explicitly instead of silently substituting another revision.
 
-Installation preparation is read-only for the game. `--apply` requires it and verifies that neither staged nor installed files changed meanwhile. Rollback: `python tools/nomad_surfaces/install.py --restore PATH_TO_BACKUP`. Executables are builds of the shared working tree, including other ongoing changes; no branch or commit is created. Game MATs, missions, system INIs and `port.ini` are unchanged. Installation status is recorded separately from the shader test results.
+Installation preparation is read-only for the game. `--apply` requires it and verifies that neither staged nor installed files changed meanwhile. Rollback: `python tools/nomad_surfaces/install.py --restore PATH_TO_BACKUP`. Executables are builds of the shared working tree, including other ongoing changes; no branch or commit is created. Game MATs, missions, system INIs and `nomad_legacy_engine.ini` are unchanged. Installation status is recorded separately from the shader test results.
 
 ET animation source-only update (no compiler invocation, no binaries copied):
 

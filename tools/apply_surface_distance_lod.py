@@ -30,14 +30,14 @@ edit('src/RP9/RP9Ex.cpp', 'const std::string PixelSource = IsCube ? "#define SUR
 edit('src/RP9/RP9Ex.cpp', '    Ex_->bInstanceScope=Scope;',
 '''    Ex_->SurfaceDistanceTier=(Enabled&16u) ? 2u : ((Enabled&8u) ? 1u : 0u);
     Ex_->bInstanceScope=Scope;''')
-edit('src/freelancer/Client/space_scene_obj_draw.cpp', 'if(!SurfaceScope && PortConfigInt("Render","surface_instancing",1)!=0 && DALib::Pipeline)',
+edit('src/freelancer/Client/space_scene_obj_draw.cpp', 'if(!SurfaceScope && NomadConfigInt("Render","surface_instancing",1)!=0 && DALib::Pipeline)',
      'if(!SurfaceScope && DALib::Pipeline)')
 edit('src/freelancer/Client/space_scene_obj_draw.cpp', '                if(Go && Go->ManagerKind==2) Receiver|=4u;',
 '''                if(Go && Go->ManagerKind==2)
                 {
-                    static const float FullDistance=static_cast<float>(PortConfigInt("Render","surface_static_full_distance",2000));
-                    static const float OffDistance=static_cast<float>(PortConfigInt("Render","surface_static_off_distance",20000));
-                    static const bool Instances=PortConfigInt("Render","surface_instancing",0)!=0;
+                    static const float FullDistance=static_cast<float>(NomadConfigInt("Render","surface_static_full_distance",2000));
+                    static const float OffDistance=static_cast<float>(NomadConfigInt("Render","surface_static_off_distance",20000));
+                    static const bool Instances=NomadConfigInt("Render","surface_instancing",0)!=0;
                     Vector Center; const float Radius=std::fmax(0.0f,Go->Slot178(Center));
                     const float* Eye=Cam->GetPosition();
                     const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];

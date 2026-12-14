@@ -58,7 +58,7 @@ float4 Quality : register(c21); // screen-size fades: base relief, detail relief
 #include "solar_halo_visibility.hlsli"
 static const float3 Luma = float3(0.299, 0.587, 0.114);
 
-// A planet eclipsing this one (port.ini planet_eclipses): the fraction of the sun left at a
+// A planet eclipsing this one (nomad_legacy_engine.ini planet_eclipses): the fraction of the sun left at a
 // view-space point. The sun and the caster are discs in the sky of that point; where the caster
 // covers the sun fully there is umbra, a soft penumbra where it covers part of it.
 float Eclipse(float3 P)

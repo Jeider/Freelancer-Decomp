@@ -7,18 +7,18 @@
 #include "client_cliobj.h"     // FlushMaterialCache (FUN_0041b150)
 #ifdef FREELANCER_DBG_OPTIONS
 #include "dbg_options.h"
-#include "dbg_console.h" // port-only beta console
-#include "dbg_chase_camera.h" // port-only beta chase camera
+#include "dbg_console.h" // Nomad Legacy Engine beta console
+#include "dbg_chase_camera.h" // Nomad Legacy Engine beta chase camera
 #endif
 #ifdef FREELANCER_FLPLUSPLUS
-#include "flplusplus.h"        // port-only flplusplus start-up
+#include "flplusplus.h"        // Nomad Legacy Engine flplusplus start-up
 #ifdef FREELANCER_LANGUAGE
-#include "port_config.h" // port-only language switch
+#include "nomad_config.h" // Nomad Legacy Engine language switch
 #endif
 #endif
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "client_frame_tick.h"
-#include "port_crash_dump.h" // port-only crash dumps, also in production
+#include "port_crash_dump.h" // Nomad Legacy Engine crash dumps, also in production
 #include "client_ime_focus.h" // ReleaseClientIMEFocus (FUN_005641d0)
 #include "client_state.h"
 #include "intro_connect.h"
@@ -38,7 +38,7 @@
 #include "effect_base.h"      // EffectSystemShutdown (FUN_004f7140)
 #include "vis_effect_arch.h"  // EffectArchShutdown (FUN_0040ef30)
 #include "font_imp.h"         // FontShutdown (FUN_004174a0)
-#include "client_tick_profile.h" // Port-only diagnostics, released before fonts
+#include "client_tick_profile.h" // Nomad Legacy Engine diagnostics, released before fonts
 #include "gameflow.h"
 #include "globals.h"
 #include "graph_library.h"
@@ -64,7 +64,7 @@
 #include "ui_scroll.h"
 #include "voice_profiles.h"
 #ifdef FREELANCER_RP9
-#include "render_ex.h"        // RenderEx::Shutdown (port-only Direct3D 9 extensions)
+#include "render_ex.h"        // RenderEx::Shutdown (Nomad Legacy Engine Direct3D 9 extensions)
 #endif
 
 #include <ctype.h>
@@ -140,7 +140,7 @@ namespace
         const DWORD Code = Info->ExceptionRecord->ExceptionCode;
         if (Code == 0x80000003 || Code == 0x80000004)
             return 0;
-        // Port-only: dump + call-stack report in CRASHDUMPS. Written, the process ends here:
+        // Nomad Legacy Engine: dump + call-stack report in CRASHDUMPS. Written, the process ends here:
         // the hand-over to Dr. Watson below waits on dw15.exe, which hung the dead process
         // (a crash in the atexit teardown left it running with no window).
         if (PortCrashDump::Write(Info))
@@ -310,7 +310,7 @@ namespace
     {
         wcsncpy(G_CrashAppName, AppName, 0x80);
         G_CrashAppName[0x7f] = L'\0';
-        PortCrashDump::Initialize(); // port-only
+        PortCrashDump::Initialize(); // Nomad Legacy Engine
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 #else
@@ -604,7 +604,7 @@ namespace
         ShutdownClientSoundArch(); // FUN_0042b4d0
         ShutdownRenderMgr(false);  // FUN_004247c0(0)
 #ifdef FREELANCER_RP9
-        // Port-only: the Direct3D 9 extension objects and interfaces go before the pipeline.
+        // Nomad Legacy Engine: the Direct3D 9 extension objects and interfaces go before the pipeline.
         RenderEx::Shutdown();
 #endif
         // 0x005b22c3 FUN_005b4050: frees every heap option object and list node of the
@@ -785,9 +785,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         atexit(ClientAtExitTeardown);
         g_client.instance = instance;
 #ifdef FREELANCER_LANGUAGE
-        // Port-only (docs/language.md): port.ini [Language.<code>] resources, e.g. resour_en.dll.
+        // Nomad Legacy Engine (docs/language.md): nomad_legacy_engine.ini [Language.<code>] resources, e.g. resour_en.dll.
         char LanguageResources[MAX_PATH];
-        PortLanguageString("resources", "resources.dll", LanguageResources, sizeof(LanguageResources));
+        NomadLegacyLanguageString("resources", "resources.dll", LanguageResources, sizeof(LanguageResources));
         g_client.resources = LoadLibraryA(LanguageResources[0] != '\0' ? LanguageResources : "resources.dll");
 #else
         g_client.resources = LoadLibraryA("resources.dll");
@@ -817,7 +817,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         ErrorHandler::activate(g_display.ini_path.c_str(), ClientAssertHandler);
         OpenSpewLog();
 #ifdef FREELANCER_FLPLUSPLUS
-        // Port-only (flplusplus init_patches, at plugin load): FLSpew timestamps and the
+        // Nomad Legacy Engine (flplusplus init_patches, at plugin load): FLSpew timestamps and the
         // private fonts of DATA\FONTS\fonts.ini [FontFiles].
         FlplusplusStartup(g_display.data_path.c_str());
 #endif

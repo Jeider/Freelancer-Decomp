@@ -148,7 +148,7 @@ float4 PSMain(RingPixel In) : COLOR0
     float Sunlit = SphereShadow(P, PlanetSphere) * SphereShadow(P, NeighbourSphere);
     float3 Colour = Albedo * (SunColour.rgb * (Scattered * Phase * Sunlit * Look.x) + Ambient.rgb * Alpha);
 
-    // TEMP port.ini ring_debug: each band piece in its own hue (Look.w = piece + 1).
+    // TEMP nomad_legacy_engine.ini ring_debug: each band piece in its own hue (Look.w = piece + 1).
     if (Look.w > 0.5)
     {
         float Hue = frac((Look.w - 1.0) / 8.0);

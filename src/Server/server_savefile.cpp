@@ -11,7 +11,7 @@
 
 #include "../include/server_savefile.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "../include/port_config.h" // port-only mod server patches
+#include "../include/nomad_config.h" // Nomad Legacy Engine mod server patches
 #endif
 
 #include <windows.h>
@@ -212,10 +212,10 @@ void SaveGame_Writer::ReadBackAndEncode() {
 
 void SaveGame_Writer::RewriteEncoded() {
 #ifdef FREELANCER_MOD_PLUGINS
-    // Port-only: [ModServer] plain_saves. The mod's server.dll reopens the save with "rt"
+    // Nomad Legacy Engine: [ModServer] plain_saves. The mod's server.dll reopens the save with "rt"
     // (.rdata:06d6b314) instead of "wb" at its three rewrite sites, so the FLS1 copy is never
     // written and the plain text stays.
-    if (PortConfigInt("ModServer", "plain_saves", 0) != 0)
+    if (NomadConfigInt("ModServer", "plain_saves", 0) != 0)
         return;
 #endif
     // PlayerDB::create_restart_file .text:06d5398f .. .text:06d539e5 (and its

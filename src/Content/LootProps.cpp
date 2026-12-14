@@ -9,7 +9,7 @@
 
 #include "LootProps.h"
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "ServerNpcScaling.h"
 #include "ContentInternal.h"     // OpenContentDataIni
 #include "common_ini.h"
@@ -40,7 +40,7 @@
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's MatchJob.dll (docs/adoxa.md; hooked at 06f046eb): the job board's
+    // Nomad Legacy Engine, adoxa's MatchJob.dll (docs/adoxa.md; hooked at 06f046eb): the job board's
     // difficulty range is raised to the player's rank by DATA\MISSIONS\RankDiffSP.ini (single
     // player) or RankDiffMP.ini: [RankDiffDB] rank_diff = <rank>, <min>, <max>; the last row
     // whose rank the player has reached lifts min and max (never lowers them).
@@ -445,7 +445,7 @@ namespace
 #ifdef FREELANCER_ADOXA
                         float MinDifficulty = PickedType->MinDifficulty;
                         float MaxDifficulty = PickedType->MaxDifficulty;
-                        if (PORT_PLUGIN_ON("MatchJob"))
+                        if (NOMAD_PLUGIN_ON("MatchJob"))
                             AdoxaMatchJobDifficulty(State->PlayerId, MinDifficulty, MaxDifficulty);
                         Request.Difficulty = PickRmMissionDifficulty(State, MinDifficulty, MaxDifficulty);
 #else

@@ -17,11 +17,12 @@
 #include "effect_base.h"    // FEffectBase (the effect at Nebula +0xec)
 #include "engine_light.h"
 #ifdef FREELANCER_RP9
-#include "nebula_volume.h" // port-only Direct3D 9 volumetric nebula gates
+#include "nebula_volume.h" // Nomad Legacy Engine Direct3D 9 volumetric nebula gates
+#include "space_scene_obj_draw.h"
 #endif
 #ifdef FREELANCER_RP9
 #include "globals.h" // GetClientElapsedTime (nebula puff layer)
-#include "port_config.h"
+#include "nomad_config.h"
 #endif
 #include "pixel_format.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "space_camera.h"
@@ -238,7 +239,7 @@ namespace
         if (GLight == nullptr)
             return;
 #ifdef FREELANCER_RP9
-        // Port-only: while the Direct3D 9 volumetric nebula's lightning strikes drive this light
+        // Nomad Legacy Engine: while the Direct3D 9 volumetric nebula's lightning strikes drive this light
         // (direction from the strike, its flicker; nebula_volume.cpp), the random flash below
         // stays out. Never true on RP8 or with the volume off.
         if (NebulaVolume::SuppressesRetailLightning(Nebula))
@@ -371,7 +372,7 @@ namespace
 #endif
 
 #ifdef FREELANCER_RP9
-    // Port-only nebula puff layer: per clouds object, the key of the puff each slot shows (0 =
+    // Nomad Legacy Engine nebula puff layer: per clouds object, the key of the puff each slot shows (0 =
     // free), so a slot keeps its puff from frame to frame while it stays in range. Erased where
     // the puff table is freed or the object destroyed, so a reused address starts empty.
     std::unordered_map<FNebulaClouds*, std::vector<uint64_t>>& NebulaLayerSlots()
@@ -964,7 +965,7 @@ namespace
     }
 
 #ifdef FREELANCER_RP9
-    // Port-only nebula puff layer (port.ini [Render] nebula_puff_layer): the [Clouds] puffs of a
+    // Nomad Legacy Engine nebula puff layer (nomad_legacy_engine.ini [Render] nebula_puff_layer): the [Clouds] puffs of a
     // nebula sit at fixed places in the world instead of on a sphere that travels with the
     // camera, so flying through the nebula has parallax. Space is cut into cubes; a smooth
     // noise field ("clump") decides where the cloud masses are and where the gaps are, and each
@@ -1546,7 +1547,7 @@ namespace
                 *reinterpret_cast<int*>(R + 0x128) = static_cast<int>(Reader.get_value_float(0));
             }
 #ifdef FREELANCER_PARTICLE_FX
-            // Port-only keys (docs/particle_fx.md); retail ignores them like any unknown key.
+            // Nomad Legacy Engine keys (docs/particle_fx.md); retail ignores them like any unknown key.
             else if (Reader.is_value("puff_facing"))
             {
                 CloudsPortParamsFor(Clouds).bIndividualFacing =
@@ -2519,13 +2520,8 @@ void FNebulaEffect::DrawFogOverlay(void* Camera)
     else if (!(*FadePtr > 0.0f))
         bDrawOverlay = false;
 
-    // Retail can stop drawing the opaque quad after one frame because it also stops the
-    // sky and clears directly to the fog colour. RP9 still draws the finite backdrop and
-    // volume layers: the requested retail fog cover must therefore be submitted every frame.
-#ifdef FREELANCER_RP9
-    if (NebulaVolume::IsActiveFor(This) && !NebulaVolume::ReplacesFogOverlay(This))
-        bDrawOverlay = *FadePtr > 0.0f;
-#endif
+    // Keep retail bookkeeping and lightning on the update clock. The RP9
+    // cover below uses the current camera instead of the previous update.
     if (bDrawOverlay)
     {
         // 0x00508b76: FCOMP 1.0f, TEST AH,1 / JNZ -- only >= 1.0 sets +0x2b8.
@@ -2534,16 +2530,18 @@ void FNebulaEffect::DrawFogOverlay(void* Camera)
     }
 
 #ifdef FREELANCER_RP9
-    // Port-only: while the Direct3D 9 volumetric nebula draws this nebula's inside
-    // (nebula_volume.cpp), it replaces the fullscreen fog quad; the flag above and the
-    // lightning below stay as retail.
-    if (bDrawOverlay && !NebulaVolume::ReplacesFogOverlay(This))
+    // Only volume-only profiles replace this pass. Redraw it even when the
+    // update clock is stationary and the free camera crosses the boundary.
+    const float Alpha = GetSpaceFogOpacity();
+    if (Alpha > 0.0f && !NebulaVolume::ReplacesFogOverlay(This))
 #else
     if (bDrawOverlay)
 #endif
     {
+#ifndef FREELANCER_RP9
         // 0x00508b90: the alpha is the raw +0x294 dword, copied before the state calls.
         float const Alpha = *FadePtr;
+#endif
         // 0x00508b9c..0x00508be5: FUN_004227d0(Camera); Disable 0xb50; DepthWrite 0;
         // Disable 0xb71; Disable 0xde1; Enable 0xbe2; Disable 0xb44; BlendFunc(5, 6);
         // Begin(8). FUN_00421dd0 is Enable and FUN_00421ed0 is Disable.
@@ -2614,7 +2612,7 @@ void FNebulaEffect::DrawFogShell(void* Camera)
     Win3DApplyCamera(Cam);
     // 0x00508d95..0x00508db0: FUN_005074e0(this, copy+0x24, copy+0x28, copy+0x2c).
 #ifdef FREELANCER_RP9
-    // Port-only: while the Direct3D 9 volumetric nebula draws this nebula at full strength
+    // Nomad Legacy Engine: while the Direct3D 9 volumetric nebula draws this nebula at full strength
     // (nebula_volume.cpp) the two fill sheets are left out -- the path FUN_005074e0 itself
     // takes without a fill shape; the states around it stay as retail.
     if (!NebulaVolume::ReplacesFillSheets(This))
@@ -2653,7 +2651,7 @@ void FNebulaEffect::DrawBoltsPass(void* Camera)
     DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
 #ifdef FREELANCER_RP9
-    // Port-only: while the Direct3D 9 volumetric nebula draws this nebula at full strength
+    // Nomad Legacy Engine: while the Direct3D 9 volumetric nebula draws this nebula at full strength
     // (nebula_volume.cpp) the exterior billboards are left out -- the path FUN_00507ed0 itself
     // takes with the zone out of view; the states around it stay as retail.
     if (!NebulaVolume::ReplacesExteriorBits(This))
@@ -3144,7 +3142,7 @@ void NebulaDestroy(FNebulaEffect* Nebula)
     if (Nebula == nullptr)
         return;
 #ifdef FREELANCER_RP9
-    NebulaVolume::UnregisterNebula(Nebula); // port-only bookkeeping (nebula_volume.cpp)
+    NebulaVolume::UnregisterNebula(Nebula); // Nomad Legacy Engine bookkeeping (nebula_volume.cpp)
 #endif
     using FDel = void*(__thiscall*)(FNebulaEffect*, unsigned char);
     delete Nebula;
@@ -3681,9 +3679,9 @@ void FNebulaEffect::Update(void* Camera, float Dt)
     {
         FNebulaCloudsListNode* const CloudSent = Nebula->Clouds.Sentinel;
 #ifdef FREELANCER_RP9
-        // Port-only (port.ini [Render] nebula_puff_layer): puffs placed in the world instead of
+        // Nomad Legacy Engine (nomad_legacy_engine.ini [Render] nebula_puff_layer): puffs placed in the world instead of
         // on a sphere that travels with the camera; false = the retail update below.
-        static int const S_PuffLayer = PortConfigInt("Render", "nebula_puff_layer", 1);
+        static int const S_PuffLayer = NomadConfigInt("Render", "nebula_puff_layer", 1);
 #endif
         for (FNebulaCloudsListNode* N = CloudSent->Next; N != CloudSent; N = N->Next)
         {

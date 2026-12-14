@@ -143,7 +143,7 @@ TF01 — продольный трюм и высокий киль; TF02 — ши
 | BW pirate fighter / elite / vheavy | **B04** — основа семейства, начинать с **ELITE**. **B04_VIEWS_B** принят для кормы и днища. Изображённая форма VHEAVY не утверждена; возможный микс пока не определён. | [B04 и rear](D:/work/Freelancer-Decomp/out/ship_design/bw_family/SELECTED_CONCEPT.md) |
 | LI pirate elite | **L66**, поиск остановлен. Главный объёмный ориентир — его rear 3/4; нужен целый корабль. Сохранить обычное тройное крыло и родные корни, закрытую плоскую крышу, воротник и направленный вперёд хвост. | [L66](D:/work/Freelancer-Decomp/out/ship_design/li_elite/SELECTED_CONCEPT.md) |
 | BW pirate freighter | **BF28** назван идеальным. Развитие понравившегося симметричного длинноносого BF02. | [BF28](D:/work/Freelancer-Decomp/out/ship_design/bw_family/freighter/SELECTED_CONCEPT.md) |
-| BH freighter | **BHF20** — первоначальный выбор, **BHF29** — сохранённая альтернатива. **Какой станет обычным, а какой пиратским, не решено.** Не считать BHF29 автоматически пиратским. | [BHF20 / BHF29](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/SELECTED_CONCEPT.md) |
+| BH freighter | 13 декабря. **BHF20 Refit 02** для bh_pir_freighter с li_pir_playerships. В DATA установлен CMP с правкой UV рёбер и носовой ниши. Проверены 10 файлов. Отрыв обоих скатов и двигателей, 3 LOD, 63 HP. В Pythonlancer отдельный PirateBountyFreighter (bh_freighter_pir). **BHF29** остаётся альтернативой. | [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_02/README.md) |
 | BH pirate fighter / elite / vheavy | **BHP13 выбран.** Корпус от BHP12, прямые консоли, один высокий верхний плавник, вертикальная пара двигателей у тяжёлых классов. Концептные эксперименты остановлены, следующий этап — интеграция. Родной кокпит обязателен. | [BHP13 — выбранный концепт](D:/work/Freelancer-Decomp/out/ship_design/bh_family/pirate/SELECTED_CONCEPT.md) |
 
 Не путать принятый **F14_R02 из round_06** с ранним неудачным RH-концептом R02
@@ -186,8 +186,8 @@ RH pirate elite использовался как выполненный кон�
 архитектуру корабля, не рисовать буквальных рыб, пасти и глаза. Для грузовика
 перепридумать li_freighter в стиле BH; BW freighter — второй ориентир. Вписывать
 стёкла в новую форму, не приклеивать всю голову истребителя. Текстуры Liberty,
-включая подходящие капшипные панели, разрешены. Обычная и пиратская роли
-BHF20/BHF29 остаются открытыми.
+включая подходящие капшипные панели, разрешены. Для пробы BHF20 пользователь
+выбрал только обычный li_playerships. Вариант обычного грузовика пока не выбран.
 
 **BH pirate, 25 ноября:** сохранять гладкость и округлость основных объёмов;
 перепридумывать пропорции и содержательные вырезы. Копировать весь исходный силуэт

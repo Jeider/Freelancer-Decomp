@@ -19,7 +19,7 @@ implement the requested planet exclusions.
 
 ## Implemented reflective surface profile
 
-`port.ini`, `[Render] surface_shaders = 1` enables
+`nomad_legacy_engine.ini`, `[Render] surface_shaders = 1` enables
 `DATA_EXTRA/SHADERS/surface_material.hlsl`. Set it to `0` to restore the legacy
 material path. The default when the setting is absent is disabled. Restart the
 client after changing the setting or shader. Deploy the shader alongside RP9.dll.
@@ -191,7 +191,7 @@ for D3D9, not a dependency on newer comparison sampler APIs.
 
 ## Implemented compatibility fixes
 
-`port.ini [Render] sun_field_spines=1` implements the intent of adoxa's retail
+`nomad_legacy_engine.ini [Render] sun_field_spines=1` implements the intent of adoxa's retail
 0x111BA5 and 0x111C80 74->EB patches: ignore lane/ordinary field suppression,
 but keep nebula intersection suppression unless the separate burn-through switch is enabled.
 The inspected original executable
@@ -294,6 +294,12 @@ Cockpit rendering uses a restrained satin finish and receives projectile accents
 emissive instruments retain their authored output. Rigid lit cockpit routes can
 use a material colour alone or ordinary textures, with or without an envmap.
 
+The cockpit uses the player's shadow receiver only when the current camera
+produced valid maps. Tunnel frames keep their tunnel lighting and skip the
+previous world's maps and projectile accents. A small neutral cabin light
+illuminates the panel textures even in shadow. It leaves instrument emission
+and all exterior materials unchanged.
+
 Glass selection follows the actual flmaterials glass type after DACOM.ini
 material overrides. In particular, ^r_glass$ = HighGlassMaterial reaches the
 shared KindGlass submission path. There is no material-name heuristic and no
@@ -310,11 +316,12 @@ use screen derivatives of view position for a geometric face normal; ordinary
 hull material requirements remain unchanged. No new reflection textures or
 render passes are allocated.
 
-port.ini [Render], restart required (surface_shaders must be enabled):
+nomad_legacy_engine.ini [Render], restart required (surface_shaders must be enabled):
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | cockpit_shader | 1 | Enable the cockpit surface profile |
+| cockpit_ambient | 0.08 | Add neutral light to cockpit panels, 0..1. Set 0 to disable interior light. |
 | cockpit_finish | 0.65 | Satin/specular finish strength, 0..2 |
 | glass_shader | 1 | Enable the native glass surface profile |
 | glass_reflections | 1.5 | Glass reflection/highlight strength, 0..4 |
@@ -354,7 +361,7 @@ appearance queues retain each node's opacity until FillBatchedGeometry, then
 restore the scope. BeginDraw clears stale queue entries. Non-solar effects use
 opacity 1. No retail component vtables or node layouts change.
 
-port.ini [Render]: sun_rays=1, sun_ray_strength=1.5 (0..4),
+nomad_legacy_engine.ini [Render]: sun_rays=1, sun_ray_strength=1.5 (0..4),
 sun_effect_fade=0.15 seconds (0.03..1). Restart after changing these values.
 The previous sun_attached_effect_occlusion=1 switch remains authoritative.
 
@@ -627,6 +634,11 @@ Shader (`surface_material.hlsl`, `local_shadow.hlsl`):
   decodes it; such texels shadow only c95.y metres (`shadow_npc_ship_length`, 100) behind
   the caster, with the usual fade over the last 20 %. The static-cache restore writes the
   absolute value to Z.
+- The player's hull uses `SetLocalShadowCaster(2)`. Its R32F value is depth + 2.
+  The hardware depth test still uses the original depth. The player's exterior
+  and cockpit set c73.w to zero to ignore that caster in both blocker search
+  and filtering. Other receivers give it the full shadow length. The change
+  uses the existing maps and requires matching client, RP9 and both shaders.
 - Samplers: the environment map is s10 and the shadow maps s8/s9 (were s1, s2/s3).
 
 NPC ships (client, `space_scene_obj_draw.cpp`): `SetLocalShadowReceiver` bits 5..6 carry a
@@ -737,9 +749,9 @@ billboard centred on the player's ship (`Slot178` centre/radius), half size radi
 fog colour x2 (clamped) x `ship_haze_aura` x immersion (+0x294) x (0.6 + 0.4 * `SolarSunlitAt(centre)`), screen blend,
 no depth test. Skipped in the first-person camera.
 
-Keys, port.ini `[Render]`: `sun_blocked_halo` 0.25, `sun_blocked_halo_size` 0.6, `sun_halo_floor` 0.25,
+Keys, nomad_legacy_engine.ini `[Render]`: `sun_blocked_halo` 0.25, `sun_blocked_halo_size` 0.6, `sun_halo_floor` 0.25,
 `ship_haze_aura` 0.18, `ship_haze_aura_size` 2.5. volumetric.ini styles: `ship_haze_aura`, `ship_haze_aura_size`
-(-1 = port.ini); `sun_nebula_halo` also overrides `sun_blocked_halo`.
+(-1 = nomad_legacy_engine.ini); `sun_nebula_halo` also overrides `sun_blocked_halo`.
 
 ### Easing the sun back in (2026-10-23)
 `SolarNebulaThrough` eases its result per sun: it rises at most `1 / sun_nebula_fade_seconds` per second

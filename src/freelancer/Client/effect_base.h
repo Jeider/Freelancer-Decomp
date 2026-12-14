@@ -98,17 +98,14 @@ void EffectAttach(FEffectBase* This, void* WatchableOwner, int EngineIndex,
 void* EffectWatchedObject(FEffectBase const* This);
 
 // FUN_004f7db0 (__thiscall, no args) — detach the effect from its engine instance and keep it
-// where it is. Nothing when EngineIndex is -1. When the watcher is empty: link into the type
-// bucket if needed (FUN_004f7af0 inlined), call ITSELF (retail 0x004f7e17 -- with the index still
-// set and the watcher still empty that call recurses again; ported as written), then Flags08
-// |= 2. Otherwise: +0x4c = CObject::get_velocity() of the instance's user data (IEngine +0x80,
+// where it is. Nothing when EngineIndex is -1. An expired watcher retires the effect and
+// clears its instance index. Otherwise: +0x4c = CObject::get_velocity() of the instance's user data (IEngine +0x80,
 // CObject vt+0x54), or zero; +0x10 = GetInstanceTransform(index) × local through
 // I3DMathEngine::MulTransform (DAT_00674f50); EngineIndex = -1.
 void EffectFreezeToWorld(FEffectBase* This);
 
 // FUN_004f7bd0 — Effect's own vtable slot +4 (kill / stop), shared by the base table
-// 0x005d9aac, 0x005d9d84 and 0x005da3f8. Link if needed, then the FUN_004f7db0 body inlined
-// (except that the empty-watcher branch calls FUN_004f7bd0 itself), then Flags08 |= 2.
+// 0x005d9aac, 0x005d9d84 and 0x005da3f8. Link if needed, detach, then set Flags08 bit 1.
 void EffectKill(FEffectBase* This);
 
 // FUN_004f7b50 (__thiscall, RET 4; callers 0x0050c484 and the tractor beam's slot +0x14

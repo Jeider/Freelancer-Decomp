@@ -6,7 +6,7 @@
 
 #pragma once
 
-// RP9 Ex: the port-only Direct3D 9 extensions of RP9.dll (render/IRenderPipelineEx.h). The
+// RP9 Ex: the Nomad Legacy Engine Direct3D 9 extensions of RP9.dll (render/IRenderPipelineEx.h). The
 // interface methods are members of FDirectX9 (RP9.h) defined in RP9Ex.cpp; this header holds
 // their state. Nothing here exists in RP8.dll or retail; see docs/re/rp9.md, "Ex extensions".
 
@@ -244,7 +244,7 @@ struct FRp9ExState
     unsigned long TargetHeight;
 
     // Soft particles (SetSoftParticles): the requested kind, the fade distance of each kind
-    // (port.ini [Render], read once), the built-in shaders and the draw in flight.
+    // (nomad_legacy_engine.ini [Render], read once), the built-in shaders and the draw in flight.
     unsigned long SoftKind;
     float SoftFade[3];
     float SoftFadeOverride; // SetSoftParticleFade; 0 = SoftFade[SoftKind]
@@ -270,7 +270,7 @@ struct FRp9ExState
     IDirect3DPixelShader9* VolumeBeamPs = nullptr;
 
     // Planet atmosphere (SetPlanetAtmosphere): requested by Shading around the shell draw,
-    // port.ini [Render] settings (read once) and the shaders of planet_atmosphere.hlsl.
+    // nomad_legacy_engine.ini [Render] settings (read once) and the shaders of planet_atmosphere.hlsl.
     bool bAtmosphereRequested = false, bAtmosphereActive = false, bAtmosphereConfigRead = false;
     bool bAtmosphereEnabled = true, bAtmosphereFailed = false;
     FRPPlanetAtmosphere AtmosphereDesc = {};
@@ -295,7 +295,7 @@ struct FRp9ExState
     float AtmosphereProjection[16]={},AtmosphereInverseProjection[16]={};
     std::vector<std::array<float,4>> AtmosphereOccluders;
 
-    // Planet surface (SetPlanetSurface): requested by Shading around a planet material draw, port.ini
+    // Planet surface (SetPlanetSurface): requested by Shading around a planet material draw, nomad_legacy_engine.ini
     // [Render] settings (read once), the classification of the requested material and planet_surface.hlsl.
     bool bPlanetRequested = false, bPlanetActive = false, bPlanetConfigRead = false;
     bool bPlanetEnabled = true, bPlanetFailed = false;
@@ -330,7 +330,7 @@ struct FRp9ExState
     bool bPlanetEclipse = false;
     FRPPlanetEclipse PlanetEclipse = {};
 
-    // Planet rings (SetPlanetRing): the band being drawn, port.ini settings and planet_ring.hlsl.
+    // Planet rings (SetPlanetRing): the band being drawn, nomad_legacy_engine.ini settings and planet_ring.hlsl.
     bool bRingRequested = false, bRingActive = false, bRingConfigRead = false, bRingEnabled = true, bRingFailed = false, bRingDebug = false;
     FRPPlanetRing RingDesc = {};
     float RingBrightness = 2.0f, RingBacklight = 1.0f, RingOpacity = 1.0f, RingForward = 1.5f;
@@ -352,6 +352,7 @@ struct FRp9ExState
     bool bSurfaceCockpit = false, bSurfaceGlass = false;
     bool bCockpitShader = true, bGlassShader = true;
     float SurfaceGlassStrength = 1.5f, SurfaceCockpitStrength = 0.65f;
+    float CockpitAmbient = 0.08f;
     float CockpitRelief = 0.35f; // cockpit panel relief (cockpit_relief; 0 = off)
     bool bSurfaceMaterialValid = false;
     bool bSurfaceLogged = false;
@@ -462,7 +463,7 @@ struct FRp9ExState
     // Casters marked by SetLocalShadowCaster(1) (NPC ships) store a negative depth; their
     // shadow reaches only this far behind them.
     float ShadowShortReach = 100.0f;
-    bool bShadowShortCaster = false;
+    unsigned ShadowCasterFlags = 0;
     // The far map's static cache is rebuilt after this long even when nothing changed.
     DWORD ShadowStaticMaxAge = 10000;
     bool bQualityConfigRead = false;
@@ -480,7 +481,7 @@ struct FRp9ExState
     bool bQualityFxaaFailed = false;
     IDirect3DTexture9* QualitySceneCopy = nullptr;
     IDirect3DPixelShader9* QualityFxaaPs = nullptr;
-    // Port-only windowed gamma: D3D9 ignores the gamma ramp in a window, so the game's curve
+    // Nomad Legacy Engine windowed gamma: D3D9 ignores the gamma ramp in a window, so the game's curve
     // (SetGammaFunction: 1/gamma, brightness, contrast, bias) is applied to the finished frame at
     // SwapBuffers while windowed ([Render] windowed_gamma).
     bool bWindowed = true;

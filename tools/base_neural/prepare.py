@@ -61,8 +61,15 @@ def main():
     manifest = []
     for dest, source in files.items():
         shutil.copy2(source, dest)
-        manifest.append({'path': dest.relative_to(out).as_posix(),
-                         'source': str(source), 'sha256': digest(dest)})
+        row = {'path': dest.relative_to(out).as_posix()}
+        if dest.name == 'nvngx_dlssnr.dll':
+            # The starter ZIP supplies this external runtime for the optional graphics mode.
+            row.update(source='external', distribution='starter_zip', optional=True,
+                       required_for='DLSS 5 Neural Rendering',
+                       architecture='x64', reference_version='310.8.0.0')
+        else:
+            row['source'] = str(source)
+        manifest.append(row)
     config = (REFERENCE / 'dgVoodoo/dgVoodoo.conf').read_text()
     config = config.replace('= bestavailable', '= d3d11_fl11_0')
     config = config.replace('dgVoodooWatermark                   = true', 'dgVoodooWatermark                   = false')
@@ -87,7 +94,8 @@ def main():
     for relative,data in apply_configs(out).items():
         (out/relative).write_bytes(data)
     for row in manifest:
-        row['sha256'] = digest(out / row['path'])
+        if row['source'] != 'external':
+            row['sha256'] = digest(out / row['path'])
     (out / 'neural/dependencies.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     print(f'Staged optional runtime at {out}; game untouched')
 

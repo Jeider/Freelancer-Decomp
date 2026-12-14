@@ -8,7 +8,7 @@
 // common_casteroid.cpp).
 #include "common_cobject.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include <cstdlib>
 #endif
 
@@ -203,8 +203,8 @@ void CDynamicAsteroid::init_physics(Vector const& Velocity, Vector const& Angula
     Phy.bEnableCollisions = 1;
     strcpy(Phy.Name, "DynAst");
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's dynastex.dll (062a2b2e): the archetype's mass, +-10%.
-    if (PORT_PLUGIN_ON("dynastex"))
+    // Nomad Legacy Engine, adoxa's dynastex.dll (062a2b2e): the archetype's mass, +-10%.
+    if (NOMAD_PLUGIN_ON("dynastex"))
     {
         float const Mass = get_archetype()->Mass;
         float Variance = Mass * 0.1f;

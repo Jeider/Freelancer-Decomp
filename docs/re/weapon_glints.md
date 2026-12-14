@@ -78,7 +78,7 @@ was fixed before this lightweight profile.
 
 ## Settings
 
-port.ini [Render], restart required:
+nomad_legacy_engine.ini [Render], restart required:
 
 | Key | Default | Meaning |
 | --- | --- | --- |

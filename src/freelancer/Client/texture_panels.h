@@ -66,6 +66,7 @@ struct FTexturePanels : IPlanetRing
     void Update(void* Camera, float Dt) override;
     void DrawPiece(void* Camera, int PieceIndex) override;
     void DrawPanels(void* Camera) override;
+    void DrawPuffs(void* Camera, float LayerOpacity);
     int GetPieceCount() override;
     float const* GetPiece(int Index) override;
     float GetPieceFloat(int Index) override;
@@ -105,11 +106,11 @@ struct FTexturePanels : IPlanetRing
     unsigned char bLoaded;                // +0x74
     unsigned char Pad75[3];
 #ifdef FREELANCER_RP9
-    // Port-only (2002 beta [Exterior] fade_range): the planet ring band fades out between these
+    // Nomad Legacy Engine (2002 beta [Exterior] fade_range): the planet ring band fades out between these
     // distances as the camera closes in (drawn by RP9's planet_ring.hlsl).
     float FadeFar;                        // +0x78  3400.0
     float FadeNear;                       // +0x7c  500.0
-    // Port-only ring puff layer (port.ini [Render] ring_puff_layer; ring ini [RingLayer]): the
+    // Nomad Legacy Engine ring puff layer (nomad_legacy_engine.ini [Render] ring_puff_layer; ring ini [RingLayer]): the
     // puffs sit in the ring plane instead of following the camera. 0 = use the default.
     float RingLayerThickness;             // half-thickness in metres (default zone height / 2, min 10)
     float RingLayerCell;                  // cell size in metres (default max_distance * 0.35, min 20)
@@ -122,6 +123,7 @@ struct FTexturePanels : IPlanetRing
     float SunProfile[128];
     unsigned char bSunProfile;
     bool bRingLighting;                  // [Exterior] lighting (true); RP9 ring band only
+    bool bLightCloud;                    // system-wide *_light_cloud.ini puffs around the sun
 #endif
 };
 
@@ -138,7 +140,7 @@ static_assert(offsetof(FTexturePanels, bLoaded) == 0x74, "bLoaded +0x74");
 FTexturePanels* TexturePanelsCreate(); // FUN_0050bfa0
 
 // FUN_00551500 — shared Clouds panel draw (this = FNebulaClouds).
-void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx);
+void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx, float LayerOpacity = 1.0f);
 
 // FUN_0050c040 — destroy all TexturePanels in the global Create list.
 void TexturePanelsDestroyAll();
@@ -157,7 +159,10 @@ struct FTexturePanelsGlobalNode
 FTexturePanelsGlobalNode* TexturePanelsListSentinel();
 
 #ifdef FREELANCER_RP9
-// Port-only: the fraction of light that gets through every planet ring band (TexturePanels) on
+// The sun's exterior puffs alone, on the inside of a volumetric nebula's edge.
+void TexturePanelsDrawLightClouds(void* Camera, float Opacity);
+
+// Nomad Legacy Engine: the fraction of light that gets through every planet ring band (TexturePanels) on
 // the straight path From -> To, world space (1 = none in the way). The sun is dimmed by it.
 // SunRadius (> 0) spreads the test over the sun's disc where the ray meets a band.
 float TexturePanelsRayTransmittance(float const* From, float const* To, float SunRadius);

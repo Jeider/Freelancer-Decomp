@@ -50,7 +50,7 @@ def main():
         manager = RpgAudioManager(project, script, game)
         folder = manager.folder
         ini = b'; old encoding \xff\r\n[Data]\r\nsounds = audio\\story.ini\r\n[Other]\r\nx = y\r\n'
-        for name in ('freelancer.ini', 'freelan_en_port.ini'):
+        for name in ('freelancer.ini', 'freelan_en.ini'):
             folder.sync_rpg_bin_file(name, ini)
         folder.sync_data_file('AUDIO/story.ini', b'story untouched')
         folder.sync_data_file('AUDIO/MOD/space/voice.wav', b'space untouched')
@@ -89,7 +89,7 @@ def main():
         assert records['en'][0]['duration_seconds'] == .2
         bank = folder.data_path('AUDIO/RPG/rm0001_sounds.ini').read_text()
         assert bank.count('[Sound]') == 2 * len(script.fragments)
-        for name in ('freelancer.ini', 'freelan_en_port.ini'):
+        for name in ('freelancer.ini', 'freelan_en.ini'):
             installed = folder.rpg_bin_path(name).read_bytes()
             assert installed.count(b'rm0001_sounds.ini') == 1
             assert installed.replace(b'      sounds = audio\\RPG\\rm0001_sounds.ini\r\n', b'') == ini

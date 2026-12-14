@@ -53,7 +53,7 @@ struct ICamera {float position[3]={};float const* GetPosition(){return position;
 struct FNebulaEffect {float GetFloat294(){return immersion;}} controller;
 void* GetSpaceFieldController(){return &controller;}
 int GetSpaceFieldEnclosure(){return immersion>0?1:0;}
-float PortConfigFloat(char const*,char const*,float){return fadeSeconds;}
+float NomadConfigFloat(char const*,char const*,float){return fadeSeconds;}
 double GetClientElapsedTime(){return now;}
 bool StarSysNebulaSegmentHits(float const*,float const*){return blocked;}
 namespace NebulaVolume {float SegmentNebulaLength(float const*,float const*,float){++samples;return length;}}
@@ -90,7 +90,7 @@ def prepare():
     for n,h in built['binaries'].items():assert base.digest(BUILD/'bin'/n)==h,n
     deps,count=base.verify_imports(('freelancer.exe',))
     guards={str(GAME/'bin'/n):base.digest(GAME/'bin'/n) for n in
-        ('Server.dll','Server.pdb','RP9.dll','RP9.pdb','Common.dll','Shading.dll','Content.dll','port.ini')}
+        ('Server.dll','Server.pdb','RP9.dll','RP9.pdb','Common.dll','Shading.dll','Content.dll','nomad_legacy_engine.ini')}
     for d in ('DATA_EXTRA/SHADERS','DATA_EXTRA/VOLUMETRIC'):
         for p in (GAME/d).rglob('*'):
             if p.is_file():guards[str(p)]=base.digest(p)

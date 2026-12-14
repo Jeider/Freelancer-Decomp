@@ -1,7 +1,7 @@
 
     # BEGIN RPG AUDIO OUTPUT
     def rpg_bin_path(self, name):
-        if name not in ('freelancer.ini', 'freelan_en_port.ini'):
+        if name not in ('freelancer.ini', 'freelan_en.ini'):
             raise ValueError('Unexpected RPG audio launch configuration')
         root = self.get_root().resolve()
         path = (root / 'bin' / name).resolve()

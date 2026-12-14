@@ -7,7 +7,7 @@ class Vector;
 void ProceduralAsteroidClientEnter(unsigned system);
 void ProceduralAsteroidClientTick(unsigned system);
 bool ProceduralAsteroidClientReceive(unsigned sender,unsigned size,void const* data);
-bool ProceduralAsteroidClientRecipe(unsigned zone,unsigned& seed,unsigned& models,unsigned& revision);
+bool ProceduralAsteroidClientRecipe(unsigned zone,unsigned& seed,unsigned& models,unsigned& revision,bool proceduralDebris=false);
 bool ProceduralAsteroidClientResolve(unsigned zone,ProceduralAsteroids::Rock& rock);
 void ProceduralAsteroidClientRenderer(unsigned zone,bool available);
 bool ProceduralAsteroidClientOwns(FClientGameobj* object);

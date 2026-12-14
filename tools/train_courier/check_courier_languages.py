@@ -11,7 +11,7 @@ from build_asf_hq import compiler_env
 
 def main():
     source = (ROOT/'src/Content/TrainCourier.cpp').read_text(encoding='utf-8')
-    selection = source[source.index('char const* language=PortVoice();'):source.index('        if(!OpenContentDataIni("Missions\\\\TrainCourier\\\\catalog.ini"')]
+    selection = source[source.index('char const* language=NomadLegacyVoice();'):source.index('        if(!OpenContentDataIni("Missions\\\\TrainCourier\\\\catalog.ini"')]
     code = r'''
 #include <cassert>
 #include <cstdio>
@@ -22,7 +22,7 @@ def main():
 #define FDUMP(...) ((void)0)
 unsigned CreateID(char const* s){static std::map<std::string,unsigned> ids;auto& id=ids[s];if(!id)id=unsigned(ids.size());return id;}
 std::string languageSetting="ru";
-char const* PortVoice(){return languageSetting.c_str();}
+char const* NomadLegacyVoice(){return languageSetting.c_str();}
 template<unsigned N>struct TString {char Data[N]{};};
 TString<64> MakeVoiceLineName(char const* family,char const* suffix,unsigned){TString<64> r;std::snprintf(r.Data,64,"%s_01%s",family,suffix);return r;}
 struct Costume {unsigned PartIds[4]{};};

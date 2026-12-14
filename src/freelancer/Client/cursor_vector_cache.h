@@ -3,14 +3,14 @@
 #pragma once
 #include "cursor_vector_art.h"
 #include "pixel_format.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "DALib.h"
 #include "render/IRenderPipeline.h"
 
 namespace CursorVectorCache {
 struct Entry { void* texture=nullptr;int size=0;bool failed=false; };
 inline Entry* Entries() {static Entry entries[16];return entries;}
-inline bool Enabled() {static bool const enabled=PortConfigInt("Render","vector_cursors",1)!=0;return enabled;}
+inline bool Enabled() {static bool const enabled=NomadConfigInt("Render","vector_cursors",1)!=0;return enabled;}
 inline int Find(char const* name) {
     for(size_t i=0;i<CursorVectorArt::Icons().size();++i)
         if(_stricmp(name,CursorVectorArt::Icons()[i].name)==0)return static_cast<int>(i);

@@ -21,7 +21,7 @@
 #include "effect_vertex_batch.h"
 #include "engine_light.h"
 #ifdef FREELANCER_RP9
-#include "port_config.h"
+#include "nomad_config.h"
 #endif
 #include "globals.h"
 #include "hud_command_dispatch.h"
@@ -59,11 +59,11 @@
 #ifdef FREELANCER_FLSHARP
 #include <map>
 
-#include "common_flsharp.h" // port-only FLSharp feature switches
+#include "common_flsharp.h" // Nomad Legacy Engine FLSharp feature switches
 
 namespace
 {
-    // Port-only (FLSharp flash_particle_fix): the flashes of barrels 1..n-1 per launcher.
+    // Nomad Legacy Engine (FLSharp flash_particle_fix): the flashes of barrels 1..n-1 per launcher.
     std::map<FCliLauncherFx const*, std::vector<void*>>& FlsharpExtraMuzzleMap()
     {
         static std::map<FCliLauncherFx const*, std::vector<void*>> s_Map;
@@ -1212,7 +1212,7 @@ void CliLauncherPlayMuzzleFx(FCliLauncherFx* Launcher)
         return;
     };
 #ifdef FREELANCER_RP9
-    if (PortConfigInt("Render", "weapon_lights", 1) != 0 &&
+    if (NomadConfigInt("Render", "weapon_lights", 1) != 0 &&
         (PlayerCockpit || Companion->LightAnimLen != 0))
         EmitAnimatedLight();
     if (PlayerCockpit)
@@ -1269,7 +1269,7 @@ void CliLauncherPlayMuzzleFx(FCliLauncherFx* Launcher)
     }
 
 #ifdef FREELANCER_FLSHARP
-    // Port-only (FLSharp flash_particle_fix, PlayAllFlashParticles at 0x0052d1b4): the same
+    // Nomad Legacy Engine (FLSharp flash_particle_fix, PlayAllFlashParticles at 0x0052d1b4): the same
     // flash on every further barrel. The extra effects live beside the launcher (FLSharp
     // reuses +0x28 as an array), replaced here and released with +0x28's.
     if (FlsharpFeatureEnabled("flash_particle_fix"))
@@ -2041,7 +2041,7 @@ FCliLauncherFx::~FCliLauncherFx()
         MuzzleEffect = nullptr;
     }
 #ifdef FREELANCER_FLSHARP
-    FlsharpReleaseExtraMuzzleEffects(this, true); // port-only, FLSharp flash_particle_fix
+    FlsharpReleaseExtraMuzzleEffects(this, true); // Nomad Legacy Engine, FLSharp flash_particle_fix
 #endif
     // 0x0052cb73..0x0052cba4: the munition explosion (FUN_00536170), the const effect arch
     // (FUN_0040e990), then the one-shot and dry-fire sound archetypes (slot 4, +0x10) -- each
@@ -2098,7 +2098,7 @@ void FCliLauncherFx::DropOnDestroying()
         MuzzleEffect = nullptr;
     }
 #ifdef FREELANCER_FLSHARP
-    FlsharpReleaseExtraMuzzleEffects(this, false); // port-only, FLSharp flash_particle_fix
+    FlsharpReleaseExtraMuzzleEffects(this, false); // Nomad Legacy Engine, FLSharp flash_particle_fix
 #endif
 }
 
@@ -2324,7 +2324,7 @@ namespace
             static_cast<Archetype::Launcher const*>(Launch->EquipArch());
         char const* const UseAnimation = LaunchArch->UseAnimation.Value;
 #ifdef FREELANCER_FLSHARP
-        // Port-only (FLSharp weapon_anim_fix, IAnimation2::Open_Hook at 0x0052c8c2): a name
+        // Nomad Legacy Engine (FLSharp weapon_anim_fix, IAnimation2::Open_Hook at 0x0052c8c2): a name
         // with a leading '_' plays (without the '_') on the parent ship -- its archetype's
         // script and its root instance -- e.g. a hull-mounted gun's animation in the ship model.
         if (UseAnimation[0] == '_' && Launch->Owner != nullptr &&

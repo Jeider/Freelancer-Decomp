@@ -163,7 +163,7 @@ def prepare():
     for rel in EXCLUDE:
         p = live.data_path(rel)
         if p.exists(): guards[str(p)] = file_hash(p)
-    for name in ('freelancer.exe', 'RP9.dll', 'Common.dll', 'Server.dll', 'Shading.dll', 'port.ini'):
+    for name in ('freelancer.exe', 'RP9.dll', 'Common.dll', 'Server.dll', 'Shading.dll', 'nomad_legacy_engine.ini'):
         p = a.GAME / 'bin' / name; guards[str(p)] = file_hash(p)
     for p in (a.GAME / 'DATA_EXTRA/SHADERS').glob('*.hlsl'): guards[str(p)] = file_hash(p)
     guards.update(inventory['source_inputs'])

@@ -120,7 +120,7 @@ every RP9 rebuild recompiled everything:
 The cache revision is now `v2`. RP9 starts a warm-up at device creation (in the menus): one
 worker thread per surface variant compiles into the cache, and while it runs `ExSurfaceBegin`
 uses the native materials instead of compiling on the render thread; a "caching shaders N/M"
-line (Russian or English from port.ini [Language]) is drawn in the top-left corner at
+line (Russian or English from nomad_legacy_engine.ini [Language]) is drawn in the top-left corner at
 SwapBuffers. With a warm cache the warm-up ends in milliseconds. `tools/warm_surface_cache`
 compiles the same variants in parallel (about 71 s cold for the two full variants on this
 machine, 31 ms warm); the real-RP9 route check, run from another directory, then finds every

@@ -33,3 +33,4 @@ EXPORTS
     RpgDialogGestureGroup @25
     TrainCourierShipTransfer @26
     TrainCourierEvacuation @27
+    CargoRoutePreview @28

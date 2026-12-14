@@ -51,7 +51,8 @@ def main():
                 if kind == 'rpgcontact'}
     launch = folder.rpg_bin_path('freelancer.ini').read_text(encoding='utf-8-sig').lower()
     verified, transactions, fragments = {}, [], 0
-    assert len(registry) == len(installed['groups']) == 55
+    assert {row['base'] for row in registry} == set(contacts)
+    assert {row['group'] for row in registry} <= set(installed['groups'])
     for base in registry:
         group = base['group']
         script = RpgScript.load(PROJECT / f'story/rpg/{group}.json')

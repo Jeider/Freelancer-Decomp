@@ -16,13 +16,13 @@
 #include "equipment_slots.h"
 #endif
 #ifdef FREELANCER_MOD_PLUGINS
-#include "port_plugins.h" // port-only mod plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine mod plugins
 #include "common_mod_plugins_api.h"
 #include "common_goods.h"
 #include <map>
 #endif
 #ifdef FREELANCER_ADOXA
-#include "common_adoxa.h" // port-only adoxa plugins
+#include "common_adoxa.h" // Nomad Legacy Engine adoxa plugins
 #endif
 #include "common_archetype_internal.h"
 
@@ -51,7 +51,7 @@
 #include "common_adoxa_engclass.h"
 namespace
 {
-    // Port-only, adoxa's engclass.dll (docs/adoxa.md): Power / Engine nickname id -> the hp
+    // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md): Power / Engine nickname id -> the hp
     // type its [Power] / [Engine] hp_type names (0x43..0x7e). The plugin kept it in the unused
     // byte +0x6f of the archetype; one missing here is the retail 2 (internal).
     std::map<unsigned, unsigned>& EngclassHpTypes()
@@ -112,7 +112,7 @@ namespace
 
 float __cdecl ModEngineCruiseSpeed(Archetype::Engine const* Engine)
 {
-    if (Engine != nullptr && PORT_PLUGIN_ON("MultiCruise"))
+    if (Engine != nullptr && NOMAD_PLUGIN_ON("MultiCruise"))
     {
         std::map<unsigned, float>::const_iterator const Found = ModCruiseSpeeds().find(Engine->Nickname.Id);
         if (Found != ModCruiseSpeeds().end())
@@ -170,10 +170,10 @@ namespace Archetype
 #endif
 
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's EquipDrag.dll (docs/adoxa.md; hooked at 062f426a): linear_drag on
+        // Nomad Legacy Engine, adoxa's EquipDrag.dll (docs/adoxa.md; hooked at 062f426a): linear_drag on
         // any equipment (after the nickname). Engine, Mine and CounterMeasure keep reading their
         // own linear_drag too, so the key is only consumed here for the other classes.
-        if (PORT_PLUGIN_ON("EquipDrag") && Nickname.Id != 0 && Reader.is_value("linear_drag"))
+        if (NOMAD_PLUGIN_ON("EquipDrag") && Nickname.Id != 0 && Reader.is_value("linear_drag"))
         {
             AdoxaEquipDrags()[Nickname.Id] = Reader.get_value_float(0);
             unsigned const Class = static_cast<unsigned>(get_class_type());
@@ -716,8 +716,8 @@ namespace Archetype
         }
 
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's engclass.dll (docs/adoxa.md; 062f4878, the not-found return).
-        if (PORT_PLUGIN_ON("engclass"))
+        // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; 062f4878, the not-found return).
+        if (NOMAD_PLUGIN_ON("engclass"))
             return ReadEngclassHpType(Reader, Nickname.Id);
 #endif
         return false;
@@ -747,9 +747,9 @@ namespace Archetype
     HpAttachmentType Power::get_hp_type() const
     {
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's engclass.dll (docs/adoxa.md; vtable slot 0639990c): the hp_type
+        // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; vtable slot 0639990c): the hp_type
         // read, 2 by default (the plugin's byte +0x6f, set to 2 at 062f80d0).
-        if (PORT_PLUGIN_ON("engclass"))
+        if (NOMAD_PLUGIN_ON("engclass"))
             return EngclassHpType(Nickname.Id);
 #endif
         return HpTypeInternal;
@@ -777,8 +777,8 @@ namespace Archetype
             return true;
 
 #ifdef FREELANCER_MOD_PLUGINS
-        // Port-only, the mod's MultiCruise.dll (docs/mod_plugins.md; 062f51b8): cruise_speed.
-        if (PORT_PLUGIN_ON("MultiCruise") && Reader.is_value("cruise_speed"))
+        // Nomad Legacy Engine, the mod's MultiCruise.dll (docs/mod_plugins.md; 062f51b8): cruise_speed.
+        if (NOMAD_PLUGIN_ON("MultiCruise") && Reader.is_value("cruise_speed"))
         {
             ModCruiseSpeeds()[Nickname.Id] = Reader.get_value_float(0);
             return true;
@@ -824,9 +824,9 @@ namespace Archetype
         if (!Reader.is_value("reverse_fraction"))
         {
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's engclass.dll (docs/adoxa.md; 062f51b8, the not-found return;
+            // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; 062f51b8, the not-found return;
             // MultiCruise's cruise_speed above is the plugin's chained ReadEng_Hook).
-            if (PORT_PLUGIN_ON("engclass"))
+            if (NOMAD_PLUGIN_ON("engclass"))
                 return ReadEngclassHpType(Reader, Nickname.Id);
 #endif
             return false;
@@ -863,9 +863,9 @@ namespace Archetype
     HpAttachmentType Engine::get_hp_type() const
     {
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's engclass.dll (docs/adoxa.md; vtable slot 06399ac4, default 2 set
+        // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; vtable slot 06399ac4, default 2 set
         // at 062f817e).
-        if (PORT_PLUGIN_ON("engclass"))
+        if (NOMAD_PLUGIN_ON("engclass"))
             return EngclassHpType(Nickname.Id);
 #endif
         return HpTypeInternal;
@@ -1500,8 +1500,8 @@ namespace Archetype
             return true;
 
 #ifdef FREELANCER_MOD_PLUGINS
-        // Port-only (docs/mod_plugins.md, the WingAnim system): use_animation_oneshot.
-        if (PORT_PLUGIN_ON("WingAnim") && Reader.is_value("use_animation_oneshot"))
+        // Nomad Legacy Engine (docs/mod_plugins.md, the WingAnim system): use_animation_oneshot.
+        if (NOMAD_PLUGIN_ON("WingAnim") && Reader.is_value("use_animation_oneshot"))
         {
             ModInternalFxOneShots()[this] = StringAlloc(Reader.get_value_string(), false);
             return true;

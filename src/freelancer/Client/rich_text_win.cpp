@@ -26,7 +26,7 @@
 #include "render/IRenderPipeline.h"
 #include "x86math.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h"   // port-only adoxa plugins (scroller)
+#include "nomad_plugins.h"   // Nomad Legacy Engine adoxa plugins (scroller)
 #endif
 
 #include <stdio.h>
@@ -447,7 +447,7 @@ void BaseRichTextWin::Draw()
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's scroller (docs/adoxa.md). Retail's name test of Scroll_Hook: the name
+    // Nomad Legacy Engine, adoxa's scroller (docs/adoxa.md). Retail's name test of Scroll_Hook: the name
     // at +0x18, past a leading "Ship", is "InfoCard_Values" (0x005d1cbc, 16 bytes with the NUL).
     // Returns the prefix length (0 or 4), or -1 for any other window.
     int ScrollerValuesPrefix(char const* Name)
@@ -495,8 +495,8 @@ bool BaseRichTextWin::Slot23(unsigned Msg, unsigned A, unsigned B)
         if (A == static_cast<unsigned>(reinterpret_cast<uintptr_t>(ScrollBarV)))
         {
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's scroller (docs/adoxa.md; Scroll_Hook on the call at 0x0057b003).
-            if (PORT_PLUGIN_ON("scroller"))
+            // Nomad Legacy Engine, adoxa's scroller (docs/adoxa.md; Scroll_Hook on the call at 0x0057b003).
+            if (NOMAD_PLUGIN_ON("scroller"))
                 ScrollerFollowValues(this, static_cast<int>(ScrollBarV->GetValue()));
 #endif
             int const OriginX = ScrollX;
@@ -624,11 +624,11 @@ void BaseRichTextWin::SetAutoScrollbar(bool bAuto)
 {
     // FUN_005799f0.
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's scroller (docs/adoxa.md; 0x00481208, the disp8 0x2c -> 0x10 that turns
+    // Nomad Legacy Engine, adoxa's scroller (docs/adoxa.md; 0x00481208, the disp8 0x2c -> 0x10 that turns
     // the last argument of FUN_005a10e0 for NN_Dealer's "InfoCard_Stats" into 0): that pane
     // gets no scroll bar of its own -- the values pane's bar scrolls both. Its only
     // SetAutoScrollbar call is the creation one (nn_dealer.cpp FUN_00480d10).
-    if (bAuto && PORT_PLUGIN_ON("scroller") && strcmp(GetName(), "InfoCard_Stats") == 0)
+    if (bAuto && NOMAD_PLUGIN_ON("scroller") && strcmp(GetName(), "InfoCard_Stats") == 0)
         bAuto = false;
 #endif
     bAutoScrollbar = bAuto ? 1 : 0;

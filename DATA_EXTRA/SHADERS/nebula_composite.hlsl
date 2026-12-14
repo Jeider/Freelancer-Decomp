@@ -13,8 +13,8 @@
 // With an 8-bit ray-march target (and in the debug views) the ray march already wrote
 // display values and Tonemap.y is 0 (plain clamp).
 // Depth-aware: where the four nearest low-resolution samples see about the same depth as this
-// pixel it filters bilinearly; across a depth edge (a ship against the fog) it takes the
-// sample whose depth matches best, so no fog halo bleeds over silhouettes.
+// pixel it filters bilinearly. Interleaved rays keep their matched neighbours
+// at silhouettes. Other kernels fall back to the closest depth.
 // Drawn once per nebula, farthest first; a far nebula drawn in the background pass (before the
 // opaque scene, Upsample.w) filters plainly.
 // See docs/re/rp9.md, "Volumetric nebula".
@@ -45,11 +45,17 @@ float4 FadeZoneRow[3] : register(c20);
 float4 SimpleFogColour : register(c23); // fog colour; w = close ice sky behind existing scatter
 float4 ExclusionCoreHaze : register(c24); // rgb interior colour, w extinction / metre
 float4 ExclusionCoreSphere : register(c25); // camera-relative faded skip centre, radius squared
-float4 ObjectDepthRepair : register(c26); // x enable, y raymarch outer bound squared
+float4 ObjectDepthRepair : register(c26); // x enable, y outer bound squared, z finite cap (0 with tail)
+float4 CoreRamp : register(c27); // x haze start, y length, z inverse length, w volume desaturation
 
 float4 ApplyExclusionCoreHaze(float4 Value, float Distance)
 {
-    float T = exp(-max(Distance, 0.0) * ExclusionCoreHaze.w);
+    // Integral of smoothstep over the skipped interval. The density must not
+    // increase when crossing from the marched part into the clear core.
+    float D = max(Distance - CoreRamp.x, 0.0);
+    float U = saturate(D * CoreRamp.z);
+    float Length = CoreRamp.y * U * U * U * (1.0 - 0.5 * U) + max(D - CoreRamp.y, 0.0);
+    float T = exp(-Length * ExclusionCoreHaze.w);
     return float4(ExclusionCoreHaze.rgb * (1.0 - T) + Value.rgb * T, Value.a * T);
 }
 
@@ -85,18 +91,29 @@ float VolumeFootprintDepthDiff(float2 Uv, float Depth)
     return max(max(Diff.x, Diff.y), max(Diff.z, Diff.w));
 }
 
-float4 FinishVolume(float4 Value, float2 Uv)
+float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
 {
-    // Never brighten the fog on a depth-writing object. Background shells do not need this
-    // correction; they render before the solar sprites, planets and local nebulae.
-    if ((StarWeight.w > 0.0 || VisibilityFade.y > 0.0 || ExclusionCoreHaze.w > 0.0) && Upsample.w < 0.5)
+    // Only the foreground object-fog path supplies the surface depth repair flag.
+    bool Surface = ObjectDepthRepair.x > 0.5 && DeviceDepth < 1.0;
+    if ((Surface || StarWeight.w > 0.0 || VisibilityFade.y > 0.0 || ExclusionCoreHaze.w > 0.0) && Upsample.w < 0.5)
     {
         float2 ViewUv = (Uv - ViewRect.xy) / ViewRect.zw;
         float2 ViewXY = float2(ViewUv.x * 2.0 - 1.0, 1.0 - ViewUv.y * 2.0) * ProjInv.xy;
         float3 Dir = normalize(ViewXY.x * CamRow[0].xyz + ViewXY.y * CamRow[1].xyz - CamRow[2].xyz);
-        float DeviceDepth = tex2Dlod(SceneDepth, float4(Uv, 0.0, 0.0)).r;
         float SceneT = DeviceDepth < 1.0 ? RPExLinearDepth(DeviceDepth, ProjZ) /
             max(abs(dot(Dir, CamRow[2].xyz)), 1.0e-4) : 1.0e30;
+        if (Surface)
+        {
+            // Strengthen the gas already in front of this face. Scale its light
+            // and opacity together, leaving clear rays and distant silhouettes alone.
+            const float SurfaceStrength = 0.90;
+            float Range = saturate((SceneT - CoreRamp.x) * CoreRamp.z);
+            float Near = smoothstep(0.0, 0.10, Range) * (1.0 - smoothstep(0.40, 1.0, Range));
+            float Opacity = 1.0 - Value.a;
+            float Extra = SurfaceStrength * Near * Value.a * Value.a * saturate(10.0 * Opacity);
+            Value.rgb *= 1.0 + Extra;
+            Value.a -= Opacity * Extra;
+        }
         [unroll] for (int I = 0; I < 4; ++I)
         {
             float B = dot(Dir, FarSphere[I].xyz);
@@ -146,19 +163,52 @@ float4 FinishVolume(float4 Value, float2 Uv)
             Value = ApplyExclusionCoreHaze(Value, min(SceneT, B + sqrt(max(D, 0.0))));
         }
     }
-    return float4(RPExTonemap(Value.rgb * Tonemap.x, Tonemap.y, Tonemap.z), Value.a);
+    // Grade only the lit volume, before blending it with the scene. The same
+    // display-space control applies to both FP16 and pre-tonemapped targets.
+    float3 Colour = RPExTonemap(Value.rgb * Tonemap.x, Tonemap.y, Tonemap.z);
+    float Luma = dot(Colour, float3(0.2126, 0.7152, 0.0722));
+    return float4(lerp(Colour, Luma.xxx, CoreRamp.w), Value.a);
 }
 
-float4 PSComposite(float2 TexCoord : TEXCOORD0) : COLOR0
+// Interleaved rays use four bilinear taps at +/- half a low-res texel.
+// Their combined weights form a separable three-texel tent on each axis.
+// Drop only the samples across the silhouette, keeping all other phases.
+float4 InterleavedVolume(float2 Low, float Depth)
 {
-    // A far nebula drawn in the background pass (no opaque scene yet): nothing to keep apart.
-    if (Upsample.w > 0.5)
-        return FinishVolume(tex2Dlod(Volume, float4(TexCoord, 0.0, 0.0)), TexCoord);
+    float2 Centre = floor(Low + 0.5);
+    float2 Offset = Low - Centre;
+    float3 Wx = float3(0.25 - 0.5 * Offset.x, 0.5, 0.25 + 0.5 * Offset.x);
+    float3 Wy = float3(0.25 - 0.5 * Offset.y, 0.5, 0.25 + 0.5 * Offset.y);
+    float Limit = max(Depth, 1.0e-3) * Upsample.z;
+    float4 Sum = 0.0;
+    float Weight = 0.0;
+    [unroll] for (int Y = 0; Y < 3; ++Y)
+    [unroll] for (int X = 0; X < 3; ++X)
+    {
+        float2 Uv = clamp(Centre + float2(X, Y) - 0.5, 0.5, LowSize.xy - 0.5) * LowSize.zw;
+        float Error = abs(MarchedDepthAt(Uv) - Depth);
+        float W = Error < Limit ? Wx[X] * Wy[Y] : 0.0;
+        Sum += tex2Dlod(Volume, float4(Uv, 0, 0)) * W;
+        Weight += W;
+    }
+    // A very thin object can miss the whole footprint. Keep the wide repair below.
+    return Weight > 1.0e-5 ? Sum / Weight : float4(0, 0, 0, -1);
+}
 
-    float Depth = LinearDepthAt(TexCoord);
+float4 FilterVolume(float2 TexCoord, float DeviceDepth)
+{
+    float Depth = RPExLinearDepth(DeviceDepth, ProjZ);
 
     // The four low-resolution texels around this pixel.
     float2 Low = TexCoord * LowSize.xy - 0.5;
+    // BuildRaymarchConstants sets a half-texel radius for interleaved rays.
+    [branch] if (abs(Tonemap.w * 0.75 - 0.5) < 0.0001 && Upsample.z > 0.0)
+    {
+        float4 Value = InterleavedVolume(Low, Depth);
+        if (Value.a >= 0.0)
+            return Value;
+    }
+
     float2 Base = floor(Low + 0.0001);
     float2 Frac = Low - Base;
     float2 Uv00 = (Base + float2(0.5, 0.5)) * LowSize.zw;
@@ -194,10 +244,10 @@ float4 PSComposite(float2 TexCoord : TEXCOORD0) : COLOR0
                              tex2Dlod(Volume, float4(TexCoord + float2(R.x, -R.y), 0.0, 0.0)) +
                              tex2Dlod(Volume, float4(TexCoord + float2(-R.x, R.y), 0.0, 0.0)) +
                              tex2Dlod(Volume, float4(TexCoord + float2(R.x, R.y), 0.0, 0.0));
-                return FinishVolume(Sum * 0.25, TexCoord);
+                return Sum * 0.25;
             }
         }
-        return FinishVolume(tex2Dlod(Volume, float4(TexCoord, 0.0, 0.0)), TexCoord);
+        return tex2Dlod(Volume, float4(TexCoord, 0.0, 0.0));
     }
 
     // Depth edge: the best-matching sample (read at its texel centre).
@@ -223,13 +273,14 @@ float4 PSComposite(float2 TexCoord : TEXCOORD0) : COLOR0
     // real object. Never use the opaque cloud behind it when a nearby ray reached
     // the same surface. Sky pixels and already-matched samples keep their exact
     // previous path; the underlying density/light field is not altered.
-    [branch] if (ObjectDepthRepair.x > 0.5 && Best > Upsample.z &&
-                 tex2Dlod(SceneDepth, float4(TexCoord, 0, 0)).r < 1.0)
+    [branch] if (ObjectDepthRepair.x > 0.5 && Best > Upsample.z && DeviceDepth < 1.0)
     {
         float Score = 1.0e20;
         [unroll] for (int Y = -2; Y <= 3; ++Y)
         [unroll] for (int X = -2; X <= 3; ++X)
         {
+            if (X >= 0 && X <= 1 && Y >= 0 && Y <= 1)
+                continue; // already rejected above
             float2 Uv = clamp((Base + float2(X + 0.5, Y + 0.5)) * LowSize.zw,
                               LowSize.zw * 0.5, 1.0 - LowSize.zw * 0.5);
             float Error = abs(MarchedDepthAt(Uv) - Depth) / max(Depth, 1.0e-3);
@@ -273,12 +324,26 @@ float4 PSComposite(float2 TexCoord : TEXCOORD0) : COLOR0
                 if (FarSphere[I].w < 1.0e29 && D >= 0.0 && Hit > 0.0)
                     End = min(End, Hit);
             }
+            // Without a haze tail the stored optical depth stops at the march
+            // cap, even if the ray points into a much larger nebula.
+            if (ObjectDepthRepair.z > 0.0)
+                End = min(End, Start + ObjectDepthRepair.z);
             float Fraction = saturate((Depth * RayLength - Start) / max(End - Start, 1.0e-3));
             float T = exp(log(max(Value.a, 1.0e-6)) * Fraction);
             Value.rgb *= (1.0 - T) / max(1.0 - Value.a, 1.0e-6);
             Value.a = T;
-            return FinishVolume(Value, TexCoord);
+            return Value;
         }
     }
-    return FinishVolume(tex2Dlod(Volume, float4(BestUv, 0.0, 0.0)), TexCoord);
+    return tex2Dlod(Volume, float4(BestUv, 0.0, 0.0));
+}
+
+float4 PSComposite(float2 TexCoord : TEXCOORD0) : COLOR0
+{
+    // A far nebula drawn in the background pass has no scene depth.
+    if (Upsample.w > 0.5)
+        return FinishVolume(tex2Dlod(Volume, float4(TexCoord, 0.0, 0.0)), TexCoord, 1.0);
+
+    float DeviceDepth = tex2Dlod(SceneDepth, float4(TexCoord, 0.0, 0.0)).r;
+    return FinishVolume(FilterVolume(TexCoord, DeviceDepth), TexCoord, DeviceDepth);
 }

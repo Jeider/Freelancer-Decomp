@@ -1,5 +1,6 @@
 // Port radar with vector geometry extracted from the Beta radar ring.
 #include "hud_radar.h"
+#include "native_subtitles.h"
 #include "radar_projection.h"
 #include "radar_frame.h"
 #include "radar_contacts.h"
@@ -594,6 +595,7 @@ void HUD_Radar::Draw()
     if (!RadarProjection::MakeLayout({view[0],view[1],view[2],view[3]}, centerX, centerY, radius, ellipse, elevation, layout,GetSavedRadarTopView()))
     { ReportOnce(128, "skip: invalid viewport/layout"); return; }
     deployment.Apply(layout, view[3]);
+    NativeSubtitles::SetRadarPosition(layout.x, layout.y - layout.radius * layout.ellipse);
 
     Blip blips[256+0x800+256];
     int used = running ? CollectContacts(player,ship,scanner,range,layout,showSolars,

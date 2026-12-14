@@ -79,7 +79,7 @@ classification uses names/family and conservative defaults; never brightness alo
 Base/body maps capped at 256, face maps 512. Original diffuse resolution unchanged.
 Unused GPU sidecars expire after 120 room frames (checked every 120 frames).
 
-Optional port.ini [Render] overrides (installer does not edit configuration):
+Optional nomad_legacy_engine.ini [Render] overrides (installer does not edit configuration):
   room_materials = 0          disables room materials AND contact AO
   room_contact_shadows = 0    disables AO only (default 0.32, range 0..0.6)
 Restart the game after changing these overrides.

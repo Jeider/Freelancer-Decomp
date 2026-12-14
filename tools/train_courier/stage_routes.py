@@ -48,7 +48,7 @@ def main():
     for name in ('Content.dll','Content.pdb'):
         put('bin/'+name,(ROOT/'src/obj/train_courier/rpg1/bin'/name).read_bytes())
     dependencies={p:hashlib.sha256((game/p).read_bytes()).hexdigest() for p in
-                  ('bin/freelancer.exe','bin/Server.dll','bin/Common.dll','bin/port.ini','DATA/MISSIONS/TrainCourier/courier.ini')}
+                  ('bin/freelancer.exe','bin/Server.dll','bin/Common.dll','bin/nomad_legacy_engine.ini','DATA/MISSIONS/TrainCourier/courier.ini')}
     (out/'manifest.json').write_text(json.dumps({'game':str(game),'language':'both','files':records,'dependencies':dependencies},indent=2))
     print(f'Staged {len(records)} files, {len(extra)} additional transfer bases; client and Server preserved')
 

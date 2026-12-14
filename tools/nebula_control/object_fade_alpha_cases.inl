@@ -74,18 +74,19 @@ for(float fogEnd:{10000.f,2400.f,1800.f,1400.f,1200.f,1000.f,800.f}){
  auto frame=draw(fogEnd),again=draw(fogEnd);R(frame==again,"stationary grating fade is stable");double contrast=0;
  for(size_t i=0;i<full.size();++i){
   if(delta(full[i],background)==0)R(delta(frame[i],background)==0,"alpha holes stay open through MRT composite");
-  contrast+=delta(frame[i],background);
+  else contrast+=delta(frame[i],0xff0a071e);
  }
  printf("X-brace fog %.0f: contrast %.0f, visible pixels %u\n",fogEnd,contrast,count(frame));
- R(contrast<=previous+100,"brace disappears continuously with fog range");previous=contrast;
+ R(count(frame)==count(full),"cutout coverage survives material fog");
+ R(contrast<=previous+count(full),"brace loses material contrast with fog range");previous=contrast;
  if(fogEnd==10000 || fogEnd==1400 || fogEnd==800){int col=fogEnd==10000?0:fogEnd==1400?1:2;
   for(int y=0;y<300;++y)memcpy(gallery.data()+y*900+col*300,frame.data()+y*300,1200);}
 }
-R(previous==0,"deep-fog grating leaves no floating rails");
+R(previous<=count(full),"deep-fog grating matches the authored fog colour");
 auto legacy=draw(800,true);R(count(legacy)>10000,"old blended route reproduces unfaded floating rails");
 printf("Old blend route leaves %u pixels at the same hidden distance\n",count(legacy));
 // Test depth with a later bright background: only genuine texture holes admit it.
-auto native=draw(10000,false,false);p->ExSurfaceRelease();
+auto native=draw(800,false,false);p->ExSurfaceRelease();
 rs(D3DRS_FOGENABLE,0);rs(D3DRS_LIGHTING,0);rs(D3DRS_ZWRITEENABLE,0);rs(D3DRS_ALPHABLENDENABLE,0);rs(D3DRS_ALPHATESTENABLE,0);
 p->StreamCache_.SelectVertexStream(nullptr,D3DFVF_XYZRHW|D3DFVF_DIFFUSE);p->FlushDrawState(d);C(d->SetTexture(0,nullptr));
 tss(0,D3DTSS_COLOROP,D3DTOP_SELECTARG1);tss(0,D3DTSS_COLORARG1,D3DTA_DIFFUSE);
@@ -95,5 +96,5 @@ C(d->BeginScene());C(d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,plane,sizeof(Scree
 for(size_t i=0;i<native.size();++i)R(delta(native[i],background)==0?behind[i]==0xffffffff:behind[i]==native[i],"depth follows solid metal and authored holes");
 C(read->LockRect(&lock,0,0));for(int y=0;y<300;++y)memcpy((char*)lock.pBits+y*lock.Pitch,gallery.data()+y*900,3600);C(read->UnlockRect());
 C(D3DXSaveSurfaceToFileA(argv[1],D3DXIFF_PNG,read,nullptr,nullptr));
-puts("PASS TLR X-brace classification; explicit opacity/glass; complete fade; open alpha holes; stable frames; solar depth");
+puts("PASS TLR X-brace classification, opaque fog silhouette, open alpha holes, stable frames and solar depth");
 return 0;

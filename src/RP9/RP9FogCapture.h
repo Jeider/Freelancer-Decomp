@@ -3,6 +3,7 @@
 #include <d3dx9.h>
 #include <cstdio>
 #include <cstring>
+#include "../include/nomad_config_path.h"
 
 // Explicit, bounded diagnostic. Records three matching stages of at most two
 // Omega-15 frames, then stops. Does not alter render state or start the game.
@@ -12,9 +13,9 @@ inline State& Get() {static State s;return s;}
 inline void Scope(unsigned flags) {
     auto& s=Get();
     if(!s.Read) {
-        s.Read=true;char path[MAX_PATH]={};GetModuleFileNameA(nullptr,path,MAX_PATH);
-        if(char* slash=strrchr(path,'\\')) {
-            strcpy_s(slash+1,sizeof(path)-size_t(slash+1-path),"port.ini");
+        s.Read=true;
+        char path[MAX_PATH]={};
+        if (NomadConfigPath(path)) {
             s.Enabled=GetPrivateProfileIntA("Diagnostics","asteroid_fog_capture",0,path)==1;
         }
     }

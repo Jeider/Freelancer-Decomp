@@ -1,6 +1,6 @@
 #include "port_crash_dump.h"
 
-#include "port_config.h"
+#include "nomad_config.h"
 
 #include <dbghelp.h>
 #include <cstdio>
@@ -113,8 +113,8 @@ void StartWatchdog();
 
 void Initialize()
 {
-    GbEnabled = PortConfigInt("Debug", "crash_dumps", 1) != 0;
-    GKeep = (std::max)(1, PortConfigInt("Debug", "crash_dumps_keep", 10));
+    GbEnabled = NomadConfigInt("Debug", "crash_dumps", 1) != 0;
+    GKeep = (std::max)(1, NomadConfigInt("Debug", "crash_dumps_keep", 10));
     if (!GbEnabled)
         return;
     // <game>\CRASHDUMPS, next to EXE.
@@ -327,7 +327,7 @@ DWORD WINAPI WatchdogMain(LPVOID)
 
 void StartWatchdog()
 {
-    GHangSeconds = PortConfigInt("Debug", "hang_dump_seconds", 30);
+    GHangSeconds = NomadConfigInt("Debug", "hang_dump_seconds", 30);
     if (GHangSeconds <= 0)
         return;
     GMainThreadId = GetCurrentThreadId();

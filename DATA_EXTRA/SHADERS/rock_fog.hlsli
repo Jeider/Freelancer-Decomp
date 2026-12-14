@@ -2,13 +2,18 @@
 // turns; native rocks and their instanced decorations use the same field.
 float4 RockFogWorld[3] : register(c110);
 
+float ObjectMaterialTransmission(float3 Position, float2 Range)
+{
+    return saturate((Range.y - length(Position)) / max(Range.y - Range.x, .0001));
+}
+
 float RockFogTransmission(float3 Position, float2 Range)
 {
     float4 P = float4(Position, 1);
     float3 World = float3(dot(P, RockFogWorld[0]), dot(P, RockFogWorld[1]), dot(P, RockFogWorld[2]));
     float Patch = dot(sin(World + World.yzx * .37), float3(.40, .35, .25));
-    float Path = max(0, (length(Position) - Range.x) / max(Range.y - Range.x, .0001));
-    return exp2(-2 * Path * Path / (Path + .35) * (1 + .3 * Patch));
+    float Keep = ObjectMaterialTransmission(Position, Range);
+    return Keep + .3 * Patch * Keep * (1 - Keep);
 }
 
 float3 RockFogColour(float3 Colour, float3 Normal, float3 Light, float Keep)

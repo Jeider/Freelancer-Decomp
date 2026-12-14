@@ -10,16 +10,17 @@
 // hierarchy and for the list of things this port does NOT model yet.
 // ===========================================================================
 
+#include "server_cargo_loading.h"
 #include "../include/server_gameobject.h"
 #include "server_asteroid_fields.h"
 #include "server_train_courier.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "../include/port_plugins.h" // port-only mod server patches
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine mod server patches
 #include "../include/common_mod_plugins_api.h"
 #endif
-#include "../include/adoxa_healing.h" // port-only adoxa healing
+#include "../include/adoxa_healing.h" // Nomad Legacy Engine adoxa healing
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "../include/common_adoxa_api.h"
 #include "../include/common_ini.h"
 #include "../include/common_id.h"
@@ -1231,6 +1232,7 @@ bool EqObj::destroy(int Kind, unsigned int ObjId)
     Ev.Position = get_position();                                  // vt +0x00
     if (Kind == 1)
         collect_droppable_equip(Ev.DroppedEquip);                  // vt +0x1f4
+    if (Kind == 1) CargoLoadingDestroyed(Ev.ObjId);
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDestroyed, &Ev);
 
     // .text:06ce8340 .. 06ce8351
@@ -3075,20 +3077,20 @@ void EqObj::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
 #ifdef FREELANCER_MOD_PLUGINS
 namespace
 {
-    // Port-only (docs/mod_plugins.md): the mod's patched server.dll, as port.ini [ModServer]
+    // Nomad Legacy Engine (docs/mod_plugins.md): the mod's patched server.dll, as nomad_legacy_engine.ini [ModServer]
     // switches. no_energy_damage: damage_power is `RET 8` (06ceafc0) -- no energy damage at all,
     // except from explosions PowerDamage.dll forces (G_bModForceEnergyDamage, set around its
     // call in explosion_hit_power). full_explosion_hull_damage: the hull band test (06ce960c
     // `JP +0x0c` -> `JP +0`) always gives band 3.
     bool ModNoEnergyDamage()
     {
-        static bool const S_bOn = PortConfigInt("ModServer", "no_energy_damage", 0) != 0;
+        static bool const S_bOn = NomadConfigInt("ModServer", "no_energy_damage", 0) != 0;
         return S_bOn;
     }
 
     bool ModFullExplosionHullDamage()
     {
-        static bool const S_bOn = PortConfigInt("ModServer", "full_explosion_hull_damage", 0) != 0;
+        static bool const S_bOn = NomadConfigInt("ModServer", "full_explosion_hull_damage", 0) != 0;
         return S_bOn;
     }
 
@@ -3175,7 +3177,7 @@ void EqObj::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
     // .text:06ce9643 .. 06ce9673 -- (float)(Band * 1/3 * HullDamage), times the
     // archetype's explosion_resistance (Root+0x28).
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's criticalhit.dll: the 1/3 step (06ce964c) times the critical roll.
+    // Nomad Legacy Engine, adoxa's criticalhit.dll: the 1/3 step (06ce964c) times the critical roll.
     float const Amount = static_cast<float>(static_cast<double>(Band) *
                                             ((1.0f / 3.0f) * AdoxaCriticalHitMultiplier(Blast.Explosion)) *
                                             Blast.Explosion->HullDamage);
@@ -5466,9 +5468,9 @@ bool Ship::update(float Dt)
 
         tick_jettison(Dt);                                      // .text:06d014b7
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's DamagePerFire.dll (hooked on this call): the launcher wear the
+        // Nomad Legacy Engine, adoxa's DamagePerFire.dll (hooked on this call): the launcher wear the
         // ship's shots queued in Common goes in through apply_damage_list (vt +0x188).
-        if (PORT_PLUGIN_ON("DamagePerFire"))
+        if (NOMAD_PLUGIN_ON("DamagePerFire"))
         {
             DamageList FireWear;
             if (AdoxaTakeFireDamage(Object, FireWear))
@@ -6470,7 +6472,7 @@ static I3DMathEngine* GSolarMathEngine = nullptr;
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's JumpOutPt.dll (docs/adoxa.md): DATA\UNIVERSE\JumpOutPt.ini
+    // Nomad Legacy Engine, adoxa's JumpOutPt.dll (docs/adoxa.md): DATA\UNIVERSE\JumpOutPt.ini
     // [JumpOutPt] <gate nickname | default> = X radius, Y radius, Z offset[, degrees].
     struct FJumpOutPt
     {
@@ -6530,7 +6532,7 @@ void Solar::ChooseSystemArrivalLocation(GameObject* Arriving, Vector& OutPos, Ma
         double RadiusY = 500.0;
         float OffsetZ = -350.0f;
         int Random;
-        if (PORT_PLUGIN_ON("JumpOutPt"))
+        if (NOMAD_PLUGIN_ON("JumpOutPt"))
         {
             FJumpOutPt const& Point = JumpOutPtFor(get_id());
             RadiusX = Point.X;

@@ -14,6 +14,7 @@
 #include "game_options.h"
 #include "ids_strings.h"
 #include "input_manager.h"
+#include "native_subtitles.h"
 #include "nn_text_control.h"
 #include "nn_ui_pulse.h"
 #include "player_behavior.h"
@@ -167,6 +168,7 @@ void HUD_CruiseProgress::Draw()
     if (RadarMessageAnchor(anchorX,anchorY)) Text->SetOffset(anchorX-.2425f,anchorY,0);
     else Text->SetOffset(-.243f,-.263f,0); // Restore the retail position after switching radar off.
     wchar_t Line[0x3c]; // the 0x78-byte frame buffer at [ESP + 0x10]
+    if (Ratio < 1.0f) NativeSubtitles::ReserveCruiseCaption();
 
     // 0x004d5f90..0x004d5f9f: TEST AH,5 / JP -- falls through only when Ratio < 0.
     if (Ratio < 0.0f)

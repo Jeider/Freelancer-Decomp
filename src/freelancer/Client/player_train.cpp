@@ -13,7 +13,7 @@
 #include "nn_button_control.h"
 #include "menu_ui_init.h"
 #include "tooltip_hover.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "common_text.h"
 #include "common_misc.h"
 #include "common_cobject.h"
@@ -164,12 +164,12 @@ void Layout(HUD_Maneuvers* hud,int current) {
 void Tooltip(NnButtonControl* control,FToolTipHoverInfo* info) {
     if(control==evacuationButton) {
         if(transportVisible){info->Ids=info->IdsAlt=CargoLoadingIds::Leave;return;}
-        bool ru=std::strcmp(PortLanguage(),"ru")==0;
+        bool ru=std::strcmp(NomadLegacyLanguage(),"ru")==0;
         auto caption=ru?L"\u042d\u0432\u0430\u043a\u0443\u0430\u0446\u0438\u044f":L"Evacuate";
         info->CaptionW=_wcsdup(caption);info->CaptionCapacity=unsigned(wcslen(caption)+1);info->AuxField=0;return;
     }
     if(control!=button)return;
-    bool ru=std::strcmp(PortLanguage(),"ru")==0;
+    bool ru=std::strcmp(NomadLegacyLanguage(),"ru")==0;
     const wchar_t* caption=status.approaching ? (ru?L"\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0441\u0446\u0435\u043f\u043a\u0443":L"Cancel coupling") :
         status.coupled ? (ru?L"\u041e\u0442\u0446\u0435\u043f\u0438\u0442\u044c \u0432\u0430\u0433\u043e\u043d\u044b":L"Uncouple wagons") :
         (ru?L"\u0421\u0446\u0435\u043f\u0438\u0442\u044c \u0432\u0430\u0433\u043e\u043d\u044b (15 \u043c, 2 \u043c/\u0441)":L"Couple wagons (15 m, 2 m/s)");

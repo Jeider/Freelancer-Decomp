@@ -11,7 +11,7 @@
 
 #include "SpaceSupport.h"
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "../include/common_adoxa_api.h"
 #include "ContentStaticIds.h"
 #include <algorithm>
@@ -812,9 +812,9 @@ namespace
             if (GetShipMissionProperties(ShipArchId, &ClassIds))
             {
 #ifdef FREELANCER_ADOXA
-                // Port-only, adoxa's moors.dll (06f5e2a0): always the multiplayer pick (-1), so
+                // Nomad Legacy Engine, adoxa's moors.dll (06f5e2a0): always the multiplayer pick (-1), so
                 // a moored ship gets a moor terminal in single player too.
-                int DockIndex = (pub::SinglePlayer() && !PORT_PLUGIN_ON("moors")) ? 0 : -1;
+                int DockIndex = (pub::SinglePlayer() && !NOMAD_PLUGIN_ON("moors")) ? 0 : -1;
 #else
                 int DockIndex = pub::SinglePlayer() ? 0 : -1;
 #endif

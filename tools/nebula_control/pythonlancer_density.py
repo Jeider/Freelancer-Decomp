@@ -218,7 +218,7 @@ def prepare():
     guards=dict(audit['inputs'])
     for rel in audit['data_files']:del guards[str(GAME/'DATA'/rel)]
     del guards[str(GENERATOR)]
-    for name in ('Common.dll','RP9.dll','RP9.pdb','Shading.dll','Content.dll','port.ini'):
+    for name in ('Common.dll','RP9.dll','RP9.pdb','Shading.dll','Content.dll','nomad_legacy_engine.ini'):
         guards[str(base.GAME/name)]=base.digest(base.GAME/name)
     for d in ('DATA_EXTRA/SHADERS','DATA_EXTRA/VOLUMETRIC'):
         for p in (GAME/d).rglob('*'):

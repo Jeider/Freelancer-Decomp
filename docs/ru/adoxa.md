@@ -12,8 +12,8 @@
 |---|---|---|
 | `FreelancerAdoxa` | `FREELANCER_ADOXA` (клиент, `Common.dll`, `Server.dll`, `Content.dll`) | 1 |
 
-Каждый плагин включается своим ключом в `port.ini [Plugins]` (`src/include/port_plugins.h`
-`PORT_PLUGIN_ON`); без ключа он выключен. Собственные файлы данных плагинов остаются на месте.
+Каждый плагин включается своим ключом в `nomad_legacy_engine.ini [Plugins]` (`src/include/nomad_plugins.h`
+`NOMAD_PLUGIN_ON`); без ключа он выключен. Собственные файлы данных плагинов остаются на месте.
 
 ## Игровые
 
@@ -35,7 +35,7 @@
 | `ammolimit` | AmmoLimit.dll: `ammo_limit = n \| *f \| /f` | `Projectile::read`; `CShip::get_ammo_capacity_remaining`, лимиты у торговца и в инвентаре |
 | `MatchJob` | MatchJob.dll: сложность заданий по рангу из `DATA\MISSIONS\RankDiffSP.ini` | предложения миссий в `LootProps.cpp` (`06f046eb`) |
 | `MatchPlayer` | MatchPlayer.dll: уровень встреч поднимается до половины ранга игрока | `FZonePopulation::ParseValue` (`06ef9066`); в MP без сюжетки — максимум ранга онлайн-игроков при спавне |
-| `callsign` | callsign.dll: позывной игрока (`port.ini [callsign] callsign = фракция [формация [n][-][n]]`) | `Gcs.cpp`: `gcs_refer_faction_*`, `gcs_refer_formationdesig_*`, `gcs_misc_dash`, два номера игрока |
+| `callsign` | callsign.dll: позывной игрока (`nomad_legacy_engine.ini [callsign] callsign = фракция [формация [n][-][n]]`) | `Gcs.cpp`: `gcs_refer_faction_*`, `gcs_refer_formationdesig_*`, `gcs_misc_dash`, два номера игрока |
 | `DisableAutoLevelToggle` | правка exe `0xdbe10 94 -> 95` («Disable auto-level toggling») | `HUD_Status::OnEvent`, case `0x3e` |
 | `DisableLevelCameraToggle` | правка exe `0x11a1d3 94 -> 95` («Disable level camera toggling») | `ThirdPersonCameraOnEvent` (`0x0051a1d2`), событие `0x3f`; вместе с парной правкой `0x005186e3` (1 -> 0) выравнивание камеры изначально выключено (конструктор камеры от третьего лица), а при появлении корабля оно выключается в камере и в менеджере поведения после flight_controls_fix из FLSharp — и крен jflp не выравнивается обратно |
 

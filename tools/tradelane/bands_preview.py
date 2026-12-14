@@ -14,7 +14,7 @@ OUT.mkdir(parents=True,exist_ok=True)
 GAME=Path('D:/Games/FL_MOD')
 SHADER=GAME/'DATA_EXTRA/SHADERS/tradelane_corridor.hlsl'
 # Protect the installed effect and active binaries/config against accidental changes.
-protected=[SHADER]+[GAME/'bin'/p for p in ('freelancer.exe','RP9.dll','port.ini')]
+protected=[SHADER]+[GAME/'bin'/p for p in ('freelancer.exe','RP9.dll','nomad_legacy_engine.ini')]
 digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 before={str(p):digest(p) for p in protected}
 base=SHADER.read_text()

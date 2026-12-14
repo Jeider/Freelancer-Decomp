@@ -3,12 +3,17 @@
 #include "common_ini.h"
 
 namespace CargoRoute {
+struct TerminalSlot {
+    std::string entry, bottom, hidden;
+};
 struct Port {
-    std::string nickname, system, object, hardpoint;
+    std::string nickname, system, object, hardpoint, berthHardpoint;
     unsigned name = 0;
     std::array<float,3> position{}, berth{}, berthRotation{}, dispatch{}, intake{}, finish{}, lift{};
     std::array<float,3> half{12,8,15};
+    std::vector<std::string> via;
     std::vector<std::string> sourceHardpoints;
+    std::vector<TerminalSlot> terminalSlots;
     float sourceSpacing = 35, berthRange = 80, berthAngle = 20, berthSpeed = 5;
     float alignSeconds = 1.2f, travelSeconds = 5, liftSeconds = 1.5f;
     float intakeYaw = 90, baySpacing = 36;
@@ -56,8 +61,10 @@ struct Config {
                 while(in.read_value()) {
                     if(in.is_value("nickname")) p.nickname=in.get_value_string();
                     else if(in.is_value("system")) p.system=in.get_value_string();
+                    else if(in.is_value("via")) p.via.push_back(in.get_value_string());
                     else if(in.is_value("object")) p.object=in.get_value_string();
                     else if(in.is_value("hardpoint")) p.hardpoint=in.get_value_string();
+                    else if(in.is_value("berth_hardpoint")) p.berthHardpoint=in.get_value_string();
                     else if(in.is_value("name")) p.name=in.get_value_int(0);
                     else if(in.is_value("position")) vector(p.position);
                     else if(in.is_value("berth")) vector(p.berth);
@@ -68,6 +75,8 @@ struct Config {
                     else if(in.is_value("lift")) vector(p.lift);
                     else if(in.is_value("half")) vector(p.half);
                     else if(in.is_value("source_hardpoint")) p.sourceHardpoints.push_back(in.get_value_string());
+                    else if(in.is_value("terminal_slot")) p.terminalSlots.push_back({
+                        in.get_value_string(0), in.get_value_string(1), in.get_value_string(2)});
                     else if(in.is_value("berth_range")) p.berthRange=float(in.get_value_float(0));
                     else if(in.is_value("berth_angle")) p.berthAngle=float(in.get_value_float(0));
                     else if(in.is_value("berth_speed")) p.berthSpeed=float(in.get_value_float(0));
@@ -82,8 +91,16 @@ struct Config {
             }
         }
         State test;
-        if(base.empty() || vehicle.empty() || trailer.empty() || !title || !description || !test.begin(route,1)) return false;
-        for(auto const& step:route.stages) if(!port(step.terminal)) return false;
+        if(base.empty() || vehicle.empty() || !title || !description || !test.begin(route,1)) return false;
+        size_t systems=0;
+        std::string previous;
+        for(auto const& step:route.stages) {
+            auto* stop=port(step.terminal);
+            if(!stop)return false;
+            if(stop->system!=previous)systems+=1+stop->via.size();
+            previous=stop->system;
+        }
+        if(systems>32)return false;
         for(auto const& p:ports) {
             for(auto const& other:ports) if(&other!=&p && (other.nickname==p.nickname || other.object==p.object)) return false;
             for(float value:{p.sourceSpacing,p.berthRange,p.berthAngle,p.berthSpeed,p.baySpacing,p.intakeYaw,
@@ -94,6 +111,29 @@ struct Config {
             for(auto const& values:{p.position,p.berth,p.berthRotation,p.dispatch,p.intake,p.finish,p.lift,p.half})
                 for(float value:values) if(!std::isfinite(value)) return false;
             for(float extent:p.half) if(extent<=0) return false;
+            if(!p.sourceHardpoints.empty()) {
+                unsigned boxes=0;
+                for(auto const& lot:route.lots) if(lot.source==p.nickname) boxes+=lot.boxes;
+                // The miner has the same mounts for short and full shipments.
+                if(!boxes || boxes>p.sourceHardpoints.size() || boxes>route.capacity)return false;
+                for(auto const& hp:p.sourceHardpoints) {
+                    if(hp.empty())return false;
+                    for(auto const& other:p.sourceHardpoints)
+                        if(&other!=&hp && _stricmp(hp.c_str(),other.c_str())==0)return false;
+                }
+            }
+            if(p.terminalSlots.size()>12) return false;
+            for(auto const& slot:p.terminalSlots) {
+                if(slot.entry.empty() || slot.bottom.empty() || slot.hidden.empty()) return false;
+                for(auto const& other:p.terminalSlots)
+                    if(&other!=&slot && (other.entry==slot.entry || other.bottom==slot.bottom)) return false;
+            }
+            // A miner can receive through lanes and dispatch from mounted pods.
+            if(!p.terminalSlots.empty() && p.sourceHardpoints.empty()) {
+                unsigned boxes=0;
+                for(auto const& lot:route.lots) if(lot.source==p.nickname) boxes+=lot.boxes;
+                if(boxes>p.terminalSlots.size()) return false;
+            }
         }
         return true;
     }

@@ -9,7 +9,7 @@ out = repo / 'src/obj/misc_settings_check'
 out.mkdir(parents=True, exist_ok=True)
 source = (repo / 'src/freelancer/Client/nn_preferences_misc.cpp').read_text(encoding='ascii')
 source = source[source.index('namespace\n{'):]
-assert 'Russian()' not in source and 'PortLanguage' not in source
+assert 'Russian()' not in source and 'NomadLanguage' not in source
 header = (repo / 'src/freelancer/Client/nn_preferences.h').read_text()
 rows = header[header.index('struct FPrefOption\n'):header.index('// One key map row')]
 options = (repo / 'src/freelancer/Client/game_options.cpp').read_text()
@@ -118,9 +118,9 @@ void Applied(float){++callbacks;}
 struct FPerfOption {int Id;float Value,Applied;void (*Apply)(float);};
 std::vector<FPerfOption> perf;
 FPerfOption* FindPerfOptionByIds(int id){for(auto& p:perf)if(p.Id==id)return &p;return nullptr;}
-char const* PortLanguage(){return "ru";}
-int PortConfigInt(char const* section,char const*,int fallback){return strcmp(section,"AutoTurrets")==0?35:fallback;}
-unsigned PortConfigString(char const*,char const*,char const* fallback,char* out,unsigned size){strcpy_s(out,size,fallback);return unsigned(strlen(out));}
+char const* NomadLanguage(){return "ru";}
+int NomadConfigInt(char const* section,char const*,int fallback){return strcmp(section,"AutoTurrets")==0?35:fallback;}
+unsigned NomadConfigString(char const*,char const*,char const* fallback,char* out,unsigned size){strcpy_s(out,size,fallback);return unsigned(strlen(out));}
 bool singlePlayer=true;bool SinglePlayer(){return singlePlayer;}
 void GetIdsStringWWithRawFallback(unsigned id,wchar_t* text,int count){
     swprintf_s(text,count,L"IDS%u",id);

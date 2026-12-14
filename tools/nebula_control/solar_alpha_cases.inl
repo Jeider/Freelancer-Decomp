@@ -35,15 +35,15 @@ rs(D3DRS_FOGENABLE,0);auto native=draw(0,false);R(count(native)>10000,"actual sh
 rs(D3DRS_FOGENABLE,1);rs(D3DRS_FOGSTART,bits(10));rs(D3DRS_FOGEND,bits(11));
 auto clear=draw(512|2048|256,!expectBug);
 if(!expectBug)for(size_t i=0;i<clear.size();++i)R(delta(native[i],clear[i])<=2,"native alpha and lighting in clear fog range");
-unsigned previous=count(clear);
+const unsigned solidSamples=count(clear);
 for(float path:{.5f,1.f,2.f,4.f,8.f}){
  rs(D3DRS_FOGSTART,bits(0));rs(D3DRS_FOGEND,bits(.5f/path));auto distant=draw(512|2048|256,!expectBug);
  unsigned n=count(distant);printf("fog path %.1f: %u alpha samples\n",path,n);
- if(!expectBug){R(n<=previous,"alpha coverage decreases with configured fog distance");
+ if(!expectBug){R(n==solidSamples,"material fog preserves grating coverage");
   for(size_t i=0;i<distant.size();++i)if((native[i]&0xffffff)==(background&0xffffff))R(delta(distant[i],background)<=2,"texture holes never become fog-coloured");
   R(distant==draw(512|2048|256,true),"stationary alpha coverage stable");}
- if(path==8)R(expectBug?n>10000:n==0,"distant alpha hull disappears entirely");
- previous=n;
+ if(path==8&&!expectBug)for(size_t i=0;i<distant.size();++i)
+  if((native[i]&0xffffff)!=(background&0xffffff))R(delta(distant[i],0xff965a14)<=2,"distant grating takes the fog colour");
 }
 // Shadow receiving: a large opaque occluder blocks the sun behind the grating.
 rs(D3DRS_FOGENABLE,0);e->ShadowReadyMask=3;e->ShadowStrength=1;
@@ -73,5 +73,5 @@ for(size_t i=0;i<native.size();++i){const bool hole=(native[i]&0xffffff)==(backg
 R(expectBug?blocked==0:blocked>10000,"solar occluder has actual grating depth");
 printf("PASS solar depth: %u solid samples block background light\n",blocked);
 C(D3DXSaveSurfaceToFileA(argv[1],D3DXIFF_PNG,target,nullptr,nullptr));
-puts(expectBug?"PASS reproduced unfaded alpha hull and missing shadow/depth":"PASS shipyard material policy, alpha fog, holes, extinction, shadows, solar depth and scope isolation");
+puts(expectBug?"PASS reproduced unfaded alpha hull and missing shadow/depth":"PASS shipyard material policy, fog colour, holes, shadows, solar depth and scope isolation");
 return 0;

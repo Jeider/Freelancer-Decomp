@@ -69,6 +69,8 @@ public:
     int GetCharWidths(wchar_t const* Text, int Len, int* OutWidths) override;
 
 private:
+    friend class ScaledFont;
+
     // FUN_00415ea0 (RET 4): (re)create the face at Height into +0x118, select it into the DC and
     // read TEXTMETRICA; false (and an FDUMP) when CreateFontIndirectA fails.
     bool Realize(int Height);
@@ -103,6 +105,17 @@ private:
     TEXTMETRICA Metrics;              // +0x120
     int LayoutGeneration;             // +0x158 vs DAT_006105b0
     std::map<int, int> ScaleDeltaByWidth; // +0x15c surface width -> pixel delta
+};
+
+// A private size of an existing font for the current layout generation.
+// The shared font in the menu font list is never resized.
+class ScaledFont final : public FontImp
+{
+public:
+    ScaledFont(IFont& Source, int Percent);
+    ScaledFont(ScaledFont const&) = delete;
+    ~ScaledFont();
+    bool IsValid() const { return Font != nullptr; }
 };
 
 // FUN_00417800 (cdecl): read the [TrueType] sections of Path (resolved through Filesys) into

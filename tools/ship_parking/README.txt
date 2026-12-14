@@ -25,7 +25,7 @@ Nine unique recordings with uncommon names remain marked for listening in
 out/ship_parking/audio_ru/manual_review.tsv.
 
 Default: zero owned slots, maximum three per base, 20,000 credits per permanent
-slot. DATA/RPG/ship_parking.ini owns defaults and per-base overrides. Restart the
+slot. Pythonlancer generates DATA/RPG/ship_parking.ini from its templates. Restart the
 game after changing the configuration. A ParkingBase supplies base and seller;
 max_slots, initial_slots and slot_price inherit ParkingDefaults. Zero maximum
 disables additional parking. No shared/global allowance or automatic faction pricing.
@@ -44,13 +44,10 @@ parking; other names remain mission records. Existing ship/equipment/group/weapo
 group serialization is retained. Lowering max_slots never deletes owned rights
 or stored ships; new parking uses min(owned,max_slots), exchange is still allowed.
 
-NPCs use a separate RPG/parking_contacts.ini catalog. generate.py discovers the
-installed bar layouts and avoids authored fixtures and existing RPG reservations.
-Standing placements are preferred, then seated male placements. Three special
-story rooms have no suitable marker; bases without a bar or missing definitions
-are listed in parking_report.json. Existing story contacts are not overwritten.
-The generator preserves installed pricing overrides. Re-run it after regenerating
-world content. A standalone copy is installed in Pythonlancer/tools/ship_parking.py.
+UniverseManager builds RPG/parking_contacts.ini and the seller list from the
+same eligible bases. It assigns local bar markers while respecting authored
+fixtures and other RPG reservations. The standalone generate.py exports the
+verified registry offline. It cannot add sellers by scanning installed bars.
 All parking DATA output goes through tools.data_folder.DataFolder, including
 staging, installation and rollback. The module accepts an explicit root, supports
 sync_ship_parking for the generated set, and owns sync_data_file/remove_data_file
@@ -79,7 +76,7 @@ save round trips including empty rights, migration/over-cap saves, mission cache
 SP-only behavior, dialogue cancellation and repeat visits. The contact harness
 also checks direct dialog entry without a preceding movie and lifecycle cleanup.
 In-game acceptance: verify NPC placement/camera, RU/EN captions and parking layout;
-buy at Bismarck and Bremen, fill three slots, exchange, save/reload, and take a
+buy at Bismarck and Avalon, fill three slots, exchange, save/reload, and take a
 courier assignment with the parking lot full. Harness tests do not validate pixels.
 
 Avalon voiced conversation (rm0002)
@@ -100,8 +97,7 @@ stale/error outcomes, plus greeting/success variants. Spoken wording avoids
 fixed prices/limits; the UI renders current configuration and the quoted price.
 Buying requires reputation strictly greater than zero with the seller's faction.
 Both quote and purchase check it; a failed purchase never deducts money. Existing
-owned berths remain usable. All 233 sellers have a refusal branch, including the
-55 voiced conversations; the remaining sellers use text. English refusal audio
+owned berths remain usable. The older data included 233 sellers. English refusal audio
 and scenes are generated through the existing VoiceStudio/RPG pipeline.
 
 Commands (Pythonlancer venv; RPG CLI runs from Pythonlancer):
@@ -133,23 +129,22 @@ Pending panel requests can be replaced or cancelled while the service closes.
 The ship card contains IdsInfo1 and IdsInfo only: the separate comparison
 labels/values IdsInfo2/IdsInfo3 are no longer appended.
 
-Coverage comes from the instantiated Pythonlancer UniverseManager: every IS_BASE
-dockable with have_shipdealer(), including locked/story bases. The first audit
-found 55 out of 423 bases, with 52 existing parking contacts. No other source base
-has an installed standalone ShipDealer room. Three custom base definitions were
-missing: co_mad_04_base, arch_01_base, heavy_barrel2_01_base. They receive the
-existing Ocho-Rios split-room interior with their own base nickname. Dock locks
-are unchanged. Malta's source interior flag says no bar, but its actual custom
-base has a Bar; the generator validates actual rooms and camera markers.
+12 December 2026
+DockableObject.have_ship_parking() checks IS_BASE, the bar, have_shipdealer(),
+base.is_story() and system.IS_STORY. Parking requires an actual sales room.
+The previous registry included 55 bases, of which 11 are story bases. Two
+fixed interiors, om11_01_base and sig42_01_base, declare sales but contain
+no StartShipDealer. The generator reports both and skips them. The current
+42 active sellers each have a single contact in their local Bar. A former
+standalone exporter left 232 entries in the installed catalog. Rebuilding the
+catalog from the source objects eliminates those stale entries.
 
 managers/parking_commandants.py is installed from commandants.py. The end of
 UniverseManager.sync_data calls sync_from_universe after room export. It assigns
 stable rm0100+ IDs, creates per-base scenario JSON, reserves free bar placements,
 checks both cameras and costume parts, and exports via DataFolder. The identity
 registry is story/rpg/parking_commandants.json. Authored rm0002 remains Avalon.
-There are 54 additional conversations of 23 fragments each, with distinct heads,
-bodies and location-specific greetings. Three commandants sit, with chair poses
-and seated gestures. Each group's conversation.thn binds its actor and idle pose;
+Recordings for excluded bases remain available. Each group's conversation.thn binds its actor and idle pose;
 scene_group plus local_scene=1 selects it in Content/client.
 
 English uses the supplied RpgAvalonParkingOfficer reference and Trent's configured
@@ -164,24 +159,25 @@ Use the Pythonlancer venv from this repository:
   python -B tools/ship_parking/build_commandants.py voices
   python -B tools/ship_parking/build_commandants.py install
   python -B tools/ship_parking/check_commandants.py
-Before prepare, run audit_bases.py with Pythonlancer as cwd (absolute script path).
+The user regenerates the universe before running installed-data checks.
 Build Content and freelancer with RPG=1, then build_commandants.py engine.
 Coverage, inventory and installation reports: src/obj/ship_parking/commandants.
 DATA staging, backups and rollback all use tools.data_folder.
 
-Static ShipDealer rooms
-----------------------
-managers/parking_rooms.py follows the actual base Room/file references and adds
-StartShipPark beside every StartShipDealer service. It preserves existing bytes
-and is idempotent. The universe export hook runs this after exporting generated
-rooms, so static interiors such as rh_biz_01_base are covered as well.
-The audited 55 source markets use 35 unique service-room files; 25 lacked parking.
-Two authored interiors declare a market but have no actual ship-sales room:
-om11_01_base uses Deck and sig42_01_base uses Planetscape for parking access.
-The central DataFolder writer permits only the additive hotspot transformation
-for rooms and rejects stale or unrelated room changes.
+ShipDealer rooms
+----------------
+The four battleship deck templates receive ship_parking from the base. Their
+parking hotspot is scoped to the ShipDealer virtual room. Fixed planet interiors
+retain their original files. The client also verifies the physical room or
+active tab, ship access and local seller ID. The parking writer rejects room
+files. No Deck or Planetscape fallback is created for missing ship sales.
+
+Run the following offline checks from this repository with the Pythonlancer venv.
   python -B tools/ship_parking/check_parking_rooms.py
-check_commandants.py verifies one parking hotspot in every actual service room.
+  python -B tools/ship_parking/check_navbar.py
+The first check renders the deck templates against actual base classes and
+checks repeat generation in a temporary directory. The second runs the client
+visibility filters against simulated room and server state.
 
 Parking button and contact icons
 --------------------------------
@@ -190,7 +186,7 @@ Interface/Baseside/parking_p.3db. The P and square frame are native geometry;
 the unique UI material uses normal button tint/highlight/disabled states.
 ui.py build creates the asset from polygons; ui.py apply installs both resource
 DLL translations, text/static.py, the Pythonlancer source asset and DATA via
-DataFolder.sync_parking_ui. parking_ui.py restores the mapping/asset on export.
+DataFolder.sync_parking_ui. parking_ui.py checks the static mapping and exports the icon.
 
 RPG CharacterEncounter accepts icon = rumor or icon = mission (default rumor).
 For RPG behaviors only, the existing extra offer field carries this presentation

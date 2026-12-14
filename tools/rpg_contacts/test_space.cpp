@@ -71,7 +71,7 @@ enum DestroyType {DESTROY_NORMAL};
 unsigned NextShip=100, NextRep=1, Creates=0, Destroys=0;
 bool HaveLoadout=true, HavePilot=true, FailCreate=false;
 bool SpaceEnabled=true;
-int PortConfigInt(char const*,char const*,int){return SpaceEnabled?1:0;}
+int NomadConfigInt(char const*,char const*,int){return SpaceEnabled?1:0;}
 std::map<unsigned,unsigned> Players;
 unsigned PlayerSystem=0;
 std::map<unsigned,int> Objects;

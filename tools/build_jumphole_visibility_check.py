@@ -33,6 +33,7 @@ def main():
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdint>
 #include <limits>
 #include "jumphole_visibility.h"
 #include "jumphole_visual_state.h"
@@ -52,7 +53,26 @@ struct CObject { enum { ClassEqObj=1 }; unsigned ObjectClass=1; MockArch* Archet
 struct CEqObj:CObject { float CloakPercent=0; };
 float LodDistance=1000,Perf=0,FogVisibility=1;bool LodVisible=true;
 namespace Archetype { float CliObjLodDistance(void*){return LodDistance;} }
-struct FSpaceCamera { float Pos[3]={};float const* GetPosition(){return Pos;} };
+struct FSpaceCamera {
+    float Pos[3]={};
+    int Viewport[4]={0,0,1365,767};
+    float const* GetPosition(){return Pos;}
+    int const* GetViewport(){return Viewport;}
+    float GetHalfFovXDeg(){return 35;}
+    float GetFovYDeg(){return 27.69f;}
+    float GetZNear(){return 1;}
+    float GetZFar(){return 20000;}
+};
+constexpr int GR_OK=0;
+struct FRPExTexture {};
+struct MockPipeline {
+    FRPExTexture Depth;
+    int GetSceneDepth(FRPExTexture** Out){*Out=&Depth;return GR_OK;}
+    int GetExTextureSize(FRPExTexture*,unsigned long* W,unsigned long* H){*W=1366;*H=768;return GR_OK;}
+    void GetDepthRange(float*,float*){}
+} Mock;
+namespace RenderEx {MockPipeline* GetPipelineEx(){return &Mock;}}
+namespace DALib {MockPipeline* Pipeline=&Mock;}
 FSpaceCamera* AsCamera(FSpaceCamera* C){return C;}
 enum { kGameOptAlchemyLod,kGameOptNebula };
 bool GetGameOption(int){return true;}
@@ -62,10 +82,20 @@ int EffectTypeIndexFromName(char const*){return 7;}
 FEffectTypeInfo const* EffectTypeInfoByIndex(int){return &Info;}
 float GetPerfGenericEffectPerf(){return Perf;}
 bool EffectTypeLodBlend(int,FSpaceCamera*,float,float*){return LodVisible;}
-void* GetSpaceFieldController(){return nullptr;}
-unsigned GetSpaceFieldEnclosure(){return 0;}
-float GetSpaceFieldRadiusSq(){return 1e9f;}
-namespace NebulaVolume { float EffectVisibility(float const*,float const*){return FogVisibility;} }
+struct FNebulaEffect {
+    float Immersion=1;
+    float ZoneExteriorFactor(float const*){return Immersion;}
+} Field;
+unsigned Enclosure=0;
+float FieldRadius=3600;
+void* GetSpaceFieldController(){return Enclosure ? &Field : nullptr;}
+unsigned GetSpaceFieldEnclosure(){return Enclosure;}
+float GetSpaceFieldRadiusSq(){return FieldRadius*FieldRadius;}
+bool Registered=false;
+namespace NebulaVolume {
+    bool UsesMaterialFog(FNebulaEffect const* N){return Registered && N==&Field;}
+    float EffectVisibility(float const*,float const*){return FogVisibility;}
+}
 struct FClientGameobj {
     int ManagerKind=2; unsigned Type=0x800,Id=1; int TypeStatus=0;
     int get_type(unsigned& T){T=Type;return TypeStatus;}
@@ -74,12 +104,13 @@ struct FClientGameobj {
 struct FClientSolarGameobj : FClientGameobj {
     void* Field_0x204=nullptr; Transform World;
     CEqObj Object;CObject const* cobject()const{return &Object;}
-    unsigned Slot18c(unsigned*){return 0;}
+    unsigned HostField=0;
+    unsigned Slot18c(unsigned*){return HostField;}
     Transform const& get_transform(){return World;}
 };
 unsigned CreateID(char const* s){unsigned h=2166136261u;while(*s)h=(h^unsigned(*s++))*16777619u;return h;}
 bool Enabled=true,ResourcesReady=true;int ReadyCalls=0;
-int PortConfigInt(char const*,char const*,int){return Enabled;}
+int NomadConfigInt(char const*,char const*,int){return Enabled;}
 bool Ready(){++ReadyCalls;return ResourcesReady;}
 struct FEffectArch { int EffectType=7; };
 FEffectArch const* FindEffectArch(unsigned const*){static FEffectArch A;return &A;}
@@ -94,7 +125,7 @@ FJumpShipEffect const* G_Transit=nullptr;float G_TransitTime=0;
 float G_TransitPalette[4]={1,1,1,0};bool G_TransitLogged=false;
 void ResolvePalette(FState& S){S.PaletteReady=true;} // palette resolution is separately tested below
 '''
-    signatures = ["bool Eligible(", "FState& Track(", "bool Claim(", "float WorldVisibility(",
+    signatures = ["bool Eligible(", "FState& Track(", "bool Claim(", "float WorldVisibility(", "bool OpticsConstants(",
                   "bool JumpHoleVisualReplaceAttached(", "bool JumpHoleVisualReplaceActivation(",
                   "void JumpHoleVisualTick(", "void JumpHoleVisualEvent(", "void JumpHoleVisualForget(",
                   "void JumpHoleVisualBindTransit(", "void JumpHoleVisualForgetTransit("]
@@ -126,6 +157,73 @@ int main(){
     Check(Track(&A).Phase.Time==0&&Track(&A).World.Translation.X==100,"pointer reuse after Forget starts fresh state");
     FSpaceCamera camera;float view[3]={0,0,-50};auto& visible=Track(&A);
     Check(WorldVisibility(visible,&camera,view,50)==1,"visible host passes production visibility composition");
+    float projection[16]={},optics[48]={};
+    for(float width:{1024.f,1366.f,1920.f,2560.f}){
+        float height=width<1400?768.f:1080.f;
+        projection[5]=1.9f;
+        projection[0]=projection[5]*height/width;
+        Check(OpticsConstants(&camera,optics,0,0,0,0,1,projection),"valid world optics projection");
+        for(float ndc:{-.85f,-.52f,0.f,.63f,.85f}){
+            float x=ndc*optics[20]*projection[0];
+            float y=ndc*optics[21]*projection[5];
+            Check(std::fabs(x-ndc)*width<.01f && std::fabs(y-ndc)*height<.01f,
+                  "world mirror and volume use identical horizontal and vertical scales");
+        }
+    }
+    projection[0]=0;
+    Check(!OpticsConstants(&camera,optics,0,0,0,0,1,projection),"invalid projection skips mirror");
+    Info.PbubbleFar=10000;
+    Enclosure=2;
+    A.HostField=static_cast<unsigned>(reinterpret_cast<uintptr_t>(&Field));
+    Check(WorldVisibility(visible,&camera,view,3600)==0,"fog limit remains closed");
+    Check(Near(WorldVisibility(visible,&camera,view,2970),.5f),"halfway through fog fade");
+    Check(Near(WorldVisibility(visible,&camera,view,2340),1),"full strength before exclusion");
+    float last=0;
+    for(int d=3620;d>=2200;d-=5){
+        float gain=WorldVisibility(visible,&camera,view,float(d));
+        Check(gain>=last && gain-last<.0061f,"continuous approach across field cutoff");
+        last=gain;
+    }
+    FieldRadius=15000;
+    Check(Near(WorldVisibility(visible,&camera,view,3600),1),"exclusion uses its own fog range");
+    Registered=true;
+    FogVisibility=.42f;
+    view[2]=-5500;
+    Check(Near(WorldVisibility(visible,&camera,view,5500),.42f),"registered fog lets glow through beyond the camera fog radius");
+    FieldRadius=15000;
+    Check(Near(WorldVisibility(visible,&camera,view,5500),.42f),"changing camera exclusion alone cannot pop the glow");
+    FogVisibility=0;
+    Check(WorldVisibility(visible,&camera,view,5500)==0,"dense path blocks distant glow");
+    FogVisibility=1;
+    view[2]=-8750;
+    Check(Near(WorldVisibility(visible,&camera,view,8750),.5f),"registered fog keeps pbubble taper");
+    view[2]=-10000;
+    Check(WorldVisibility(visible,&camera,view,10000)==0,"registered fog keeps pbubble limit");
+    view[2]=-50;
+    Registered=false;
+
+    auto nearLod=JumpHoleVisualLod(1600);
+    auto middle=JumpHoleVisualLod(3200);
+    auto farLod=JumpHoleVisualLod(6400);
+    Check(nearLod.Optics==1&&nearLod.Funnel==1,"full mouth on close approach");
+    Check(middle.Optics==0&&middle.Funnel==1,"middle funnel without scene copies");
+    Check(farLod.Optics==0&&farLod.Funnel==0,"distant cloud only");
+    Check(Near(JumpHoleVisualLod(4800).Funnel,.5f)&&Near(JumpHoleVisualLod(2400).Optics,.5f),"smooth LOD midpoints");
+    bool continuous=true;
+    auto prev=JumpHoleVisualLod(11000);
+    for(int d=10999;d>=0;--d) {
+        auto lod=JumpHoleVisualLod(float(d));
+        continuous=continuous&&lod.Optics<=lod.Funnel&&lod.Funnel<=1;
+        continuous=continuous&&lod.Funnel>=prev.Funnel&&lod.Funnel-prev.Funnel<.0005f;
+        continuous=continuous&&lod.Optics>=prev.Optics&&lod.Optics-prev.Optics<.001f;
+        prev=lod;
+    }
+    Check(continuous,"monotone camera-distance LOD weights at every metre");
+    A.HostField=0;
+    Check(WorldVisibility(visible,&camera,view,3000)==0,"external hole hidden in core");
+    Enclosure=1;Field.Immersion=.5f;
+    Check(Near(WorldVisibility(visible,&camera,view,3000),.5f),"external hole fades with camera immersion");
+    Enclosure=0;Info.PbubbleFar=1000;
     FogVisibility=0;Check(WorldVisibility(visible,&camera,view,50)==0,"zero fog transmittance produces exactly zero draw gain");FogVisibility=.25f;Check(Near(WorldVisibility(visible,&camera,view,50),.25f),"fractional fog transmittance scales the draw gain");FogVisibility=1;
     A.Object.CloakPercent=1;Check(WorldVisibility(visible,&camera,view,50)==0,"fully cloaked host has zero draw gain");A.Object.CloakPercent=0;
     MockArch arch;A.Object.Archetype=&arch;Check(WorldVisibility(visible,&camera,view,1000)==0,"authored archetype LOD distance culls host");A.Object.Archetype=nullptr;

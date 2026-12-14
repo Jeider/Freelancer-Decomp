@@ -570,6 +570,10 @@ namespace
         using pub::Controller::EMessage;
         switch (MessageId)
         {
+        case EMessage::DockComplete:
+        case EMessage::JumpInComplete:
+            CargoFleetJump(MessageId == EMessage::JumpInComplete, static_cast<unsigned const*>(Parms));
+            break;
         case EMessage::PlayerWorthChanged:
         {
             // 06effb34

@@ -15,10 +15,10 @@ common = common.split('#include "common_reputation.h"')[0]  # unrelated costume 
 common = common.replace('#include "graphics_adapter.h"', '')
 common = common.replace('client ? GraphicsAdapter::Detect() : GraphicsAdapter::Info{}', 'GraphicsAdapter::Detect()')
 common = common.replace('bool const client=executable && _strnicmp(executable+1,"freelancer",10)==0;', '(void)executable;')
-grade = (root/'src/freelancer/Client/color_grade_preferences.cpp').read_text().replace('#include "common_misc.h"','').replace('#include "port_config.h"','')
+grade = (root/'src/freelancer/Client/color_grade_preferences.cpp').read_text().replace('#include "common_misc.h"','').replace('#include "nomad_config.h"','')
 ui = (root/'src/freelancer/Client/nn_preferences_graphics.cpp').read_text()
 ui = ui[ui.index('namespace\n{'):]
-assert 'Russian()' not in ui and 'PortLanguage' not in ui
+assert 'Russian()' not in ui and 'NomadLegacyLanguage' not in ui
 perf = (root/'src/freelancer/Client/perf_options.cpp').read_text()
 save = perf[perf.index('void SavePerfOptions('):]
 room_scope = 'float G_Slots[8]={};bool G_PerfRoomScope=false;\n'+perf[perf.index('float GetPerfOptionSlot('):perf.index('void ApplyChangedPerfOptions(')]
@@ -37,13 +37,19 @@ stub = r'''
 #include "travel_quality.h"
 #include "hud_interface_ids.h"
 #include "color_grade_preferences.h"
-int __cdecl PortConfigInt(char const* section,char const*,int fallback){return !strcmp(section,"ColorGrade")?3:fallback;}
+int __cdecl NomadConfigInt(char const* section,char const*,int fallback){return !strcmp(section,"ColorGrade")?3:fallback;}
 bool GetUserDataPath(char* p){return GetCurrentDirectoryA(MAX_PATH,p)!=0;}
-char const* PortLanguage(){return "ru";}
+char const* NomadLegacyLanguage(){return "ru";}
 void GetIdsStringWWithRawFallback(unsigned id,wchar_t* text,int count){
  swprintf_s(text,count,L"IDS%u",id);
 }
-namespace NativeSubtitles { bool enabled=true;bool CutsceneEnabled(){return enabled;}void SetCutsceneEnabled(bool value){enabled=value;} void WritePreferences(FILE* f){fprintf(f,"\n[Subtitles]\ncutscenes = %d\n",enabled?1:0);} }
+#include "native_subtitles.h"
+namespace NativeSubtitles {
+ bool enabled=true;int space=DefaultSpaceMode;
+ bool CutsceneEnabled(){return enabled;}void SetCutsceneEnabled(bool value){enabled=value;}
+ int GetSpaceMode(){return space;}void SetSpaceMode(int mode){space=mode;}
+ void WritePreferences(FILE* f){fprintf(f,"\n[Subtitles]\ncutscenes = %d\nspace = %d\n",enabled?1:0,space);}
+}
 namespace HudTilt {float ConfiguredAngle(){return 24.f;}}
 namespace GraphicsAdapter {
  enum Kind {Unknown,Integrated,Discrete};
@@ -96,6 +102,7 @@ void DrawNnDropdownCaret(WireButtonControl*){}
 struct NnPreferences:WinControl {
  bool HitTest(float const*)override;
  FPrefMiscCell SubtitleCells[2];bool SubtitlesValue=true,SubtitlesOriginal=true;
+ int SpaceSubtitlesValue=0,SpaceSubtitlesOriginal=0;
  FPrefMiscCell ColorGradeCell;
  int ColorGradeValue=0,ColorGradeOriginal=0;
  FPrefMiscCell GraphicsCells[GraphicsSettings::Count];
@@ -198,7 +205,7 @@ int main(int argc,char** argv){
   for(int i=0;i<Count;++i)assert(Get(i)==(Maximum(i)-Default(i)));
   assert(!RestartRequired());puts("PASS: fresh process loads all configured values");return 0;
  }
- Write("port.ini","[Render]\nvsync=0\nfps_limit=144\nanisotropy=8\n");
+ Write("nomad_legacy_engine.ini","[Render]\nvsync=0\nfps_limit=144\nanisotropy=8\n");
  Write("PerfOptions.ini","[Graphics]\nshadows=garbage\nrelief=-1\nhighlights=4\nreflections=1junk\nantialiasing=2\nnebulae=2\nfps_limit=999999999999999999999999999999\n");
  assert(Get(Shadows)==3 && Get(Relief)==3 && Get(Highlights)==3 && Get(Reflections)==1);
  assert(Get(Antialiasing)==2 && Get(Nebulae)==2 && Get(VSync)==0 && Get(FpsLimit)==6 && Get(Anisotropy)==3);
@@ -258,7 +265,8 @@ int main(int argc,char** argv){
  assert(RenderValue(all,"black_hole_steps",180)==180 && RenderValue(all,"jumphole_steps",64)==64);
  for(int aa=0;aa<=2;++aa){all[Antialiasing]=aa;assert(RenderValue(all,"smaa",1)==float(aa==2));assert(RenderValue(all,"fxaa",1)==float(aa==1));}
  for(int tier=1;tier<=3;++tier){all[Shadows]=all[Nebulae]=tier;
-  assert(RenderValue(all,"shadow_near_resolution",4096)==float(1<<(tier+9)));
+  assert(RenderValue(all,"shadow_near_resolution",8192)==(tier==1?1024.f:tier==2?4096.f:8192.f));
+  assert(RenderValue(all,"shadow_far_resolution",4096)==float(1<<(tier+9)));
   assert(RenderValue(all,"nebula_steps",128)==float(1<<(tier+4)));
   assert(RenderValue(all,"nebula_enabled",0)==0);
  }
@@ -323,19 +331,37 @@ int main(int argc,char** argv){
  assert(!strcmp(TravelQuality::TradeLaneEntry(3),"PSMain"));
  assert(TravelQuality::HyperspaceScale(0)==0 && TravelQuality::HyperspaceScale(1)==.25f);
  assert(TravelQuality::HyperspaceScale(2)==1.f/3 && TravelQuality::HyperspaceScale(3)==.5f);
- // Both monitor rows are hidden on Details; only the cutscene row is interactive.
+ // Independent cutscene switch and three-way space dropdown on the main page.
  assert(p.SubtitleCells[0].Label->mockHidden && p.SubtitleCells[1].Label->mockHidden);
+ assert(p.SubtitleCells[1].Value->mockHidden && p.SubtitleCells[1].Choice->mockHidden);
  p.CurPage=1;p.SetGraphicsHidden(false);
  assert(!p.SubtitleCells[0].Label->mockHidden && !p.SubtitleCells[1].Label->mockHidden);
- assert(!(p.SubtitleCells[1].Toggle->ButtonBits2&2));
+ assert(!p.SubtitleCells[1].Choice->mockHidden && !p.SubtitleCells[1].Value->mockHidden);
+ assert(p.SpaceSubtitlesValue==NativeSubtitles::DefaultSpaceMode);
  assert(p.SubtitlesValue && NativeSubtitles::CutsceneEnabled());
  p.GraphicsProperty(0x30,p.SubtitleCells[0].Toggle,1);
  assert(!p.SubtitlesValue && p.GraphicsDirty() && NativeSubtitles::CutsceneEnabled());
  p.RevertGraphics();assert(p.SubtitlesValue && !p.GraphicsDirty());
  p.GraphicsProperty(0x30,p.SubtitleCells[0].Toggle,1);p.CommitGraphics();p.SnapshotGraphics();
  assert(!NativeSubtitles::CutsceneEnabled() && !p.SubtitlesValue && !p.GraphicsDirty());
- p.GraphicsProperty(0x30,p.SubtitleCells[1].Toggle,0);assert(!p.SubtitlesValue);
+ auto selectSpace=[&](unsigned mode){
+  p.GraphicsProperty(0x26,p.SubtitleCells[1].Choice,0);
+  assert(p.GraphicsDropdown->open && p.GraphicsDropdown->choices.size()==3);
+  assert(p.GraphicsDropdown->choices[0]==L"IDS238260");
+  assert(p.GraphicsDropdown->choices[1]==L"IDS238492");
+  assert(p.GraphicsDropdown->choices[2]==L"IDS238493");
+  p.GraphicsProperty(0x3e,p.GraphicsDropdown,mode);
+  assert(!p.GraphicsDropdown->open && !p.SubtitlesValue);
+ };
+ selectSpace(2);assert(p.GraphicsDirty() && p.SpaceSubtitlesValue==2);
+ assert(NativeSubtitles::GetSpaceMode()==NativeSubtitles::DefaultSpaceMode);
+ p.RevertGraphics();assert(!p.GraphicsDirty() && p.SpaceSubtitlesValue==NativeSubtitles::DefaultSpaceMode);
+ selectSpace(0);p.CommitGraphics();p.SnapshotGraphics();
+ assert(NativeSubtitles::GetSpaceMode()==0 && !p.GraphicsDirty());
+ selectSpace(1);selectSpace(2);selectSpace(99);assert(p.SpaceSubtitlesValue==2);
+ assert(p.SubtitleCells[1].Value->text==L"IDS238493");
  p.GraphicsProperty(0x26,p.DefaultsButton,0);assert(p.SubtitlesValue);
+ assert(p.SpaceSubtitlesValue==NativeSubtitles::DefaultSpaceMode);
  p.CommitGraphics();p.SnapshotGraphics();p.CurPage=2;p.SetGraphicsHidden(false);
  NnPreferences flight;flight.bInGame=true;assert(flight.CreateGraphicsRows());
   assert(std::fabs(flight.GraphicsCells[0].Label->position[1]-p.GraphicsCells[0].Label->position[1]+.009765625f)<.0001f);
@@ -367,7 +393,7 @@ int main(int argc,char** argv){
  assert(!p.DefaultsButton->mockHidden && !p.CancelButton->mockHidden && p.GraphicsPresetButtons[0]->mockHidden);
  p.GraphicsTab=0;p.ApplyGraphicsTab();
  int active=Get(Shadows);Select(p,Shadows,0);assert(p.bDirty&&Get(Shadows)==active&&Get(Shadows,true)==active);
- assert(ColorGrade::DefaultPreset()==0); // even when authored port.ini requests preset 3
+ assert(ColorGrade::DefaultPreset()==0); // even when authored nomad_legacy_engine.ini requests preset 3
  p.GraphicsProperty(0x26,p.GraphicsCells[Anomalies].Choice,0);
  assert(p.GraphicsDropdown->choices.size()==4);
  p.GraphicsProperty(0x3e,p.GraphicsDropdown,0);assert(p.GraphicsValues[Anomalies]==0);

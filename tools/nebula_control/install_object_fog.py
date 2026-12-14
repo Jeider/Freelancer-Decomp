@@ -30,7 +30,7 @@ def prepare():
         assert base.digest(BUILD / 'bin' / name) == expected, 'Checked build changed: ' + name
     dependencies, count = base.verify_imports()
     resource_size = base.verify_resource(BUILD / 'bin/freelancer.exe')
-    guards = {name: optional_digest(GAME / 'bin' / name) for name in ('D3D9.dll', 'dgVoodoo.conf', 'port.ini')}
+    guards = {name: optional_digest(GAME / 'bin' / name) for name in ('D3D9.dll', 'dgVoodoo.conf', 'nomad_legacy_engine.ini')}
     manifest = {'files': {name: {'before': optional_digest(GAME / name), 'after': base.digest(source)}
                           for name, source in FILES.items()},
                 'checks': base.digest(OUT / 'checks.json'), 'dependencies': dependencies,

@@ -87,7 +87,7 @@ def prepare():
     dependencies, count = verify_renderer_imports()
     guards = [base.GAME / name for name in
               ('freelancer.exe', 'freelancer.pdb', 'Common.dll', 'Common.pdb',
-               'Server.dll', 'Server.pdb', 'Content.dll', 'Shading.dll', 'port.ini')]
+               'Server.dll', 'Server.pdb', 'Content.dll', 'Shading.dll', 'nomad_legacy_engine.ini')]
     guards += [GAME / 'DATA_EXTRA/SHADERS' / name for name in
                ('surface_material.hlsl', 'nebula_volume.hlsl', 'nebula_composite.hlsl',
                 'solar_corona.hlsl', 'solar_rays.hlsl')]

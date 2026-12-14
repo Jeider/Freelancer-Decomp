@@ -1,7 +1,7 @@
 # Modelview относительно камеры (FREELANCER_PRECISE_RENDER)
 
 Нет в оригинальной игре. Флаг сборки `FreelancerPreciseRender` (клиент и `x86math.dll`),
-включается в `port.ini`:
+включается в `nomad_legacy_engine.ini`:
 
 ```ini
 [Render]

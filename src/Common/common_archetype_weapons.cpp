@@ -10,12 +10,12 @@
 
 #include "common_archetype.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "port_plugins.h" // port-only mod plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine mod plugins
 #include "common_mod_plugins_api.h"
 #include <set>
 #endif
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "common_adoxa_api.h"
 #include "common_adoxa.h"
 #include <cstdlib>
@@ -291,10 +291,10 @@ namespace Archetype
             return true;
 
 #ifdef FREELANCER_MOD_PLUGINS
-        // Port-only, the mod's Interceptor.dll (docs/mod_plugins.md): interceptor = true lets
+        // Nomad Legacy Engine, the mod's Interceptor.dll (docs/mod_plugins.md): interceptor = true lets
         // the gun fire in cruise. The plugin read only DATA\EQUIPMENT\gun_equip.ini (a file the
         // mod does not have); every [Gun] is read here.
-        if (PORT_PLUGIN_ON("Interceptor") && Reader.is_value("interceptor"))
+        if (NOMAD_PLUGIN_ON("Interceptor") && Reader.is_value("interceptor"))
         {
             if (Reader.get_value_bool(0) && Nickname.Id != 0)
                 ModInterceptorGuns().insert(Nickname.Id);
@@ -505,9 +505,9 @@ namespace Archetype
             return true;
 
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's AmmoLimit.dll (docs/adoxa.md; 062f6e97): ammo_limit = <n> | *<f> | /<f>
+        // Nomad Legacy Engine, adoxa's AmmoLimit.dll (docs/adoxa.md; 062f6e97): ammo_limit = <n> | *<f> | /<f>
         // (scales MAX_PLAYER_AMMO), after the nickname.
-        if (PORT_PLUGIN_ON("ammolimit") && Nickname.Id != 0 && Reader.is_value("ammo_limit"))
+        if (NOMAD_PLUGIN_ON("ammolimit") && Nickname.Id != 0 && Reader.is_value("ammo_limit"))
         {
             char const* const Limit = Reader.get_value_string(0);
             int Value;
@@ -705,7 +705,7 @@ namespace Archetype
 
     long Munition::BEAM_ARCH_INDEX = -1;
 
-    // Port-only names for code retail inlines into its two callers (they need the protected
+    // Nomad Legacy Engine names for code retail inlines into its two callers (they need the protected
     // static): the LoadEquipment tail 062f930e..062f9347 and Archetype::Free 062fab7f..062fab98.
     void Munition::LoadBeamArchIdx()
     {
@@ -1055,7 +1055,7 @@ std::map<unsigned, int>& AdoxaAmmoLimits()
 
 int __cdecl AdoxaAmmoLimit(unsigned AmmoArchId)
 {
-    if (!PORT_PLUGIN_ON("ammolimit"))
+    if (!NOMAD_PLUGIN_ON("ammolimit"))
         return MAX_PLAYER_AMMO;
     std::map<unsigned, int>::const_iterator const Found = AdoxaAmmoLimits().find(AmmoArchId);
     return Found != AdoxaAmmoLimits().end() ? Found->second : MAX_PLAYER_AMMO;
@@ -1071,6 +1071,6 @@ std::set<unsigned>& ModInterceptorGuns()
 
 bool __cdecl ModGunIsInterceptor(unsigned GunArchId)
 {
-    return PORT_PLUGIN_ON("Interceptor") && ModInterceptorGuns().count(GunArchId) != 0;
+    return NOMAD_PLUGIN_ON("Interceptor") && ModInterceptorGuns().count(GunArchId) != 0;
 }
 #endif

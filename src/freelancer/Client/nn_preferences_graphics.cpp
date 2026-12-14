@@ -104,6 +104,12 @@ namespace
         constexpr int ids[]={PreferenceIds::GraphicsOff,PreferenceIds::ColorGradeNatural,PreferenceIds::ColorGradeWarm,PreferenceIds::ColorGradeCool};
         return IdText(ids[preset]);
     }
+    constexpr int SpaceSubtitlesRow=GraphicsSettings::Count+1;
+    std::wstring SpaceSubtitlesText(int mode)
+    {
+        constexpr int ids[]={PreferenceIds::GraphicsOff,PreferenceIds::SubtitlesBelowPortrait,PreferenceIds::SubtitlesAboveRadar};
+        return IdText(ids[mode]);
+    }
 }
 
 bool NnPreferences::HitTest(float const* ray)
@@ -189,24 +195,29 @@ bool NnPreferences::CreateGraphicsRows()
     GraphicsScroll->SetStepMode(false);
     GraphicsWidgets.push_back(GraphicsScroll);
     SubtitlesValue=SubtitlesOriginal=NativeSubtitles::CutsceneEnabled();
-    for(int i=0;i<2;++i) {
-        auto& cell=SubtitleCells[i];
-        float const y=MainRowY(3+i,bInGame!=0)+.0135f;
-        cell.Label=text(i?"SpaceSubtitlesLabel":"CutsceneSubtitlesLabel",
-            i?L"\u0421\u0443\u0431\u0442\u0438\u0442\u0440\u044b \u0432 \u043a\u043e\u0441\u043c\u043e\u0441\u0435":L"\u0421\u0443\u0431\u0442\u0438\u0442\u0440\u044b \u0432 \u043a\u0430\u0442\u0441\u0446\u0435\u043d\u0430\u0445",-.11f,y,.39f,0,.9f);
+    {
+        auto& cell=SubtitleCells[0];
+        float const y=MainRowY(3,bInGame!=0)+.0135f;
+        cell.Label=text("CutsceneSubtitlesLabel",IdText(PreferenceIds::CutsceneSubtitles).c_str(),-.11f,y,.39f,0,.9f);
         float const at[]={.405f,y-.0145f,0},half[]={.015f,.015f,0};
-        cell.Toggle=static_cast<NnButtonControl*>(CreateToggleButtonControl(i?"SpaceSubtitlesToggle":"CutsceneSubtitlesToggle",
+        cell.Toggle=static_cast<NnButtonControl*>(CreateToggleButtonControl("CutsceneSubtitlesToggle",
             "Interface\\NeuroNet\\Inventory\\check.3db","Interface\\NeuroNet\\Inventory\\repairblackbox.3db",
             "ui_shipview_select",nullptr,at,nullptr,half,0,0,0,0,0x65f,0x67a));
         if(!cell.Label||!cell.Toggle)return false;
         cell.Toggle->SetProperty(0x35,1,0);
         memcpy(cell.Toggle->Colour,&G_NnPaletteArgb_679b94,4);
         GraphicsWidgets.push_back(cell.Toggle);
-        if(i) {
-            cell.Label->TextColour=G_NnPaletteArgb_679b94;
-            cell.Toggle->ButtonBits2&=~2u;
-            cell.Toggle->Flags&=~kWin3DPickable;
-        }
+    }
+    SpaceSubtitlesValue=SpaceSubtitlesOriginal=NativeSubtitles::GetSpaceMode();
+    {
+        auto& cell=SubtitleCells[1];
+        float const y=MainRowY(4,bInGame!=0)+.0135f;
+        cell.Label=text("SpaceSubtitlesLabel",IdText(PreferenceIds::SpaceSubtitles).c_str(),-.11f,y,.29f,0,.9f);
+        cell.Value=text("SpaceSubtitlesValue",L"",.188f,y,.207f,1,.9f);
+        float const at[]={.302f,y-.0145f,0},half[]={.121f,.0145f,0};
+        cell.Choice=static_cast<WireButtonControl*>(CreateWireButtonControl("SpaceSubtitlesChoice","ui_select_item",at,half,0,0,0,0,0xf));
+        if(!cell.Label||!cell.Value||!cell.Choice)return false;
+        GraphicsWidgets.push_back(cell.Choice);
     }
     float hintY=-.23f;
     ColorGradeValue=ColorGradeOriginal=ColorGrade::ConfiguredPreset();
@@ -311,7 +322,10 @@ void NnPreferences::ApplyGraphicsTab()
     if(GraphicsInteriorSeparator)GraphicsInteriorSeparator->SetOffset(.1565f-GraphicsColumnShift*.5f,
         DetailRowY(separatorRow,bInGame!=0)-.0145f,GraphicsInteriorSeparator->Offset[2]);
     Visible(GraphicsInteriorSeparator,image && separatorRow>=0 && separatorRow<GraphicsVisibleRows);
-    for(auto& cell:SubtitleCells) { Visible(cell.Label,main);Visible(cell.Toggle,main); }
+    for(auto& cell:SubtitleCells) {
+        Visible(cell.Label,main);Visible(cell.Toggle,main);
+        Visible(cell.Value,main);Visible(cell.Choice,main);
+    }
     Visible(ColorGradeCell.Label,main);
     Visible(ColorGradeCell.Value,main);
     Visible(ColorGradeCell.Choice,main);
@@ -358,7 +372,7 @@ void NnPreferences::RefreshGraphicsRows()
         pending|=GraphicsValues[i]!=GraphicsSettings::Get(i);
     }
     SubtitleCells[0].Toggle->SetProperty(0x30,SubtitlesValue,0);
-    SubtitleCells[1].Toggle->SetProperty(0x30,0,0);
+    SubtitleCells[1].Value->SetText(SpaceSubtitlesText(SpaceSubtitlesValue).c_str());
     ColorGradeCell.Value->SetText(GradeText(ColorGradeValue).c_str());
     unsigned hint=PreferenceIds::GraphicsRestartHint;
 #ifdef FREELANCER_DLSS5
@@ -373,6 +387,7 @@ void NnPreferences::RefreshGraphicsRows()
 void NnPreferences::SnapshotGraphics()
 {
     SubtitlesValue=SubtitlesOriginal=NativeSubtitles::CutsceneEnabled();
+    SpaceSubtitlesValue=SpaceSubtitlesOriginal=NativeSubtitles::GetSpaceMode();
     ColorGradeValue=ColorGradeOriginal=ColorGrade::ConfiguredPreset();ColorGrade::Cancel();
 #ifdef FREELANCER_DLSS5
     NeuralEnabled=NeuralEnabledOriginal=BaseNeural::ConfiguredEnabled();
@@ -386,6 +401,7 @@ void NnPreferences::SnapshotGraphics()
 void NnPreferences::CommitGraphics()
 {
     NativeSubtitles::SetCutsceneEnabled(SubtitlesValue);
+    NativeSubtitles::SetSpaceMode(SpaceSubtitlesValue);
     ColorGrade::Commit(ColorGradeValue);
 #ifdef FREELANCER_DLSS5
     BaseNeural::CommitEnabled(NeuralEnabled);
@@ -396,6 +412,7 @@ void NnPreferences::CommitGraphics()
 void NnPreferences::RevertGraphics()
 {
     SubtitlesValue=SubtitlesOriginal;
+    SpaceSubtitlesValue=SpaceSubtitlesOriginal;
     ColorGradeValue=ColorGradeOriginal;ColorGrade::Preview(ColorGradeValue);
 #ifdef FREELANCER_DLSS5
     NeuralEnabled=NeuralEnabledOriginal;BaseNeural::PreviewEnabled(NeuralEnabled);
@@ -410,6 +427,7 @@ void NnPreferences::RevertGraphics()
 bool NnPreferences::GraphicsDirty() const
 {
     if(SubtitlesValue!=SubtitlesOriginal)return true;
+    if(SpaceSubtitlesValue!=SpaceSubtitlesOriginal)return true;
     if(ColorGradeValue!=ColorGradeOriginal)return true;
 #ifdef FREELANCER_DLSS5
     if(NeuralEnabled!=NeuralEnabledOriginal)return true;
@@ -457,7 +475,19 @@ bool NnPreferences::GraphicsProperty(int msg, Win3D* source, uintptr_t value)
         if(msg==0x30) { SubtitlesValue=value==0;RefreshGraphicsRows();UpdateDirty(-1,-1.f); }
         return true;
     }
-    if(source==SubtitleCells[1].Toggle) return true;
+    if(CurPage==1 && source==SubtitleCells[1].Choice) {
+        if(msg==0x26) {
+            if(VideoModeDropdown) VideoModeDropdown->Close();
+            GraphicsDropdown->Close();
+            GraphicsDropdownRow=-1;
+            std::vector<std::wstring> choices;
+            for(int i=NativeSubtitles::SpaceOff;i<=NativeSubtitles::AboveRadar;++i)
+                choices.push_back(SpaceSubtitlesText(i));
+            if(GraphicsDropdown->Open(.181f,MainRowY(4,bInGame!=0)+.0135f,.242f,choices,SpaceSubtitlesValue))
+                GraphicsDropdownRow=SpaceSubtitlesRow;
+        }
+        return true;
+    }
     for (int tab=0;tab<2;++tab) if (CurPage==2 && msg==0x26 && source==GraphicsTabButtons[tab])
     {
         if (GraphicsDropdown) GraphicsDropdown->Close();
@@ -483,6 +513,14 @@ bool NnPreferences::GraphicsProperty(int msg, Win3D* source, uintptr_t value)
     {
         int const row=GraphicsDropdownRow;
         GraphicsDropdown->Close();GraphicsDropdownRow=-1;
+        if(CurPage==1 && row==SpaceSubtitlesRow) {
+            if(value<=NativeSubtitles::AboveRadar) {
+                SpaceSubtitlesValue=int(value);
+                RefreshGraphicsRows();
+                UpdateDirty(-1,-1.f);
+            }
+            return true;
+        }
         if(CurPage==1 && row==GraphicsSettings::Count){
             if(value<=3){ColorGradeValue=int(value);ColorGrade::Preview(ColorGradeValue);RefreshGraphicsRows();UpdateDirty(-1,-1.f);}
             return true;
@@ -495,7 +533,10 @@ bool NnPreferences::GraphicsProperty(int msg, Win3D* source, uintptr_t value)
     }
     if (source==DefaultsButton && msg==0x26)
     {
-        if(CurPage==1) SubtitlesValue=true;
+        if(CurPage==1) {
+            SubtitlesValue=true;
+            SpaceSubtitlesValue=NativeSubtitles::DefaultSpaceMode;
+        }
         ColorGradeValue=ColorGrade::DefaultPreset();ColorGrade::Preview(ColorGradeValue);
 #ifdef FREELANCER_DLSS5
         if(NeuralEnabled)
@@ -543,6 +584,8 @@ void NnPreferences::DrawGraphicsDropdown()
 {
     if ((CurPage!=1 && CurPage!=2) || bConfirmMode || bVideoConfirm || bFlipping) return;
     if(ColorGradeCell.Choice&&(ColorGradeCell.Choice->Flags&kWin3DVisible))DrawNnDropdownCaret(ColorGradeCell.Choice);
+    if(SubtitleCells[1].Choice && (SubtitleCells[1].Choice->Flags&kWin3DVisible))
+        DrawNnDropdownCaret(SubtitleCells[1].Choice);
     for (auto const& cell:GraphicsCells)
         if (cell.Choice && (cell.Choice->Flags&kWin3DVisible)) DrawNnDropdownCaret(cell.Choice);
     if (GraphicsDropdown) GraphicsDropdown->Draw();

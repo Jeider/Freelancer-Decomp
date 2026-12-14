@@ -384,7 +384,7 @@ were rejected. v3 is v1's shape with v2's fixes: no `clip` / dither (outline and
 static per-rock turn from the seed), per-field lighting, the dynamic asteroids' texture and tint. The current
 renderer splits large, opaque rocks (alpha cutout and depth write) from small or fading rocks (alpha blend).
 
-Switches (`bin/port.ini [Render]`): `far_rocks = 1` (master), `far_rocks_auto = 0` (1 = every field with a
+Switches (`bin/nomad_legacy_engine.ini [Render]`): `far_rocks = 1` (master), `far_rocks_auto = 0` (1 = every field with a
 `[Band]` and no `[FarRocks]` gets a default one that replaces the band; for testing without data edits),
 `far_rocks_max_total = 24000` (rocks drawn per frame, shared proportionally among visible fields),
 `far_rocks_static_vb = 1` (each field's rocks in a static GPU vertex buffer, uploaded once; 0 = sent every frame
@@ -581,7 +581,7 @@ geometry duplication but does not remove the GPU cost of those triangles. In-gam
 
 Far rocks give a field discrete, resolvable rocks; between them a real belt shows the unresolved small debris.
 The field dust is that: a faint, clumpy lit haze filling the zone ellipsoid, brighter on its sun side, glowing
-when you look toward the sun through it, cut by a planet's shadow. `field_dust.cpp`, `field_dust.hlsl`; port.ini
+when you look toward the sun through it, cut by a planet's shadow. `field_dust.cpp`, `field_dust.hlsl`; nomad_legacy_engine.ini
 `[Render] field_dust` (1), `field_dust_auto` (0: 1 = every field with a `[Band]` and no `[FieldDust]` gets the
 defaults, for testing), `field_dust_resolution` (0.5, 0.25..1: scale of the march target).
 

@@ -41,6 +41,9 @@
 
 #include "nebula_volume.hlsli"
 
+#ifndef NEBULA_RHEINLAND
+#define NEBULA_RHEINLAND 0
+#endif
 #ifndef NEBULA_ICE
 #define NEBULA_ICE 0
 #endif
@@ -62,6 +65,9 @@
 #define NEBULA_MAX_STEPS 128
 // The key-light shadow ray: fixed steps; volumetric.ini shadow_steps (0..6) gives the trailing
 // ones zero weight. Far away (level of detail) the 3 pair-merged samples of ShadowStepHalf.
+#ifndef NEBULA_FOUR_SHADOWS
+#define NEBULA_FOUR_SHADOWS 0
+#endif
 #define NEBULA_SHADOW_STEPS 6
 #define NEBULA_SHADOW_STEPS_HALF 3
 #define NEBULA_MAX_EXCLUSIONS 8
@@ -81,8 +87,7 @@ float4 ProjZ : register(c0);         // projection z/w rows (RPExLinearDepth)
 float4 ViewRect : register(c1);      // camera viewport in target UV: x0, y0, width, height
 float4 ProjInv : register(c2);       // x 1/ScaleX, y 1/ScaleY, zw half a full-res texel
 float4 CamRow[3] : register(c3);     // camera view rotation rows (world -> view, view looks -z)
-float4 ZoneCentre : register(c6);    // xyz nebula zone centre, w unused (was the edge softness;
-                                     // the shell width in c88 replaces it)
+float4 ZoneCentre : register(c6);    // xyz nebula centre, w < 0 reuses this frame's sky
 float4 ZoneRow[3] : register(c7);    // zone local axis / radius, per row
 float4 March : register(c10);        // x steps, y march cap (m from the zone entry), z step
                                      // distribution, w jitter
@@ -115,7 +120,7 @@ float4 ShadowStep[NEBULA_SHADOW_STEPS] : register(c29); // x distance along the 
                                      // weight (sigma * density * length; 0 = step unused)
 float4 Misc : register(c35);         // x exclusion count, y point light count, z in-shader
                                      // tonemap mode (8-bit target only), w its exposure
-float4 TargetSize : register(c36);   // xy this target's size in pixels, z tonemap white
+float4 TargetSize : register(c36);   // xy target pixels, z tonemap white, w exclusion density
 // Exclusion zones (up to 8, nearest first): centre + 1 / edge fraction, then the three local
 // rows; row 0's w is the haze density scale inside the zone minus 1, row 1's w the zone's
 // bounding radius (m). (Reciprocal and offset precomputed: see c19.w.)
@@ -136,7 +141,7 @@ float4 Exterior : register(c78);     // x volume strength (exterior fade), y pix
                                      // the scene depth (drawn before the opaque scene)
 float4 Budget : register(c79);       // x instructions per step, y per exclusion and step, z the
                                      // executed-instruction budget, w 1 / haze shadow fade-in (m)
-float4 MacroShadow : register(c80);  // x haze extinction of the large-scale shadow (1/m)
+float4 MacroShadow : register(c80);  // x haze extinction, y inverse cloud fade, z interleave steps
 float4 ShadowStepHalf[NEBULA_SHADOW_STEPS_HALF] : register(c81); // pair-merged shadow steps
 float4 LightShape : register(c84);   // x soft core radius^2 (m^2), y 1 / light radius^2,
                                      // z 1 - g^2 (phase), w extinction factor light - sample
@@ -256,7 +261,7 @@ float NebulaBaseCloud(float3 Pn)
 }
 
 // One exclusion zone (centre + 1 / edge fraction, the three local rows, row 0's w the haze
-// density scale inside it minus 1): the haze thins, the clouds go.
+// density scale inside it minus 1). Combine the exclusion masks before applying the cloud floor.
 void NebulaExclusionZone(float3 P, float4 Centre, float4 Row0, float3 Row1, float3 Row2,
                          inout float Thin, inout float KeepClouds)
 {
@@ -316,10 +321,11 @@ float NebulaVein(float3 W, float3 Flow)
 }
 #endif
 
-void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float LodF,
+void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float LodF, float Dt,
                   out float Haze, out float Cloud, out float ColourNoise, out float3 Warped,
-                  out float3 Local)
+                  out float3 Local, out float Filaments)
 {
+    Filaments = 0.0;
     Haze = 0.0;
     Cloud = 0.0;
     ColourNoise = 0.5;
@@ -339,7 +345,7 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
     if (Qd >= Halo.x)
         return;
 
-    // Exclusion zones: the clouds go, the haze thins to the zone's fog_far visibility. Only
+    // Exclusion zones: reduce the local density according to immersion. Only
     // where the ray runs through one of their bounding spheres.
     float Thin = 1.0;
     float KeepClouds = 1.0;
@@ -371,6 +377,10 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
         [branch] if (ExRange.z > 7.5)
             NebulaExclusionZone(P, ExclusionCentre[7], ExclusionRow0[7], ExclusionRow1[7].xyz,
                                 ExclusionRow2[7].xyz, Thin, KeepClouds);
+
+        // A shared floor keeps overlapping exclusions from clearing the same cloud twice.
+        KeepClouds += (1.0 - KeepClouds) * TargetSize.w;
+        Thin = max(Thin, KeepClouds);
     }
 
     // The clear radius around the camera ([Fog] near).
@@ -398,7 +408,11 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
     // the shell the threshold rises toward 1 (Outer^2 * Shell.w of the way: sparse puffs and
     // wisps near the surface, none beyond it), and far away the ramp widens about its middle
     // (LOD 0 = exactly NebulaCloudFromBase).
-#if NEBULA_ICE
+#if NEBULA_FIBRE
+    float3 Warp = EdgeWarp(tex3Dlod(Noise, float4(Pn * WarpNoise.w + WarpNoise.xyz, 0.0)));
+#elif NEBULA_RHEINLAND
+    float3 Warp = RheinlandWarp(tex3Dlod(Noise, float4(Pn * WarpNoise.w + WarpNoise.xyz, 0.0)));
+#elif NEBULA_ICE
     // Only the low-frequency channels bend the ice. The 8/16-cell Worley channels
     // would crumple thin sheets below the ray step size and turn them into grain.
     float4 WarpSample = tex3Dlod(Noise, float4(Pn * WarpNoise.w + WarpNoise.xyz, 0.0));
@@ -417,6 +431,11 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
     float4 Base = tex3Dlod(Noise, float4(Warped * BaseNoise.w + BaseNoise.xyz, 0.0));
 #endif
     ColourNoise = Base.a;
+#if NEBULA_FIBRE
+    Filaments = EdgeFilaments(Base, Warp, DetailFade, Dt * BaseNoise.w);
+#elif NEBULA_RHEINLAND
+    Filaments = RheinlandFilaments(Base, Shape.x) * DetailFade;
+#endif
     // A second scale of rounded cellular lobes builds cumulus-like cloud shoulders.
     Base.r = saturate(Base.r + (Base.g - 0.5) * PuffTexOffset.w);
 #if NEBULA_ICE
@@ -426,30 +445,34 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
 #endif
     float Rise = Outer * Outer * Shell.w * (1.0 - Shape.x);
     float C = saturate((Base.r - ShellMore.w - Rise) * (Shape.y / (1.0 + LodF * ShellMore.y)) + 0.5);
+#if NEBULA_FIBRE
+    // Nearby wisps can also occupy a gap between the large banks.
+    if (T > ShapeMore.y && (C > 0.0 || T < ShapeMore.z))
+    {
+        float4 Detail = tex3Dlod(Noise, float4(Warped * DetailNoise.w + DetailNoise.xyz, 0.0));
+        float2 Bank = EdgeBanks(Base, Detail, C, Shape.z, Shape.w, DetailFade);
+        [branch] if (T < ShapeMore.z)
+        {
+            float Fade = saturate((T - ShapeMore.y) * PuffColourB.w);
+            Fade = Fade * Fade * (3.0 - 2.0 * Fade);
+            Bank = EdgeNearPuffs(Bank, Detail, Fade, Outer, DetailFade);
+            Filaments += EdgeNearThreads(Base, Detail, Fade, DetailFade) * KeepClouds * (1.0 - Outer);
+        }
+        Cloud = Bank.x * Profile * KeepClouds * Clear;
+        ColourNoise = Bank.y;
+    }
+#else
     if (C > 0.0)
     {
         // Only inside a cloud: the detail lookup that erodes its edges (far away blended
         // toward the detail's mean, so the edges do not shimmer once a texel is under a pixel).
-#if NEBULA_FIBRE
-        // Fibres: the detail noise read with its coordinates squeezed along the local flow (the
-        // warp vector, smooth in space), so its features become long strands that bend with
-        // the swirls; their thin ridges are the bright fibres, clear between them. Erosion is
-        // the fibre strength, wispiness how thin they are.
-        if (DetailFade > 0.0)
-        {
-            float3 Flow = normalize(Warp + float3(1.0e-4, 0.0, 0.0));
-            float3 Q = Warped * DetailNoise.w;
-            Q -= Flow * (dot(Q, Flow) * 0.96); // 25 times longer along the flow
-            float N = tex3Dlod(Noise, float4(Q + DetailNoise.xyz, 0.0)).g;
-            float Ridge = pow(saturate(1.0 - abs(N * 2.0 - 1.0)), 2.0 + Shape.w * 10.0);
-            C *= lerp(1.0, 2.8 * Ridge, Shape.z * DetailFade); // clear between the fibres
-        }
-#else
         float2 Detail = float2(0.5, 0.5);
         if (DetailFade > 0.0)
             Detail = lerp(Detail, tex3Dlod(Noise, float4(Warped * DetailNoise.w + DetailNoise.xyz,
                                                           0.0)).gb, DetailFade);
         C = NebulaErode(C, Detail, Shape.z, Shape.w);
+#if NEBULA_RHEINLAND
+        ColourNoise = saturate(RheinlandRim(C, Base.a, Detail.x));
 #endif
         // The clouds fade in over the [Clouds] near_fade_distance range, like retail's puffs.
         float NearFade = saturate((T - ShapeMore.y) * PuffColourB.w);
@@ -457,6 +480,7 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
             NearFade = NearFade * NearFade * (3.0 - 2.0 * NearFade);
         Cloud = C * Profile * KeepClouds * NearFade * Clear;
     }
+#endif
 }
 
 // The nearest hit of the ray on the opaque far spheres (FarSphere), 1e30 for none (a camera inside
@@ -568,6 +592,13 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
     // the same one).
     float2 DepthUv = NebulaDepthSampleUv(TexCoord, ProjInv.zw);
     float Device = tex2Dlod(SceneDepth, float4(DepthUv, 0.0, 0.0)).r;
+    // The local opaque pass only adds depth. Leave the first pass in the
+    // target wherever the ray still ends in sky, including its original alpha.
+    [branch] if (ZoneCentre.w < 0.0 && Device >= 1.0)
+    {
+        clip(-1.0);
+        return 0.0;
+    }
 
     // View ray: D3D view space (x right, y up, z forward) at z = 1, then into world axes
     // (the game's view looks down -z: world = x * Row0 + y * Row1 - Row2).
@@ -609,14 +640,24 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
         TEnd = TStart;
     }
 
+    // Each 2x2 group covers four depths per segment (1,5 / 7,3 eighths).
+    // PSComposite combines them at half-texel offsets on continuous surfaces.
+    float2 Pixel = floor(TexCoord * TargetSize.xy);
+    float Phase = 0.125 + frac(0.5 * (Pixel.x + Pixel.y)) + 0.5 * frac(0.5 * Pixel.y);
     float Jitter = NebulaInterleavedGradient(TexCoord * TargetSize.xy) * March.w + 0.5 * (1.0 - March.w);
+    Jitter = lerp(Jitter, Phase, MacroShadow.z);
 
     // Level of detail by the distance to the zone entry (0 from inside).
+#if NEBULA_FOUR_SHADOWS
+    // The camera is strictly inside the ray bound. All rays enter at zero.
+    float LodF = 0.0;
+#else
     float LodF = saturate((max(Span.x, 0.0) - Lod.x) * Lod.y); // the real zone entry, not the exclusion skip
     bool bHalfShadow = LodF >= Lod.w;
     // The large-scale haze shadow toward the key light, faded in with the entry distance (0
     // from inside, where the owner-tuned look has none).
     float MacroWeight = saturate(max(Span.x, 0.0) * Budget.w);
+#endif
 
     // The ray's span through the exclusion zones' bounding spheres (nearest first): the
     // exclusion loop runs only there and only over the zones up to the last one hit.
@@ -648,6 +689,12 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
     // device's limit with the exclusion zones this ray has to test (the per-light cost is in
     // Budget.x).
     float Steps = floor(March.x * lerp(1.0, Lod.z, LodF) + 0.5);
+#if !NEBULA_FOUR_SHADOWS
+    // Keep the last interval fractional during the exterior fade. NextT clamps
+    // it to the ray exit, so crossing an integer never moves the entire grid.
+    if (Exterior.x < 1.0 && LodF == 0.0)
+        Steps = March.x;
+#endif
     Steps = max(min(Steps, floor(Budget.z / (Budget.x + Budget.y * ExRange.z))), 1.0);
     if (TEnd <= TStart)
         Steps = 0.0;
@@ -668,6 +715,12 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
     bool bKey = dot(KeyColour.rgb, float3(1.0, 1.0, 1.0)) > 0.0;
 
     float3 Light = float3(0.0, 0.0, 0.0);
+#if NEBULA_RHEINLAND || NEBULA_FIBRE
+    float FilamentLight = 0.0;
+#endif
+#if NEBULA_RHEINLAND
+    float GoldDust = 0.0;
+#endif
     float Transmittance = 1.0;
     float ShadowSum = 0.0;
     float ShadowCount = 0.0;
@@ -694,12 +747,42 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
         float DetailFade = (1.0 - LodF * (1.0 - saturate(2.0 - max(T * Exterior.y, 0.5 * Dt) * Exterior.z))) *
                            (1.0 - LodF * ShellMore.z);
 
+#if NEBULA_RHEINLAND
+        // Inside a field LodF is zero even when the ray step spans several
+        // detail texels. Fade those frequencies before they reach the rim.
+        DetailFade *= saturate(2.0 - 0.6 * Dt * Exterior.z);
+#elif NEBULA_FIBRE
+        DetailFade *= saturate(2.0 - 0.56 * Dt * Exterior.z);
+#endif
         float Haze;
         float Cloud;
         float ColourNoise;
         float3 Warped;
         float3 Local;
-        NebulaMedium(P, T, ExRange, DetailFade, LodF, Haze, Cloud, ColourNoise, Warped, Local);
+        float Filaments;
+        NebulaMedium(P, T, ExRange, DetailFade, LodF, Dt, Haze, Cloud, ColourNoise, Warped, Local, Filaments);
+#if NEBULA_FIBRE
+        // Keep the 3D banks even when exterior strokes are available. Soften
+        // small lobes as their thickness approaches the sample spacing.
+        float Veil = 1.0;
+        float Relief = DetailFade * saturate(1.42 - 48.0 * Dt * BaseNoise.w);
+        [branch] if (Cloud > 0.0 && Relief > 0.0)
+        {
+            float3 Cell = (P - ZoneCentre.xyz) * BaseNoise.w * 3.8 + ShellNoise.xyz;
+            float2 Bank = EdgeBillows(tex3Dlod(Noise, float4(Cell, 0.0)), Relief);
+            float Face = (0.47 * ColourNoise + 0.034 * saturate(24.0 * ColourNoise)) * Bank.x;
+            ColourNoise = lerp(ColourNoise, saturate(Face), Relief);
+            Veil = lerp(1.0, Bank.y, Relief * saturate(8.0 * Cloud));
+            [branch] if (PuffTex.w > 0.5)
+            {
+                float3 Zone = (P - ZoneCentre.xyz) * PuffTex.z;
+                float Paint = Relief * (EdgePaint(PuffTexture, Zone, Dt * PuffTex.z) - 0.5);
+                Cloud *= 1.0 + PuffTex.x * Paint;
+                ColourNoise = saturate(ColourNoise * (0.74 + PuffTex.y * Paint));
+            }
+        }
+#endif
+#if !NEBULA_FOUR_SHADOWS && !NEBULA_FIBRE
         if (Cloud > 0.0 && PuffTex.w > 0.5 && DetailFade > 0.0)
         {
             // The retail puff's own shape and shading inside the cloud masses: its coverage
@@ -709,6 +792,7 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
             Cloud *= lerp(1.0, Cover, PuffTex.x * DetailFade);
             ColourNoise = lerp(ColourNoise, saturate(Tx.y), PuffTex.y * DetailFade);
         }
+#endif
         // Fade distant clouds before the march cap; do not use the scene-depth endpoint,
         // which would incorrectly remove cloud fog in front of an opaque object.
         if (MacroShadow.y > 0.0)
@@ -766,6 +850,15 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
             float Tau = 0.0;
             if (bKey)
             {
+#if NEBULA_FOUR_SHADOWS
+                // Fixed indices avoid dynamic addressing. Keep each accumulation in order.
+                [unroll] for (int Shadow = 0; Shadow < 4; ++Shadow)
+                {
+                    float4 Probe = ShadowStep[Shadow];
+                    [branch] if (Probe.y > 0.0)
+                        Tau += NebulaBaseCloud(Warped + KeyDirNoise.xyz * Probe.x) * Probe.y;
+                }
+#else
                 if (bHalfShadow)
                 {
                     [loop] for (int Half = 0; Half < NEBULA_SHADOW_STEPS_HALF; ++Half)
@@ -798,6 +891,7 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
                     float Exit = (-LB + sqrt(max(LB * LB - KeyLocal.w * LC, 0.0))) / KeyLocal.w;
                     Tau += MacroShadow.x * (LC < 0.0 ? max(Exit, 0.0) : 0.0) * MacroWeight;
                 }
+#endif
             }
             float ShadowT = exp(-Tau);
             ShadowSum += ShadowT;
@@ -812,6 +906,24 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
             float KeyTerm = Phase0 * ShadowT + Phase1 * exp(-Tau * Ext1) + Phase2 * exp(-Tau * Ext2);
             float Powder = lerp(1.0, 1.0 - exp(-Cloud * PuffColourA.w), PowderMix);
             float3 Albedo = PuffColourA.rgb + PuffColourDelta.rgb * ColourNoise;
+#if NEBULA_FIBRE
+            // Dark green interiors and mint highlights. Local albedo and fog
+            // colour remain authored per nebula.
+            float3 Rim = float3(0.59, 1.0, 0.55 + 0.36 * ColourNoise) * (Veins.x * ColourNoise);
+            float3 CloudRadiance = Albedo * (Key * (KeyTerm * Powder) + Ambient.rgb * Occlusion) +
+                                   CloudEmission.rgb * (0.30 * Veil + Rim);
+            float3 HazeRadiance = HazeAlbedo.rgb * (Key * (Phase0 * ShadowT) + Ambient.rgb * Occlusion) +
+                                  CloudEmission.rgb * (0.76 * Veil);
+#elif NEBULA_RHEINLAND
+            // Dust absorbs light in the core. Copper at the edge turns gold where
+            // the line of sight follows a fold. The local cloud tint lights the dust.
+            float3 Rim = float3(1.0, 1.05, 0.74) * (Veins.x * ColourNoise);
+            float3 Dust = lerp(CloudEmission.rgb, Albedo, 0.35);
+            float3 CloudRadiance = Dust * (Key * (KeyTerm * Powder) + Ambient.rgb * Occlusion) +
+                                   CloudEmission.rgb * (0.68 + Rim);
+            float3 HazeRadiance = HazeAlbedo.rgb * (Key * (Phase0 * ShadowT) + Ambient.rgb * Occlusion) +
+                                  HazeEmission.r * float3(0.52, 0.93, 1.0);
+#else
             float VeinGlow = 4.0 * Cloud * (1.0 - Cloud);
 #if NEBULA_ICE
             VeinGlow *= pow(saturate(ColourNoise), 3.0);
@@ -821,17 +933,47 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
                                    (1.0 + Veins.y * sin(Veins.z + ColourNoise * 6.2832)));
             float3 HazeRadiance = HazeAlbedo.rgb * (Key * (Phase0 * ShadowT) + Ambient.rgb * Occlusion) +
                                   HazeEmission.rgb;
+#endif
             float3 Radiance = (SigmaH * HazeRadiance + SigmaC * CloudRadiance) / Sigma;
 #if NEBULA_POINT_LIGHTS
             Radiance += PointRadiance;
 #endif
 
+#if NEBULA_FIBRE
+            [branch] if (PuffTex.w > 0.5 && SigmaC > 0.0 && PrevT > ShapeMore.y)
+            {
+                // Match the density sample without keeping T live across the shadow pass (ps_3_0).
+                float Depth = PrevT - (1.0 - Jitter) * Dt;
+                float3 Ray = Depth * Dir;
+                float3 Zone = (Ray - ZoneCentre.xyz) * PuffTex.z;
+                float Mip = clamp(log2(max(1.0, Depth * Exterior.y * PuffTex.z * 1600.0)), 2.5, 6.0);
+                float Grain = EdgeGrain(PuffTexture, Zone, Ray, Mip);
+                // Let the closest coat soften before the eye crosses it.
+                float Fade = smoothstep(ShapeMore.y, ShapeMore.z, Depth);
+                float Pigment = 0.98 + 1.52 * Grain * Fade;
+                Radiance *= lerp(1.0, Pigment * Pigment, PuffTex.y * (SigmaC / Sigma));
+            }
+#endif
             // Energy-conserving step: the fraction absorbed here is replaced by the radiance.
             float Alpha = 1.0 - exp(-Sigma * Dt);
             [branch] if (Medium.w > 0.5)
                 Light += float3(SigmaC * Dt, Transmittance * Alpha * ShadowT, Transmittance * Alpha);
             else
                 Light += Transmittance * Alpha * Radiance;
+#if NEBULA_RHEINLAND || NEBULA_FIBRE
+            FilamentLight += Transmittance * Alpha * (SigmaH * Filaments / Sigma);
+#endif
+#if NEBULA_RHEINLAND
+            // Round clumps in zone space. Fade before the step spans a small lobe.
+            float Relief = saturate(1.75 - 70.0 * Dt * BaseNoise.w);
+            [branch] if (Cloud > 0.0 && Relief > 0.0)
+            {
+                float3 Cell = (P - ZoneCentre.xyz) * BaseNoise.w * 5.2 + ShellNoise.xyz;
+                float4 Clumps = tex3Dlod(Noise, float4(Cell, 0.0));
+                float Weight = Transmittance * Alpha * (SigmaC * ColourNoise / Sigma);
+                GoldDust += Weight * Relief * RheinlandDust(Clumps, Relief);
+            }
+#endif
             Transmittance *= 1.0 - Alpha;
 #if NEBULA_VEINS
             // Veins: two noise ridges (each a sheet) crossed into tubes, read with the coordinates
@@ -861,6 +1003,15 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
     if (Medium.w > 0.5)
         return float4((1.0 - exp(-Light.x)).xxx, 0.0);
 
+#if NEBULA_FIBRE
+    float Hollow = 1.0 - smoothstep(0.18, 0.62, Light.g);
+    Light += float3(0.13, 0.36, 0.39) * (Veins.x * FilamentLight * Hollow);
+#elif NEBULA_RHEINLAND
+    // Use the original gold for the wisp mask, before adding relief or contrast.
+    float Hollow = 1.0 - smoothstep(0.18, 0.58, Light.r);
+    Light = RheinlandGold(Light, GoldDust * Veins.x * CloudEmission.r);
+    Light += float3(1.05, 5.2, 3.2) * (HazeEmission.r * FilamentLight * Hollow);
+#endif
 #if NEBULA_POINT_LIGHTS
     // Emissive cores of the lights beyond the marched part (past the march cap or an early
     // exit), in front of the scene, seen through what was marched.
@@ -879,8 +1030,14 @@ float4 PSRaymarch(float2 TexCoord : TEXCOORD0) : COLOR0
     // the displacement) a third and two thirds along the rest -- a ray through the thin outer
     // layers stays thin -- lit with the mean shadow of the marched part.
     float MeanShadow = ShadowCount > 0.0 ? ShadowSum / ShadowCount : 1.0;
-    float3 TailRadiance = HazeAlbedo.rgb * (KeyColour.rgb * (Phase0 * MeanShadow) + Ambient.rgb) +
-                          HazeEmission.rgb;
+    float3 TailRadiance = HazeAlbedo.rgb * (KeyColour.rgb * (Phase0 * MeanShadow) + Ambient.rgb);
+#if NEBULA_FIBRE
+    // Edge uses the banks' steady emission for the diffuse haze too. The
+    // retail background flash in c19 would illuminate the whole volume.
+    TailRadiance += CloudEmission.rgb;
+#else
+    TailRadiance += HazeEmission.rgb;
+#endif
     float TLoop = Transmittance;
     float TailSigma = 0.0;
     if (ShapeMore.w > 0.5 && TFar > TEnd && Transmittance >= 0.01)

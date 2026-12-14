@@ -3,7 +3,7 @@
 **English** · [Русский](ru/mod_plugins.md)
 
 Closed-source plugins a mod (The Nomad Legacy) loads, and the changes its patched `server.dll`
-makes, rewritten from their disassembly. Each is switched in `port.ini` (`[Plugins]`,
+makes, rewritten from their disassembly. Each is switched in `nomad_legacy_engine.ini` (`[Plugins]`,
 `[ModServer]`, `[WingAnim]`).
 
 | Property (`src/Freelancer.Diagnostics.props`) | Define | Sheet default |

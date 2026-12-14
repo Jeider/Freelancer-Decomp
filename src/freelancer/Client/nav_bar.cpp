@@ -40,6 +40,7 @@ static bool RpgLaunchAllowed()
 #include "menu_universe_base.h"     // GetClientCurrentLocationRuntime (FUN_0043a460 / FUN_00438c00)
 #include "mirror_property_bucket.h"
 #include "nn_button_control.h"      // NnButtonControl (+0x330 bits)
+#include "nn_ship_park.h"
 #include "nn_inventory.h"           // NnInventoryOpenDealer (FUN_00477ab0) / OpenShipDealer (FUN_00477bf0)
 
 #include "nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
@@ -992,8 +993,18 @@ void NavBar::Rebuild()
             ((Hotspot->SetVirtualRoom && _stricmp(Hotspot->SetVirtualRoom, "ShipDealer") == 0) ||
              (Hotspot->RoomSwitch && _stricmp(Hotspot->RoomSwitch, "ShipDealer") == 0) ||
              (Hotspot->VirtualRoom && _stricmp(Hotspot->VirtualRoom, "ShipDealer") == 0) ||
-             Hotspot->Behavior == 7))
+             Hotspot->Behavior == 7 || Hotspot->Behavior == 13))
             continue;
+
+        // Fixed planets can share one physical room between several dealers.
+        if (Hotspot->Behavior == 13)
+        {
+            bool const InShipDealer = VirtualRoom.empty()
+                ? GetClientLocationCurrentRoom() == MakeLocationID(Data->BaseId, "ShipDealer")
+                : _stricmp(VirtualRoom.c_str(), "ShipDealer") == 0;
+            if (!InShipDealer || !ShipParkAvailable(Data->BaseId))
+                continue;
+        }
 
         // 0x0043f47f..0x0043f4e5: a hotspot of another virtual room is skipped, except the
         // Deck / Planetscape ones outside any virtual room.

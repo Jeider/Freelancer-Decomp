@@ -67,7 +67,7 @@ and restores all captured D3D state and invalidates shader mirrors after drawing
 Missing/disabled shaders leave the original base visible. The new pair is included
 in startup bytecode warmup, system driver warmup and offline cache preparation.
 
-Optional `[Render]` settings in `EXE/port.ini`: `nomad_energy_fx = 1` (enable),
+Optional `[Render]` settings in `EXE/nomad_legacy_engine.ini`: `nomad_energy_fx = 1` (enable),
 `nomad_energy_glow = 0.7` (strength, range 0..2). Existing `surface_shaders` and
 `nomad_shader` also gate the effect. Stone/organic relief and ice shaders are unchanged.
 
@@ -169,7 +169,7 @@ Sphere's `solar/asteroids_mod/dyson/sphere_field.ini` uses an opaque camera-dept
 
 Near-field frustum culling now uses a sphere containing the actual merged vertices, including each rock's offset, and expands cell enumeration accordingly. This applies to all static near fields, including Om11 large-asteroid fields. Sphere's approximately 2000-unit boxes exceed its 1650-unit cell width. Far billboards and dynamic-rock recycling are unchanged. In-game reproduction in Om11 and full-field performance still need a flight check.
 
-`bin/port.ini`, `[Render]`: `surface_shaders=1`, `nomad_shader=1`, `nomad_relief=1.15` (0–2), `nomad_glow=0.32` (0–1). Disabling added glow does not remove authored illumination. Disabling the Nomad shader retains the culling fix. Restart after changing settings.
+`bin/nomad_legacy_engine.ini`, `[Render]`: `surface_shaders=1`, `nomad_shader=1`, `nomad_relief=1.15` (0–2), `nomad_glow=0.32` (0–1). Disabling added glow does not remove authored illumination. Disabling the Nomad shader retains the culling fix. Restart after changing settings.
 
 The 1024² packed atlas has RG normal XY, B height and A vein mask, a full renormalized mip chain, and occupies approximately 5.33 MiB. Code and reproducible generation/build/GPU/route/deployment tools are in `tools/nomad_surfaces`. The installer stages exact files, checks hashes and running processes, backs up originals and supports rollback; it does not modify game MATs or system INIs.
 
@@ -206,7 +206,7 @@ PCSS shadow reception is disabled for this profile, as for inexpensive rock
 surfaces; the ordinary scene lighting and fog remain. This does not change the
 model's geometry or shadow casting policy.
 
-Optional `[Render] beast_relief = 1.0` in `bin/port.ini` controls bump strength
+Optional `[Render] beast_relief = 1.0` in `bin/nomad_legacy_engine.ini` controls bump strength
 (0..2, restart required); 0 removes bump while keeping the material finish.
 `nomad_shader` and `surface_shaders` disable the entire custom route.
 
@@ -270,7 +270,7 @@ diffuse texture (including path/suffix variants), and the direct asteroid cube-f
 profile. BEAST's explicit `beast_dyson_recess` identity retains its separate Sobel
 profile and `beast_relief` value.
 
-In executable-adjacent `port.ini`:
+In executable-adjacent `nomad_legacy_engine.ini`:
 
 ```ini
 [Render]

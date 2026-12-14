@@ -1,4 +1,4 @@
-// Port-only (RP9) space haze: one fullscreen pass of world-anchored gas at a few distances.
+// Nomad Legacy Engine (RP9) space haze: one fullscreen pass of world-anchored gas at a few distances.
 // See space_haze.h and docs/re/space_layers.md.
 
 #include "space_haze.h"
@@ -10,7 +10,7 @@
 #include "common_misc.h" // ICamera
 #include "game_options.h"
 #include "globals.h" // GetClientElapsedTime
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render/IRenderPipeline.h"
 #include "render/IRenderPipelineEx.h"
 #include "render_ex.h"
@@ -332,7 +332,7 @@ FRPExTexture* SpaceHazeEnsureNoise()
 
 void SpaceHazeDraw(ICamera* Cam, float Far)
 {
-    static int const S_Enabled = PortConfigInt("Render", "space_haze", 1);
+    static int const S_Enabled = NomadConfigInt("Render", "space_haze", 1);
     if (S_Enabled == 0 || !G_Haze.bValid || Cam == nullptr || DALib::Pipeline == nullptr)
         return;
     if (GetGameOption(kGameOptEffectsGroup) == 0 || !RenderEx::IsAvailable())

@@ -14,7 +14,7 @@
 #include "black_hole_visual.h"
 #include "engine_heat_visual.h"
 #ifdef FREELANCER_RP9
-#include "port_config.h"
+#include "nomad_config.h"
 #endif
 
 #include "cli_projectile_fx.h"
@@ -372,7 +372,7 @@ namespace
 
             if (Self->bPlayerOwned != 0
 #ifdef FREELANCER_RP9
-                || PortConfigInt("Render", "equipment_lights", 1) != 0
+                || NomadConfigInt("Render", "equipment_lights", 1) != 0
 #endif
             )
             {

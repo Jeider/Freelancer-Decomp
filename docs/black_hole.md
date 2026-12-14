@@ -10,13 +10,13 @@ Static sources are enabled and configured in their `[Object]` sections in the sy
 INI. The normal `ReadSystemFileObject` universe loader reads these keys into the
 owning `SYSTEM::GravityObjects` table, keyed by object nickname. It is copied and
 released with that system. Solar initialisation/destruction registers/removes the
-live source. There is no archetype whitelist, separate config scan, or `port.ini`
+live source. There is no archetype whitelist, separate config scan, or `nomad_legacy_engine.ini`
 Gravity switch. Objects without `gravity = true` or mounted generator equipment have no attraction.
 
 For `om13`, `universe.ini` selects `SYSTEMS_MOD/OMEGA13/om13.ini`. Its existing
 `om13_bh` object receives the settings below; **om13_alt is not enabled or edited**.
 Restart after editing system data. The obsolete `[Gravity]` section is removed
-from `port.ini` during migration.
+from `nomad_legacy_engine.ini` during migration.
 
 ```ini
 [Object]
@@ -194,7 +194,7 @@ native save-descriptor restoration, damage deactivation and cargo handling.
 Live mission and multi-machine multiplayer acceptance remain to be performed;
 all peers need matching Common.dll and equipment definitions.
 
-## port.ini [Render]
+## nomad_legacy_engine.ini [Render]
 
 | Key | Default | Meaning |
 |---|---|---|

@@ -119,7 +119,39 @@ void CheckUprightServer(){
  Proc::Unload(system);Proc::Worlds.clear();system.clear();files.clear();zone=Universe::IZone{};
  puts("PASS upright server: INI parsing, authoritative spawn, matching client yaw, long spin and physical tilt");
 }
+void CheckDebrisServer(){
+ using namespace ProceduralAsteroids;
+ files.clear();decorationsOnly=0;
+ auto& zone=Universe::zone;zone.system=CreateID("rh_biz");zone.id=CreateID("zone_rh_biz_deb1_debris");
+ zone.pos={};zone.radius=10000;
+ StarSystem system;system.SystemInfo->id=zone.system;
+ files["system"]={{"Asteroids",{{"file","field"},{"zone","zone"}}}};
+ files["field"]={{"FarRocks",{{"type","debris"},{"procedural_debris","1"}}}};
+ for(unsigned i=0;i<MaxModels;++i){
+  files["field"].push_back({"DynamicAsteroids",{{"asteroid","rock"},{"count","0"},{"decoration_lod","1"}}});
+  files["field"].push_back({"ServerDynamicAsteroids",{{"asteroid","rock"},{"count","20"},{"spawn_mode","forward"}}});
+ }
+ assert(!EnabledField(zone.system,zone.id,CreateID));
+ LoadServerAsteroidFields(system);
+ auto& field=Proc::Worlds.at(zone.system).at(zone.id);
+ assert(field.models.size()==4);
+ Step(system,{{0,0,0}},.1f);
+ unsigned seen=0;
+ for(auto const& item:field.states){
+  auto const rock=Generate(item.first,field.seed,4);
+  assert(item.second.model==rock.model);
+  seen|=1u<<rock.model;
+ }
+ assert(seen==15);
+ UnloadServerAsteroidFields(system);Proc::Worlds.clear();system.clear();
+ files["field"].front().values.pop_back();
+ LoadServerAsteroidFields(system);
+ assert(Proc::Worlds.count(zone.system)==0);
+ UnloadServerAsteroidFields(system);system.clear();files.clear();zone=Universe::IZone{};
+ puts("PASS debris: four server models match the local recipe, legacy panels stay opt-in");
+}
 int main(){
+    CheckDebrisServer();
     CheckUprightServer();
     LegacyMain();
     using namespace ProceduralAsteroids;

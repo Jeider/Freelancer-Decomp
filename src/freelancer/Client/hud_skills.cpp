@@ -21,7 +21,7 @@
 #include "player_magnet.h"
 #include "player_magnet_controls.h"
 #include "player_cargo_loading.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "space_letterbox.h"
 #include "space_camera.h"
 #include "win3d_engine_submit.h"
@@ -158,7 +158,7 @@ namespace
 
     std::wstring Counter(State const& state, Kind kind)
     {
-        bool const ru = _stricmp(PortLanguage(), "ru") == 0;
+        bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
         wchar_t const* off = ru ? L"\u0412\u044b\u043a\u043b" : L"OFF";
         if (kind == Kind::Magnet) return state.selected ?
             (ru ? L"\u0412\u043a\u043b" : L"ON") : off;
@@ -306,7 +306,7 @@ namespace
         void ShowToolTip() override
         {
             if (!Visible() || !(Flags & kWin3DVisible)) return;
-            bool const ru = _stricmp(PortLanguage(), "ru") == 0;
+            bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
             std::wstring text;
             if (definition.kind == Kind::Cloak)
             {

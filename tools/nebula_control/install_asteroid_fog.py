@@ -48,7 +48,7 @@ def prepare():
         guards.pop(str(GAME / name), None)
     guards.update({str(GAME / 'bin' / name): optional(GAME / 'bin' / name)
                    for name in ('RP9.dll', 'RP9.pdb', 'Common.dll', 'Server.dll',
-                                'Content.dll', 'D3D9.dll', 'dgVoodoo.conf', 'port.ini')})
+                                'Content.dll', 'D3D9.dll', 'dgVoodoo.conf', 'nomad_legacy_engine.ini')})
     for name in FILES:
         guards.pop(str(GAME/name),None)
     dependencies, count = base.verify_imports(BINARIES)

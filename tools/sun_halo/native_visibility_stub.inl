@@ -44,8 +44,8 @@ ICamera* AsCamera(FSpaceCamera*p){return p;}void Win3DApplyCamera(ICamera*){}
 struct FNebulaEffect {float GetFloat294(){return immersion;}float GetFloat2C4(){return burn;}float GetFloat2C8(){return haloSize;}} controller;
 void* GetSpaceFieldController(){return controllerPresent?&controller:nullptr;}
 int GetSpaceFieldEnclosure(){return controllerPresent&&immersion>0?(immersion>=1?2:1):0;}
-float PortConfigFloat(char const*,char const*key,float fallback){return !strcmp(key,"sun_nebula_fade_seconds")?fadeSeconds:fallback;}
-int PortConfigInt(char const*,char const*key,int fallback){return !strcmp(key,"sun_nebula_burnthrough")?int(burnEnabled):fallback;}
+float NomadConfigFloat(char const*,char const*key,float fallback){return !strcmp(key,"sun_nebula_fade_seconds")?fadeSeconds:fallback;}
+int NomadConfigInt(char const*,char const*key,int fallback){return !strcmp(key,"sun_nebula_burnthrough")?int(burnEnabled):fallback;}
 double GetClientElapsedTime(){return now;}bool StarSysNebulaSegmentHits(float const*,float const*){return blocked;}
 struct LightNote{float radius,alpha;};std::vector<LightNote> lightNotes;
 namespace NebulaVolume {

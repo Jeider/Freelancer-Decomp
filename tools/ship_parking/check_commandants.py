@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from check_parking_rooms import verify
 
 ROOT=Path(__file__).resolve().parents[2]
 PROJECT=Path('D:/Games/FL_MOD/Assets/Pythonlancer')
@@ -16,8 +17,7 @@ from managers.rpg_scene import RpgSceneManager
 
 OUT=ROOT/'src/obj/ship_parking/commandants'
 registry=json.loads((PROJECT/'story/rpg/parking_commandants.json').read_text(encoding='utf-8'))
-source=json.loads((OUT/'source_bases.json').read_text(encoding='utf-8'))
-expected={r['base'] for r in source if r['shipdealer']}
+expected=verify()
 assert expected=={r['base'] for r in registry['bases']}
 assert len({r['group'] for r in registry['bases']})==len(expected)
 costumes={(r['appearance']['head'],r['appearance']['body']) for r in registry['bases'] if not r.get('authored')}
@@ -50,7 +50,7 @@ for group,data in scripts.items():
                 assert b'_STND_' not in content and b'_CHRB_' in content
 for path,content in files.items(): assert folder.data_path(path).read_bytes()==content,path
 catalog={one(r,'base'):r for k,r in parse(folder.data_path('RPG/parking_contacts.ini').read_bytes()) if k=='rpgcontact'}
-assert expected<=set(catalog)
+assert expected==set(catalog)
 # The universe hook reuses group IDs and never adds a duplicate seller/catalog row.
 fresh=assign_registry(PROJECT,[{k:v for k,v in r.items() if k in ('base','system','faction','name_ru','name_en','locked')}
                                for r in registry['bases']])

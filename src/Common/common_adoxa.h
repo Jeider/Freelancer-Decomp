@@ -6,12 +6,12 @@
 
 #pragma once
 
-// Port-only (FREELANCER_ADOXA, docs/adoxa.md): state shared between the Common.dll files that
+// Nomad Legacy Engine (FREELANCER_ADOXA, docs/adoxa.md): state shared between the Common.dll files that
 // carry adoxa's plugins.
 
 #ifdef FREELANCER_ADOXA
 
-#include "port_plugins.h"
+#include "nomad_plugins.h"
 
 #include <map>
 

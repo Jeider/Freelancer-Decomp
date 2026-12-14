@@ -43,4 +43,4 @@ src/obj/black_hole_opt/bench.exe src/obj/black_hole_opt/baseline.cso src/obj/bla
 
 Install with tools/black_hole_opt/install.py --apply. Restart the game to reload
 the shader; RP9's source-based cache key changes automatically. The installer
-does not change port.ini, DATA, binaries or the user's selected quality level.
+does not change nomad_legacy_engine.ini, DATA, binaries or the user's selected quality level.

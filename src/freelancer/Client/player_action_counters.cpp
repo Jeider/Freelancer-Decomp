@@ -20,7 +20,7 @@
 #include "common_iface.h"
 #include "common_misc.h"
 #include "common_net.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include <algorithm>
 #include <map>
 #include <windows.h>
@@ -157,7 +157,7 @@ void EndFrame(bool docking) {
     if(f.valid && f.manual)TrackProjectiles(player);else projectiles.clear();
     if(Flush() && !announced && state.Get(Counter::InertiaSeconds)>=1000) {
         announced=true;
-        NnArrivalTextShowCaption(std::strcmp(PortLanguage(),"ru")==0 ?
+        NnArrivalTextShowCaption(std::strcmp(NomadLegacyLanguage(),"ru")==0 ?
             L"\u0414\u043e\u0441\u0442\u0438\u0436\u0435\u043d\u0438\u0435: \u041c\u0430\u0441\u0442\u0435\u0440 \u0438\u043d\u0435\u0440\u0446\u0438\u0438!" :
             L"Achievement: Master of Inertia!");
     }

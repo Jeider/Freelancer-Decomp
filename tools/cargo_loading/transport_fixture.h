@@ -52,8 +52,9 @@ inline bool CargoTransfer(Purpose p){return p==Purpose::CargoBoard || p==Purpose
 struct Packet {unsigned player=1,anchor=0,base=0,source=0;bool returning=false;Purpose purpose=Purpose::Normal;
     Operation operation=Operation::QueueReturn;Vector position;Matrix orientation;ShipCacheRecord ship;int result=0;};
 }
+inline void FDUMP(int,const char*,unsigned,unsigned) {}
 struct State {
-    unsigned owner=1,vehicleArch=99,onboard=0;bool leaving=false,parkingPending=false;
+    unsigned owner=1,vehicleArch=99,onboard=0;bool leaving=false,parkingPending=false,parkedCoupled=true;
     Watcher carrier,boarding,player,active;Transform parkedPose;ShipCacheRecord vehicle;Dwell dwell,releaseDwell;
 };
 struct Yard {std::array<State,3> vehicles;unsigned count=1,boardingTarget=0;};
@@ -72,6 +73,7 @@ inline CShip* Trailer(CShip*){return coupled;}
 inline bool IsCoupling(CShip*){return false;}
 inline bool Uncouple(CShip*){coupled=nullptr;return true;}
 inline int Couple(CShip*,CShip* trailer){coupled=trailer;return 1;}
+inline bool RestoreCoupling(CShip* object,CShip* trailer){return Couple(object,trailer)==1;}
 inline int BeginCouple(CShip* object,CShip* trailer){return Couple(object,trailer);}
 inline bool CancelCoupling(CShip*){return true;}
 inline int CanCouple(CShip*,CShip*,float*){return coupled?-2:1;}
@@ -79,7 +81,7 @@ inline int CanCouple(CShip*,CShip*,float*){return coupled?-2:1;}
 inline CEqObj* carrier(State const& s){return s.carrier.get();}
 inline CShip* playerShip(unsigned){return current;}
 inline bool legacyYardEnabled=false;
-inline int PortConfigInt(char const* section,char const*,int){return std::strcmp(section,"TrainYardTest")==0?legacyYardEnabled:enabled;}
+inline int NomadConfigInt(char const* section,char const*,int){return std::strcmp(section,"TrainYardTest")==0?legacyYardEnabled:enabled;}
 inline void vanish(Watcher& w){if(w.get())++destroyed;w.watch(nullptr);}
 inline bool parkTransport(State& s,CShip*){++parkedCount;if(parkWorks)s.parkingPending=false;return parkWorks;}
 inline int PlayerShipTransferBridge(PlayerShipTransfer::Packet* p){p->result=1;return 1;}
@@ -98,8 +100,14 @@ inline CShip* ship(unsigned id){
 }
 inline unsigned spawn(CShip*,unsigned){++spawnCount;legacyTrailer.Id=999;return legacyTrailer.Id;}
 inline bool routeActive=false;
-struct RouteRuntime {unsigned owner=1;};
+struct RouteRuntime {
+    struct Pending {unsigned instance=0;} pendingContract;
+    unsigned owner=1;
+    bool configured=true;
+    struct License {bool active=true;bool licensed()const{return active;}} saved;
+};
 inline RouteRuntime testRoute;
 inline RouteRuntime& routeRuntime(){return testRoute;}
 inline bool routeOwnsYard(){return routeActive;}
+inline void routeCancelExchange(){testRoute.pendingContract.instance=0;}
 inline void routeTransferred(State&,bool){}

@@ -75,7 +75,7 @@ Port with the define: `dbg_options.cpp` (the window on Ctrl+Shift+O through `Key
 
 ## Client / Common / Server / Content: adoxa's plugins (ADOXA, 2026-10-20)
 
-Status: OPEN — intentional port-only features, requested in the Jeider/Freelancer-Decomp fork. Owner: that fork's maintainer. Removal condition: only an explicit instruction of the owner. Every change is under `FREELANCER_ADOXA` (`FreelancerAdoxa`) and each plugin is switched at run time by `port.ini [Plugins]` (missing = off); at 0 the modules are retail. Description and patch table: [../adoxa.md](../adoxa.md).
+Status: OPEN — intentional port-only features, requested in the Jeider/Freelancer-Decomp fork. Owner: that fork's maintainer. Removal condition: only an explicit instruction of the owner. Every change is under `FREELANCER_ADOXA` (`FreelancerAdoxa`) and each plugin is switched at run time by `nomad_legacy_engine.ini [Plugins]` (missing = off); at 0 the modules are retail. Description and patch table: [../adoxa.md](../adoxa.md).
 
 Retail: none of the plugins' behaviour (no lane_speed, critical_hit, damage_per_fire wear, equipment drag, repair zones, moors, dock keys, ammo limits, engine classes, territory texts, ...).
 
@@ -83,7 +83,7 @@ Port with the define: the plugins' logic in the functions they patched (adoxa.md
 
 ## Client / Common / Server / Content: other mod plugins and server patches (MOD-PLUGINS, 2026-10-20)
 
-Status: OPEN — intentional port-only features, requested in the Jeider/Freelancer-Decomp fork. Owner: that fork's maintainer. Removal condition: only an explicit instruction of the owner. Under `FREELANCER_MOD_PLUGINS` (`FreelancerModPlugins`), switched by `port.ini [Plugins]`, `[ModServer]` and `[WingAnim]`. Description: [../mod_plugins.md](../mod_plugins.md).
+Status: OPEN — intentional port-only features, requested in the Jeider/Freelancer-Decomp fork. Owner: that fork's maintainer. Removal condition: only an explicit instruction of the owner. Under `FREELANCER_MOD_PLUGINS` (`FreelancerModPlugins`), switched by `nomad_legacy_engine.ini [Plugins]`, `[ModServer]` and `[WingAnim]`. Description: [../mod_plugins.md](../mod_plugins.md).
 
 Retail: a single global cruise speed; no cloak key; guns never fire in cruise; energy damage always on; explosion hull bands by distance; view radii 2500/5000 m; update sphere 10000; FLS1 saves in `Accts`; `use_animation` loops only.
 
@@ -95,7 +95,7 @@ Status: OPEN — intentional port-only feature, requested in the Jeider/Freelanc
 
 Retail: the client ini is the literal `Freelancer.ini` (`FUN_005621a0`), the resource DLL `resources.dll` (`WinMain`); `INI_Reader::open` opens the path it is given.
 
-Port with the define: `port.ini [Language]` (or `-lang:xx`) picks `freelancer_ini`, `resources`, `data_overlay` (inis under `..\DATA\` read from an overlay folder when present there) and the plugins' language files. Compiled, not yet run.
+Port with the define: `nomad_legacy_engine.ini [Language]` (or `-lang:xx`) picks `freelancer_ini`, `resources`, `data_overlay` (inis under `..\DATA\` read from an overlay folder when present there) and the plugins' language files. Compiled, not yet run.
 
 ## Client: the beta's console and chase camera (DBG-OPTIONS, 2026-10-20)
 
@@ -364,4 +364,4 @@ material; an in-game replay remains the visual acceptance check.
 
 ## Desktop HUD tilt prototype 2026 10 30
 
-At the user's request, RP9 builds may render flight side panels into a transparent target and project them with a static perspective angle. Retail Win3D draws these panels directly. `Client/hud_tilt.cpp` and `SHADERS/hud_tilt.hlsl` preserve panel contents and inverse-map pointer coordinates; world markers and central controls stay flat. User `PerfOptions.ini [HUD] hud_tilt_degrees` defaults to 0 (disabled), is rounded and clamped to 0..50, and is editable with native arrows on Miscellaneous > General. Apply/Cancel/Defaults follow the settings lifecycle; a separate INI section preserves the original PerfCount. The experimental `port.ini [Render]` key is retired. Requires `FREELANCER_RP9`, `FREELANCER_WIDESCREEN_SUPPORT` and the appended RP9 `bHudSurface` capability. No existing virtual slots change. Removal condition: user requests removal; angle 0 restores the direct path. Validation and limitations: [HUD tilt checks](../../tools/hud_tilt/README.txt).
+At the user's request, RP9 builds may render flight side panels into a transparent target and project them with a static perspective angle. Retail Win3D draws these panels directly. `Client/hud_tilt.cpp` and `SHADERS/hud_tilt.hlsl` preserve panel contents and inverse-map pointer coordinates; world markers and central controls stay flat. User `PerfOptions.ini [HUD] hud_tilt_degrees` defaults to 0 (disabled), is rounded and clamped to 0..50, and is editable with native arrows on Miscellaneous > General. Apply/Cancel/Defaults follow the settings lifecycle; a separate INI section preserves the original PerfCount. The experimental `nomad_legacy_engine.ini [Render]` key is retired. Requires `FREELANCER_RP9`, `FREELANCER_WIDESCREEN_SUPPORT` and the appended RP9 `bHudSurface` capability. No existing virtual slots change. Removal condition: user requests removal; angle 0 restores the direct path. Validation and limitations: [HUD tilt checks](../../tools/hud_tilt/README.txt).

@@ -8,7 +8,7 @@ The separate section preserves the original PerfCount and existing settings.
 Configured angles round to the nearest 2 degrees; legacy 45 becomes 46.
 Upper/lower arrows increase/decrease HUD tilt and auto turret reserve,
 including hold-repeat and mouse wheel input; reserve keeps its 5% step.
-The old experimental port.ini [Render] angle is retired.
+The old experimental nomad_legacy_engine.ini [Render] angle is retired.
 Console: hud_tilt 0..50 changes the angle for the current process, without saving.
 
 The side roots HUD_Status, HUD_Health, HUD_Target, HUD_Targeting and HUD_ContactList

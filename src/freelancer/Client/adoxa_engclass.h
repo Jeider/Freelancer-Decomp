@@ -6,14 +6,14 @@
 
 #pragma once
 
-// Port-only, adoxa's engclass.dll v2.02 (docs/adoxa.md): the client half of classed, mountable
+// Nomad Legacy Engine, adoxa's engclass.dll v2.02 (docs/adoxa.md): the client half of classed, mountable
 // engines and powerplants. Common.dll gives Power / Engine the hp types 0x43..0x7e
 // (hp_<fighter|elite|freighter>_<power|engine>_special_<1..10>); the inventory, dealer and ship
 // view treat such internal equipment (filter mode 3) as mountable, like weapons (mode 0).
 
 #if defined(FREELANCER_ADOXA) || defined(FREELANCER_EQUIPMENT_SLOTS)
 
-#include "port_plugins.h"
+#include "nomad_plugins.h"
 
 #include "common_archetype.h"
 #ifdef FREELANCER_EQUIPMENT_SLOTS
@@ -30,7 +30,7 @@ enum
 inline bool EngclassOn()
 {
 #ifdef FREELANCER_ADOXA
-    return PORT_PLUGIN_ON("engclass");
+    return NOMAD_PLUGIN_ON("engclass");
 #else
     return false;
 #endif

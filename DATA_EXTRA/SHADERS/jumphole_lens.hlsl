@@ -29,7 +29,7 @@ float4 Depth:register(c3);
 float4 Eye:register(c4);
 float4 Phases:register(c5); // activation envelope/age01, entry strength/age01
 float4 Palette:register(c7); // linear RGB multiplier, neutral=(1,1,1,0)
-float4 IngressCamera:register(c6); // tan(horizontal half FOV), tan(vertical half FOV)
+float4 IngressCamera:register(c6); // xy: ingress tan half FOV, zw: world cloud blend, lens fade
 sampler2D SceneColor:register(s0);
 sampler2D SceneDepth:register(s1);
 sampler3D Noise:register(s2);
@@ -212,11 +212,44 @@ float4 IntegrateCloud(float3 Ray,float2 Range,uniform bool Ingress)
     }
     return float4(Light*(State.w*Palette.rgb),(1-Transmission)*State.w);
 }
+// At long range only the large billows and the axis of the passage are resolved.
+// Integrate the same local volume up to the nearest surface, including side views.
+float4 DistantCloud(float3 Ray,float2 Range)
+{
+    float Step=(Range.y-Range.x)/8;
+    float T=State.x/32;
+    float Density=0;
+    [loop] for(int I=0;I<8;++I)
+    {
+        float3 P=Eye.xyz+Ray*(Range.x+(I+.5)*Step);
+        float3 Broad=tex3Dlod(Noise,float4(P/1100+T*float3(1,-1,1),0)).rgb;
+        float3 Q=P+(Broad.gbr-.5)*220;
+        float Fold=tex3Dlod(Noise,float4(Q/500+T*float3(-2,1,2),0)).r;
+        float Boundary=1-smoothstep(.55,1,length(P/float3(550,490,490)));
+        float Mouth=smoothstep(45,180,length(Q.xy));
+        float Mass=exp2(-dot(Q,Q)/94000);
+        Density+=Mass*Boundary*(.40+Fold)*(.55+.45*Mouth);
+    }
+    float Alpha=(1-exp2(-Density*Step*.005))*State.w;
+    float Light=.60+State.y*.18+State.z*.12+Phases.x*.85;
+    return float4(float3(.55,.78,.96)*Palette.rgb*(Alpha*Light),Alpha*.42);
+}
+
 float4 PSGlow(Interp In,float2 Pixel:VPOS):COLOR0
 {
     float2 UV=(Pixel+.5)*Target.xy;
     float3 Ray;float ViewCos;float2 Range=Interval(In,UV,Ray,ViewCos);
-    return IntegrateCloud(Ray,Range,false);
+    if(Range.y<=Range.x || State.w<=0) return 0;
+    float Distant=IngressCamera.z;
+    float4 Glow=0;
+    [branch] if(Distant>0) Glow=DistantCloud(Ray,Range);
+    [branch] if(Distant>=1) return Glow;
+
+    float4 Funnel=IntegrateCloud(Ray,Range,false);
+    // Let bright backgrounds through the neck until the reflective mouth resolves.
+    Funnel.rgb*=1-.22*IngressCamera.w;
+    Funnel.a*=1-.48*IngressCamera.w;
+    return lerp(Funnel,Glow,Distant);
 }
 
 // A brief transition through the actual volumetric passage, composited over the already

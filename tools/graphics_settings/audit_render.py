@@ -61,7 +61,7 @@ def check():
     shutil.copy2(p.GAME / 'DATA_EXTRA/ROOM_MATERIALS/finishes.ini', maps / 'finishes.ini')
     shutil.copy2(p.GAME / 'DATA_EXTRA/ROOM_MATERIALS/profiles.txt', maps / 'profiles.txt')
     # This fixture has its own INI; no profile or user settings are changed.
-    (PROBE / 'bin/port.ini').write_text('[Render]\nplanet_atmosphere = 1\nroom_materials = 1\n')
+    (PROBE / 'bin/nomad_legacy_engine.ini').write_text('[Render]\nplanet_atmosphere = 1\nroom_materials = 1\n')
     compiler, env = p.base.compiler_env()
     env['INCLUDE'] = ';'.join(x for x in env['INCLUDE'].split(';') if 'DXSDK' not in x.upper()) + ';C:/DXSDK_Jun10/Include'
     env['PATH'] = str(p.GAME / 'bin') + ';' + env['PATH']

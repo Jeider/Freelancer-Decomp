@@ -9,7 +9,7 @@
 // common_cequip_internal.h (namespace CmnCequip).
 #include "common_cequip.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "port_plugins.h" // port-only WingAnim
+#include "nomad_plugins.h" // Nomad Legacy Engine WingAnim
 #include "common_mod_plugins_api.h"
 #include <map>
 #endif
@@ -133,7 +133,7 @@ namespace
 {
     char const* ModInternalFxOneShot(Archetype::InternalFXEquip const* Arch)
     {
-        if (!PORT_PLUGIN_ON("WingAnim"))
+        if (!NOMAD_PLUGIN_ON("WingAnim"))
             return nullptr;
         std::map<Archetype::InternalFXEquip const*, char const*>::const_iterator const Found =
             ModInternalFxOneShots().find(Arch);
@@ -207,7 +207,7 @@ CEInternalFX::CEInternalFX(CEqObj* OwnerObj, unsigned short EquipId,
         }
     }
 #ifdef FREELANCER_MOD_PLUGINS
-    // Port-only (docs/mod_plugins.md, the WingAnim system): use_animation_oneshot plays its
+    // Nomad Legacy Engine (docs/mod_plugins.md, the WingAnim system): use_animation_oneshot plays its
     // script once, forward from the start (EvalPlayback flags 0, time 0), and the playback stays
     // as the pose holder until the client's wing manager swaps it (ModSwapShipOneShotAnim).
     else if (char const* const OneShot = ModInternalFxOneShot(FxArch))

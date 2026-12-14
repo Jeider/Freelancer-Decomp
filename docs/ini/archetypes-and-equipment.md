@@ -17,7 +17,7 @@ Any other section name in these files is skipped without a message ([common_arch
 ## Optional port feature: internal equipment classes
 
 With `FreelancerEquipmentSlots=1` at build time and `[Equipment] internal_classes=1`
-in port.ini, `[Armor]`, `[Scanner]` and `[Tractor]` accept respectively
+in nomad_legacy_engine.ini, `[Armor]`, `[Scanner]` and `[Tractor]` accept respectively
 `hp_type = hp_armor_special_N`, `hp_scanner_special_N` and `hp_tractor_special_N`
 for N = 1..10. The section and family must match. Without this key the device retains
 legacy internal behavior. Classes change installation compatibility, not device performance.

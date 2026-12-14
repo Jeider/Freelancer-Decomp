@@ -14,13 +14,13 @@ struct DeliveryRules {
     M entryRotation;
     float align=1.2f,travel=5,lift=1.5f;
     DeliveryRules() {
-        if (!PortConfigInt("CargoDeliveryTest","enabled",0)) return;
+        if (!NomadConfigInt("CargoDeliveryTest","enabled",0)) return;
         auto id=[](char const* key) {
-            char text[128]{};PortConfigString("CargoDeliveryTest",key,"",text,sizeof(text));
+            char text[128]{};NomadConfigString("CargoDeliveryTest",key,"",text,sizeof(text));
             return *text ? CreateID(text) : 0u;
         };
         auto vector=[](char const* key,V& value,char const* fallback="") {
-            char text[128]{};PortConfigString("CargoDeliveryTest",key,fallback,text,sizeof(text));
+            char text[128]{};NomadConfigString("CargoDeliveryTest",key,fallback,text,sizeof(text));
             return std::sscanf(text,"%lf , %lf , %lf",&value.x,&value.y,&value.z)==3 && finite(value);
         };
         carrier=id("carrier");receiver=id("receiver");shell=id("shell");
@@ -30,20 +30,20 @@ struct DeliveryRules {
         demandCommodity={commodities[0],commodities[2]};
         for(unsigned i=0;i<2;++i) {
             char key[32];std::snprintf(key,sizeof(key),"receive_limit_%u",i+1);
-            int limit=PortConfigInt("CargoDeliveryTest",key,1);
+            int limit=NomadConfigInt("CargoDeliveryTest",key,1);
             demandLimit[i]=limit>=0 && limit<=100000?unsigned(limit):0;
         }
-        int unload=PortConfigInt("CargoDeliveryTest","unload_limit",5);
+        int unload=NomadConfigInt("CargoDeliveryTest","unload_limit",5);
         unloadLimit=unload>=0 && unload<=100000?unsigned(unload):0;
-        requestRange=PortConfigFloat("CargoDeliveryTest","request_range",1500);
-        PortConfigString("CargoDeliveryTest","hardpoint","",hardpoint,sizeof(hardpoint));
-        int count=PortConfigInt("CargoDeliveryTest","units_per_container",30);
-        align=PortConfigFloat("CargoDeliveryTest","align_seconds",1.2f);
-        travel=PortConfigFloat("CargoDeliveryTest","travel_seconds",5);
-        lift=PortConfigFloat("CargoDeliveryTest","lift_seconds",1.5f);
-        float yaw=PortConfigFloat("CargoDeliveryTest","entry_yaw",90);
+        requestRange=NomadConfigFloat("CargoDeliveryTest","request_range",1500);
+        NomadConfigString("CargoDeliveryTest","hardpoint","",hardpoint,sizeof(hardpoint));
+        int count=NomadConfigInt("CargoDeliveryTest","units_per_container",30);
+        align=NomadConfigFloat("CargoDeliveryTest","align_seconds",1.2f);
+        travel=NomadConfigFloat("CargoDeliveryTest","travel_seconds",5);
+        lift=NomadConfigFloat("CargoDeliveryTest","lift_seconds",1.5f);
+        float yaw=NomadConfigFloat("CargoDeliveryTest","entry_yaw",90);
         char second[128]{};
-        PortConfigString("CargoDeliveryTest","second_bay_offset","",second,sizeof(second));
+        NomadConfigString("CargoDeliveryTest","second_bay_offset","",second,sizeof(second));
         if (*second) bayCount=2;
         enabled=carrier && receiver && shell && *hardpoint && count>0 && count<=100000 &&
             std::all_of(commodities.begin(),commodities.end(),[](unsigned id){return id!=0;}) &&

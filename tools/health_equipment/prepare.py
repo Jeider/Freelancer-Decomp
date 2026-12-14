@@ -132,12 +132,12 @@ def main():
     helper += "\n\ndef upgrade_ships(text):\n    return ships(text, {'hulls': {}})\n"
     ast.parse(helper); payload[generator + 'tools/equipment_hardware.py'] = helper.encode('utf-8')
 
-    port = (GAME / 'bin/port.ini').read_bytes()
+    port = (GAME / 'bin/nomad_legacy_engine.ini').read_bytes()
     if re.search(rb'(?im)^internal_classes\s*=', port):
         port = re.sub(rb'(?im)^(internal_classes\s*=\s*)\d+', rb'\g<1>1', port)
     else:
         port += b'\r\n[Equipment]\r\ninternal_classes = 1\r\n'
-    payload['bin/port.ini'] = port
+    payload['bin/nomad_legacy_engine.ini'] = port
     for name in ('Common.dll','Common.pdb','Server.dll','Server.pdb','freelancer.exe','freelancer.pdb'):
         payload['bin/'+name] = (BIN / name).read_bytes()
     payload['DATA/INTERFACE/HUD/EXTRA/HUD_DefCloak.3db'] = (ROOT/'assets/hud/extra/HUD_DefCloak.3db').read_bytes()

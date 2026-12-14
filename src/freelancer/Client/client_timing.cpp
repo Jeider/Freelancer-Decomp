@@ -10,7 +10,7 @@
 #include "dalib_net.h"
 #include "menu_sound_arch.h" // PauseAllClientSounds / ResumePausedClientSounds (FUN_00428550 / 80)
 #ifdef FREELANCER_RP9
-#include "port_config.h"
+#include "nomad_config.h"
 #endif
 
 #include <windows.h>
@@ -43,7 +43,7 @@ namespace
     // 00558a57) take it from COMMON.DLL::RtcSlider.
     float G_FpsCap = 200.0f;
 #ifdef FREELANCER_DBG_OPTIONS
-    // Port-only: the beta's TimeScale (beta .data 0x005f9290, default 1.0, set by the console's
+    // Nomad Legacy Engine: the beta's TimeScale (beta .data 0x005f9290, default 1.0, set by the console's
     // TimeScale/ts command): the capped dt is multiplied by it in single player (beta timer
     // 0x00427bf0), so the whole local simulation and the UI run slower or faster.
     float G_TimeScale = 1.0f;
@@ -60,7 +60,7 @@ namespace
 #ifdef FREELANCER_RP9
         // Benchmark override: -1 keeps retail slider/console control, 0 removes
         // the software wait, positive values set an explicit frame-rate limit.
-        static const int FpsLimit=PortConfigInt("Render","fps_limit",-1);
+        static const int FpsLimit=NomadConfigInt("Render","fps_limit",-1);
         const double MinFrameSeconds=FpsLimit==0 ? 0.0 :
             1.0/static_cast<double>(FpsLimit>0 ? FpsLimit : G_FpsCap);
 #else

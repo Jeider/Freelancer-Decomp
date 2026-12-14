@@ -16,7 +16,7 @@ def prepare():
     assert check['shading']==base.digest(BUILD/'bin/Shading.dll')
     assert check['material_sha256']==base.digest(Path(check['material']))
     dependencies,count=base.verify_imports(('Shading.dll',))
-    guards=[base.GAME/n for n in ('freelancer.exe','freelancer.pdb','RP9.dll','Common.dll','Server.dll','port.ini')]
+    guards=[base.GAME/n for n in ('freelancer.exe','freelancer.pdb','RP9.dll','Common.dll','Server.dll','nomad_legacy_engine.ini')]
     guards += [base.GAME.parent/'DATA_EXTRA/SHADERS'/n for n in ('surface_material.hlsl','nebula_volume.hlsl','nebula_composite.hlsl','solar_corona.hlsl','solar_rays.hlsl')]
     guards += [base.GAME.parent/'DATA_EXTRA/VOLUMETRIC/volumetric.ini',Path(check['material']),base.GAME.parent/'DATA/SOLAR/DOCKABLE/shipyard_a.3db']
     plan={'installed':False,'game_launched':False,'cache_cleared':False,'sources':check['sources'],

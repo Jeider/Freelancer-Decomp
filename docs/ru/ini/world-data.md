@@ -141,7 +141,7 @@ markets  = equipment\market_b.ini
 `gravity_acceleration = 60`, `gravity_softening = 650`,
 `gravity_max_acceleration = 300`, `gravity_edge_fraction = 0.2`.
 Расстояния — в метрах, ускорения — в м/с². Без `gravity = true` притяжения нет.
-Параметры принадлежат конкретному объекту системы; `port.ini` не используется.
+Параметры принадлежат конкретному объекту системы; `nomad_legacy_engine.ini` не используется.
 
 **`[Object]` как читается для таблицы репутации** (`LoadOneObjectSection`). Цикл прекращает чтение секции, как только заданы все три: `ids_name`, `nickname` и `group`. Секция без `nickname` пропускается.
 

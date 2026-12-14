@@ -75,7 +75,27 @@ struct Vehicle {
     std::vector<Equipment> equipment;
     std::vector<std::pair<unsigned, float>> groups;
 };
+struct Fleet {
+    std::vector<Vehicle> vehicles;
+    bool deployed = false;
+    bool inTransit = false;
+    bool evacuating = false;
+    std::string arrivalSystem;
+
+    bool valid() const;
+    void destroy(std::string const& name) {
+        auto found = std::find_if(vehicles.begin(), vehicles.end(),
+            [&](Vehicle const& v) { return v.name == name; });
+        if (found != vehicles.end()) vehicles.erase(found);
+        for (auto& vehicle : vehicles) vehicle.coupled = false;
+        deployed = true;
+        inTransit = false;
+        arrivalSystem.clear();
+        if (name == "train") evacuating = false;
+    }
+};
 struct State {
+    Fleet fleet;
     unsigned version = 1, instance = 0, routeRevision = 0, capacity = 0, stage = 0;
     std::string route, employer;
     int reward = 0;
@@ -84,9 +104,6 @@ struct State {
     unsigned penalties = 0;
     std::vector<Stage> stages;
     std::vector<Box> boxes;
-    std::vector<Vehicle> vehicles;
-    bool inTransit = false;
-    std::string arrivalSystem;
     std::string terminal, serviceCarrier;
     bool serviceActive = false, inspected = false, pickupGranted = false, deliveryGranted = false;
     unsigned heldBox = 0;
@@ -105,11 +122,15 @@ struct State {
     }
     Stage const* current() const { return stage < stages.size() ? &stages[stage] : nullptr; }
     bool valid() const;
+    bool licensed() const { return instance && outcome == Outcome::Active; }
     bool begin(Route const& definition, unsigned contractId);
     bool openService(std::string const& port, std::string const& carrier);
     void closeService();
     bool grant(Operation operation);
+    bool outstanding(Box const& box, Stage const& step) const;
+    bool outstanding(Box const& box) const { return current() && outstanding(box, *current()); }
     unsigned remaining(Operation operation) const;
+    Box* deliveryOrder(Box const& cargo);
     bool release(unsigned id);
     bool startMount(unsigned id, std::string const& carrier, std::string const& hardpoint);
     bool finishMount(unsigned id);
@@ -141,9 +162,27 @@ inline bool validPose(Pose const& pose) {
     float determinant = m[0]*(m[4]*m[8]-m[5]*m[7]) - m[1]*(m[3]*m[8]-m[5]*m[6]) + m[2]*(m[3]*m[7]-m[4]*m[6]);
     return std::abs(determinant - 1) < .02f;
 }
+inline bool Fleet::valid() const {
+    if (vehicles.size() > 2 || (inTransit && arrivalSystem.empty())) return false;
+    for (auto const& vehicle : vehicles) {
+        if ((vehicle.name != "train" && vehicle.name != "wagon") ||
+            (vehicle.name == "wagon" && vehicle.driven) || !vehicle.archetype || vehicle.system.empty() ||
+            !validPose(vehicle.pose) || !std::isfinite(vehicle.health) || vehicle.health <= 0 || vehicle.health > 1 ||
+            vehicle.equipment.size() > 256 || vehicle.groups.size() > 128) return false;
+        for (auto const& item : vehicle.equipment)
+            if (!item.archetype || !item.count || !std::isfinite(item.health) || item.health < 0 || item.health > 1) return false;
+        for (auto const& group : vehicle.groups)
+            if (!std::isfinite(group.second) || group.second < 0 || group.second > 1) return false;
+        for (auto const& other : vehicles)
+            if (&other != &vehicle && other.name == vehicle.name) return false;
+    }
+    return true;
+}
 inline bool State::valid() const {
+    if (!fleet.valid()) return false;
+    if (!instance) return (fleet.deployed || !fleet.vehicles.empty()) && stages.empty() && boxes.empty();
     if (!std::isfinite(returnRemaining) || returnRemaining < 0 || returnRemaining > 60) return false;
-    if (version != 1 || !instance || route.empty() || employer.empty() || !routeRevision ||
+    if (version != 1 || route.empty() || employer.empty() || !routeRevision ||
         !capacity || capacity > 40 || reward < 0 || stages.empty() || stages.size() > 32 ||
         stage > stages.size() || boxes.empty() || boxes.size() > 128 ||
         unsigned(outcome) > unsigned(Outcome::Cancelled)) return false;
@@ -163,7 +202,8 @@ inline bool State::valid() const {
             !std::isfinite(box.shellHealth) || box.shellHealth < 0 ||
             !std::isfinite(box.contentsHealth) || box.contentsHealth < 0 ||
             unsigned(box.location) > unsigned(Location::Lost) || !validPose(box.pose) ||
-            !std::isfinite(box.progress) || box.progress < 0 || box.progress > 1 || box.bay > 1) return false;
+            !std::isfinite(box.progress) || box.progress < 0 || box.progress > 1 || box.bay >= 128 ||
+            (box.location == Location::Intake && box.bay >= 12)) return false;
         if (box.location == Location::Carrier || box.location == Location::Mounting) {
             if (box.carrier.empty() || box.hardpoint.empty()) return false;
             ++mounted;
@@ -193,24 +233,13 @@ inline bool State::valid() const {
         }
     }
     if (mounted > capacity) return false;
-    if (vehicles.size() > 2 || (inTransit && arrivalSystem.empty())) return false;
-    for (auto const& vehicle : vehicles) {
-        if (vehicle.name.empty() || !vehicle.archetype || vehicle.system.empty() ||
-            !validPose(vehicle.pose) || !std::isfinite(vehicle.health) || vehicle.health <= 0 || vehicle.health > 1 ||
-            vehicle.equipment.size() > 256 || vehicle.groups.size() > 128) return false;
-        for (auto const& item : vehicle.equipment)
-            if (!item.archetype || !item.count || !std::isfinite(item.health) || item.health < 0 || item.health > 1) return false;
-        for (auto const& group : vehicle.groups)
-            if (!std::isfinite(group.second) || group.second < 0 || group.second > 1) return false;
-        for (auto const& other : vehicles)
-            if (&other != &vehicle && other.name == vehicle.name) return false;
-    }
     auto const* held = find(heldBox);
     return !heldBox || (held && held->location == Location::Loose && magnetEnabled);
 }
 inline bool State::begin(Route const& definition, unsigned contractId) {
     if (instance || !contractId) return false;
     State next;
+    next.fleet = fleet;
     next.instance = contractId; next.route = definition.nickname; next.routeRevision = definition.revision;
     next.employer = definition.employer; next.capacity = definition.capacity; next.reward = definition.reward;
     next.stages = definition.stages;
@@ -239,17 +268,31 @@ inline void State::closeService() {
     serviceActive = inspected = pickupGranted = deliveryGranted = false;
     terminal.clear(); serviceCarrier.clear();
 }
+inline bool State::outstanding(Box const& box, Stage const& step) const {
+    if (step.operation == Operation::Deliver)
+        return box.destination == step.terminal && box.location != Location::Delivered;
+    return box.source == step.terminal &&
+        (box.location == Location::Pending || box.location == Location::Source ||
+         box.location == Location::Loose || box.location == Location::Mounting);
+}
 inline unsigned State::remaining(Operation operation) const {
-    auto const* step = current();
-    if (!step || step->operation != operation) return 0;
+    if (!current() || current()->operation != operation) return 0;
     unsigned count = 0;
-    for (auto const& box : boxes) {
-        if (operation == Operation::Pickup && box.source == step->terminal &&
-            (box.location == Location::Pending || box.location == Location::Source || box.location == Location::Loose || box.location == Location::Mounting)) ++count;
-        if (operation == Operation::Deliver && box.destination == step->terminal &&
-            box.location != Location::Delivered) ++count;
-    }
+    for (auto const& box : boxes) if (outstanding(box)) ++count;
     return count;
+}
+// A stop orders goods by type and quantity. Two equal loads from the same
+// shipment are interchangeable, even if they were mounted in a different order.
+inline Box* State::deliveryOrder(Box const& cargo) {
+    if (!current() || current()->operation != Operation::Deliver) return nullptr;
+    for (auto& order : boxes) {
+        if (order.destination != current()->terminal) continue;
+        if (order.location != Location::Carrier && order.location != Location::Loose &&
+            order.location != Location::Mounting) continue;
+        if (order.source == cargo.source && order.commodity == cargo.commodity &&
+            order.units == cargo.units) return &order;
+    }
+    return nullptr;
 }
 inline bool State::grant(Operation operation) {
     if (!accepted || !current() || outcome != Outcome::Active || !serviceActive || !inspected ||
@@ -293,11 +336,15 @@ inline bool State::finishMount(unsigned id) {
 }
 inline bool State::startIntake(unsigned id, unsigned bay) {
     auto* box = find(id);
-    if (!box || bay > 1 || box->location != Location::Loose || !serviceActive || !inspected || !deliveryGranted ||
+    if (!box || bay >= 12 || box->location != Location::Loose || !serviceActive || !inspected || !deliveryGranted ||
         outcome != Outcome::Active || !current() || current()->operation != Operation::Deliver ||
-        current()->terminal != terminal || box->destination != terminal) return false;
+        current()->terminal != terminal) return false;
+    auto* order = deliveryOrder(*box);
+    if (!order) return false;
     for (auto const& other : boxes)
         if (other.location == Location::Intake && other.destination == terminal && other.bay == bay) return false;
+    // Commit only after the bay is free. The other load keeps the next stop's quota.
+    if (order != box) std::swap(box->destination, order->destination);
     box->location = Location::Intake; box->bay = bay; box->progress = 0;
     if (heldBox == id) heldBox = 0;
     return true;

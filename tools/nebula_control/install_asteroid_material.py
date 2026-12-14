@@ -37,7 +37,7 @@ def prepare():
         assert base.digest(base.GAME / name) == record['before'], name
     dependencies, count = base.verify_imports()
     resource = base.verify_resource(BUILD / 'bin/freelancer.exe')
-    guards = [base.GAME / name for name in ('Server.dll', 'Server.pdb', 'Common.dll', 'Shading.dll', 'Content.dll', 'port.ini')]
+    guards = [base.GAME / name for name in ('Server.dll', 'Server.pdb', 'Common.dll', 'Shading.dll', 'Content.dll', 'nomad_legacy_engine.ini')]
     guards += [p for p in (GAME / 'DATA_EXTRA/SHADERS').glob('*.hlsl') if p.name != SHADER]
     guards += [GAME / 'DATA_EXTRA/VOLUMETRIC/volumetric.ini']
     native = json.loads((OUT.parents[1] / 'lod/native/om15_trial/installation.json').read_text())

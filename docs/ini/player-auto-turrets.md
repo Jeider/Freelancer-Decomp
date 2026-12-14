@@ -4,7 +4,7 @@
 
 Port-only player turret control. Requires `FreelancerPlayerAutoTurrets=1` in Common and freelancer; the build default is 0. See [controls and implementation](../player_auto_turrets.md).
 
-**File location:** `port.ini` next to `freelancer.exe`, read through `PortConfigInt`. Runtime enablement is cached on first use; restart after editing. Missing configuration is disabled. This feature operates only in single player.
+**File location:** `nomad_legacy_engine.ini` next to `freelancer.exe`, read through `NomadConfigInt`. Runtime enablement is cached on first use; restart after editing. Missing configuration is disabled. This feature operates only in single player.
 
 ## `[AutoTurrets]`
 
@@ -32,4 +32,4 @@ Old profile `mode` and `reserve_percent` entries are no longer read. Individual 
 
 The checkbox and reserve arrows are on the native Options > Miscellaneous page, available after loading a game. Per-gun buttons remain beside weapon rows. The native camera command `USER_AUTO_TURRET` is unchanged.
 
-HUD text uses the private virtual IDS range `0x7fee0000..0x7fee000b` and `0x7fee0020..0x7fee0023`; `PortLanguage() == ru` selects Russian, otherwise English. The optional staged icon has a fixed path `interface\hud\HUD_player_auto_turret.3db`; without it the existing targeted-object icon is used. These are implementation constants, not INI keys.
+HUD text uses the private virtual IDS range `0x7fee0000..0x7fee000b` and `0x7fee0020..0x7fee0023`; `NomadLegacyLanguage() == ru` selects Russian, otherwise English. The optional staged icon has a fixed path `interface\hud\HUD_player_auto_turret.3db`; without it the existing targeted-object icon is used. These are implementation constants, not INI keys.

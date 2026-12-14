@@ -93,4 +93,8 @@ namespace PreferenceIds
     constexpr int GraphicsAllOff = 238413;
     constexpr int GraphicsTradeLane = 238414;
     constexpr int GraphicsHyperspace = 238415;
+    constexpr int CutsceneSubtitles = 238490;
+    constexpr int SpaceSubtitles = 238491;
+    constexpr int SubtitlesBelowPortrait = 238492;
+    constexpr int SubtitlesAboveRadar = 238493;
 }

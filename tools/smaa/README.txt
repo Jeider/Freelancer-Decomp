@@ -37,7 +37,7 @@ Installation:
   python tools/smaa/install.py --apply
   Stage, verify originals/payload, back up existing files, install and hash-check.
   On failure roll back. Explicit rollback: --restore <backup directory>.
-  No port.ini changes. Existing saved settings and gameplay changes are retained.
+  No nomad_legacy_engine.ini changes. Existing saved settings and gameplay changes are retained.
 
 Remaining manual validation: actual space/base/cutscene/cockpit images in motion,
 text sharpness, Alt+Enter and GPU frame time with a representative busy scene.

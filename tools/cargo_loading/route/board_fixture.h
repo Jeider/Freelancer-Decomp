@@ -11,8 +11,8 @@
 #include "cargo_route_ids.h"
 #include "cargo_route_bridge.h"
 
-constexpr unsigned kWin3DActive=1, kWin3DVisible=2, kWin3DPickable=4;
-struct FWin3DMouseEvent {};
+constexpr unsigned kWin3DActive=1, kWin3DVisible=2, kWin3DPickable=8;
+struct FWin3DMouseEvent {int Field0, Field1;};
 struct FmtStr {
     unsigned Id=0;
     void begin_mad_lib(unsigned Value) {Id=Value;}
@@ -53,6 +53,7 @@ struct Win3D {
         return nullptr;
     }
     void SetOrientation(float const* Value) {memcpy(Orientation,Value,sizeof(Orientation));}
+    void SetOffset(float X,float Y,float Z) {Offset[0]=X;Offset[1]=Y;Offset[2]=Z;}
     bool IsDescendantOf(Win3D* Up) {for(auto* P=Parent;P;P=P->Parent)if(P==Up)return true;return false;}
     void CaptureMouse();
     void* AsHudCmdHandler() {return this;}
@@ -61,9 +62,12 @@ struct WinControl : Win3D {
     unsigned char bCaptured=0;
     void CaptureMouse();
     void ReleaseMouse();
-    std::string MeshPath;
+    std::string MeshPath, MaterialPath;
+    void SetMesh(char const* Mesh,char const* Material) {
+        MeshPath=Mesh;MaterialPath=Material?Material:"";
+    }
     WinControl* MeshHolder=this;
-    unsigned ToolTipIds=0, TextIds=0;
+    unsigned ToolTipIds=0, TextIds=0, color=0;
     float Width=0, Height=0;
     std::wstring Text;
     intptr_t SetProperty(int Msg,uintptr_t A,uintptr_t B) override {
@@ -75,6 +79,7 @@ struct WinControl : Win3D {
         case 6: memcpy(Offset,reinterpret_cast<float const*>(A),sizeof(Offset));break;
         case 0x1d: Text=reinterpret_cast<wchar_t const*>(A);break;
         case 0x1e: TextIds=unsigned(A);break;
+        case 0x33: color=*reinterpret_cast<unsigned long const*>(A);break;
         }
         return 1;
     }
@@ -84,7 +89,7 @@ struct WinControl : Win3D {
     }
     WinControl* CreateStaticControl(char const* Name,char const* Mesh,float const* Pos,
         char const*,float const* Half,int,int,int,int,int,int,int,int,int,int,float const*) {
-        auto* C=Add<WinControl>(Name,Pos);C->MeshPath=Mesh;memcpy(C->HalfExtents,Half,sizeof(C->HalfExtents));return C;
+        auto* C=Add<WinControl>(Name,Pos);if(Mesh)C->SetMesh(Mesh,nullptr);memcpy(C->HalfExtents,Half,sizeof(C->HalfExtents));return C;
     }
     WinControl* CreateButtonControl(char const* Name,char const* Mesh,char const*,char const*,char const*,
         float const* Pos,char const*,float const* Half,int,int,int,int,int,int,int) {
@@ -98,7 +103,10 @@ struct WinControl : Win3D {
     RichTextWin* CreateRichTextWin(char const*,float,float,float const*,bool);
 };
 WinControl* Win3D::AsWinControl() {return static_cast<WinControl*>(this);}
-struct NnTextControl : WinControl {void SetIds(unsigned Id) {TextIds=Id;}};
+struct NnTextControl : WinControl {
+    void SetIds(unsigned Id) {TextIds=Id;}
+    void SetText(wchar_t const* value) {Text=value;}
+};
 struct UiScroll : WinControl {};
 struct RichTextWin : WinControl {};
 WinControl* WinControl::CreateTextControl(char const* Name,char const*,float const* Pos,char const*,
@@ -130,36 +138,111 @@ void HudRemoveCancelHandler(void*,int) {--CancelCount;}
 unsigned Revision=1;
 unsigned GetGameSessionLoadRevision() {return Revision;}
 CargoRoute::Packet Response;
+CargoRoute::Itinerary OfferTrip,SecondTrip,MinerTrip,GasTrip;
+CargoRoute::Packet Second,MinerOffer,GasOffer;
+unsigned AcceptedOffer=0;
 bool CargoRouteRequest(CargoRoute::Packet& P) {
-    if(P.command==CargoRoute::Command::Accept) {++Accepts;P.result=CargoRoute::Result::Granted;}
-    else P=Response;
+    if(P.command==CargoRoute::Command::Accept) {++Accepts;AcceptedOffer=P.offer;P.result=CargoRoute::Result::Granted;}
+    else {
+        if(P.offer && P.offer==GasOffer.offer) {
+            if(P.buffer && P.bufferSize==sizeof(GasTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=GasTrip;
+            P=GasOffer;return true;
+        }
+        if(P.offer && P.offer==MinerOffer.offer) {
+            if(P.buffer && P.bufferSize==sizeof(MinerTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=MinerTrip;
+            P=MinerOffer;return true;
+        }
+        if(P.buffer && P.bufferSize==sizeof(OfferTrip))
+            *reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=P.offer ? SecondTrip : OfferTrip;
+        P=P.offer ? Second : Response;
+    }
     return true;
 }
 float MouseRay[3]{0,0,-1};
 void Win3DGetMouseRay(float* P) {memcpy(P,MouseRay,sizeof(MouseRay));}
-struct Vertex {float X,Y,Z;};
+double BoardTime=0;
+double GetClientElapsedTime() {return BoardTime;}
+struct Vertex {float X,Y,Z,Green;};
+float CurrentGreen=0;
 std::vector<Vertex> Drawn;
 constexpr int kWin3DQuads=7,kWin3DTexture2D=1,kWin3DDepthTest=2;
 void Win3DBegin(int) {} void Win3DEnd() {}
-void Win3DVertex3f(float X,float Y,float Z) {Drawn.push_back({X,Y,Z});}
-void Win3DColor4f(float,float,float,float) {}
+void Win3DVertex3f(float X,float Y,float Z) {Drawn.push_back({X,Y,Z,CurrentGreen});}
+void Win3DColor4f(float,float G,float,float) {CurrentGreen=G;}
 void Win3DEnable(int) {} void Win3DDisable(int) {}
 void Win3DBindModelview(void*,float const*) {}
+namespace DALib {void* Pipeline=nullptr;void* Data=nullptr;}
+void GetFileSysPath(char* Dest,char const* File,void*) {strcpy(Dest,File);}
+int _access(char const*,int) {return 0;}
+unsigned GetPlayerStarSystemIdRetail() {return 1;}
+unsigned CreateID(char const* Name) {return unsigned(atoi(Name));}
+#include "../../../src/freelancer/Client/hud_skills.h"
+CargoRoute::Manifest manifest;
+CargoRoute::Packet routeStatus;
+bool letterbox=false;
+bool IsLetterboxVisible() {return letterbox;}
+void GetIdsStringWWithRawFallback(unsigned id,wchar_t* out,int length) {
+    swprintf_s(out,length,L"IDS%u",id);
+}
+namespace Archetype {
+    struct Commodity {unsigned IdsName;};
+    Commodity* GetEquipment(unsigned id) {
+        static Commodity good;
+        good.IdsName=id+100;
+        return &good;
+    }
+    struct Solar {unsigned ObjectType=4; char const* Companion="nnm_sm_sun";};
+    Solar const* GetSolar(unsigned) {static Solar S;return &S;}
+    char const* CliSolarShapeName(char const* S) {return S;}
+}
+struct ScissorRect {int Enabled,X,Y,Width,Height;};
+std::vector<ScissorRect> Scissors;
+int Flushes=0;
+void Win3DFlushBeforeOverlayDraw() {++Flushes;}
+void TextWinProjectPoint(float const* Point,float* X,float* Y) {
+    *X=(Point[0]+1)*500;*Y=(1-Point[1])*500;
+}
+void __cdecl RecordScissor(void*,int Enabled,int X,int Y,int Width,int Height) {
+    Scissors.push_back({Enabled,X,Y,Width,Height});
+}
+bool HasScissor=true;
+void* GetModuleHandleA(char const* Name) {return HasScissor || !strcmp(Name,"Content.dll") ? reinterpret_cast<void*>(1):nullptr;}
+extern "C" bool __cdecl CargoRoutePreview(unsigned, CargoRoute::Itinerary const*, CargoRoute::MapLine, void*);
+void* GetProcAddress(void*,char const* Name) {
+    if(!strcmp(Name,"CargoRoutePreview"))return reinterpret_cast<void*>(&CargoRoutePreview);
+    return reinterpret_cast<void*>(&RecordScissor);
+}
 namespace Universe {
+    struct FSystemObject {
+        struct {char Data[64];} Nickname;
+        Vector Pos{};
+        int IdsName=0;
+        unsigned ArchetypeId=0,BaseId=0,Goto=0,Visit=0;
+    };
     struct FSystemConnection {unsigned ObjectId=0,GotoSystemId=0,Visit=0;};
     struct System {
         unsigned NicknameId,StridName,Visit;
         struct Pos {float x,y;} Position;
         FSystemConnection Link;
         unsigned GetVisit() {return Visit;}
+        unsigned GetStridName() const {return StridName;}
         Pos* GetPos() {return &Position;}
+        float GetNavMapScale() const {return 1.f;}
+        unsigned GetObjectCount() const {return NicknameId==1 ? 2 : 0;}
+        bool GetSystemObject(unsigned I,FSystemObject* Out) const {
+            strcpy(Out->Nickname.Data,I ? "42" : "41");
+            Out->Pos={30000,0,-30000};Out->IdsName=200+I;Out->Visit=I;
+            return true;
+        }
         int GetConnectionCount() {return 1;}
         void GetConnection(int,FSystemConnection* Out) {*Out=Link;}
     };
+    using ISystem=System;
     System Systems[]={{1,101,1,{3,4},{11,2,1}},{2,102,0,{8,9},{12,3,1}},{3,103,1,{12,5},{13,1,1}}};
     int Cursor=0;
     System* GetFirstSystem() {Cursor=0;return Systems;}
     System* GetNextSystem() {return ++Cursor<3?Systems+Cursor:nullptr;}
+    System const* get_system(unsigned Id) {for(auto const& S:Systems)if(S.NicknameId==Id)return &S;return nullptr;}
 }
 void GetPlayerVisitFlagsRetail(unsigned,unsigned char* Visit,int,int) {*Visit=0;}
 

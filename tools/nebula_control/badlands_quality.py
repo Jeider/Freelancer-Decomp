@@ -73,13 +73,12 @@ def inputs(sweep=False):
     return cases
 
 
-def measure(sweep=False):
-    assert shutil.disk_usage(ROOT).free>256*1024**2
-    OUT.mkdir(parents=True,exist_ok=True)
-    cases = inputs(sweep)
+def build_probe():
     source = (ROOT/'tools/nebula_control/check_omega15_volume.cpp').read_text()
     source = source[:source.index(' double previous=1;')]
     replace = task.preview.replace
+    source = replace(source, 'static void Check(HRESULT h){if(FAILED(h)){printf("HRESULT %08lx\\n",h);exit(2);}}',
+                     'static void CheckAt(HRESULT h,int line){if(FAILED(h)){printf("HRESULT %08lx at %d\\n",h,line);exit(2);}}\n#define Check(x) CheckAt((x),__LINE__)')
     source = replace(source,'Require(argc==6,','Require(argc==10,')
     source = replace(source,'const unsigned W=1920,H=1080,LW=W/2,LH=H/2;',
         'const unsigned W=1360,H=768,LW=unsigned(W*atof(argv[6])),LH=unsigned(H*atof(argv[6]));')
@@ -115,12 +114,20 @@ def measure(sweep=False):
     (OUT/'nebula_noise_fixture.h').write_text('const unsigned long kNoiseSize=64;\n'
         'float Clamp(float x,float a,float b){return std::max(a,std::min(b,x));}\n'+noise)
     compiler,env = task.base.compiler_env()
-    env['INCLUDE'] += ';C:/DXSDK_Jun10/Include'
+    env['INCLUDE'] = ';'.join(p for p in env['INCLUDE'].split(';') if 'DXSDK' not in p.upper()) + ';C:/DXSDK_Jun10/Include'
     env['PATH'] = str(ROOT/'bin')+os.pathsep+env['PATH']
     task.run('quality_compile',[compiler/'cl.exe','/nologo','/EHsc','/MT','/O2','/std:c++17',
         '/DNOMINMAX','/D_CRT_SECURE_NO_WARNINGS','/I'+str(ROOT/'src/RP9'),'/I'+str(OUT),
         OUT/'gpu.cpp','/Fo'+str(OUT/'gpu.obj'),'/Fe'+str(OUT/'gpu.exe'),'/link',
         'd3d9.lib','user32.lib','C:/DXSDK_Jun10/Lib/x86/d3dx9.lib'],env)
+    return env
+
+
+def measure(sweep=False):
+    assert shutil.disk_usage(ROOT).free>256*1024**2
+    OUT.mkdir(parents=True,exist_ok=True)
+    cases = inputs(sweep)
+    env = build_probe()
     results = []
     for case in cases:
         task.run('quality_'+case['id'],[OUT/'gpu.exe',case['constants'],str(ROOT/'DATA_EXTRA/SHADERS')+'/',

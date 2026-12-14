@@ -15,7 +15,7 @@
 #include "nn_modal.h"
 #include "nn_montage_draw.h"
 #include "player_behavior.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "space_camera.h"
 #include "space_camera_first.h"
 #include "space_letterbox.h"
@@ -120,7 +120,7 @@ namespace
             FToolTipHoverInfo info;
             ToolTipHoverInit(&info);
             info.Ids = Look.enabled ? -100012 : -100011;
-            bool const ru = _stricmp(PortLanguage(), "ru") == 0;
+            bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
             ToolTipHoverSetCaption(&info, ru ?
                 (Look.enabled ? L"\u041e\u0441\u043c\u043e\u0442\u0440 \u043a\u0430\u0431\u0438\u043d\u044b: \u0432\u043a\u043b. \u041b\u041a\u041c \u2014 \u043e\u0441\u043c\u043e\u0442\u0440, \u043f\u0440\u043e\u0431\u0435\u043b \u2014 \u0431\u0435\u0437 \u0443\u0434\u0435\u0440\u0436\u0430\u043d\u0438\u044f" :
                                 L"\u041e\u0441\u043c\u043e\u0442\u0440 \u043a\u0430\u0431\u0438\u043d\u044b: \u0432\u044b\u043a\u043b.") :

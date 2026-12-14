@@ -20,7 +20,7 @@
 #include "space_camera.h"
 #include "common_visible_draw.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "player_behavior.h"
 #include "common_iface.h"
 #include "render_ex.h"
@@ -75,7 +75,7 @@ namespace
     bool Eligible(FClientGameobj* Host)
     {
         unsigned Type = 0;
-        return Host && PortConfigInt("Render", "jumphole_visual", 1) != 0 &&
+        return Host && NomadConfigInt("Render", "jumphole_visual", 1) != 0 &&
             Host->ManagerKind == 2 &&
             Host->get_type(Type) == 0 && (Type & 0x800u) != 0;
     }
@@ -227,7 +227,7 @@ namespace
         float const Perf=GetPerfGenericEffectPerf();
         if(Info->Priority<Perf) return 0;
         float const Limit=JumpHolePbubbleLimit(Info->PbubbleNear,Info->PbubbleFar,Perf);
-        Gain*=JumpHoleRangeVisibility((std::fmax)(0.0f,-ViewCentre[2]-Info->Radius),Limit);
+        Gain*=JumpHoleRangeVisibility((std::fmax)(0.0f,-ViewCentre[2]-Info->Radius),Limit,.25f);
         if(GetGameOption(kGameOptAlchemyLod))
         {
             float Blend=1;
@@ -242,9 +242,22 @@ namespace
             unsigned HostField=State.Host->Slot18c(&Enclosure);
             if(Field)
             {
-                if(!HostField && GetSpaceFieldEnclosure()==2) return 0;
-                if(HostField && HostField!=static_cast<unsigned>(reinterpret_cast<uintptr_t>(Field))) return 0;
-                if(HostField && double(Distance)*Distance>GetSpaceFieldRadiusSq()) return 0;
+                if(HostField)
+                {
+                    if(HostField!=static_cast<unsigned>(reinterpret_cast<uintptr_t>(Field))) return 0;
+                    // EffectVisibility already integrates registered fog and exclusions along
+                    // the ray. Only fields outside that registry need the camera's fog radius.
+                    auto* Nebula=static_cast<FNebulaEffect*>(Field);
+                    if(!NebulaVolume::UsesMaterialFog(Nebula))
+                        Gain*=JumpHoleRangeVisibility(Distance,std::sqrt(GetSpaceFieldRadiusSq()),.35f);
+                }
+                else
+                {
+                    if(GetSpaceFieldEnclosure()==2) return 0;
+                    auto* Nebula=static_cast<FNebulaEffect*>(Field);
+                    Gain*=1-JumpHoleSmooth(Nebula->ZoneExteriorFactor(Camera->GetPosition()));
+                }
+                if(Gain<=0) return 0;
             }
             float const Centre[]={State.World.Translation.X,State.World.Translation.Y,State.World.Translation.Z};
             Gain*=NebulaVolume::EffectVisibility(Camera->GetPosition(),Centre);
@@ -252,7 +265,7 @@ namespace
         return Gain;
     }
     bool OpticsConstants(FSpaceCamera* Camera,float* P,float Time,float Opening,
-                         float Activation,float Entry,float Gain)
+                         float Activation,float Entry,float Gain,float const* Projection=nullptr)
     {
         auto* Ex=RenderEx::GetPipelineEx();
         FRPExTexture* DepthTexture=nullptr; unsigned long W=0,H=0;
@@ -267,8 +280,19 @@ namespace
         P[12]=Camera->GetZNear(); P[13]=Camera->GetZFar(); P[14]=0; P[15]=1;
         DALib::Pipeline->GetDepthRange(P+14,P+15);
         P[19]=145;
-        P[20]=std::tan(Camera->GetHalfFovXDeg()*.01745329252f);
-        P[21]=std::tan(Camera->GetFovYDeg()*.01745329252f);
+        // The world mirror must reconstruct the very same rays as the funnel.
+        // Hor+ keeps the original 4:3 horizontal angle in GetHalfFovXDeg().
+        if(Projection)
+        {
+            if(!(Projection[0]>0 && Projection[5]>0)) return false;
+            P[20]=1.0f/Projection[0];
+            P[21]=1.0f/Projection[5];
+        }
+        else
+        {
+            P[20]=std::tan(Camera->GetHalfFovXDeg()*.01745329252f);
+            P[21]=std::tan(Camera->GetFovYDeg()*.01745329252f);
+        }
         P[22]=600; P[23]=1;
         return std::isfinite(P[20]) && std::isfinite(P[21]) && P[20]>0 && P[21]>0;
     }
@@ -413,13 +437,16 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
     float ViewCentre[3];
     JumpHoleWorldToView(Camera->GetViewTransform(), Centre, ViewCentre);
     // The remaining funnel fits the original volume proxy.
-    if (Camera->ClassifySphere(ViewCentre,920.0f)==1) return;
+    float const Radius=920.0f;
+    if (Camera->ClassifySphere(ViewCentre,Radius)==1) return;
     float const* Eye=Camera->GetPosition();
-    if (Eye && VisibleDraw::FullyHidden(Eye[0], Eye[1], Eye[2], Centre[0], Centre[1], Centre[2], 920.0f)) return;
+    if (Eye && VisibleDraw::FullyHidden(Eye[0], Eye[1], Eye[2], Centre[0], Centre[1], Centre[2], Radius)) return;
     double DistanceSq=0;
     for(int I=0;I<3;++I) { double const D=double(Eye[I])-Centre[I]; DistanceSq+=D*D; }
     float const Distance=static_cast<float>(std::sqrt(DistanceSq));
     float Visibility=WorldVisibility(State,Camera,ViewCentre,Distance);
+    // A short camera far plane can still cull the proxy before the effect limit.
+    Visibility*=JumpHoleRangeVisibility(-ViewCentre[2],Camera->GetZFar()+Radius,.20f);
     if(Visibility<=0) return;
     int const* Vp=Camera->GetViewport();
     // Retail stores the vertical half-angle (SpaceCameraSetFovY takes tan directly).
@@ -460,16 +487,22 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
         V[44],V[45],V[46],V[47],LocalEye[0],LocalEye[1],LocalEye[2],0,
         State.Phase.ActivationEnvelope(),State.Phase.ActivationAge/JumpHoleActivationDuration,
         State.Approach*.90f,State.Approach*.65f};
+    FJumpHoleVisualLod const Lod=JumpHoleVisualLod(Distance);
+    P[26]=1-Lod.Funnel;
+    P[27]=1-Lod.Optics;
     std::copy(State.Palette,State.Palette+4,P+28);
-    P[7]=float(PortConfigInt("Render","jumphole_steps",64));
+    P[7]=float(NomadConfigInt("Render","jumphole_steps",64));
     for(int I=0;I<4;++I) V[48+I]=P[I];
-    if (G_Capture->CaptureSceneColor(G_Copy)!=GR_OK) { LogDrawFailure(State,"capture"); return; }
+    // The cloud alone only samples depth. Skip both scene copies outside the lens range.
+    int const FirstPass=Lod.Optics>0 ? 0 : 1;
+    if (FirstPass==0 && G_Capture->CaptureSceneColor(G_Copy)!=GR_OK) { LogDrawFailure(State,"capture"); return; }
     FRPExSamplerState Linear={RPExFilterLinear,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
     FRPExSamplerState Point={RPExFilterPoint,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
     FRPExSamplerState Noise={RPExFilterLinear,RPExMipNone,RPExAddressWrap,RPExAddressWrap,RPExAddressWrap};
     unsigned SuccessfulDraws=0;
-    for (int PassIndex=0;PassIndex<2;++PassIndex)
+    for (int PassIndex=FirstPass;PassIndex<2;++PassIndex)
     {
+        P[3]=PassIndex ? Gain : Gain*Lod.Optics;
         // Both passes sample scene depth and clamp the volume interval manually.
         FRPExPassDesc Pass={nullptr,0,0};
         if (Ex->BeginExPass(&Pass)!=GR_OK) { LogDrawFailure(State,"begin pass"); return; }
@@ -492,17 +525,18 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
         if (Ok) ++SuccessfulDraws;
         else LogDrawFailure(State,"bind/draw/end pass");
     }
-    if (SuccessfulDraws==2 && !State.LoggedDraw)
+    if (SuccessfulDraws!=unsigned(2-FirstPass)) return;
+    if (!State.LoggedDraw)
     {
         State.LoggedDraw=true;
         FDUMP(0x100003,"Jump-hole cloud drawn %08x world=(%.1f %.1f %.1f) distance=%.1f near=%.1f far=%.1f open=%.3f.\n",
               State.Host->get_id(),Centre[0],Centre[1],Centre[2],Distance,V[44],V[45],Opening);
     }
-    if (SuccessfulDraws==2)
+    if (Lod.Optics>0)
     {
         float Optics[48]={};
         if (OpticsConstants(Camera,Optics,State.Phase.Time,Opening,
-            State.Phase.ActivationEnvelope(),State.Approach*.90f,Gain))
+            State.Phase.ActivationEnvelope(),State.Approach*.90f,Gain*Lod.Optics,V+12))
         {
             for (int I=0;I<3;++I) Optics[16+I]=LocalEye[I];
             std::copy(State.Palette,State.Palette+4,Optics+44);
@@ -550,7 +584,7 @@ bool JumpHoleVisualDrawIngress(FSpaceCamera* Camera,FJumpShipEffect const* Effec
 {
 #ifdef FREELANCER_RP9
     if (!Camera || !Effect || Effect!=G_Transit || !Effect->Ship ||
-        PortConfigInt("Render","jumphole_visual",1)==0 || !GetGameOption(kGameOptEffectsGroup)) return false;
+        NomadConfigInt("Render","jumphole_visual",1)==0 || !GetGameOption(kGameOptEffectsGroup)) return false;
     int const State=Effect->Ship->Field_0x158;
     // Keep this instance's exterior approach, then carry the burst into state 2.
     // A hole's state 1 lasts at most one update; it cannot contain a timed buildup.
@@ -580,7 +614,7 @@ bool JumpHoleVisualDrawIngress(FSpaceCamera* Camera,FJumpShipEffect const* Effec
         std::tan(Camera->GetHalfFovXDeg()*.01745329252f),
         std::tan(Camera->GetFovYDeg()*.01745329252f),0,0};
     std::copy(G_TransitPalette,G_TransitPalette+4,P+28);
-    P[7]=float(PortConfigInt("Render","jumphole_steps",64));
+    P[7]=float(NomadConfigInt("Render","jumphole_steps",64));
     if (G_Capture->CaptureSceneColor(G_Copy)!=GR_OK) { LogTransitFailure("ingress capture"); return false; }
     FRPExSamplerState Linear={RPExFilterLinear,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
     FRPExSamplerState Point={RPExFilterPoint,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};

@@ -25,6 +25,10 @@ void FarRocksForget(FCliAsteroid const* Field);
 bool FarRocksReplacesBand(FCliAsteroid const* Field);
 // Mesh debris spans the middle/far field and replaces its old billboard layer too.
 bool FarRocksReplacesBillboards(FCliAsteroid const* Field);
+#ifdef FREELANCER_RP9
+// Shared by the native billboards and both mesh layers.
+bool AsteroidFieldBehindVeil(FCliAsteroid const* Field);
+#endif
 // Draws solid and soft rocks of every visible field, with the scene depth bound. Far is the far plane the
 // scene was drawn with, Enclosure the field enclosure state (0 none, 1 partial, 2 inside).
 // Inside a nebula, local meshes belong after its depthless fog cover, alongside

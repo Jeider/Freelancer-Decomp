@@ -17,7 +17,7 @@
 ## Дополнительная возможность порта: классы внутренних устройств
 
 При сборке с `FreelancerEquipmentSlots=1` и `[Equipment] internal_classes=1`
-в port.ini секции `[Armor]`, `[Scanner]` и `[Tractor]` принимают соответственно
+в nomad_legacy_engine.ini секции `[Armor]`, `[Scanner]` и `[Tractor]` принимают соответственно
 `hp_type = hp_armor_special_N`, `hp_scanner_special_N` и `hp_tractor_special_N`,
 где N = 1–10. Семейство должно соответствовать секции. Без этого ключа сохраняется
 старое внутреннее поведение. Классы определяют совместимость установки, а не характеристики.

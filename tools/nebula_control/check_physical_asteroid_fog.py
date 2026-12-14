@@ -22,7 +22,20 @@ struct ICamera {float eye[3]={};float nearZ=1,farZ=10000;
  float const* GetPosition(){return eye;}float GetZNear(){return nearZ;}};
 using FSpaceCamera=ICamera;
 ICamera* AsCamera(FSpaceCamera* p){return p;}
+namespace Exclusion {struct NebulaExclusionZone {float FogFar=20000;};}
+struct TestPocket {
+ Exclusion::NebulaExclusionZone zone;
+ bool is_in_exclusion_zone(Vector const& p,Exclusion::NebulaExclusionZone** hit,float* immersion,bool cameraOnly){
+  assert(!cameraOnly);
+  *immersion=std::fmin(1.f,std::fmax(0.f,(4000.f-std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z))/800.f));
+  *hit=*immersion>0?&zone:nullptr;return *hit!=nullptr;
+ }
+};
+struct FNebulaVolumeExclusionAccess {static unsigned Count(TestPocket*){return 1;}};
 struct FNebulaEffect {
+ TestPocket* ExclusionMgr=nullptr;
+ float FogDistance=2500;
+ float ZoneExteriorFactor(float const*)const{return 1;}
  float colour[3]={.6f,.35f,.08f};
  float FogFactor(float const* p)const{return p[0]==0?2500.f:20000.f;}
  float GetFloat2AC()const{return 200;}
@@ -43,8 +56,12 @@ void FogApplyColorAndRange(float const*,float,float end){lastFogEnd=end;}
 void StarSysApplyObjectLighting(float const* pos,float,void*,unsigned,unsigned,unsigned char){++lightingCalls;lastFogEnd=pos[0]==0?2500.f:20000.f;}
 double EffectPerfOneMinus(){return 1;}
 enum {kGameOptNebula,kGameOptLighting};bool GetGameOption(int){return true;}
-bool trial=true,volume=false;unsigned NebulaFogShapeScope(FNebulaEffect const* = nullptr){return trial?512:0;}
+bool trial=true,volume=false,foreground=false;
+unsigned NebulaFogShapeScope(FNebulaEffect const* n = nullptr){return trial&&n?512:0;}
+enum {kWin3DFog};void Win3DDisable(int cap){assert(cap==kWin3DFog);lastFogEnd=0;}
+namespace NebulaVolume {bool UsesForegroundObjectFog(FNebulaEffect const* n){return foreground&&n;}}
 namespace NebulaVolume {bool ReplacesObjectFog(FNebulaEffect*){return volume;}}
+namespace NebulaVolume {float SolarMaterialFogEnd(FNebulaEffect*,float const*,float const*);}
 FNebulaEffect nebula;FNebulaEffect* G_FieldController=&nebula;int G_FieldEnclosure=1;
 float G_SpaceDrawRange=10000,G_DrawCtxZFar=10000,G_FieldRadiusSq=1e10;
 const float kDefaultZFar=250000,kNearBucketDistSq=40000;
@@ -71,6 +88,12 @@ int main(int argc,char**){
  // The later solar trial deliberately extends the same handling to stations.
  rock.type=rock.solar.TypeBits=0x100;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==1);
  GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==2500);
+ foreground=true;GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
+ rock.type=SERVER_ASTEROID_TYPE;GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
+ rock.type=1;GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==20000);
+ rock.type=SERVER_ASTEROID_TYPE;G_FieldEnclosure=0;
+ rock.DrawStateA=unsigned(uintptr_t(&nebula));GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
+ foreground=false;rock.DrawStateA=0;
  rock.type=rock.solar.TypeBits=SERVER_ASTEROID_TYPE;G_FieldEnclosure=0;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==0);
  GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==20000);
  G_FieldEnclosure=1;G_FieldController=nullptr;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==0);
@@ -78,6 +101,24 @@ int main(int argc,char**){
  // Keep existing object range/culling rules, including unrelated solar buckets.
  G_FieldController=&nebula;G_FieldEnclosure=2;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==-1);
  puts("PASS real enqueue/lighting: clear-zone transition, camera fog range, native scopes and existing culling");
+ // Bielefeld sphere, radius 4000 with an 800 m edge. Look at its centre
+ // from both sides of the boundary, including the case where the eye is outside.
+ TestPocket pocket;nebula.ExclusionMgr=&pocket;
+ float centre[]={0,0,0}, eye[]={0,0,0};
+ float previous=1, largestStep=0;
+ for(int metres=1000;metres<=7000;metres+=10){
+  eye[0]=float(metres);
+  float end=NebulaVolume::SolarMaterialFogEnd(&nebula,eye,centre);
+  float transmission=std::fmax(0.f,1-(metres-200)/(end-200));
+  if(metres<=3200)assert(std::abs(end-20000)<.1f);
+  if(metres==4200)assert(transmission>.55f);
+  if(metres==7000)assert(transmission==0);
+  if(metres>1000){assert(transmission<=previous+.0001f);largestStep=std::fmax(largestStep,previous-transmission);}
+  previous=transmission;
+ }
+ assert(largestStep<.01f);
+ float gas[]={8000,0,0};assert(std::abs(NebulaVolume::SolarMaterialFogEnd(&nebula,eye,gas)-2700)<.01f);
+ printf("PASS OM15 station approach, gas and pocket ranges, largest 10 m transmission change %.5f\n",largestStep);
 }
 '''
 
@@ -88,7 +129,8 @@ def cpu_check(expect_bug=False):
     source=folder/'queue.cpp'
     target='src/freelancer/Client/space_scene_obj_draw.cpp'
     policy=function('src/freelancer/Client/nebula_fog_shape.h','inline bool NebulaFogSolarHull(')
-    source.write_text(STUB+policy+function(target,'void GameobjUpdateDrawLighting(')+function(target,'void EnqueueObject(')+TEST)
+    material_range=function('src/freelancer/Client/nebula_volume.cpp','float NebulaVolume::SolarMaterialFogEnd(')
+    source.write_text(STUB+policy+material_range+function(target,'void GameobjUpdateDrawLighting(')+function(target,'void EnqueueObject(')+TEST)
     compiler,env=mesh.compiler_env()
     with (OUT/'queue_build.log').open('w') as log:
         subprocess.run([str(compiler/'cl.exe'),'/nologo','/EHsc','/MD','/O2','/std:c++17','/DFREELANCER_RP9',

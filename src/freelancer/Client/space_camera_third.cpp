@@ -15,7 +15,7 @@
 #include "player_flight_actions.h"
 #include "space_camera_third.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa patches (DisableLevelCameraToggle)
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa patches (DisableLevelCameraToggle)
 #endif
 #include "space_scene_obj_draw.h"
 
@@ -244,9 +244,9 @@ bool ThirdPersonCameraOnEvent(FThirdPersonCamera* Cam, unsigned MsgId)
 
     // 0x0051a1cd..0x0051a1d5: flip +0x13c (face + 0x44).
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's "Disable level camera toggling" exe patch (0x0051a1d2 SETE -> SETNE,
+    // Nomad Legacy Engine, adoxa's "Disable level camera toggling" exe patch (0x0051a1d2 SETE -> SETNE,
     // file offset 0x11a1d3 94 -> 95): the key keeps the level-camera state instead of flipping it.
-    if (PORT_PLUGIN_ON("DisableLevelCameraToggle"))
+    if (NOMAD_PLUGIN_ON("DisableLevelCameraToggle"))
         Cam->bCameraLevelEnabled = (Cam->bCameraLevelEnabled != 0) ? 1 : 0;
     else
 #endif
@@ -312,9 +312,9 @@ void ThirdPersonCameraConstruct(FThirdPersonCamera* Cam)
     Cam->SmoothedSpeed = 0.0f;
     Cam->PrevSpeed = 0.0f;
 #ifdef FREELANCER_ADOXA
-    // Port-only, the exe patch paired with "Disable level camera toggling" (0x005186e3
+    // Nomad Legacy Engine, the exe patch paired with "Disable level camera toggling" (0x005186e3
     // `MOV byte [ESI+0x13c],1` -> 0): the level camera starts off.
-    Cam->bCameraLevelEnabled = PORT_PLUGIN_ON("DisableLevelCameraToggle") ? 0 : 1;
+    Cam->bCameraLevelEnabled = NOMAD_PLUGIN_ON("DisableLevelCameraToggle") ? 0 : 1;
 #else
     Cam->bCameraLevelEnabled = 1;
 #endif

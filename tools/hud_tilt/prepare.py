@@ -10,8 +10,8 @@ import shutil
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
 mode = parser.add_mutually_exclusive_group()
-mode.add_argument('--client-only', action='store_true', help='Preserve the installed renderer, shader and port.ini')
-mode.add_argument('--settings', action='store_true', help='Update client and retire the experimental port.ini angle')
+mode.add_argument('--client-only', action='store_true', help='Preserve the installed renderer, shader and nomad_legacy_engine.ini')
+mode.add_argument('--settings', action='store_true', help='Update client and retire the experimental nomad_legacy_engine.ini angle')
 args = parser.parse_args()
 game = Path('D:/games/FL_MOD')
 stage = root / 'src/obj/hud_tilt_install' / datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -20,13 +20,13 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest().upper() if path.exists() else None
 
 files = []
-payload = ('bin/freelancer.exe','bin/freelancer.pdb') if args.client_only else ('bin/freelancer.exe','bin/freelancer.pdb','bin/RP9.dll','bin/RP9.pdb','DATA_EXTRA/SHADERS/hud_tilt.hlsl','bin/port.ini')
+payload = ('bin/freelancer.exe','bin/freelancer.pdb') if args.client_only else ('bin/freelancer.exe','bin/freelancer.pdb','bin/RP9.dll','bin/RP9.pdb','DATA_EXTRA/SHADERS/hud_tilt.hlsl','bin/nomad_legacy_engine.ini')
 if args.settings:
-    payload = ('bin/freelancer.exe','bin/freelancer.pdb','bin/port.ini')
+    payload = ('bin/freelancer.exe','bin/freelancer.pdb','bin/nomad_legacy_engine.ini')
 for relative in payload:
     destination = stage / relative
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if relative == 'bin/port.ini':
+    if relative == 'bin/nomad_legacy_engine.ini':
         data = (game / relative).read_bytes()
         section = re.search(rb'(?mi)^\[Render\][ \t]*\r?\n', data)
         assert section, 'Render section missing'

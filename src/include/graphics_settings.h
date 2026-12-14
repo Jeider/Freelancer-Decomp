@@ -3,7 +3,7 @@
 #include "common_exports.h"
 #include <cstdio>
 
-// User preferences are separate from authored port.ini values. Active values are
+// User preferences are separate from authored nomad_legacy_engine.ini values. Active values are
 // frozen before the first frame; editing Configured never partly updates caches.
 namespace GraphicsSettings
 {

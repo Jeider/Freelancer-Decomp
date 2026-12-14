@@ -25,7 +25,7 @@ def measure(label):
     shaders=PROBE/'DATA_EXTRA/SHADERS';shaders.mkdir(parents=True,exist_ok=True)
     for name in ('planet_atmosphere.hlsl','planet_surface.hlsl','solar_halo_visibility.hlsli'):
         shutil.copy2(ROOT/'DATA_EXTRA/SHADERS'/name,shaders/name)
-    (PROBE/'bin/port.ini').write_text('[Render]\nplanet_atmosphere = 1\nplanet_surface = 1\n')
+    (PROBE/'bin/nomad_legacy_engine.ini').write_text('[Render]\nplanet_atmosphere = 1\nplanet_surface = 1\n')
     compiler,env=perf.base.compiler_env();env['PYTHONIOENCODING']='utf-8'
     env['INCLUDE']=';'.join(x for x in env['INCLUDE'].split(';') if 'DXSDK' not in x.upper())+';C:/DXSDK_Jun10/Include'
     env['INCLUDE']+=';C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/winrt'
@@ -67,7 +67,7 @@ def prepare():
     for n,h in c['dependencies'].items():assert perf.base.digest(perf.GAME/'bin'/n)==h,n
     perf.prepare()
     plan=perf.read('install.json')
-    guard=[perf.GAME/'bin'/n for n in ('freelancer.exe','freelancer.pdb','Common.dll','Common.pdb','Server.dll','Content.dll','Shading.dll','port.ini')]
+    guard=[perf.GAME/'bin'/n for n in ('freelancer.exe','freelancer.pdb','Common.dll','Common.pdb','Server.dll','Content.dll','Shading.dll','nomad_legacy_engine.ini')]
     guard+=list((perf.GAME/'DATA_EXTRA/SHADERS').glob('*.hlsl'))
     plan['guards']={str(p):perf.base.digest(p) for p in guard};perf.save('install.json',plan)
 def verify():

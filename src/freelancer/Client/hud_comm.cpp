@@ -19,6 +19,7 @@
 #include "login_mgr.h"        // G_Server (DAT_0067ecd0)
 #include "menu_sound_arch.h"
 #include "menu_ui_init.h"     // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "native_subtitles.h"
 #include "nn_button_control.h"
 #include "nn_text_control.h"
 #include "nn_text_scratch.h"  // G_NnTextScratchB (DAT_0066fc60)
@@ -1924,6 +1925,7 @@ void HUD_Receiver::Draw()
     FEngineLight* const PortraitLight = Light;
     if (ChannelA.Window.bOpen != 0)
     {
+        NativeSubtitles::SetPortraitPosition(ChannelA.Window.Rect[0], ChannelA.Window.Rect[3]);
         ChannelA.DrawFrame();
         if (static_cast<double>(GetPerfOptionSlot(5)) > 0.0)
         {

@@ -27,7 +27,7 @@
 #include "player_behavior.h"      // IsMouseFlightLocked (FUN_004c7c80)
 #include "x86math.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h"         // port-only adoxa plugins (TurretZoom)
+#include "nomad_plugins.h"         // Nomad Legacy Engine adoxa plugins (TurretZoom)
 #endif
 
 #include <cstddef>
@@ -311,7 +311,7 @@ void TurretCameraUpdate(FTurretCamera* Cam, float DeltaSeconds)
     // copied to the world transform, view dirty, then HUDCamera's update (FUN_0051d070).
     float View[12];
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's TurretZoom (update_hook replaces this slot, 0x005dbd30): the eased
+    // Nomad Legacy Engine, adoxa's TurretZoom (update_hook replaces this slot, 0x005dbd30): the eased
     // tether first.
     TurretZoomUpdate(Cam, DeltaSeconds);
 #endif
@@ -463,7 +463,7 @@ void FTurretCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
 }
 
 #ifdef FREELANCER_ADOXA
-// Port-only, adoxa's TurretZoom v1.41 (docs/adoxa.md; TurretZoom.c). The DLL patched two
+// Nomad Legacy Engine, adoxa's TurretZoom v1.41 (docs/adoxa.md; TurretZoom.c). The DLL patched two
 // jump-table entries (0x004d845c, 0x0054a880) and the camera's update slot (0x005dbd30); the
 // port calls these from the cases themselves (hud_maneuvers.cpp, space_state.cpp) and from
 // TurretCameraUpdate.
@@ -491,25 +491,25 @@ namespace
         bool bSmooth = true;
         bool bInverse = true;
 
-        // The DLL's dacom.ini options ("fast", "inverse", "max=", ...) as port.ini [TurretZoom].
+        // The DLL's dacom.ini options ("fast", "inverse", "max=", ...) as nomad_legacy_engine.ini [TurretZoom].
         FTurretZoomOptions()
         {
             char const* const S = "TurretZoom";
-            bSmooth = PortConfigInt(S, "fast", 0) == 0;
-            bInverse = PortConfigInt(S, "inverse", 0) == 0;
-            Max = PortConfigFloat(S, "max", Max);
-            Shift = PortConfigFloat(S, "shift", Shift);
-            Ctrl = PortConfigFloat(S, "ctrl", Ctrl);
-            Alt = PortConfigFloat(S, "alt", Alt);
-            ShiftCtrl = PortConfigFloat(S, "s+c", ShiftCtrl);
-            CtrlAlt = PortConfigFloat(S, "c+a", CtrlAlt);
-            FactorSmall = PortConfigFloat(S, "small", FactorSmall);
-            FactorLarge = PortConfigFloat(S, "large", FactorLarge);
-            FactorSwitch = PortConfigFloat(S, "switch", FactorSwitch);
-            SpeedAdjust = PortConfigFloat(S, "adjust", SpeedAdjust);
-            SpeedInterval = PortConfigInt(S, "interval", SpeedInterval);
+            bSmooth = NomadConfigInt(S, "fast", 0) == 0;
+            bInverse = NomadConfigInt(S, "inverse", 0) == 0;
+            Max = NomadConfigFloat(S, "max", Max);
+            Shift = NomadConfigFloat(S, "shift", Shift);
+            Ctrl = NomadConfigFloat(S, "ctrl", Ctrl);
+            Alt = NomadConfigFloat(S, "alt", Alt);
+            ShiftCtrl = NomadConfigFloat(S, "s+c", ShiftCtrl);
+            CtrlAlt = NomadConfigFloat(S, "c+a", CtrlAlt);
+            FactorSmall = NomadConfigFloat(S, "small", FactorSmall);
+            FactorLarge = NomadConfigFloat(S, "large", FactorLarge);
+            FactorSwitch = NomadConfigFloat(S, "switch", FactorSwitch);
+            SpeedAdjust = NomadConfigFloat(S, "adjust", SpeedAdjust);
+            SpeedInterval = NomadConfigInt(S, "interval", SpeedInterval);
             if (SpeedInterval == 0)
-                SpeedInterval = 10000;   // port-only: no division by zero
+                SpeedInterval = 10000;   // Nomad Legacy Engine: no division by zero
         }
     };
 
@@ -527,7 +527,7 @@ namespace
     float G_ZoomPitchOrg = 0.0f;       // pitch_org
     int G_ZoomSpeed = 0;               // speed
     int G_ZoomAxis = kZoomZ;           // tether
-    // Port-only: the DLL restored (and eased towards) whatever its globals held even before a
+    // Nomad Legacy Engine: the DLL restored (and eased towards) whatever its globals held even before a
     // first entry had saved them; the port waits for one.
     bool G_bZoomSaved = false;
 
@@ -597,7 +597,7 @@ namespace
 
 void TurretZoomOnToggle(FTurretCamera* Cam, bool bWasTurretView)
 {
-    if (!PORT_PLUGIN_ON("TurretZoom"))
+    if (!NOMAD_PLUGIN_ON("TurretZoom"))
         return;
     if (!bWasTurretView)
     {
@@ -624,7 +624,7 @@ void TurretZoomOnToggle(FTurretCamera* Cam, bool bWasTurretView)
 
 bool TurretZoomOnWheel(FTurretCamera* Cam)
 {
-    if (!PORT_PLUGIN_ON("TurretZoom"))
+    if (!NOMAD_PLUGIN_ON("TurretZoom"))
         return false;
 
     // Zoom.
@@ -633,7 +633,7 @@ bool TurretZoomOnWheel(FTurretCamera* Cam)
     if (Wheel == 0)
         return true;
     if (!G_bZoomSaved)
-        return true;   // port-only: no start values yet (see G_bZoomSaved)
+        return true;   // Nomad Legacy Engine: no start values yet (see G_bZoomSaved)
 
     unsigned const Keys = HudCommandRecord()->Modifiers;   // DAT_0067c280
     if (Keys == kModShift + kModAlt)
@@ -713,7 +713,7 @@ bool TurretZoomOnWheel(FTurretCamera* Cam)
 
 void TurretZoomUpdate(FTurretCamera* Cam, float DeltaSeconds)
 {
-    if (!PORT_PLUGIN_ON("TurretZoom") || !ZoomOptions().bSmooth || !G_bZoomSaved)
+    if (!NOMAD_PLUGIN_ON("TurretZoom") || !ZoomOptions().bSmooth || !G_bZoomSaved)
         return;
     // update: both axes ease by interval * accel_speed.
     for (int Axis = kZoomY; Axis <= kZoomZ; ++Axis)

@@ -1,5 +1,5 @@
 #include "navigation_settings.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "common_misc.h"
 #include "dacom.h"
 #include <windows.h>
@@ -28,10 +28,10 @@ void load() {
 }
 int Default(Setting setting) {
     if(setting==Generator) {
-        char text[32]; PortConfigString("Navigation",keys[setting],"beta",text,sizeof(text));
+        char text[32]; NomadConfigString("Navigation",keys[setting],"beta",text,sizeof(text));
         return _stricmp(text,"retail")!=0;
     }
-    return PortConfigInt("Navigation",keys[setting],1)!=0;
+    return NomadConfigInt("Navigation",keys[setting],1)!=0;
 }
 int Get(Setting setting) {
     load();

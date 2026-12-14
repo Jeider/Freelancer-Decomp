@@ -6,12 +6,12 @@
 
 #pragma once
 
-// Port-only (FREELANCER_MOD_PLUGINS, docs/mod_plugins.md): the wing animation system that
+// Nomad Legacy Engine (FREELANCER_MOD_PLUGINS, docs/mod_plugins.md): the wing animation system that
 // replaces the mod's AnimKey.dll (which sent console.dll's "anim wings" on Ctrl + the cruise key).
 //
 // A player ship whose loadout has an [InternalFX] with use_animation_oneshot (the mod's
 // launch_extend) starts with its wing folded; that script runs once at spawn and extends it.
-// Afterwards the wing script ([WingAnim] script in port.ini, default "Sc_extend wing": forward
+// Afterwards the wing script ([WingAnim] script in nomad_legacy_engine.ini, default "Sc_extend wing": forward
 // folds, reverse extends) takes over the same playback slot:
 //   - the wing folds when cruise engages and extends again when it stops;
 //   - it folds when the ship starts docking with a station, base or planet (not a trade lane,

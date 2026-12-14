@@ -75,7 +75,7 @@ Retail: таблица опций (`FUN_005792b0`, 71 строка) только
 
 ## Клиент / Common / Server / Content: плагины adoxa (ADOXA, 2026-10-20)
 
-Статус: OPEN — намеренные возможности порта, добавлены по запросу в форке Jeider/Freelancer-Decomp. Владелец: мейнтейнер этого форка. Условие снятия: только явное указание владельца. Все изменения под `FREELANCER_ADOXA` (`FreelancerAdoxa`), каждый плагин переключается во время работы в `port.ini [Plugins]` (без ключа — выключен); при 0 модули — retail. Описание и таблица патчей: [../adoxa.md](../adoxa.md).
+Статус: OPEN — намеренные возможности порта, добавлены по запросу в форке Jeider/Freelancer-Decomp. Владелец: мейнтейнер этого форка. Условие снятия: только явное указание владельца. Все изменения под `FREELANCER_ADOXA` (`FreelancerAdoxa`), каждый плагин переключается во время работы в `nomad_legacy_engine.ini [Plugins]` (без ключа — выключен); при 0 модули — retail. Описание и таблица патчей: [../adoxa.md](../adoxa.md).
 
 Retail: поведения плагинов нет (lane_speed, critical_hit, износ по damage_per_fire, сопротивление оборудования, ремонтные зоны, причалы, ключи стыковки, лимиты боеприпасов, классы двигателей, тексты territory, ...).
 
@@ -83,7 +83,7 @@ Retail: поведения плагинов нет (lane_speed, critical_hit, и
 
 ## Клиент / Common / Server / Content: другие плагины мода и правки сервера (MOD-PLUGINS, 2026-10-20)
 
-Статус: OPEN — намеренные возможности порта, добавлены по запросу в форке Jeider/Freelancer-Decomp. Владелец: мейнтейнер этого форка. Условие снятия: только явное указание владельца. Под `FREELANCER_MOD_PLUGINS` (`FreelancerModPlugins`), переключаются в `port.ini [Plugins]`, `[ModServer]` и `[WingAnim]`. Описание: [../mod_plugins.md](../mod_plugins.md).
+Статус: OPEN — намеренные возможности порта, добавлены по запросу в форке Jeider/Freelancer-Decomp. Владелец: мейнтейнер этого форка. Условие снятия: только явное указание владельца. Под `FREELANCER_MOD_PLUGINS` (`FreelancerModPlugins`), переключаются в `nomad_legacy_engine.ini [Plugins]`, `[ModServer]` и `[WingAnim]`. Описание: [../mod_plugins.md](../mod_plugins.md).
 
 Retail: одна общая скорость круиза; нет клавиши маскировки; оружие не стреляет в круизе; энергетический урон всегда есть; полосы урона взрыва по расстоянию; радиусы видимости 2500/5000 м; сфера обновления 10000; сейвы FLS1 в `Accts`; `use_animation` только в цикле.
 
@@ -95,7 +95,7 @@ Retail: одна общая скорость круиза; нет клавиши
 
 Retail: ini клиента — литерал `Freelancer.ini` (`FUN_005621a0`), ресурсная DLL — `resources.dll` (`WinMain`); `INI_Reader::open` открывает переданный путь.
 
-Порт с define: `port.ini [Language]` (или `-lang:xx`) выбирает `freelancer_ini`, `resources`, `data_overlay` (ini из `..\DATA\` читаются из папки-слоя, если они там есть) и языковые файлы плагинов. Собрано, не запускалось.
+Порт с define: `nomad_legacy_engine.ini [Language]` (или `-lang:xx`) выбирает `freelancer_ini`, `resources`, `data_overlay` (ini из `..\DATA\` читаются из папки-слоя, если они там есть) и языковые файлы плагинов. Собрано, не запускалось.
 
 ## Клиент: консоль и камера на объект из беты (DBG-OPTIONS, 2026-10-20)
 

@@ -6,7 +6,7 @@ Implemented in the working tree on 2026-10-27, over `af086d9`. This is an option
 
 ## Enable
 
-Build **Common, Server and freelancer** with MSBuild property `/p:FreelancerEquipmentSlots=1` (defines `FREELANCER_EQUIPMENT_SLOTS`). In the executable's `port.ini`:
+Build **Common, Server and freelancer** with MSBuild property `/p:FreelancerEquipmentSlots=1` (defines `FREELANCER_EQUIPMENT_SLOTS`). In the executable's `nomad_legacy_engine.ini`:
 
 ```ini
 [Equipment]

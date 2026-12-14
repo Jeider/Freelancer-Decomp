@@ -3,7 +3,7 @@
 #include "ContentPlayerState.h"
 #include "campaign_server.h"
 #include "common_server.h"
-#include "port_plugins.h"
+#include "nomad_plugins.h"
 
 // Server-wide MatchPlayer/MatchJob policy for non-campaign multiplayer only.
 namespace ServerNpcScaling {
@@ -29,7 +29,7 @@ inline int HighestRank()
 
 inline int EncounterLevel(int authoredLevel)
 {
-    if (!Active() || !PORT_PLUGIN_ON("MatchPlayer")) return authoredLevel;
+    if (!Active() || !NOMAD_PLUGIN_ON("MatchPlayer")) return authoredLevel;
     int const matched = HighestRank() / 2;
     return matched > authoredLevel ? matched : authoredLevel;
 }

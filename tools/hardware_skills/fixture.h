@@ -37,7 +37,7 @@ bool IsLetterboxVisible(){return letterbox;}
 bool GetClientMouseCursorDrawFlag(){return mockCursorVisible;}
 bool HudIsMousePickBlocked(){return blocked;}
 char const* language="en";
-char const* PortLanguage(){return language;}
+char const* NomadLegacyLanguage(){return language;}
 struct FToolTipHoverInfo {unsigned Ids=0,IdsAlt=0;float WorldPos[3]={},HalfExtents[3]={};int bLive=0;std::wstring caption;};
 FToolTipHoverInfo tooltip;
 void ToolTipHoverInit(FToolTipHoverInfo*){}

@@ -4,9 +4,9 @@
 // developed by Digital Anvil.
 // Author: Giperion.
 
-// Port-only: port.ini (see port_config.h). Not in retail.
+// Nomad Legacy Engine configuration.
 
-#include "port_config.h"
+#include "nomad_config.h"
 #include "graphics_settings.h"
 
 #if defined(FREELANCER_ADOXA) || defined(FREELANCER_MOD_PLUGINS) || defined(FREELANCER_LANGUAGE) || defined(FREELANCER_EQUIPMENT_SLOTS) || defined(FREELANCER_PLAYER_AUTO_TURRETS)
@@ -17,22 +17,23 @@
 #include <string>
 #include <unordered_map>
 #include <windows.h>
+#include "nomad_config_path.h"
 
 namespace
 {
     char G_ExeDirectory[MAX_PATH] = {};
     char G_IniPath[MAX_PATH] = {};
 
-    // GetPrivateProfileString re-opens and parses port.ini on every call, and render code
+    // GetPrivateProfileString re-opens and parses nomad_legacy_engine.ini on every call, and render code
     // asks for keys every frame. Raw values are cached per section/key; the file's write time
     // is checked at most once a second so edits made while the game runs still apply.
-    struct FPortValue
+    struct FNomadValue
     {
         bool bPresent;
         std::string Text;
     };
     std::mutex G_CacheLock;
-    std::unordered_map<std::string, FPortValue> G_Cache;
+    std::unordered_map<std::string, FNomadValue> G_Cache;
     FILETIME G_CacheWriteTime = {};
     DWORD G_CacheCheckedAt = 0;
     bool G_bCacheChecked = false;
@@ -98,8 +99,7 @@ namespace
             G_ExeDirectory[0] = '\0';
         else if (char* const Slash = std::strrchr(G_ExeDirectory, '\\'))
             Slash[1] = '\0';
-        std::strcpy(G_IniPath, G_ExeDirectory);
-        std::strncat(G_IniPath, "port.ini", MAX_PATH - std::strlen(G_IniPath) - 1);
+        NomadConfigPath(G_IniPath);
 
         GetPrivateProfileStringA("Language", "language", "", G_Language, sizeof(G_Language), G_IniPath);
         GetPrivateProfileStringA("Language", "voice", "", G_Voice, sizeof(G_Voice), G_IniPath);
@@ -119,16 +119,16 @@ namespace
     }
 }
 
-bool __cdecl PortPluginEnabled(char const* Name)
+bool __cdecl NomadPluginEnabled(char const* Name)
 {
-    return PortConfigInt("Plugins", Name, 0) != 0;
+    return NomadConfigInt("Plugins", Name, 0) != 0;
 }
 
-int __cdecl PortConfigInt(char const* Section, char const* Key, int Default)
+int __cdecl NomadConfigInt(char const* Section, char const* Key, int Default)
 {
     char Text[64];
     int value=Default;
-    if (PortConfigString(Section,Key,"",Text,sizeof(Text)))
+    if (NomadConfigString(Section,Key,"",Text,sizeof(Text)))
     {
         if (_stricmp(Text,"true")==0 || _stricmp(Text,"yes")==0 || _stricmp(Text,"on")==0) value=1;
         else if (_stricmp(Text,"false")==0 || _stricmp(Text,"no")==0 || _stricmp(Text,"off")==0) value=0;
@@ -137,14 +137,14 @@ int __cdecl PortConfigInt(char const* Section, char const* Key, int Default)
     return Section && _stricmp(Section,"Render")==0 ? int(PortGraphicsRenderValue(Key,float(value))) : value;
 }
 
-float __cdecl PortConfigFloat(char const* Section, char const* Key, float Default)
+float __cdecl NomadConfigFloat(char const* Section, char const* Key, float Default)
 {
     char Text[64];
-    float const value=PortConfigString(Section,Key,"",Text,sizeof(Text)) ? static_cast<float>(std::atof(Text)) : Default;
+    float const value=NomadConfigString(Section,Key,"",Text,sizeof(Text)) ? static_cast<float>(std::atof(Text)) : Default;
     return Section && _stricmp(Section,"Render")==0 ? PortGraphicsRenderValue(Key,value) : value;
 }
 
-unsigned __cdecl PortConfigString(char const* Section, char const* Key, char const* Default, char* Out,
+unsigned __cdecl NomadConfigString(char const* Section, char const* Key, char const* Default, char* Out,
                                   unsigned OutSize)
 {
     Initialise();
@@ -169,7 +169,7 @@ unsigned __cdecl PortConfigString(char const* Section, char const* Key, char con
             // A sentinel default tells a missing key from an empty value.
             char Raw[1024];
             GetPrivateProfileStringA(Section, Key, "\x01", Raw, sizeof(Raw), G_IniPath);
-            FPortValue Value;
+            FNomadValue Value;
             Value.bPresent = std::strcmp(Raw, "\x01") != 0;
             if (Value.bPresent)
                 Value.Text = Raw;
@@ -195,13 +195,13 @@ unsigned __cdecl PortConfigString(char const* Section, char const* Key, char con
     return Length;
 }
 
-char const* __cdecl PortLanguage()
+char const* __cdecl NomadLegacyLanguage()
 {
     Initialise();
     return G_Language;
 }
 
-unsigned __cdecl PortLanguageString(char const* Key, char const* Default, char* Out, unsigned OutSize)
+unsigned __cdecl NomadLegacyLanguageString(char const* Key, char const* Default, char* Out, unsigned OutSize)
 {
     Initialise();
     if (G_Language[0] == '\0')
@@ -214,22 +214,22 @@ unsigned __cdecl PortLanguageString(char const* Key, char const* Default, char* 
     }
     char Section[48] = "Language.";
     std::strncat(Section, G_Language, sizeof(Section) - std::strlen(Section) - 1);
-    return PortConfigString(Section, Key, Default != nullptr ? Default : "", Out, OutSize);
+    return NomadConfigString(Section, Key, Default != nullptr ? Default : "", Out, OutSize);
 }
 
-char const* __cdecl PortVoice()
+char const* __cdecl NomadLegacyVoice()
 {
     Initialise();
     return G_Voice;
 }
 
-char const* __cdecl PortDifficulty()
+char const* __cdecl NomadDifficulty()
 {
     Initialise();
     return G_Difficulty;
 }
 
-unsigned __cdecl PortVoiceString(char const* Key, char const* Default, char* Out, unsigned OutSize)
+unsigned __cdecl NomadLegacyVoiceString(char const* Key, char const* Default, char* Out, unsigned OutSize)
 {
     Initialise();
     if (G_Voice[0] == '\0')
@@ -242,10 +242,10 @@ unsigned __cdecl PortVoiceString(char const* Key, char const* Default, char* Out
     }
     char Section[48] = "Voice.";
     std::strncat(Section, G_Voice, sizeof(Section) - std::strlen(Section) - 1);
-    return PortConfigString(Section, Key, Default != nullptr ? Default : "", Out, OutSize);
+    return NomadConfigString(Section, Key, Default != nullptr ? Default : "", Out, OutSize);
 }
 
-char const* __cdecl PortExeDirectory()
+char const* __cdecl NomadExeDirectory()
 {
     Initialise();
     return G_ExeDirectory;

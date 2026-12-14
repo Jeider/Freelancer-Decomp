@@ -1,5 +1,5 @@
 // Included by gate_tunnel.cpp. Opt-in independent renderer, no retail strips.
-#include "port_config.h"
+#include "nomad_config.h"
 #include "tradelane_visual_noise.h"
 namespace {
 FRPExProgram* G_JumpPrototype=nullptr;
@@ -8,10 +8,10 @@ FRPExTexture* G_JumpPrototypeNoise=nullptr;
 bool G_JumpPrototypeTried=false;
 std::vector<std::uint32_t> G_JumpPrototypeNoiseData;
 bool JumpPrototypeEnabled(FGateTunnel const* T) {
-    return T && T->bHyperspaceClouds && PortConfigInt("Render","jump_travel_prototype",0)!=0;
+    return T && T->bHyperspaceClouds && NomadConfigInt("Render","jump_travel_prototype",0)!=0;
 }
 void PrepareJumpPrototype() {
-    if(!PortConfigInt("Render","jump_travel_prototype",0)||G_JumpPrototypeTried||!RenderEx::IsAvailable())return;
+    if(!NomadConfigInt("Render","jump_travel_prototype",0)||G_JumpPrototypeTried||!RenderEx::IsAvailable())return;
     FRPExCaps Caps={};if(!RenderEx::GetCaps(&Caps))return;
     G_JumpPrototypeTried=true;
     auto* Ex=RenderEx::GetPipelineEx();

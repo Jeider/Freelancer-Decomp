@@ -10,12 +10,12 @@ binary=out/'bin'; saves=out/'SAVE'
 binary.mkdir(parents=True,exist_ok=True); saves.mkdir(exist_ok=True)
 shutil.copy2(root/'src/obj/graphics_settings_bin/Common.dll',binary/'Common.dll')
 (binary/'flplusplus.ini').write_text('[flplusplus]\nsave_in_directory = true\n')
-(binary/'port.ini').write_text('[Render]\nrock_relief = 2.4\nlocal_shadows = 1\n')
+(binary/'nomad_legacy_engine.ini').write_text('[Render]\nrock_relief = 2.4\nlocal_shadows = 1\n')
 (saves/'PerfOptions.ini').write_text('[Graphics]\nshadows = 0\nrelief = 0\nantialiasing = 0\nanisotropy = 2\n')
 (binary/'native.cpp').write_text(r'''
 #include "graphics_settings.h"
 #include "common_misc.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "RP9UserGraphics.h"
 #include <cassert>
 #include <cstdio>
@@ -23,8 +23,8 @@ shutil.copy2(root/'src/obj/graphics_settings_bin/Common.dll',binary/'Common.dll'
 int main(int argc,char** argv){
  assert(argc==2);char path[MAX_PATH];assert(GetUserDataPath(path));assert(_stricmp(path,argv[1])==0);
  assert(GraphicsSettings::Get(GraphicsSettings::Shadows)==0);
- assert(PortConfigInt("Render","local_shadows",1)==0);
- assert(PortConfigFloat("Render","rock_relief",1)==0);
+ assert(NomadConfigInt("Render","local_shadows",1)==0);
+ assert(NomadConfigFloat("Render","rock_relief",1)==0);
  assert(Rp9UserGraphics("local_shadows",1)==0);
  assert(Rp9UserGraphics("smaa",1)==0 && Rp9UserGraphics("fxaa",1)==0);
  assert(Rp9UserGraphics("anisotropy",16)==4);

@@ -1,4 +1,4 @@
-// Port-only (RP9) space layers: world-anchored layers of camera-facing sprites that give open
+// Nomad Legacy Engine (RP9) space layers: world-anchored layers of camera-facing sprites that give open
 // space depth. See space_layers.h and docs/re/space_layers.md.
 
 #include "space_layers.h"
@@ -11,7 +11,7 @@
 #include "dacom_iids.h"
 #include "game_options.h"
 #include "globals.h" // GetClientElapsedTime
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render/IRenderPipeline.h"
 #include "render/IRenderPipelineEx.h"
 #include "render/RenderPipeline.h"
@@ -627,7 +627,7 @@ void SpaceLayersClear()
 
 void SpaceLayersDraw(ICamera* Cam)
 {
-    static int const S_Enabled = PortConfigInt("Render", "space_layers", 1);
+    static int const S_Enabled = NomadConfigInt("Render", "space_layers", 1);
     if (S_Enabled == 0 || G_Layers.empty() || Cam == nullptr || DALib::Pipeline == nullptr)
         return;
     if (GetGameOption(kGameOptEffectsGroup) == 0)

@@ -1,6 +1,6 @@
 """Stage/install automatic room materials with verified backup and rollback.
 
-Only binaries, material shaders and generated DATA_EXTRA sidecars. No DATA or port.ini edits.
+Only binaries, material shaders and generated DATA_EXTRA sidecars. No DATA or nomad_legacy_engine.ini edits.
 """
 import argparse
 import datetime
@@ -47,7 +47,7 @@ def main():
                 copy(source,safe(STAGE,rel))
                 if digest(safe(STAGE,rel))!=after:raise ValueError(f'Staged file verification failed: {rel}')
                 items.append(dict(relative=rel,original=before,prepared=after))
-        data=dict(game=str(game),files=items,source_files=report['source_files'],scope='Room materials, shadows and RP9 spotlight compatibility; original DATA, authored lights, UVs and port.ini untouched')
+        data=dict(game=str(game),files=items,source_files=report['source_files'],scope='Room materials, shadows and RP9 spotlight compatibility; original DATA, authored lights, UVs and nomad_legacy_engine.ini untouched')
         (STAGE/'manifest.json').write_text(json.dumps(data,indent=2),encoding='utf8')
         print(f'Prepared {len(items)} changed files; {report["profiles"]} profiles, {len(report["maps"])} maps; game untouched.',flush=True)
         return

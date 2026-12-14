@@ -9,14 +9,29 @@ inline float JumpHoleExteriorVisibility(bool HasIdle,float Opening)
     return Opening*Opening*(3-2*Opening);
 }
 
-// Smooth only the last tenth of an authored limit; never extend it.
-inline float JumpHoleRangeVisibility(float Distance, float Limit)
+// Fade inside the authored limit. The short fog range needs a wider transition.
+inline float JumpHoleRangeVisibility(float Distance, float Limit, float Fraction=.10f)
 {
     if (!std::isfinite(Distance) || !std::isfinite(Limit) || Limit<=0) return 0;
-    float T=(Limit-Distance)/(Limit*.10f);
+    float T=(Limit-Distance)/(Limit*Fraction);
     if(T<=0) return 0;
     if(T>=1) return 1;
     return T*T*(3-2*T);
+}
+
+struct FJumpHoleVisualLod
+{
+    float Funnel;
+    float Optics;
+};
+
+inline FJumpHoleVisualLod JumpHoleVisualLod(float Distance)
+{
+    // One continuous approach: diffuse cloud, resolved funnel, reflective mouth.
+    FJumpHoleVisualLod Lod;
+    Lod.Funnel=JumpHoleRangeVisibility(Distance,6400,.5f);
+    Lod.Optics=JumpHoleRangeVisibility(Distance,3200,.5f);
+    return Lod;
 }
 
 inline float JumpHolePbubbleLimit(float Near,float Far,float Perf)

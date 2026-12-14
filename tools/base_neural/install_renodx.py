@@ -43,7 +43,7 @@ def stage():
         if guards[relative] != installer.sha(binary / name):
             raise RuntimeError('Game/test dependency mismatch: ' + name)
     for name in ('freelancer.exe', 'RP9.dll', 'Common.dll', 'Server.dll', 'Content.dll',
-                 'port.ini', 'ReShade.ini'):
+                 'nomad_legacy_engine.ini', 'ReShade.ini'):
         guards['bin/'+name] = installer.sha(installer.GAME / 'bin' / name)
     deps = json.loads((installer.GAME / 'bin/neural/dependencies.json').read_text())
     replacements = (HOST+'renodx-dlss5.addon64', HOST+'ReShade.ini')

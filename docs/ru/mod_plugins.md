@@ -3,7 +3,7 @@
 [English](../mod_plugins.md) · **Русский**
 
 Плагины без исходников, которые загружает мод (The Nomad Legacy), и правки его пропатченного
-`server.dll`, переписанные по дизассемблеру. Каждый включается в `port.ini` (`[Plugins]`,
+`server.dll`, переписанные по дизассемблеру. Каждый включается в `nomad_legacy_engine.ini` (`[Plugins]`,
 `[ModServer]`, `[WingAnim]`).
 
 | Свойство (`src/Freelancer.Diagnostics.props`) | Define | По умолчанию в листе |

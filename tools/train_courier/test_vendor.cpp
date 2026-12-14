@@ -3,12 +3,67 @@
 
 void reset(Dialog const& tree,unsigned node){
     hasPlayer=hasBase=true;createFails=joinFails=startFails=endConversation=false;
-    routeAvailable=false;
+    routeReset();createdKind.clear();routePlayer=0;mission=nullptr;issued.reset();rejectedSave.clear();
+    dataAvailable=bridgeAvailable=true;
     controller=creates=picked=messages=0;repError=attitudeError=0;attitude=.9f;
     queriedFaction=0;missingFile.clear();unknownBase.clear();overrides.clear();
     player.base.BaseId=tree.CourierBase;G_Spoken[1]={tree.Id,node};
 }
 unsigned choose(Dialog const& tree,unsigned node,int index=0){return RpgDialogChoose(tree.Id,node,index,1);}
+void checkBremen(Dialog const& tree){
+    unsigned offer=CreateID("offer"),issued=CreateID("issued"),failed=CreateID("failed");
+    auto const& choice=tree.Nodes.at(offer).Choices.at(0);
+    assert(choice.Action==3 && !choice.FirstWagons && choice.Fragments.empty());
+    assert(choice.En.find(L"Bremen")!=std::wstring::npos && choice.Ru.find(L"Бремен")!=std::wstring::npos);
+    reset(tree,tree.Start);
+    missingFile="missions/traincourier/catalog.ini";
+    assert(choose(tree,tree.Start)==offer);
+    assert(choose(tree,offer)==issued);
+    assert(createdKind=="CargoRoute" && creates==1 && controller==777 && messages==1);
+    assert(runtime.owner==player.PlayerId && runtime.config.base=="rh_biz_01_base");
+    assert(runtime.config.vehicle=="ge_transport_player" && runtime.config.trailer.empty());
+    auto const& state=runtime.saved;
+    assert(state.route=="rh_bremen_delivery" && state.licensed() && !state.accepted);
+    assert(state.capacity==2 && state.boxes.size()==2 && state.reward==10000);
+    assert(state.current() && state.current()->terminal=="bismarck");
+    assert(state.remaining(CargoRoute::Operation::Pickup)==2);
+    assert(runtime.config.port("bismarck")->object=="rh_biz_01_tr_point1");
+    assert(runtime.config.port("bremen")->object=="rh_biz_02_tr_point1");
+    CargoRoute::Itinerary trip;
+    CargoRoute::Packet query;
+    query.player=runtime.owner;
+    query.buffer=reinterpret_cast<char*>(&trip);
+    query.bufferSize=sizeof(trip);
+    routeDescribe(query);
+    assert(query.routeCount==1 && query.routeSystems[0]==CreateID("rh_biz"));
+    assert(trip.count==2 && trip.stops[0].system==trip.stops[1].system);
+    assert(trip.stops[0].name==runtime.config.port("bismarck")->name);
+    assert(trip.stops[1].name==runtime.config.port("bremen")->name);
+    assert(trip.stops[0].position.x==41850 && trip.stops[1].position.z < -37000);
+    std::set<std::string> goods;
+    for(auto const& box:state.boxes) {
+        assert(box.source=="bismarck" && box.destination=="bremen" && box.units==1000);
+        assert(box.location==CargoRoute::Location::Pending);
+        goods.insert(box.commodity);
+    }
+    assert(goods.count("comm_basic_water") && goods.count("comm_basic_consumer"));
+    assert(choose(tree,offer)==0 && creates==1);
+
+    // The wagon catalog is available for all failures below. None may issue a train.
+    reset(tree,offer);runtime.owner=1;
+    assert(choose(tree,offer)==failed && !creates);
+    reset(tree,offer);rejectedSave="bad save";
+    assert(choose(tree,offer)==failed && !creates);
+    reset(tree,offer);bridgeAvailable=false;
+    assert(choose(tree,offer)==failed && !creates);
+    reset(tree,offer);dataAvailable=false;
+    assert(choose(tree,offer)==failed && !creates);
+    dataAvailable=true;G_Spoken[1]={tree.Id,offer};
+    assert(choose(tree,offer)==issued && createdKind=="CargoRoute");
+    reset(tree,offer);runtime.attempted=runtime.configured=true;runtime.config.base="different_base";
+    assert(choose(tree,offer)==failed && !creates);
+    printf("PASS: Bismarck greeting -> CargoRoute -> rh_bremen_delivery, ge_transport_player, water + consumer goods, no train on rejection\n");
+}
 void checkOwner(char const* base,char const* file){
     unsigned id=RpgDialogLoadFile(file);assert(id);
     Dialog tree=G_Dialogs.at(id);assert(tree.CourierBase==CreateID(base));
@@ -30,25 +85,28 @@ void checkOwner(char const* base,char const* file){
     reset(tree,greeting);hasPlayer=false;assert(choose(tree,greeting)==failed);
     reset(tree,greeting);hasBase=false;assert(choose(tree,greeting)==failed);
     reset(tree,greeting);player.base.BaseId=0;assert(choose(tree,greeting)==failed);
-    std::vector<unsigned> wagons={2,5,10,20};
-    if(tree.CourierBase==CreateID("rh_biz_01_base") && tree.Nodes.at(offer).Choices.size()==1)wagons={4};
+    bool const bremen=tree.CourierBase==CreateID("rh_biz_01_base");
+    std::vector<unsigned> wagons=bremen?std::vector<unsigned>{0}:std::vector<unsigned>{2,5,10,20};
     assert(tree.Nodes.at(offer).Choices.size()==wagons.size());
     for(int i=0;i<int(wagons.size());++i){
         reset(tree,offer);assert(choose(tree,offer,i)==CreateID("issued"));
+        assert(createdKind==(bremen?"CargoRoute":"TrainCourier"));
         assert(creates==1 && messages==1 && controller==777 && picked==wagons[i]);
         assert(G_PendingCourierWagons==0);
         assert(choose(tree,offer,i)==0 && creates==1);
         reset(tree,offer);controller=123;assert(choose(tree,offer,i)==busy && creates==0);
         reset(tree,offer);attitude=-.1f;assert(choose(tree,offer,i)==bad && creates==0);
         reset(tree,offer);createFails=true;assert(choose(tree,offer,i)==failed && messages==0);
-        reset(tree,offer);joinFails=true;assert(choose(tree,offer,i)==failed);
+        reset(tree,offer);joinFails=true;assert(choose(tree,offer,i)==failed && !messages && !runtime.owner);
         reset(tree,offer);startFails=true;assert(choose(tree,offer,i)==failed && !controller);
+        assert(!runtime.owner && !mission && !routePlayer);
         startFails=false;G_Spoken[1]={id,offer};assert(choose(tree,offer,i)==CreateID("issued"));
     }
     reset(tree,offer);G_Spoken.clear();assert(choose(tree,offer)==0 && creates==0);
     reset(tree,offer);G_Spoken[1].DialogId=0;assert(choose(tree,offer)==0 && creates==0);
     reset(tree,offer);assert(choose(tree,offer,-1)==0 && choose(tree,offer,int(wagons.size()))==0 && creates==0);
     reset(tree,offer);endConversation=true;assert(choose(tree,offer)==0 && creates==1);
+    if(bremen){checkBremen(tree);return;}
     for(auto name:{"missions/traincourier/courier.ini","missions/traincourier/catalog.ini","missions/traincourier/descriptions.ini"}){
         reset(tree,offer);missingFile=name;assert(choose(tree,offer)==failed && creates==0);
     }
@@ -61,16 +119,15 @@ void checkOwner(char const* base,char const* file){
     reset(tree,offer);overrides["missions/traincourier/courier.ini"]="[CourierRules]\nmax_wagons=1\n";
     assert(choose(tree,offer)==failed && creates==0);
     reset(tree,offer);assert(choose(tree,offer)==CreateID("issued"));
-    if(tree.CourierBase==CreateID("rh_biz_01_base")) {
-        reset(tree,offer);routeAvailable=true;missingFile="missions/traincourier/catalog.ini";
-        assert(choose(tree,offer)==CreateID("issued") && creates==1);
-    }
     printf("PASS: %s: bar eligibility, 2/5/10/20, failures/retry, DATA dependencies\n",base);
 }
 int main(int argc,char** argv){
     _set_error_mode(_OUT_TO_STDERR);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     assert(argc==2);dataRoot=argv[1];
+    FDUMP=Dump;BeamFixture::DisableMesh();
+    assert(Archetype::LoadEquipment((dataRoot+"/EQUIPMENT/comm_equip.ini").c_str(),false,nullptr)>0);
+    assert(Archetype::LoadEquipment((dataRoot+"/EQUIPMENT/GENERATED/comm_equip.ini").c_str(),false,nullptr)>0);
     INI_Reader reader;assert(OpenContentDataIni("UNIVERSE/universe.ini",&reader));
     while(reader.read_header()){
         bool base=reader.is_header("Base"),system=reader.is_header("System");

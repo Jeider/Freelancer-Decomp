@@ -1,5 +1,5 @@
 // Flight-only cloud background. Included after FGateTunnelVertex is defined.
-#include "port_config.h"
+#include "nomad_config.h"
 #include "jump_cloud_path.h"
 #include "graphics_settings.h"
 #include "travel_quality.h"
@@ -28,7 +28,7 @@ void ReleaseJumpCloud() {
 }
 void PrepareJumpCloud() {
     if(GraphicsSettings::Get(GraphicsSettings::Hyperspace)==0)return;
-    if(!PortConfigInt("Render","jump_cloud_tunnel",0)||G_JumpCloudTried||!RenderEx::IsAvailable())return;
+    if(!NomadConfigInt("Render","jump_cloud_tunnel",0)||G_JumpCloudTried||!RenderEx::IsAvailable())return;
     G_JumpCloudTried=true;
     auto* ex=RenderEx::GetPipelineEx();auto* fs=RenderEx::GetExtraData();
     IRPTexture* loader=nullptr;
@@ -51,7 +51,7 @@ void PrepareJumpCloud() {
 }
 bool JumpCloudReady(FGateTunnel const* tunnel) {
     return GraphicsSettings::Get(GraphicsSettings::Hyperspace)>0&&tunnel&&tunnel->bHyperspaceClouds&&GetGameOption(kGameOptEffectsGroup)&&
-        PortConfigInt("Render","jump_cloud_tunnel",0)&&G_JumpCloud&&G_JumpCloudComposite&&
+        NomadConfigInt("Render","jump_cloud_tunnel",0)&&G_JumpCloud&&G_JumpCloudComposite&&
         G_JumpCloudNoise&&G_JumpCloudTarget&&G_JumpCloudModulation&&G_JumpCloudPath;
 }
 bool DrawJumpCloud(FSpaceCamera* camera,FGateTunnel const* tunnel) {

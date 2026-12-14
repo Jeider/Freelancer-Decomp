@@ -34,8 +34,8 @@ struct FNebulaEffect {
 } controller;
 void* GetSpaceFieldController(){return controllerPresent?&controller:nullptr;}
 int GetSpaceFieldEnclosure(){return controllerPresent && immersion>0 ? (immersion>=1?2:1):0;}
-float PortConfigFloat(char const*,char const*,float){return fadeSeconds;}
-int PortConfigInt(char const*,char const*,int){return burnEnabled?1:0;}
+float NomadConfigFloat(char const*,char const*,float){return fadeSeconds;}
+int NomadConfigInt(char const*,char const*,int){return burnEnabled?1:0;}
 double GetClientElapsedTime(){return now;}
 bool StarSysNebulaSegmentHits(float const*,float const*){return blocked;}
 namespace NebulaVolume {

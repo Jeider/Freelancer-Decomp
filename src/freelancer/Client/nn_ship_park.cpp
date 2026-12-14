@@ -34,7 +34,7 @@
 #include "tooltip_hover.h"
 #include "cargo_bar_control.h"
 #include "DALib.h"
-#include "port_config.h"
+#include "nomad_config.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -187,8 +187,12 @@ int GearTabOf(unsigned ArchId) {
 
 } // namespace
 
-bool ShipParkApiReady() {
-    return SinglePlayer() && CacheApi() != nullptr;
+bool ShipParkAvailable(unsigned BaseId) {
+    if (!SinglePlayer()) return false;
+    auto const* Api = CacheApi();
+    ShipParkingStatus Status;
+    return Api && Api->Status(GetPlayerConnectionId(), &Status) == ParkingOk &&
+           Status.BaseId == BaseId && Status.SellerId != 0;
 }
 
 void ShipParkOpen() {
@@ -399,7 +403,7 @@ void NnShipPark::UpdateAction() {
     int const bShow = bPark || bParked;
     Hide(ParkButton, (bPark || bUse) ? 0 : 1);
     Hide(ParkText, (bPark || bUse) ? 0 : 1);
-    bool const English = _stricmp(PortLanguage(), "en") == 0;
+    bool const English = _stricmp(NomadLegacyLanguage(), "en") == 0;
     SetCaption(ParkText, bUse ? (CurrentArch ? (English ? L"SWITCH SHIP" : L"\u0421\u041c\u0415\u041d\u0418\u0422\u042c \u041a\u041e\u0420\u0410\u0411\u041b\u042c") :
         (English ? L"USE" : L"\u0418\u0421\u041f\u041e\u041b\u042c\u0417\u041e\u0412\u0410\u0422\u042c")) :
         (English ? L"PARK" : L"\u041f\u0420\u0418\u041f\u0410\u0420\u041a\u041e\u0412\u0410\u0422\u042c"));
@@ -456,7 +460,7 @@ void NnShipPark::Rebuild() {
     unsigned const PlayerId = GetPlayerConnectionId();
     ParkingStatus = ShipParkingStatus();
     bool const HaveStatus = Api && Api->Status(PlayerId, &ParkingStatus) == ParkingOk;
-    bool const English = _stricmp(PortLanguage(), "en") == 0;
+    bool const English = _stricmp(NomadLegacyLanguage(), "en") == 0;
     wchar_t Caption[256] = {};
     if (auto const* Base = Universe::get_base(ParkingStatus.BaseId))
         GetIdsStringWWithRawFallback(Base->GetStridName(), Caption, 256);

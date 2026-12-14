@@ -325,7 +325,7 @@ engine-kill turn and reverse/alternating strafe, both only in Freeflight.
 Options > Controls lists all three commands, and button tooltips show their
 current bindings. A second press cancels the action; held-key repeats are ignored.
 
-With `FreelancerPlayerFlightActions=1`, `port.ini [FlightActions] enabled`
+With `FreelancerPlayerFlightActions=1`, `nomad_legacy_engine.ini [FlightActions] enabled`
 (integer, default 1) controls the additional Freeflight and Go To action buttons.
 `reverse_strafe_interval` (float seconds, default 2.0) in the same section
 sets how long to strafe each way during continuous reverse: left first, then
@@ -347,7 +347,7 @@ for assets, input behavior and validation limits.
 
 ### Port-only route navigation
 
-`port.ini [Navigation]`, with `FreelancerPlayerFlightActions=1`.
+`nomad_legacy_engine.ini [Navigation]`, with `FreelancerPlayerFlightActions=1`.
 Interface > Navigation exposes the generator, F2 route following and
 automatic base docking, alongside the two existing tooltip/rollover-help options.
 Navigation preferences apply after confirmation and are saved globally in
@@ -379,7 +379,7 @@ route's goal. An impossible safe approach still reports no path.
 
 ## Desktop HUD perspective prototype
 
-User `PerfOptions.ini`, section `[HUD]`: `hud_tilt_degrees` (integer degrees, default 0, range 0..50; non-finite values become 0). Options > Miscellaneous > General > HUD tilt uses native arrows with a 2-degree step; Apply saves, Cancel discards edits and Defaults selects 0. This setting is available in the main menu and in flight; it does not change the retail PerfCount. Requires RP9 and widescreen support. Rotates flight side panels with their text and ShipView; central markers and the radar remain unchanged. The experimental `port.ini [Render]` key is retired. Console `hud_tilt 0..50` overrides the angle for this process only; it does not change character saves or write the INI. Set 0 for the original flat presentation. See [checks and limitations](../../tools/hud_tilt/README.txt).
+User `PerfOptions.ini`, section `[HUD]`: `hud_tilt_degrees` (integer degrees, default 0, range 0..50; non-finite values become 0). Options > Miscellaneous > General > HUD tilt uses native arrows with a 2-degree step; Apply saves, Cancel discards edits and Defaults selects 0. This setting is available in the main menu and in flight; it does not change the retail PerfCount. Requires RP9 and widescreen support. Rotates flight side panels with their text and ShipView; central markers and the radar remain unchanged. The experimental `nomad_legacy_engine.ini [Render]` key is retired. Console `hud_tilt 0..50` overrides the angle for this process only; it does not change character saves or write the INI. Set 0 for the original flat presentation. See [checks and limitations](../../tools/hud_tilt/README.txt).
 
 ### Resolution dropdown
 
@@ -410,7 +410,7 @@ PerfCount and `[HUD]` section are retained. Values are choice indices:
 | `vsync` | 0 off, 1 on | 1 |
 | `fps_limit` | 1 30, 2 60, 3 75, 4 90, 5 120, 6 144, 7 165, 8 180 | 6 |
 
-On first use, existing port.ini VSync, anisotropy and listed FPS values are migrated.
+On first use, existing nomad_legacy_engine.ini VSync, anisotropy and listed FPS values are migrated.
 FPS is capped at 180: old unlimited/240/360 indices (0/9/10) migrate to index 8,
 and the dropdown offers only 30..180. The restart hint has its own row above the buttons.
 Malformed/out-of-range saved values fall back to those defaults. Common owns one
@@ -430,7 +430,7 @@ Nebula low/medium cap resolution scale at 0.25/0.5, marching steps at 32/64 and
 shadow steps at 2/4. Quality overrides are applied after per-nebula style patches;
 Off cannot be overridden by a style and restores the native fallback. Density,
 colour and visibility distances remain authored values. High retains authored
-quality. User settings never rewrite port.ini or volumetric.ini.
+quality. User settings never rewrite nomad_legacy_engine.ini or volumetric.ini.
 
 Checks: `python tools/graphics_settings/check.py` (real policy, save writer and UI
 methods with fixture dependencies), `check_native.py` (built Common and RP9 bridge,

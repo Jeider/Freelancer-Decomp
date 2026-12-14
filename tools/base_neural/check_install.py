@@ -12,9 +12,9 @@ def main():
     game=root/'game';payload=install.OUT/'package'
     (game/'bin').mkdir(parents=True);(payload/'bin').mkdir(parents=True)
     (game/'bin/core.dll').write_bytes(b'original core')
-    (game/'bin/port.ini').write_bytes(b'[Language]\nlanguage=ru\n')
+    (game/'bin/nomad_legacy_engine.ini').write_bytes(b'[Language]\nlanguage=ru\n')
     files={}
-    for name,data in [('core.dll',b'new core'),('adapter.dll',b'optional module'),('port.ini',b'[BaseNeural]\nenabled=1\n')]:
+    for name,data in [('core.dll',b'new core'),('adapter.dll',b'optional module'),('nomad_legacy_engine.ini',b'[BaseNeural]\nenabled=1\n')]:
         rel='bin/'+name;(payload/rel).write_bytes(data)
         files[rel]={'before':install.digest(game/rel),'after':install.digest(payload/rel)}
     manifest={'game':str(game),'files':files,'dependencies':{}}
@@ -32,12 +32,12 @@ def main():
     else:raise AssertionError('Concurrent build was overwritten')
     assert (game/'bin/adapter.dll').exists()
     (game/'bin/core.dll').write_bytes(b'new core')
-    (game/'bin/port.ini').write_bytes(b'changed runtime settings')
+    (game/'bin/nomad_legacy_engine.ini').write_bytes(b'changed runtime settings')
     run('--restore',str(backup),'--apply')
     assert (game/'bin/core.dll').read_bytes()==b'original core'
-    assert (game/'bin/port.ini').read_bytes()==b'[Language]\nlanguage=ru\n'
+    assert (game/'bin/nomad_legacy_engine.ini').read_bytes()==b'[Language]\nlanguage=ru\n'
     assert not (game/'bin/adapter.dll').exists()
-    assert (backup/'runtime_config/bin/port.ini').read_bytes()==b'changed runtime settings'
+    assert (backup/'runtime_config/bin/nomad_legacy_engine.ini').read_bytes()==b'changed runtime settings'
     try:install.path_under(game,'../../outside.dll')
     except RuntimeError:pass
     else:raise AssertionError('Path traversal accepted')

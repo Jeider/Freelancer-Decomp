@@ -10,7 +10,7 @@ OUT=ROOT/'out/graphics_settings/nebula_asteroid_mesh/fog_coverage/physical_order
 BUILD=OUT/'build'
 GAME=Path('D:/Games/FL_MOD/bin')
 PLAN=OUT/'capture_install.json'
-CONFIG=GAME/'port.ini'
+CONFIG=GAME/'nomad_legacy_engine.ini'
 TAIL=b'\r\n[Diagnostics]\r\nasteroid_fog_capture = 1\r\n'
 FILES=('RP9.dll','RP9.pdb')
 sys.path.insert(0,str(ROOT/'tools/shader_startup'))

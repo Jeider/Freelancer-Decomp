@@ -1,13 +1,13 @@
 #pragma once
 #include "dacom.h"
 
-// Optional port-only RP9 interface: the next draws are a planet surface (DetailMapMaterial,
+// Optional Nomad Legacy Engine RP9 interface: the next draws are a planet surface (DetailMapMaterial,
 // DetailMap2Dm1Msk2PassMaterial, Masked2DetailMapMaterial or IllumDetailMapMaterial), drawn in one pass with planet_surface.hlsl.
 // Shading binds the base map to stage 0 and the detail maps to stages 1 and 2. A failed Set means
 // RP9 will not draw it: the caller keeps the retail passes. nullptr ends the scope.
 struct FRPPlanetSurface
 {
-    const char* Name;      // material instance name (port.ini planet_surface_exclude substrings skip it)
+    const char* Name;      // material instance name (nomad_legacy_engine.ini planet_surface_exclude substrings skip it)
     unsigned long Mode;    // 0 DetailMap2Dm1Msk2PassMaterial, 1 Masked2DetailMapMaterial,
                            // 2 IllumDetailMapMaterial, 3 DetailMapMaterial
     const char* Detail0;   // texture name on stage 1
@@ -48,7 +48,7 @@ struct FRPPlanetRing
     float Neighbour[4];     // the nearest other planet, which may shadow the ring too (radius 0 = none)
     float SunColour[4];     // rgb the sunlight at the ring centre, w 1 when set (0: RP9 picks a light)
     float Ambient[4];       // rgb the system's ambient light, w 1 when set (0: RP9 reads D3DRS_AMBIENT)
-    unsigned long Piece;    // the band piece being drawn (port.ini ring_debug tints each one)
+    unsigned long Piece;    // the band piece being drawn (nomad_legacy_engine.ini ring_debug tints each one)
 };
 
 // Authored nebula glow in front of a distant planet; the glow draw is unchanged.
@@ -75,7 +75,7 @@ struct IRPPlanetSurface : IDAComponent
     virtual GENRESULT DACOM_API SetPlanetRing(const FRPPlanetRing* Desc) = 0;
     // The band last drawn through SetPlanetRing: its opacity across the band (Out[0] the inner
     // edge .. Out[Count - 1] the outer), from the shape texture's alpha with the detail map's
-    // average and port.ini ring_opacity, before the vertex colour's opacity. GR_GENERIC when the
+    // average and nomad_legacy_engine.ini ring_opacity, before the vertex colour's opacity. GR_GENERIC when the
     // texture could not be read.
     virtual GENRESULT DACOM_API GetPlanetRingProfile(float* Out, unsigned long Count) = 0;
     virtual GENRESULT DACOM_API SetPlanetSunHalos(const FRPPlanetSunHalos* Desc) = 0;

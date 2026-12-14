@@ -14,15 +14,16 @@ int main(int argc,char** argv) {
     assert(SUCCEEDED(api->CreateDevice(0,D3DDEVTYPE_HAL,window,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,&device)));
     std::vector<Rp9Startup::FJob> jobs;std::string error;
     assert(Rp9Startup::Build(argv[1],jobs,error,3,3,3));
-    Rp9Startup::DirectoryInclude include(argv[1]);
     int count=0,badlands=0,shafts=0;
     for(auto const& job:jobs) {
         if(job.Name.find("nebula_")!=0)continue;
-        std::vector<unsigned char> code;std::string message;bool hit=false,stored=false;
-        HRESULT result=Rp9ShaderCache::Compile(job.Text,&include,job.Entry,job.Profile,job.Flags,
-                                               &code,&message,&hit,&stored);
+        std::vector<unsigned char> code;std::string message;bool hit=false;
+        HRESULT result=Rp9Startup::Compile(job,argv[1],code,message,hit);
         if(!message.empty())puts(message.c_str());
-        assert(SUCCEEDED(result));
+        if (FAILED(result)) {
+            printf("FAIL %s %s: %08lx\n", job.Name.c_str(), job.Entry, result);
+            return 2;
+        }
         if(!strcmp(job.Profile,"vs_3_0")) {
             IDirect3DVertexShader9* shader=nullptr;
             assert(SUCCEEDED(device->CreateVertexShader((DWORD*)code.data(),&shader)));shader->Release();
@@ -32,7 +33,7 @@ int main(int argc,char** argv) {
         }
         ++count;if(job.Name=="nebula_badlands.hlsl")++badlands;
         if(job.Name=="nebula_sun_rays.hlsl")++shafts;
-        printf("PASS %s %s: %zu bytes, cache %s\n",job.Name.c_str(),job.Entry,code.size(),hit?"hit":"stored");
+        printf("PASS %s %s: %zu bytes, cache %s\n",job.Name.c_str(),job.Entry,code.size(),hit?"hit":"miss");
     }
     assert(badlands==2 && shafts>=4 && count>=18);
     device->Release();api->Release();DestroyWindow(window);

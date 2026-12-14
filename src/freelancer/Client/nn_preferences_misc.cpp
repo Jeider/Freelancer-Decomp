@@ -10,7 +10,7 @@
 #include "game_options.h"
 #include "perf_options.h"
 #include "player_auto_turrets.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "navigation_settings.h"
 #include "wing_anim.h"
 #include "hud_tilt.h"
@@ -396,7 +396,7 @@ bool NnPreferences::MiscProperty(int msg, Win3D* source, uintptr_t value)
             else if (row.Setting==WeaponGroupsSetting) row.Value=1;
             else if (row.Setting==AutoselectSetting || row.Setting==WingCruiseSetting) row.Value=1;
             else if (row.Setting>=5 && row.Setting<=7) row.Value=float(NavigationSettings::Default(NavigationSettings::Setting(row.Setting-5)));
-            else row.Value=row.Setting==4 ? float((std::max)(0,(std::min)(90,PortConfigInt("AutoTurrets","reserve_percent",35)))/5*5) :
+            else row.Value=row.Setting==4 ? float((std::max)(0,(std::min)(90,NomadConfigInt("AutoTurrets","reserve_percent",35)))/5*5) :
                 float(row.Setting==1 || row.Setting==2);
         }
         RefreshMiscRows();return true;

@@ -79,8 +79,32 @@ float4 main(float2 Pixel:VPOS):COLOR0{
   // Red channel is the surface opacity; green is atmosphere opacity.
   C(D3DXSaveSurfaceToFileA(mode?"../after_mask.png":"../before_mask.png",D3DXIFF_PNG,read,nullptr,nullptr));
  }
+#ifdef OPEN_SPACE
+ auto checkDisc=[&](const float* sphere){
+  auto im=render(1,sphere);
+  unsigned covered=0;float maxVisible=0;
+  for(unsigned k=0;k<im.size();k+=4) if(im[k]>=0){
+   ++covered;maxVisible=std::max(maxVisible,std::max(im[k],im[k+1]));
+  }
+  printf("Om15 radius %.1f, %u pixels, max visible fraction %.8f\n",sphere[3],covered,maxVisible);
+  R(covered>10000 && maxVisible<.5f/255.f,"entire rear planet beneath half an 8-bit step");
+ };
+ checkDisc(body);
+ float outer[4]={body[0],body[1],body[2],body[3]*1.06f};
+ checkDisc(outer);
+ R(layerDelta[1]<.0001f,"paired layers in open space");
+ float side[4]={body[0]+body[2]*.5f,body[1],body[2],body[3]};
+ auto partial=render(1,side);
+ float lo=1,hi=0;
+ for(unsigned k=0;k<partial.size();k+=4)if(partial[k]>=0){
+  lo=std::min(lo,partial[k]);hi=std::max(hi,partial[k]);
+ }
+ R(0<lo&&lo<hi&&hi<1,"partial attenuation in the outer glow");
+ printf("PASS om15 centre, atmosphere and partial glow %.4f..%.4f\n",lo,hi);
+#else
  R(jumps[0]>.3f,"old hard circular cut reproduced");R(jumps[1]<.03f,"hard internal opacity edge removed");
  R(layerDelta[0]>.3f&&layerDelta[1]<.0001f,"surface and atmosphere now agree on halo ordering");
+#endif
  float axis[3]={sun[0],sun[1],sun[2]};float length=std::sqrt(axis[0]*axis[0]+axis[1]*axis[1]+axis[2]*axis[2]);for(auto& f:axis)f/=length;
  float signedDistance=(body[0]-sun[0])*axis[0]+(body[1]-sun[1])*axis[1]+(body[2]-sun[2])*axis[2];
  printf("Captured sun-plane / planet: %.3f m vs radius %.3f m\n",signedDistance,body[3]);
@@ -89,6 +113,6 @@ float4 main(float2 Pixel:VPOS):COLOR0{
  auto foreground=render(1,front);for(unsigned k=0;k<foreground.size();k+=4)if(foreground[k]>=0)R(foreground[k]==1&&foreground[k+1]==1,"foreground body preserved");
  weight[0]=0;C(d->SetPixelShaderConstantF(66,weight,1));auto clear=render(1,body);
  for(unsigned k=0;k<clear.size();k+=4)if(clear[k]>=0)R(clear[k]==1&&clear[k+1]==1,"zero halo restores surface/atmosphere");
- puts("PASS actual helper on captured off-axis sphere: hard cut reproduced/removed; paired layers; foreground; clear sky");
+ puts("PASS actual helper on captured off-axis sphere, paired layers, foreground and clear sky");
  for(auto* s:shaders)s->Release();read->Release();target->Release();glow->Release();d->Release();api->Release();DestroyWindow(window);
 }

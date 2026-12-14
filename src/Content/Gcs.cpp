@@ -16,7 +16,7 @@
 
 #include "Gcs.h"
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -144,7 +144,7 @@ int __cdecl PickVoiceLine(char const* Name, char const* Suffix, unsigned int Voi
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's callsign.dll (docs/adoxa.md): port.ini [callsign] callsign =
+    // Nomad Legacy Engine, adoxa's callsign.dll (docs/adoxa.md): nomad_legacy_engine.ini [callsign] callsign =
     // "<faction> [<formation> [<n>][-][<n>]]" -- what freelancer.ini's "DLL = callsign.dll, ..."
     // passed. Faction is a name from the table below or a faction nickname (max 9 chars);
     // formation a name or number; the two numbers replace the player's "1-1", and leaving out
@@ -169,7 +169,7 @@ namespace
             return S_Callsign;
         S_bRead = true;
         char Text[128];
-        if (!PORT_PLUGIN_ON("callsign") || PortConfigString("callsign", "callsign", "", Text, sizeof(Text)) == 0)
+        if (!NOMAD_PLUGIN_ON("callsign") || NomadConfigString("callsign", "callsign", "", Text, sizeof(Text)) == 0)
             return S_Callsign;
         static char const* const kFactions[][2] = {
             {"Ageira", "co_vr"}, {"ALG", "co_alg"}, {"Alliance", "fc_fa"}, {"Armed Forces", "br_n"},

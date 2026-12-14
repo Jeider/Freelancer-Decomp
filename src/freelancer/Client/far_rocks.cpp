@@ -1,4 +1,4 @@
-// Port-only (RP9) far rocks: the distant look of an asteroid field as thousands of lit rock
+// Nomad Legacy Engine (RP9) far rocks: the distant look of an asteroid field as thousands of lit rock
 // impostors, coloured with the diffuse texture of the field's dynamic asteroids. See far_rocks.h
 // and docs/re/asteroid_far_look.md.
 
@@ -24,7 +24,7 @@
 #include "cli_nebula.h"
 #include "nebula_asteroid_mesh.h"
 #include "nebula_fog_shape.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render/IRenderPipeline.h"
 #include "render/IRenderPipelineEx.h"
 #include "render/IRPRockNormals.h"
@@ -68,6 +68,7 @@ namespace
     {
         bool bDebris = false;       // type = debris or mesh: real meshes, not impostors
         bool bDebrisField = false;  // type = debris only: a field of debris, not a mesh asteroid field
+        bool bProceduralDebris = false; // shared server recipe locally, large panels in the distance
         bool bNebulaLocal = false; // procedural near layer: world-fixed cells around the camera
         int Count = 8000;
         float SizeMin = 15.0f;
@@ -312,7 +313,7 @@ namespace
         F.TexCount = 0;
     }
 
-    // Uploads a built field's vertices once (port.ini [Render] far_rocks_static_vb, default 1); the
+    // Uploads a built field's vertices once (nomad_legacy_engine.ini [Render] far_rocks_static_vb, default 1); the
     // upload path stays as the fallback when the pipeline refuses.
     void UploadVb(FFarField& F)
     {
@@ -556,7 +557,7 @@ namespace
 
     bool GatesPass()
     {
-        static int const S_Enabled = PortConfigInt("Render", "far_rocks", 1);
+        static int const S_Enabled = NomadConfigInt("Render", "far_rocks", 1);
         if (S_Enabled == 0 || !RenderEx::IsAvailable())
             return false;
         // The band's own gates.
@@ -577,11 +578,15 @@ namespace
         auto const Found = G_Fields.find({Field,Local});
         if (Found != G_Fields.end())
             return Found->second.get();
-        static int const LocalTrial=PortConfigInt("Render","nebula_asteroid_mesh_test",1);
-        if(Local && bCreateAuto && LocalTrial && Field->Zone &&
-           ProceduralAsteroids::EnabledField(Field->Zone->GetSystem(),Field->Zone->GetId(),CreateID)) {
+        static int const LocalTrial=NomadConfigInt("Render","nebula_asteroid_mesh_test",1);
+        if(Local && bCreateAuto && LocalTrial && Field->Zone) {
+            auto const distant = G_Fields.find({Field,false});
+            bool const debris = distant!=G_Fields.end() && distant->second->P.bProceduralDebris;
+            if(!debris && !ProceduralAsteroids::EnabledField(Field->Zone->GetSystem(),Field->Zone->GetId(),CreateID))
+                return nullptr;
             auto& Slot=G_Fields[{Field,true}];Slot.reset(new FFarField());
             auto& P=Slot->P;P.bDebris=true;P.bNebulaLocal=true;P.bReplaceBand=false;
+            P.bProceduralDebris=debris;
             P.StartDist=0;P.StartFade=1;
             P.FarDist=NebulaAsteroidMesh::Far;P.FarFade=NebulaAsteroidMesh::FarFade;
             P.MinPixels=2.0f;return Slot.get();
@@ -599,7 +604,7 @@ namespace
     // under the volume as well.
     bool BlockedByFog(FCliAsteroid const* Field, int Enclosure)
     {
-        if(EntryFor(Field,false,true)) return false; // local and paired distant objects share ordering
+        if(EntryFor(Field,false,true)) return false; // keep the mesh replacement even behind the veil
         if (Enclosure != 0 && !NebulaVolume::IsActive())
             return true;
         // Retail's nebula lookup at the zone's centre (CliAsteroidUpdate, once).
@@ -662,14 +667,14 @@ namespace
             return false;
         Universe::IZone const* const Zone = Info.Zone;
         FFarParams const& P = F.P;
-        // Debris fields (type = debris only): the far rocks wear the standard debris (port.ini far_rocks_debris_models, dynamic
+        // Debris fields (type = debris only): the far rocks wear the standard debris (nomad_legacy_engine.ini far_rocks_debris_models, dynamic
         // asteroid nicknames, e.g. din_debris_large_A..C) instead of the field's own, larger models, at
         // model_scale (times far_rocks_debris_scale) times the authored size. Empty: the field's own.
         float ModelScale = P.ModelScale;
         if (P.bDebrisField)  // only type = debris: a mesh asteroid field keeps its own models
         {
             char List[256] = {};
-            PortConfigString("Render", "far_rocks_debris_models", "", List, sizeof(List));
+            NomadConfigString("Render", "far_rocks_debris_models", "", List, sizeof(List));
             if (char* Comment = strchr(List, ';'))  // GetPrivateProfileString keeps an inline comment
                 *Comment = '\0';
             FCliDynamicAsteroidMesh const* Standard[4] = {};
@@ -689,7 +694,7 @@ namespace
                     Info.DynMeshRockRelief[I] = false; // standard debris keeps its own material
                     Info.DynMeshUpright[I] = false;
                 }
-                ModelScale *= (std::max)(0.05f, PortConfigFloat("Render", "far_rocks_debris_scale", 1.0f));
+                ModelScale *= (std::max)(0.05f, NomadConfigFloat("Render", "far_rocks_debris_scale", 1.0f));
             }
         }
 
@@ -795,7 +800,7 @@ namespace
                 if (!Source.Verts || !Source.Indices || Source.VertCount <= 0 || Source.IndexCount <= 0 ||
                     Source.IndexCount > 65535 || Source.IndexCount % 3) return false;
                 FMeshBatch& M = F.Meshes[F.TexCount];
-                M.RockRelief = Info.DynMeshRockRelief[I];
+                M.RockRelief = Info.DynMeshRockRelief[I] || (P.bProceduralDebris && P.bNebulaLocal);
                 M.Obsidian = M.RockRelief && IsObsidianTexture(Info.DynMeshTexture[I]);
                 M.Upright = Info.DynMeshUpright[I];
                 M.Vertices.resize(Source.IndexCount);
@@ -1148,11 +1153,14 @@ namespace
         FVisit* const Visit = static_cast<FVisit*>(Ctx);
         if (Field == nullptr || Field->Zone == nullptr)
             return;
+        const bool Exterior = Visit->Enclosure != 0 && AsteroidFieldBehindVeil(Field);
+        if (Exterior && GetSpaceFogOpacity() >= 1.0f)
+            return;
         for(bool local:{true,false}){
         FFarField* const Far = EntryFor(Field, true,local);
         if (Far == nullptr || Far->bFailed || BlockedByFog(Field, Visit->Enclosure))
             continue;
-        const bool LocalPass = EntryFor(Field,false,true) && Visit->Enclosure != 0;
+        const bool LocalPass = Visit->Enclosure != 0 && !Exterior && EntryFor(Field,false,true);
         if (LocalPass != (Visit->Pass == FarRocksPass::LocalObjects))
             continue;
         Vector const& Pos = Field->Zone->GetPos();
@@ -1281,6 +1289,8 @@ void FarRocksParseSection(FCliAsteroid* Field, INI_Reader& Reader)
             P.bDebrisField = _stricmp(Reader.get_value_string(), "debris") == 0;
             P.bDebris = P.bDebrisField || _stricmp(Reader.get_value_string(), "mesh") == 0;
         }
+        else if (Reader.is_value("procedural_debris"))
+            P.bProceduralDebris = Reader.get_value_int(0) != 0;
         else if (Reader.is_value("count"))
             P.Count = (std::max)(500, (std::min)(kMaxFarRocks, static_cast<int>(Reader.get_value_float(0))));
         else if (Reader.is_value("size"))
@@ -1337,6 +1347,7 @@ void FarRocksParseSection(FCliAsteroid* Field, INI_Reader& Reader)
         else if (Reader.is_value("replace_band"))
             P.bReplaceBand = Reader.get_value_float(0) != 0.0f;
     }
+    P.bProceduralDebris = P.bDebrisField && P.bProceduralDebris;
 }
 
 void FarRocksForget(FCliAsteroid const* Field)
@@ -1350,6 +1361,18 @@ void FarRocksForget(FCliAsteroid const* Field)
     ReleaseTextures(*Found->second);
     G_Fields.erase(Found);
     }
+}
+
+bool AsteroidFieldBehindVeil(FCliAsteroid const* Field)
+{
+    if (!Field || !Field->Zone || GetSpaceFieldEnclosure() == 0)
+        return false;
+    auto* Controller = static_cast<FNebulaEffect*>(GetSpaceFieldController());
+    if (!Controller || NebulaVolume::ReplacesFogOverlay(Controller))
+        return false;
+    // Same field anchor as CliAsteroidUpdate. ZeroD4 can temporarily hold the
+    // camera's controller during lighting, even for an unrelated field.
+    return Controller->ZoneExteriorFactor(&Field->Zone->GetPos().x) <= 0.0f;
 }
 
 bool FarRocksReplacesBand(FCliAsteroid const* Field)
@@ -1418,7 +1441,7 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
     if (Cam == nullptr || DALib::Pipeline == nullptr || !GatesPass())
         return;
     // Fields only take part when one has [FarRocks] or the auto switch can give one a default.
-    static int const S_MaxTotal = PortConfigInt("Render", "far_rocks_max_total", 24000);
+    static int const S_MaxTotal = NomadConfigInt("Render", "far_rocks_max_total", 24000);
     static unsigned S_Frame = 0;
     static int S_RemainingRocks = 0;
     if (DrawPass == FarRocksPass::Background)
@@ -1665,9 +1688,10 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
             Set4(&Ps[28], Sun > 0.5f ? ViewSun[0] : 0.0f, Sun > 0.5f ? ViewSun[1] : 0.0f,
                  Sun > 0.5f ? ViewSun[2] : 1.0f, P.TextureScale);
             // The relief of the rocks' surface (far_rocks_relief, 0 = off): the pixel shader's c8.
-            static float const S_Relief = (std::max)(0.0f, (std::min)(3.0f, PortConfigFloat("Render", "far_rocks_relief", 1.0f)));
-            Set4(&Ps[32], S_Relief, 0.0f, 0.0f, 0.0f);
-            if(P.bNebulaLocal) {
+            static float const S_Relief = (std::max)(0.0f, (std::min)(3.0f, NomadConfigFloat("Render", "far_rocks_relief", 1.0f)));
+            static float const ScrapGloss = static_cast<float>(Clamp01(NomadConfigFloat("Render","rock_debris_gloss",.55f)));
+            Set4(&Ps[32], P.bProceduralDebris ? 0.f : S_Relief, P.bProceduralDebris ? ScrapGloss : 0.f, 0.f, 0.f);
+            if(P.bNebulaLocal && DrawPass == FarRocksPass::LocalObjects) {
                 // Use the same native fog colour/range as opaque objects. The
                 // decorative cells never occupy the field's exclusion zones.
                 Vector Eye{CamPosF[0],CamPosF[1],CamPosF[2]};float Immersion=0;
@@ -1676,19 +1700,23 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                     if(auto* Ambient=Nebula->GetAmbientBytes()) for(int I=0;I<3;++I) Ps[20+I]=Ambient[I]/255.0f;
                     bool Shape=NebulaFogShapeScope(Nebula)!=0;
                     bool Paint=Shape && NebulaVolume::UsesPaintedAsteroidFog(Nebula);
-                    if(Shape || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula)) {
+                    if(NebulaVolume::UsesForegroundObjectFog(Nebula)) {
+                        // Keep opaque depth, texture cutouts and the handoff mask.
+                        // The foreground volume supplies both scattering and extinction.
+                        Ps[38]=4.f;
+                    } else if(Shape || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula)) {
                         float Colour[3];Nebula->CopyFogRgb(Colour);
                         // FogFactor expands the range inside authored clear zones.
                         // Mode 2 is surface scattering, without the legacy hard cut.
                         Set4(&Ps[36],Nebula->GetFloat2AC(),Nebula->FogFactor(CamPosF),Paint?3.f:Shape?2.f:1.f,
-                            Shape?PortConfigFloat("Render","nebula_object_fog_shape_strength",.55f):0);
-                        Set4(&Ps[40],Colour[0],Colour[1],Colour[2],Shape?PortConfigFloat("Render","nebula_object_fog_shape_rim",.12f):0);
+                            Shape?NomadConfigFloat("Render","nebula_object_fog_shape_strength",.55f):0);
+                        Set4(&Ps[40],Colour[0],Colour[1],Colour[2],Shape?NomadConfigFloat("Render","nebula_object_fog_shape_rim",.12f):0);
                         Set4(&Ps[44],ViewSun[0],ViewSun[1],ViewSun[2],0);
                     }
                 }
             }
             Ex->SetExPixelConstants(0, Ps, 12);
-            if(Ps[38]>2.5f) {
+            if(Ps[38]==3.f) {
                 float World[12];
                 for(int I=0;I<3;++I)
                     Set4(World+I*4,View[I]*.006f,View[I+3]*.006f,View[I+6]*.006f,CamPosF[I]*.006f);
@@ -1718,8 +1746,11 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                         unsigned long const Count = P.bNebulaLocal ? static_cast<unsigned long>(M.DrawInstances.size()) : static_cast<unsigned long>(
                             std::lower_bound(M.RockIndices.begin(), M.RockIndices.end(), Item.Rocks) - M.RockIndices.begin());
                         if (!Count) continue;
-                        if(Simple && SurfaceMaterial)
-                            SurfaceMaterial->SetSurfaceShader(M.Obsidian ? RPSurfaceObsidian : RPSurfaceAuto,0,-1);
+                        if(Simple && SurfaceMaterial) {
+                            auto profile = M.Obsidian ? RPSurfaceObsidian : RPSurfaceAuto;
+                            if(P.bProceduralDebris) profile=RPSurfaceRockDebris;
+                            SurfaceMaterial->SetSurfaceShader(profile,0,-1);
+                        }
                         if(Simple && (!RockMaterial || RockMaterial->BindRockDecorationMaterial(M.RockRelief)!=GR_OK)) {
                             const float Disabled[4]={};
                             Ex->SetExPixelConstants(103,Disabled,1);

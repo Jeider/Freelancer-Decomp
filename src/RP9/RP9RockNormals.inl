@@ -102,7 +102,8 @@ GENRESULT DACOM_API FDirectX9::BindRockDecorationMaterial(bool Enabled)
     const bool Detail=Enabled && Ex_->bRockEnabled && Ex_->RockDetail &&
         Rp9UserGraphics("space_relief_quality",3)>=3;
     float Values[16]={};
-    ExRockMaterialConstants(Values,false,0,1,true);
+    const bool Scrap=Ex_->SurfaceShader==RPSurfaceRockDebris;
+    ExRockMaterialConstants(Values,Scrap,0,1,true);
     if(!Enabled || !Ex_->bRockEnabled) Values[5]=0;
     if(!Detail) Values[0]=0;
     Values[10]=Detail ? 1.f : 0.f;

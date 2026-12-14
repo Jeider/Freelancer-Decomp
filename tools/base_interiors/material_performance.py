@@ -41,7 +41,7 @@ def measure(label):
     maps.mkdir(parents=True, exist_ok=True)
     for name in ('profiles.txt', 'finishes.ini'):
         shutil.copy2(perf.GAME / 'DATA_EXTRA/ROOM_MATERIALS' / name, maps / name)
-    (PROBE / 'bin/port.ini').write_text('[Render]\nroom_materials = 1\n')
+    (PROBE / 'bin/nomad_legacy_engine.ini').write_text('[Render]\nroom_materials = 1\n')
     compiler, env = perf.base.compiler_env()
     env['INCLUDE'] = ';'.join(x for x in env['INCLUDE'].split(';') if 'DXSDK' not in x.upper()) + ';C:/DXSDK_Jun10/Include'
     env['INCLUDE'] += ';C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/winrt'

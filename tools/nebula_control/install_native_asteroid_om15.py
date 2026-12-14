@@ -176,7 +176,7 @@ def prepare():
     intervals=validate_outputs(files,originals,aliases,records)
     # Shared resources stay unchanged, as do executable/shader/fog settings.
     guards={str(live.data_path(rel)):r['source_sha256'] for rel,r in manifest['models'].items()}
-    for name in ('freelancer.exe','Common.dll','Server.dll','RP9.dll','Shading.dll','port.ini'):
+    for name in ('freelancer.exe','Common.dll','Server.dll','RP9.dll','Shading.dll','nomad_legacy_engine.ini'):
         p=a.GAME/'bin'/name;guards[str(p)]=file_hash(p)
     for rel in ('data_extra/shaders/asteroid_simple.hlsl','data_extra/shaders/surface_material.hlsl',
                 'data/universe/systems_mod/sigma17/sig17.ini'):

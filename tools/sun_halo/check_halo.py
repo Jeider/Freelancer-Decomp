@@ -48,7 +48,7 @@ float SolarNebulaThrough(FStarSphere*,ICamera*){return through;}
 float SolarSunFade(FStarSphere*,ICamera*){return 1;}
 struct FNebulaEffect {float GetFloat2C4(){return burn;}float GetFloat2C8(){return size;}} controller;
 void* GetSpaceFieldController(){return &controller;}
-float PortConfigFloat(char const*,char const*,float value){return value;}
+float NomadConfigFloat(char const*,char const*,float value){return value;}
 double GetClientElapsedTime(){return 0;}
 struct Batcher {void FlushAll(unsigned){}} batcher;
 struct Pipe {

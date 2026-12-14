@@ -271,7 +271,7 @@ def stage(prototype=False, available=False):
         sample_rate=records[r['id']]['rate'], channels=1) for r in rows if r['bank'] == 'bar']
     put('DATA/AUDIO/RPG/rm0001.json', audio_manifest('rm0001', languages))
     put('DATA/AUDIO/RPG/rm0001_sounds.ini', sound_bank(languages))
-    for name in ('freelancer.ini', 'freelan_en_port.ini'):
+    for name in ('freelancer.ini', 'freelan_en.ini'):
         raw = (GAME / 'bin' / name).read_bytes()
         modified = register_bank(raw, 'rm0001')
         if modified != raw:

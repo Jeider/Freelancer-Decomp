@@ -31,7 +31,7 @@ for(int mode=0;mode<4;++mode){
   R(fog[2]==1,"far solar retains cheap native lighting");
   R(e->SurfaceLowPs || e->SurfaceLowCubePs || !e->SurfaceQualityPs.empty(),"native coverage compiled");
   float detail[4];C(d->GetPixelShaderConstantF(97,detail,1));R(detail[3]==0,"far solar has no generated normal-map constants");
-  sameMask(closePixels,distantPixels);R(count(distantPixels)>1000&&count(distantPixels)<100000,"solar dissolves instead of becoming solid fog");
+  sameMask(closePixels,distantPixels);R(count(distantPixels)>300000,"solar hull keeps full coverage in dense fog");
   R(distantPixels==draw(512|2048|256),"stationary solar mask is stable");
   printf("PASS solar mode %d reflection %d: near/far mask %u pixels, far native lighting\n",mode,reflection,count(distantPixels));
  }
@@ -46,8 +46,20 @@ auto low=draw(2048);sameMask(ordinary,low);
 rs(D3DRS_FOGENABLE,0);auto outside=draw(512|2048);sameMask(ordinary,outside);rs(D3DRS_FOGENABLE,1);
 rs(D3DRS_FOGSTART,bits(10));rs(D3DRS_FOGEND,bits(11));auto clear=draw(512|2048|256);sameMask(ordinary,clear);
 rs(D3DRS_FOGSTART,bits(0));rs(D3DRS_FOGEND,bits(.5f));auto longer=draw(512|2048|256);
-R(count(longer)>count(partial),"authored longer fog range keeps more of the object");
+sameMask(longer,partial);
+R(clear!=partial,"material colour responds to the authored fog range");
 rs(D3DRS_FOGEND,bits(.25f));auto depth=draw(512|2048|256);
+// The Omega-15 volume draws after the station. With material fog off the
+// far native hull must still write its depth and its authored cutouts.
+FRPExTexture* solarMask=nullptr;
+e->SceneDepth.Width=900;e->SceneDepth.Height=600;
+FRPExRenderTargetDesc desc={900,600,1,RPExFormatG16R16F};
+C(p->CreateExRenderTarget(&desc,&solarMask));C(p->SetObjectFadeTarget(solarMask));
+rs(D3DRS_FOGENABLE,0);auto foreground=draw(512|2048|256);sameMask(depth,foreground);
+float fogState[4];C(d->GetPixelShaderConstantF(5,fogState,1));R(fogState[3]==0,"no flat solar tint");
+R(foreground!=depth,"far hull keeps its own colour before the volume");
+C(p->SetObjectFadeTarget(nullptr));C(p->DestroyExTexture(solarMask));
+rs(D3DRS_FOGENABLE,1);depth=draw(512|2048|256);
 p->ExSurfaceRelease();rs(D3DRS_FOGENABLE,0);rs(D3DRS_LIGHTING,0);rs(D3DRS_ZWRITEENABLE,0);
 C(d->SetTexture(0,nullptr));C(d->SetTexture(1,nullptr));C(d->SetFVF(D3DFVF_XYZRHW|D3DFVF_DIFFUSE));
 tss(0,D3DTSS_COLOROP,D3DTOP_SELECTARG1);tss(0,D3DTSS_COLORARG1,D3DTA_DIFFUSE);

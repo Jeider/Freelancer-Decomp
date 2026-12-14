@@ -17,6 +17,7 @@ struct SpaceTransfer {
     PlayerShipTransfer::Packet request;
     ShipCacheRecord original;
     ShipCacheRecord slotData;
+    SubObjectID::EquipIdMaker equipIds;
     std::vector<ShipCacheRecord> committedCache;
     bool clientReady = false;
     bool rejected = false;
@@ -44,6 +45,21 @@ CShip* SpaceTransferShip(unsigned id) {
     return go && go->Object && go->Object->ObjectClass == CObject::ClassShip ?
         static_cast<CShip*>(go->Object) : nullptr;
 }
+// ShipCache_TryRead leaves runtime IDs empty. In space we bypass
+// PlayerData_LoadEquipment, so restore them before creating either copy.
+bool PrepareTransferEquipment(EquipDescList& equipment, SubObjectID::EquipIdMaker& ids) {
+    for (auto& item : equipment.Items) {
+        if (item.get_id() != SUBOBJ_ID_NONE) continue;
+        unsigned short id;
+        do {
+            id = ids.CreateEquipID();
+            if (!SubObjectID::IsEquipID(id)) return false;
+        } while (equipment.find_equipment_item(id));
+        item.set_id(id);
+    }
+    return true;
+}
+
 bool SpaceTransferAllowed(PlayerSlot const& slot, CShip const* ship, bool cargoTransfer=false) {
     return ship && ship->OwnerPlayer == slot.client_id && slot.current_base == 0 &&
         ship->BodyPtr && ship->PhysicsSystemId == slot.system_id && ship->get_hit_pts() > 0 &&
@@ -60,27 +76,56 @@ bool SpaceTransferBoardRange(CShip const* player,unsigned anchor) {
     float range=target->get_radius()+150.f;
     return std::isfinite(range) && delta.x*delta.x+delta.y*delta.y+delta.z*delta.z<=range*range;
 }
-bool SpaceTransferClear(StarSystem& system, CShip const& candidate, unsigned source, unsigned anchor, bool cargoTransfer) {
+// A station may cover the whole vertical launch path. Try the nearest exits
+// around the carrier before moving the shuttle farther from the terminal.
+bool PlaceCargoExit(CShip const& source, CShip& candidate) {
+    Vector low, high;
+    if (!source.get_surface_extents(low, high)) {
+        float r = source.get_radius();
+        low = {-r, -r, -r};
+        high = {r, r, r};
+    }
+    float radius = candidate.get_radius();
+    if (!std::isfinite(radius) || radius <= 0) return false;
+    auto clear = [&](Vector const& position) {
+        if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) return false;
+        CObject* hits[256];
+        int count = PhySys::FindSphereCollisions(source.PhysicsSystemId, position, radius + 5.f, hits, 256);
+        if (count >= 256) return false;
+        for (int i = 0; i < count; ++i) {
+            auto* root = GetRoot(hits[i]);
+            if (root && root != &source && root != &candidate) return false;
+        }
+        return true;
+    };
+    auto const& m = source.Orientation.E;
+    auto const& origin = source.WorldPosition;
+    for (int ring = 0; ring < 6; ++ring) {
+        float gap = radius + 20.f + ring * (2.f * radius + 20.f);
+        float top = high.y + gap, bottom = low.y - gap;
+        float right = high.x + gap, left = low.x - gap;
+        Vector exits[] = {{0,top,0}, {right,0,0}, {left,0,0}, {0,bottom,0},
+                          {right,top,0}, {left,top,0}, {right,bottom,0}, {left,bottom,0},
+                          {0,0,low.z-gap}};
+        for (auto const& offset : exits) {
+            Vector position = {
+                origin.x + m[0][0]*offset.x + m[0][1]*offset.y + m[0][2]*offset.z,
+                origin.y + m[1][0]*offset.x + m[1][1]*offset.y + m[1][2]*offset.z,
+                origin.z + m[2][0]*offset.x + m[2][1]*offset.y + m[2][2]*offset.z
+            };
+            if (!clear(position)) continue;
+            FDUMP(0x100002, "ShipTransfer: cargo exit offset=(%.1f,%.1f,%.1f)", offset.x, offset.y, offset.z);
+            candidate.beam_object(position, source.Orientation, false);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SpaceTransferClear(StarSystem& system, CShip const& candidate, unsigned source, unsigned anchor) {
     float radius = candidate.get_radius();
     if (!std::isfinite(radius) || radius <= 0 || !std::isfinite(candidate.WorldPosition.x) ||
         !std::isfinite(candidate.WorldPosition.y) || !std::isfinite(candidate.WorldPosition.z)) return false;
-    if(cargoTransfer) {
-        // A train's draw sphere encloses hundreds of metres of empty space.
-        // Test the real physical parts so nearby transports can still be left.
-        CObject* hits[256];
-        int count=PhySys::FindSphereCollisions(candidate.PhysicsSystemId,candidate.WorldPosition,radius+5.f,hits,256);
-        if(count>=256)return false;
-        for(int i=0;i<count;++i) {
-            auto* root=GetRoot(hits[i]);
-            if(!root)continue;
-            if(root->ObjectClass==CObject::ClassShip || root->ObjectClass==CObject::ClassSolar || root->ObjectClass==CObject::ClassLoot) {
-                unsigned id=static_cast<CSimple*>(root)->Id;
-                if(id==source || id==anchor || id==candidate.Id)continue;
-            }
-            return false;
-        }
-        return true;
-    }
     auto clear = [&](FSystemListNode* node) {
         for (; node; node = node->Next) {
             auto* go = node->Data;
@@ -252,6 +297,8 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
             }
         }
         if (!Archetype::GetShip(target.ShipArchetype) || !CFLIDMaker::GetInstance()) return 1;
+        t.equipIds = slot->equip_id_maker;
+        if (!PrepareTransferEquipment(target.Equipment, t.equipIds)) return 1;
         unsigned id = CFLIDMaker::GetInstance()->AllocateObjectID();
         // Allocate/copy all cache and equipment storage before committing any
         // player identity. Commit below only swaps already prepared containers.
@@ -288,7 +335,12 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
             t.request.ship.RelativeHealth=(std::min)(t.request.ship.RelativeHealth,t.request.locomotiveHealth);
             candidate->set_hit_pts(t.request.ship.RelativeHealth*candidate->get_max_hit_pts());
         }
-        if (t.request.returning && !SpaceTransferClear(*system, *candidate, t.state.source, t.request.anchor,CargoTransfer(t.request.purpose))) return 1;
+        if (t.request.purpose == Purpose::CargoLeave) {
+            if (!PlaceCargoExit(*old, *candidate)) {
+                FDUMP(0x100001, "ShipTransfer: no clear exit around carrier=%u", t.state.source);
+                return 1;
+            }
+        } else if (t.request.returning && !SpaceTransferClear(*system, *candidate, t.state.source, t.request.anchor)) return 1;
         FShipCreateRequest req;
         CShipCreateInfo_Fill(&req, candidate);
         req.EquipStateData = nullptr; req.MarkPlayerId = 0;
@@ -302,6 +354,7 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
         slot->ship_archetype = t.request.ship.ShipArchetype;
         slot->relative_health = t.request.ship.RelativeHealth;
         slot->equipment.Items.swap(t.slotData.Equipment.Items);
+        slot->equip_id_maker = t.equipIds;
         slot->collision_groups.swap(t.slotData.Groups);
         slot->weapon_group_name.swap(t.slotData.WeaponGroups);
         GCaches[slot->client_id].Ships.swap(t.committedCache);

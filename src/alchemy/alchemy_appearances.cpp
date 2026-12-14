@@ -7,6 +7,7 @@
 #include "alchemy_appearances.h"
 
 #include "alchemy_common.h"
+#include "nomad_config_path.h"
 #include "alchemy_math.h"
 #include "alchemy_ramp.h"
 #include "common_misc.h"
@@ -34,11 +35,7 @@ namespace AlchemyImpl
     {
         static const bool enabled = [] {
             char path[MAX_PATH] = {};
-            DWORD length = GetModuleFileNameA(nullptr, path, MAX_PATH);
-            if (!length || length >= MAX_PATH) return true;
-            char* slash = strrchr(path, '\\');
-            if (!slash) return true;
-            strcpy(slash + 1, "port.ini");
+            if (!NomadConfigPath(path)) return true;
             return GetPrivateProfileIntA("Render", "beam_camera_facing", 1, path) != 0;
         }();
         return enabled;
@@ -54,11 +51,7 @@ namespace AlchemyImpl
         static const FBeamTrailFadeSettings settings = [] {
             FBeamTrailFadeSettings result;
             char path[MAX_PATH] = {};
-            DWORD length = GetModuleFileNameA(nullptr, path, MAX_PATH);
-            if (!length || length >= MAX_PATH) return result;
-            char* slash = strrchr(path, '\\');
-            if (!slash) return result;
-            strcpy(slash + 1, "port.ini");
+            if (!NomadConfigPath(path)) return result;
             char names[1024] = {}, value[64] = {};
             GetPrivateProfileStringA("Render", "beam_volume_trail_nodes", "trail", names, sizeof(names), path);
             result.Nodes = names;
@@ -90,7 +83,7 @@ namespace AlchemyImpl
     namespace
     {
 #ifdef FREELANCER_PARTICLE_FX
-        // Port-only (docs/particle_fx.md): the billboard appearances' draws as soft particles
+        // Nomad Legacy Engine (docs/particle_fx.md): the billboard appearances' draws as soft particles
         // (RP9 only; RP8 answers no IRenderPipelineEx and nothing changes).
         IRenderPipelineEx* AlSoftPipeline()
         {

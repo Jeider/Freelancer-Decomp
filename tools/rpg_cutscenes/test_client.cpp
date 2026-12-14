@@ -35,7 +35,7 @@ namespace Universe {struct Base {unsigned GetStridName()const{return 0;}};Base c
 void GetIdsStringW(unsigned,wchar_t*,int){}
 void GetIdsStringWWithRawFallback(unsigned,wchar_t*,int){}
 char const* Language="en";
-char const* PortVoice(){return Language;}char const* PortExeDirectory(){return "D:/test/bin/";}
+char const* NomadLegacyVoice(){return Language;}char const* NomadExeDirectory(){return "D:/test/bin/";}
 struct Engine{};
 int Stops=0,Acquires=0,Releases=0,Actions=0;
 int EnglishVoiceMs=2000,RussianVoiceMs=15000;

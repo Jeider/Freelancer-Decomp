@@ -1,10 +1,15 @@
 #pragma once
 #include "dacom.h"
 
-// Port-only, independent of the retail render interfaces. Coordinates passed here
+// Nomad Legacy Engine, independent of the retail render interfaces. Coordinates passed here
 // are game world coordinates; the pipeline keeps shadow calculations camera-relative.
 struct IRPLocalShadows : IDAComponent
 {
+    // Both the exterior hull and the cockpit ignore the player's own depth.
+    static constexpr unsigned PlayerReceiver = 3u | 128u;
+    static constexpr unsigned ShortCaster = 1u;
+    static constexpr unsigned PlayerCaster = 2u;
+
     // Clears previous-frame receiver/map readiness first. Null inputs reset the
     // frame and return failure without constructing maps (e.g. nebula shadows off).
     virtual GENRESULT DACOM_API BeginLocalShadowFrame(const float* CameraView12,
@@ -38,10 +43,10 @@ struct IRPLocalShadows : IDAComponent
     // 1 reuses it (no pass opened), negative requests the ordinary full pass.
     // The following BeginLocalShadowMap composites this depth before live casters.
     virtual GENRESULT DACOM_API BeginStaticShadowCache(unsigned long KeyLow, unsigned long KeyHigh) = 0;
-    // Inside a shadow map: bit 0 marks the following casters short-reach (NPC ships, [Render]
-    // shadow_npc_ship_length metres behind the caster); 0 restores the full shadow length.
+    // Inside a shadow map: ShortCaster limits the reach of NPC shadows. PlayerCaster
+    // marks the player's hull for exclusion on PlayerReceiver only. Zero resets both.
     virtual GENRESULT DACOM_API SetLocalShadowCaster(unsigned long Flags) = 0;
-    // A planet eclipse (port.ini planet_eclipses) on ships: like AddLocalShadowPlanet, but the
+    // A planet eclipse (nomad_legacy_engine.ini planet_eclipses) on ships: like AddLocalShadowPlanet, but the
     // shadow reaches Range metres behind the planet with a penumbra from the sun's angular radius.
     virtual GENRESULT DACOM_API AddLocalShadowEclipse(const float* Center3, float Radius, float Range,
                                                      float SunAngle) = 0;

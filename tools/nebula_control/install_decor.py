@@ -42,7 +42,7 @@ def prepare():
         assert base.digest(base.GAME / name) == record['before'], 'Installed build changed: ' + name
     dependencies, count = base.verify_imports()
     resource_bytes = base.verify_resource(BUILD / 'bin/freelancer.exe')
-    guards = [base.GAME / name for name in ('Common.dll', 'Server.dll', 'Shading.dll', 'Content.dll', 'port.ini')]
+    guards = [base.GAME / name for name in ('Common.dll', 'Server.dll', 'Shading.dll', 'Content.dll', 'nomad_legacy_engine.ini')]
     guards += [GAME / 'DATA_EXTRA/SHADERS' / name for name in
                ('surface_material.hlsl', 'nebula_volume.hlsl', 'nebula_composite.hlsl', 'solar_corona.hlsl', 'solar_rays.hlsl')]
     guards += [GAME / 'DATA_EXTRA/VOLUMETRIC/volumetric.ini', *map(Path, checks['assets'])]

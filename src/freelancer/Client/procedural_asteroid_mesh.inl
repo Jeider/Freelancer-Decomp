@@ -6,7 +6,7 @@ bool UpdateLocalMeshes(FCliAsteroid const* Field,FFarField& F,double const* Came
     namespace P=ProceduralAsteroids;
     int Cell[3];for(int k=0;k<3;++k)Cell[k]=P::Cell(float(Camera[k]));
     F.ZoneId=Field->Zone->GetId();unsigned Seed=0,Models=0,Revision=0;
-    if(!ProceduralAsteroidClientRecipe(F.ZoneId,Seed,Models,Revision)||Models!=unsigned(F.TexCount))return false;
+    if(!ProceduralAsteroidClientRecipe(F.ZoneId,Seed,Models,Revision,F.P.bProceduralDebris)||Models!=unsigned(F.TexCount))return false;
     ProceduralAsteroidClientCommitVisuals();
     bool full=!F.bLocalCellValid||Revision!=F.LocalRevision||std::memcmp(Cell,F.LocalCell,sizeof(Cell));
     auto& changes=F.ChangedKeys;ProceduralAsteroidClientChanges(F.ZoneId,changes);

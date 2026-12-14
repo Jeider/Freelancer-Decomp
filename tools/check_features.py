@@ -50,6 +50,14 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
                 sources = [ROOT / p for p in ('src/include/cargo_route_state.h', 'src/include/cargo_route_save.h',
                            'src/include/cargo_route_config.h', 'src/include/cargo_route_bridge.h',
                            'src/Server/cargo_route_runtime.inl', 'src/Content/CargoRoute.cpp',
+                           'src/Server/server_train_yard.cpp', 'src/include/train_courier_bridge.h',
+                           'src/freelancer/Client/hud_status_core.cpp', 'src/freelancer/Client/player_cargo_loading.cpp',
+                           'src/freelancer/Client/player_cargo_loading.h', 'src/include/cargo_route_ids.h',
+                           'src/freelancer/Client/hud_skills.h',
+                           'src/Content/SpacePaths.cpp', 'src/Content/SpaceSupport.cpp', 'src/Content/Content.def',
+                           'tools/cargo_loading/route/check_board.py', 'tools/cargo_loading/route/board_fixture.h',
+                           'tools/cargo_loading/route/map_fixture.h', 'tools/cargo_loading/route/test_board.cpp',
+                           'src/Server/server_cargo_loading.cpp', 'src/Server/IServerImpl.cpp',
                            'src/freelancer/Client/nn_cargo_contract.cpp', 'src/freelancer/Client/hud_cargo_actions.inl',
                            'src/freelancer/Client/player_route.cpp', 'src/freelancer/Client/player_route.h',
                            'src/freelancer/Client/hud_maneuvers.cpp', 'src/freelancer/Client/player_behavior.cpp',
@@ -58,13 +66,24 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
                            'tools/cargo_loading/route/check.py', 'tools/cargo_loading/route/test_state.cpp',
                            'tools/cargo_loading/route/check_service.py', 'tools/cargo_loading/route/service_fixture.h',
                            'tools/cargo_loading/route/test_service.cpp',
+                           'tools/cargo_loading/route/test_miner.cpp', 'tools/cargo_loading/route/miner_fixture.h',
+                           'tools/cargo_loading/route/check_terminal.py',
+                           'tools/cargo_loading/route/terminal_fixture.h',
+                           'tools/cargo_loading/route/test_terminal.cpp',
                            'tools/cargo_loading/route/test_ini.cpp')]
             elif name == 'cargo_loading':
                 command = [sys.executable, '-B', str(ROOT / 'tools/cargo_loading/check.py')]
                 sources = [ROOT / p for p in ('src/Common/common_cargo_loading.cpp',
+                           'src/Common/common_behaviormanager.cpp',
+                           'tools/cargo_loading/boarding_fixture.h', 'tools/cargo_loading/test_boarding.cpp',
                            'src/Common/cargo_loading_math.h', 'src/Common/cargo_loading_native.h',
                            'src/include/cargo_loading.h', 'src/include/cargo_loading_bridge.h',
                            'src/Server/server_cargo_loading.cpp', 'src/freelancer/Client/player_cargo_loading.cpp',
+                           'src/Server/cargo_transport.inl', 'tools/cargo_loading/check_transport.py',
+                           'src/Server/player_ship_transfer.inl', 'src/Server/ship_cache.cpp',
+                           'src/freelancer/Client/player_spawn.cpp',
+                           'tools/cargo_loading/test_transfer_equipment.cpp',
+                           'tools/cargo_loading/spawn_fixture.h', 'tools/cargo_loading/test_spawn.cpp',
                            'tools/cargo_loading/check.py', 'tools/cargo_loading/test_math.cpp')]
             elif name == 'tractor_magnet':
                 command = [sys.executable, '-B', str(ROOT / 'tools/tractor_magnet/check.py')]
@@ -100,6 +119,7 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
                 entry['inputs'].update(json.loads(checked.read_text())['inputs'])
             if name == 'courier_bar':
                 entry['detail'] = str(detail)
+                entry['inputs'].update(json.loads(detail.read_text(encoding='utf-8'))['inputs'])
             save()
             print('PASS:', name, flush=True)
         result['status'] = 'passed'

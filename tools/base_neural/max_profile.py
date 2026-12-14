@@ -24,7 +24,7 @@ OVERLAY={k:'0' for k in ('ShowClock','ShowFPS','ShowFrameTime','ShowPresetName',
 OVERLAY['TutorialProgress']='4'
 
 def update(data,section,values):
-    # Byte-preserving edits: port.ini can contain localized values in other sections.
+    # Byte-preserving edits: nomad_legacy_engine.ini can contain localized values in other sections.
     pattern=rb'(?ims)^\['+re.escape(section.encode())+rb'\][^\r\n]*\r?\n.*?(?=^\[|\Z)'
     match=re.search(pattern,data)
     block=match.group() if match else b'['+section.encode()+b']\r\n'
@@ -44,8 +44,8 @@ def apply_configs(binary):
         data=update(data,'OVERLAY',OVERLAY)
         if relative.startswith('neural/'):data=renodx_profile(data)
         result[relative]=data
-    if (binary/'port.ini').exists():
-        result['port.ini']=update((binary/'port.ini').read_bytes(),'BaseNeural',
+    if (binary/'nomad_legacy_engine.ini').exists():
+        result['nomad_legacy_engine.ini']=update((binary/'nomad_legacy_engine.ini').read_bytes(),'BaseNeural',
             {'mode':'2','result_deadline_ms':'250','blend_strength':'1'})
     return result
 

@@ -17,7 +17,7 @@
 #include "space_letterbox.h"
 #include "nn_messaging.h"
 #include "nn_arrival_text.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "best_path.h"
 #include "cockpit_free_look.h"
 #include "input_manager.h"
@@ -123,7 +123,7 @@ bool rebuildRoute(bool useRoute) {
     return true;
 }
 float dockingRange(unsigned id) {
-    float range=PortConfigFloat("Navigation","dock_distance",2000);
+    float range=NomadConfigFloat("Navigation","dock_distance",2000);
     range=std::isfinite(range)?std::clamp(range,750.f,5000.f):2000.f;
     if(auto target=object(id)) {
         float radius=0; Vector center; target->get_physical_radius(radius,center);
@@ -179,7 +179,7 @@ void consume() {
 void fail(bool noPath=false) {
     Cancel(true);
     NnVoiceEnqueueByName("cancelled");
-    bool ru=std::strcmp(PortLanguage(),"ru")==0;
+    bool ru=std::strcmp(NomadLegacyLanguage(),"ru")==0;
     NnArrivalTextShowCaption(noPath ?
         (ru?L"\u041d\u0435\u0442 \u0431\u0435\u0437\u043e\u043f\u0430\u0441\u043d\u043e\u0433\u043e \u043f\u0443\u0442\u0438 \u043a \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0439 \u0442\u043e\u0447\u043a\u0435":L"No safe path to the next waypoint") :
         (ru?L"\u0410\u0432\u0442\u043e\u043f\u0438\u043b\u043e\u0442: \u043c\u0430\u0440\u0448\u0440\u0443\u0442 \u043f\u0440\u0435\u0440\u0432\u0430\u043d":L"Autopilot: route interrupted"));

@@ -52,7 +52,7 @@ def capture(a,modules):
   try:report[key]=fn()
   except (AssertionError,KeyError,OSError,ValueError) as e:report[key]={'error':str(e)}
   out.write_text(json.dumps(report,indent=2))
- for key in ('G_FieldController','G_FieldEnclosure','GFrameLightingCount','GEntryCount','GbProgramFailed',
+ for key in ('G_FieldController','G_FieldEnclosure','G_FieldFogOpacity','G_DrawCtxZFar','GFrameLightingCount','GEntryCount','GbProgramFailed',
              'G_StarBillboardEnabled','G_SunEffectQuality','GFrameCamPos','GSolarOpticalImmersion',
              'GRaymarchConstants','GCompositeConstants','GFarSphereCount','GStarGlowCount'):
   attempt(key,lambda key=key:value(key))

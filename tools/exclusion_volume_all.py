@@ -152,7 +152,7 @@ def build():
     source=source.replace('const bool walker=argc>1 && !strcmp(argv[1],"--walker");',
         'const bool walker=!strcmp(argv[3],"nebula_walker_ice.hlsl");')
     source=source.replace('std::string("DATA_EXTRA/SHADERS/")','std::string("D:/games/FL_MOD/DATA_EXTRA/SHADERS/")')
-    source=source.replace('"nebula_walker_ice.hlsl","nebula_composite.hlsl"','"nebula_walker_ice.hlsl","nebula_edge_fibre.hlsl","nebula_alien.hlsl","nebula_composite.hlsl"')
+    source=source.replace('"nebula_walker_ice.hlsl","nebula_composite.hlsl"','"nebula_walker_ice.hlsl","nebula_edge_fibre.hlsl","nebula_alien.hlsl","nebula_rheinland.hlsl","nebula_composite.hlsl"')
     source=source.replace('walker?"nebula_walker_ice.hlsl":"nebula_ice.hlsl"','argv[3]')
     source=source.replace('"src/obj/tau37_ice_reference/white_circle_rgb.png"','argv[4]')
     source=source.replace('"../src/freelancer/Client/nebula_faceted_noise.h"','"D:/work/Freelancer-Decomp/src/freelancer/Client/nebula_faceted_noise.h"')
@@ -216,6 +216,9 @@ def constants(case,common,styles,overrides,stars):
     if min(custom)>=0:f=custom
     a=rgb(cloud.get('puff_colora',','.join(str(min(255,x*510)) for x in f)))
     b=rgb(cloud.get('puff_colorb',','.join(str(x*255) for x in a)))
+    volume=next((v for n,v in ini if n=='volumetric'),{})
+    if 'cloud_colour_a' in volume:a=rgb(volume['cloud_colour_a'])
+    if 'cloud_colour_b' in volume:b=rgb(volume['cloud_colour_b'])
     ambient=rgb(light.get('ambient','0,0,0'))
     dist=max(1,float(fog.get('distance',3000)));near=max(0,float(fog.get('near',0)))
     density=v('density_scale',1);sigma=v('cloud_density',6)*density/dist
@@ -230,13 +233,15 @@ def constants(case,common,styles,overrides,stars):
     if fa<0:fa=fade[0]*v('cloud_near_fade_scale',1)
     if fb<=fa:fb=max(fa+1,fade[-1]*v('cloud_near_fade_scale',1))
     mode='nebula_walker_ice.hlsl' if v('faceted_clouds')>.5 else 'nebula_edge_fibre.hlsl' if v('fibre_clouds')>.5 else 'nebula_alien.hlsl' if v('alien_veins')>0 else 'nebula_ice.hlsl' if v('ice_crystal')>.5 else 'nebula_volume.hlsl'
+    if v('rheinland_clouds')>.5:
+        mode='nebula_rheinland.hlsl'
     case['shader']=mode
     c=[[0.]*4 for _ in range(112)]
     def C(i,*values):c[i][:len(values)]=values
     C(0,1.00001,-1.00001,1);C(1,0,0,1,1);C(2,1,.625,.5/384,.5/240)
     C(3,1);C(4,0,1);C(5,0,0,1);C(7,1/40000);C(8,0,1/40000);C(9,0,0,1/40000)
     C(10,v('step_count',96),cap,v('step_distribution',1.5),v('jitter',1));C(11,haze,sigma,near)
-    C(12,0,1,0,stretch-1);C(13,.31,.42,.17,1/(scale*4));C(14,.6,.1,.4,1/(detail*8));C(15,.23,.7,.5,1/(scale*2))
+    C(12,0,1,0,stretch-1);C(13,.31,.42,.17,1/(scale*4));C(14,.6,.1,.4,1/(detail*8));C(15,.23,.7,.5,1/(scale*2*max(.05,v('warp_scale',1))))
     C(16,v('coverage',.4),v('cloud_softness',.6),v('erosion',.5),v('wispiness',.35))
     C(17,scale*v('warp',.3),fa,fb,v('haze_tail',1))
     C(18,*[x/max(max(f),1e-4)*v('haze_albedo',.15) for x in f],float(v('cloud_near_fade_start',-1)>=0))
@@ -270,14 +275,22 @@ def constants(case,common,styles,overrides,stars):
         if i%2==1:
             length=sum(p[1] for p in pair);C(81+i//2,pair[0][0]+length*.5,sigma*v('shadow_density',1)*length);pair=[]
     C(35,0,0,0,1);C(36,192,120,v('tonemap_white',2));C(77,10000,1/60000,.5,.7);C(78,1,4/240)
-    C(79,800,16,64535);C(80,0,1/v('cloud_distance_fade') if v('cloud_distance_fade')>1 else 0)
+    # Match the client budget for a frame without lightning. A fixed 800 capped Walker at 80 steps.
+    cost=300
+    if v('faceted_clouds')>.5:cost=850
+    elif v('ice_crystal')>.5:cost=600
+    elif v('rheinland_clouds')>.5:cost=340
+    interleave=v('interleave_steps')>.5
+    C(79,cost,16,64535);C(80,0,1/v('cloud_distance_fade') if v('cloud_distance_fade')>1 else 0,float(interleave))
     width=max(.001,v('shell_width',.35));amp=v('shell_noise',.05);extent=max(.001,v('halo_extent',.02))
     C(88,1/width,amp,1-width-amp,v('shell_cloud_falloff',1));C(89,1+extent,1/extent,v('halo_density',.005),(1+extent+amp)**2)
     C(90,.3,.6,.1,v('shell_noise_scale',.1));C(91,0,v('far_cloud_softening',.8),v('far_detail_fade',.2))
     for i in range(93,97):C(i,0,0,0,1e30)
     C(100,-1,-1,-1)
     shape=next((d['puff_shape'][0] for n,d in palette_sections(case['text']) if n=='clouds' and 'puff_shape' in d),None)
-    if v('ice_crystal')>.5:shape='white_circle'
+    if v('fibre_clouds')>.5:shape='edge_exterior1'
+    elif v('ice_crystal')>.5:shape='white_circle'
+    if v('puff_texture_density')<=0 and v('puff_texture_colour')<=0:shape=None
     if shape:
         im,uv=shape_texture(case['text'],shape);C(103,v('puff_texture_density'),v('puff_texture_colour'),1/max(1,radius*v('puff_texture_scale',8)),1);C(104,*uv)
     else:im=Image.new('RGBA',(1,1),'white')
@@ -288,7 +301,7 @@ def constants(case,common,styles,overrides,stars):
         C(109,*[float(x) for x in s.get('alien_vein_colour','.3,.9,1').split(',')],v('alien_veins'))
         C(110,1/max(10,v('alien_vein_scale_m',1500)),v('alien_vein_sharpness',6),v('alien_vein_stretch',.85))
         C(111,v('alien_vein_density',1))
-    tone=[v('exposure',1),v('tonemap',2),v('tonemap_white',2),v('upsample_blur',1)]
+    tone=[v('exposure',1),v('tonemap',2),v('tonemap_white',2),2/3 if interleave else v('upsample_blur',1)]
     (OUT/'inputs'/f'{case["id"]}.bin').write_bytes(struct.pack('<452f',*(x for row in c for x in row),*tone))
     if v('hybrid_clouds')>.5 or v('replace_clouds',1)<.5:case['notes'].append('Hybrid/retail cloud sprites are active in game and omitted here')
     if v('replace_fog_overlay',1)<.5:case['notes'].append('Retail fog overlay omitted')

@@ -49,7 +49,7 @@ int NpcShipShadowTier(float){return 0;}
 bool PlanetEclipseShipShadow(FClientGameobj*,float*){return false;}
 float SolarRingShadowReach(float*,float){return 0;}
 bool FindSystemSunSphere(float*){return false;}
-int PortConfigInt(char const*,char const*,int fallback){return fallback;}
+int NomadConfigInt(char const*,char const*,int fallback){return fallback;}
 constexpr int kGameOptDynAsteroids=1;
 int GetGameOption(int){return 1;}
 FClientGameobj* Head[10]={};

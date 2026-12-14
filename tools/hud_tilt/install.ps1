@@ -3,7 +3,7 @@ $stage = $PSScriptRoot
 $game = 'D:\games\FL_MOD'
 $manifest = Get-Content -LiteralPath (Join-Path $stage 'manifest.json') -Raw | ConvertFrom-Json
 if ($manifest.game -ne $game) { throw 'Unexpected game root' }
-$allowed = @('bin/freelancer.exe','bin/freelancer.pdb','bin/RP9.dll','bin/RP9.pdb','DATA_EXTRA/SHADERS/hud_tilt.hlsl','bin/port.ini')
+$allowed = @('bin/freelancer.exe','bin/freelancer.pdb','bin/RP9.dll','bin/RP9.pdb','DATA_EXTRA/SHADERS/hud_tilt.hlsl','bin/nomad_legacy_engine.ini')
 foreach ($process in (Get-CimInstance Win32_Process -Filter "Name='freelancer.exe' OR Name='freelancer_window.exe' OR Name='freelancer_en.exe' OR Name='freelancer_window_en.exe' OR Name='flserver.exe'")) {
     if (-not $process.ExecutablePath -or $process.ExecutablePath.StartsWith($game + '\', [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Close FL_MOD before installation'
@@ -15,7 +15,7 @@ function Hash($path) {
 }
 if ($manifest.files.Count -notin @(2,3,6) -or ($manifest.files.relative | Sort-Object -Unique).Count -ne $manifest.files.Count) { throw 'Unexpected payload count' }
 if ($manifest.files.Count -eq 2 -and (($manifest.files.relative | Sort-Object) -join ',') -ne 'bin/freelancer.exe,bin/freelancer.pdb') { throw 'Unexpected client-only payload' }
-if ($manifest.files.Count -eq 3 -and (($manifest.files.relative | Sort-Object) -join ',') -ne 'bin/freelancer.exe,bin/freelancer.pdb,bin/port.ini') { throw 'Unexpected settings payload' }
+if ($manifest.files.Count -eq 3 -and (($manifest.files.relative | Sort-Object) -join ',') -ne 'bin/freelancer.exe,bin/freelancer.pdb,bin/nomad_legacy_engine.ini') { throw 'Unexpected settings payload' }
 foreach ($entry in $manifest.files) {
     if ($entry.relative -notin $allowed -or -not $entry.prepared) { throw 'Unexpected payload' }
     if ((Hash (Join-Path $game $entry.relative)) -ne $entry.original) { throw 'Installed file changed since preparation' }

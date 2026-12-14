@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freelancer · Каталог обломков</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4vw 100px;background:#0e151e;color:#edf4fc;font:16px/1.5 "Segoe UI",sans-serif;max-width:1800px}
+header{display:grid;grid-template-columns:1.55fr 1fr;gap:4vw;align-items:end}
+h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.03em;line-height:1.1;margin:.25em 0}
+h2{font-size:23px;margin:1.4em 0 .65em}h3{font:600 17px/1.35 Consolas,monospace;margin:0 0 7px;overflow-wrap:anywhere}
+header b, .cap, summary{color:#87ded6}p{margin:.5em 0 1em;color:#bbcbdc;max-width:74ch}
+a{color:#9ed4ff}.path{display:block;font:14px/1.5 Consolas,monospace;overflow-wrap:anywhere;margin:7px 0}
+nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#0e151ef7;padding:15px 0;border-bottom:1px solid #354050;position:sticky;top:0;z-index:3}
+input,button{background:#192637;color:#e3efff;font:inherit;border:1px solid #395169;padding:8px 12px;border-radius:6px}
+button,summary{cursor:pointer}button:hover,button[aria-pressed=true]{color:#091d21;background:#87ded6}
+input{flex:1;min-width:175px}output{color:#bccedf;padding:0 6px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:start}
+article{background:#181f29;border-radius:8px;overflow:hidden;border:1px solid #293747;min-width:0}
+article:hover{border-color:#6589a0}img{width:100%;aspect-ratio:1;display:block;object-fit:contain}
+.info{padding:14px 18px 17px}.meta{font-variant-numeric:tabular-nums;color:#abbdd0;font-size:15px}
+details{border-top:1px solid #354050;padding-top:10px;font-size:14px;overflow-wrap:anywhere}
+details b{display:block;margin-top:12px}summary{font-size:15px}details[open] summary{margin-bottom:14px}
+aside{padding:15px 20px;background:#192331;border-left:3px solid #87ded6;margin-bottom:12px}
+aside .path{font-size:13px}header b{font-size:14px;letter-spacing:.11em}
+footer{margin-top:42px}
+@media(max-width:1120px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}header{grid-template-columns:1fr;gap:8px}nav{position:static}}
+@media(max-width:840px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:510px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div><b>FREELANCER &nbsp; / &nbsp; FL_MOD &nbsp; / &nbsp; 13.12.2026</b>
+<h1>Каталог обломков</h1>
+<p>Во всех 52 обычных полях летают одни и те же четыре формы. Ещё три видны издалека. Добываемый объект повторяет раму D. В карточках размер подогнан под кадр. Нажмите на модель, чтобы открыть крупный вид.</p></div>
+<aside>Сравнение в общем масштабе для A–D @SHEET@ Полная ведомость полей и моделей @JSON@</aside>
+</header>
+<nav aria-label="Фильтры">
+<button data-filter="all" aria-pressed="true">Все</button>
+<button data-filter="main">В полях</button>
+<button data-filter="ideas">Образцы</button>
+<button data-filter="placed">Размещены в системах</button>
+<button data-filter="fx">Фрагменты FX</button>
+<button data-filter="similar">Совпадения</button>
+<button data-filter="loose">Без записи</button>
+<input type="search" aria-label="Поиск по названию, системе или материалу" placeholder="Модель, система, материал…">
+<output aria-live="polite">@TOTAL@ / @TOTAL@</output>
+</nav>
+<main>@CARDS@</main>
+<footer><h2>Как читать этот каталог</h2>
+<p>Это программные проекции сеток. Показаны исходные габариты XYZ, текстура первого UV-канала и условное освещение. Прозрачность приближена отсечением по альфа-каналу. Для первых восьми карточек есть второй ракурс без текстуры. Наличие соседнего SUR не подтверждает точность коллизии.</p>
+<p>Размещения посчитаны по секциям [Object]. FX означает ссылку из [Explosion]. Отсутствие записи относится только к просмотренным определениям моделей в текущей конфигурации. Контент миссий и скриптов может обращаться к файлам отдельно. Совпадения проверены по треугольникам без учёта UV и направления обхода.</p>
+<p>Контур проверки охватывает файлы мусора, повреждённые SOLAR и связанные с ними определения. Тринадцать служебных CMP для коллизий без визуальных сеток включены только в JSON. Корпуса разбитых кораблей на базе целых моделей и отдельные повреждения каждого корабля в этот каталог не входят.</p></footer>
+<script>
+const cards = [...document.querySelectorAll('article')];
+const groups = [...document.querySelectorAll('section')];
+const buttons = [...document.querySelectorAll('button')];
+const search = document.querySelector('input');
+let active = 'all';
+function applyFilters() {
+  const q = search.value.toLowerCase().trim();
+  let total = 0;
+  for (const card of cards) {
+    card.hidden = !card.dataset.tags.split(' ').includes(active) || !card.textContent.toLowerCase().includes(q);
+    if (!card.hidden) total++;
+  }
+  for (const group of groups) group.hidden = !group.querySelector('article:not([hidden])');
+  for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.filter === active);
+  document.querySelector('output').textContent = total + ' / ' + cards.length;
+}
+for (const button of buttons) button.onclick = () => {
+  active = button.dataset.filter;
+  applyFilters();
+  window.scrollTo(0,0);
+};
+search.oninput = applyFilters;
+</script>
+</body>
+</html>

@@ -22,6 +22,7 @@ def main():
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_service.py'))], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_board.py'))], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_models.py'))], check=True)
+    subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_terminal.py'))], check=True)
     sources = [ROOT / name for name in (
         'src/include/cargo_route_state.h', 'src/include/cargo_route_save.h',
         'tools/cargo_loading/route/test_state.cpp', 'tools/cargo_loading/route/check.py',
@@ -45,7 +46,7 @@ def main():
             if result.returncode:
                 print((result.stdout + result.stderr).decode(errors='replace'));result.check_returncode()
     sources.append(Path(__file__).with_name('check_trader.py'))
-    sources += [Path(__file__).with_name(name) for name in ('check_service.py', 'service_fixture.h', 'test_service.cpp')]
+    sources += [Path(__file__).with_name(name) for name in ('check_service.py', 'service_fixture.h', 'test_service.cpp', 'miner_fixture.h', 'test_miner.cpp')]
     sources += [Path(__file__).with_name(name) for name in ('check_board.py', 'board_fixture.h', 'test_board.cpp')]
     sources += [Path(__file__).with_name(name) for name in ('check_models.py', 'test_models.cpp')]
     sources += [ROOT / 'src/freelancer/Client' / name for name in

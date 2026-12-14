@@ -1,14 +1,18 @@
-// Included by server_cargo_loading.cpp. The route owns durable records; the yard
-// supplies the existing boarding and physical mounting operations for one train.
+// Included by server_cargo_loading.cpp. The fleet survives mission teardown.
+// The yard holds live objects only while their system is loaded.
 extern "C" int __cdecl TrainCourierBridge(TrainCourier::Packet* packet);
 
 struct RouteRuntime {
     CargoRoute::Config config;
     CargoRoute::State saved;
+    std::vector<CargoRoute::Config> alternatives;
+    CargoRoute::Config pendingConfig;
+    // A ship transfer can finish on a later frame. Keep the current lease until it succeeds.
+    CargoRoute::State pendingContract;
+    State pendingVehicle;
     bool configured=false, attempted=false, restoring=false, jumpArrived=false, critical=false, restoreControl=false;
     unsigned owner=0;
     std::map<unsigned,FSimpleWatcher> boxes;
-    std::set<unsigned> observedBoxes;
     std::map<std::string,FSimpleWatcher> preparedSources;
     std::string snapshot;
 };
@@ -42,23 +46,28 @@ CEqObj* routeObject(unsigned id) {
     return o->ObjectClass==CObject::ClassShip || o->ObjectClass==CObject::ClassSolar?static_cast<CEqObj*>(o):nullptr;
 }
 CEqObj* routeObject(std::string const& name) {return routeObject(CreateID(name.c_str()));}
-bool routeConfigure() {
-    auto& r=routeRuntime();
-    if(r.attempted)return r.configured;
-    r.attempted=true;
+bool readRoute(CargoRoute::Config& config,char const* file) {
     if(!pub::GetDataPath())return false;
     char directory[260]{},path[520]{};
     pub::GetDataPath()->GetFileSysPath(directory,sizeof(directory));
-    std::snprintf(path,sizeof(path),"%s\\MISSIONS\\CargoRoute\\route.ini",directory);
+    std::snprintf(path,sizeof(path),"%s\\MISSIONS\\CargoRoute\\%s",directory,file);
     INI_Reader reader;
-    r.configured=reader.open(path,false) && r.config.read(reader);
-    if(r.configured)for(auto const& lot:r.config.route.lots) {
+    if(!reader.open(path,false) || !config.read(reader))return false;
+    for(auto const& lot:config.route.lots) {
         auto* commodity=dynamic_cast<Archetype::Commodity*>(Archetype::GetEquipment(CreateID(lot.commodity.c_str())));
         if(!commodity || !commodity->get_pod_appearance()) {
             FDUMP(0x100001,"CargoRoute: commodity %s has no pod_appearance",lot.commodity.c_str());
-            r.configured=false;
-            break;
+            return false;
         }
+    }
+    return true;
+}
+bool routeConfigure(bool retry=false) {
+    auto& r=routeRuntime();
+    if(!r.attempted || (retry && !r.configured)) {
+        r.attempted=true;
+        r.config=CargoRoute::Config();
+        r.configured=readRoute(r.config,"route.ini");
     }
     return r.configured;
 }
@@ -80,7 +89,7 @@ bool routeResolveModels(CargoRoute::State& restored) {
         }
         if(box.location==CargoRoute::Location::Carrier) {
             bool found=false;
-            for(auto& vehicle:restored.vehicles)if(vehicle.name==box.carrier)
+            for(auto& vehicle:restored.fleet.vehicles)if(vehicle.name==box.carrier)
                 for(auto& item:vehicle.equipment)if(item.mounted && item.hardpoint==box.hardpoint) {
                     auto* previous=dynamic_cast<Archetype::CargoPod*>(Archetype::GetEquipment(item.archetype));
                     if(!previous)return false;
@@ -93,14 +102,15 @@ bool routeResolveModels(CargoRoute::State& restored) {
     }
     return true;
 }
-bool routeFrame(CargoRoute::Port const& port,T& out) {
+bool routeFrame(CargoRoute::Port const& port,T& out,bool berth=false) {
     auto* object=routeObject(port.object);
     Transform pose;
     if(!object || object->get_hit_pts()<=0 || !CargoLoading::Pose(object,pose))return false;
     out=frame(pose);
-    if(!port.hardpoint.empty()) {
+    auto const& hardpoint=berth?port.berthHardpoint:port.hardpoint;
+    if(!hardpoint.empty()) {
         long owner=-1;HardpointInfo hp;
-        if(!FindHardpoint_PS(object->EngineInstanceId,port.hardpoint.c_str(),owner,hp))return false;
+        if(!FindHardpoint_PS(object->EngineInstanceId,hardpoint.c_str(),owner,hp))return false;
         Transform local;local.Translation=hp.Position;local.Rotation=hp.Orient;
         out=out*frame(local);
     }
@@ -114,6 +124,37 @@ bool routeInRange(CargoRoute::Port const& port,CShip const* player) {
         CreateID(port.system.c_str())!=player->PhysicsSystemId)return false;
     return (v(player->WorldPosition)-v(terminal->WorldPosition)).length()<=500.;
 }
+struct TerminalPath {
+    T entry, bottom, hidden;
+};
+bool routeTerminalPath(CargoRoute::Port const& port,unsigned index,TerminalPath& path) {
+    auto* terminal=routeObject(port.object);
+    Transform pose;
+    if(index>=port.terminalSlots.size() || !terminal || terminal->get_hit_pts()<=0 ||
+        !CargoLoading::Pose(terminal,pose)) return false;
+    auto const& slot=port.terminalSlots[index];
+    char const* names[]={slot.entry.c_str(),slot.bottom.c_str(),slot.hidden.c_str()};
+    T* points[]={&path.entry,&path.bottom,&path.hidden};
+    for(unsigned i=0;i<3;++i) {
+        long owner=-1;
+        HardpointInfo hp;
+        if(!FindHardpoint_PS(terminal->EngineInstanceId,names[i],owner,hp)) return false;
+        Transform local;
+        local.Translation=hp.Position;
+        local.Rotation=hp.Orient;
+        *points[i]=frame(pose)*frame(local);
+    }
+    return true;
+}
+bool routePlaceDispatch(CargoRoute::Port const& port,CargoRoute::Box const& box,CLoot* cargo,float progress) {
+    TerminalPath path;
+    Vector low,high;
+    if(!cargo || !routeTerminalPath(port,box.bay,path) || !cargo->get_surface_extents(low,high)) return false;
+    V centre=(v(low)+v(high))*.5;
+    double elapsed=progress*(port.travelSeconds+port.liftSeconds);
+    T pose=dispatchPose(path.hidden,path.bottom,path.entry,centre,elapsed,port.travelSeconds,port.liftSeconds);
+    return CargoLoading::MoveInstalling(cargo,native(pose));
+}
 CargoRoute::Box* routeBox(CLoot* cargo) {
     if(!cargo)return nullptr;
     auto& r=routeRuntime();
@@ -124,11 +165,11 @@ CargoRoute::Box* routePod(CEqObj* source,CargoLoading::Pod const& pod) {
     if(!source || !pod.hardpoint.Value)return nullptr;
     auto& r=routeRuntime();
     for(auto& box:r.saved.boxes) {
-        if(box.location==CargoRoute::Location::Source && box.sourceHardpoint==pod.hardpoint.Value) {
+        if(box.location==CargoRoute::Location::Source && _stricmp(box.sourceHardpoint.c_str(),pod.hardpoint.Value)==0) {
             auto* port=r.config.port(box.source);
             if(port && source->Id==CreateID(port->object.c_str()))return &box;
         }
-        if(box.location==CargoRoute::Location::Carrier && box.hardpoint==pod.hardpoint.Value &&
+        if(box.location==CargoRoute::Location::Carrier && _stricmp(box.hardpoint.c_str(),pod.hardpoint.Value)==0 &&
             source==carrier(yard().vehicles[0]))return &box;
     }
     return nullptr;
@@ -150,7 +191,7 @@ void routeReleased(CEqObj* source,CargoLoading::Pod const& pod,CLoot* cargo) {
     box->shellHealth=pod.shellHealth;box->contentsHealth=pod.contentsHealth;
     routePose(box->pose,frame(pod.pose));
     if(r.saved.release(box->id)) {
-        r.boxes[box->id].watch(cargo);r.observedBoxes.insert(box->id);
+        r.boxes[box->id].watch(cargo);
         // The source is addressed by its configured object name, never its archetype.
         if(auto* port=r.config.port(box->source))if(source->Id==CreateID(port->object.c_str()))box->returnCarrier=port->object;
     }
@@ -159,13 +200,18 @@ bool routeStartMount(CLoot* cargo,unsigned slot) {
     auto* box=routeBox(cargo);if(!box)return false;
     box->returnBlocked=CargoLoading::ReturnBlocked(cargo);
     char hp[32];std::snprintf(hp,sizeof(hp),"HpCargo%02u",slot);
+    auto const& s=yard().vehicles[0];
+    auto const& settings=CargoLoading::Settings(s.vehicleArch);
+    if(!settings.trailer && slot && slot<=settings.mounts.size())
+        return routeRuntime().saved.startMount(box->id,"train",settings.mounts[slot-1].hardpoint);
     return routeRuntime().saved.startMount(box->id,"wagon",hp);
 }
 void routeMounted(CLoot* cargo,unsigned) {
     auto* box=routeBox(cargo);if(!box)return;
     routeRuntime().saved.finishMount(box->id);
+    FDUMP(0x100002,"CargoRoute: mounted box=%u object=%u host=%s hp=%s",box->id,cargo->Id,
+          box->carrier.c_str(),box->hardpoint.c_str());
     routeRuntime().boxes[box->id].watch(nullptr);
-    routeRuntime().observedBoxes.erase(box->id);
 }
 void routeCancelled(CLoot* cargo) {
     auto* box=routeBox(cargo);if(!box || box->location!=CargoRoute::Location::Mounting)return;
@@ -196,78 +242,141 @@ CLoot* routeSpawn(CargoRoute::Box const& box,CShip* player) {
         if(box.appearance)appearance=box.appearanceShip?static_cast<Archetype::Root*>(Archetype::GetShip(box.appearance)):
             static_cast<Archetype::Root*>(Archetype::GetSolar(box.appearance));
         CEqObj* blocked=nullptr;
-        if(box.returnBlocked)blocked=box.returnCarrier=="wagon"?carrier(yard().vehicles[0]):routeObject(box.returnCarrier);
+        if(box.returnBlocked)blocked=(box.returnCarrier=="wagon" || box.returnCarrier=="train")?carrier(yard().vehicles[0]):routeObject(box.returnCarrier);
         CargoLoading::RestoreLoose(cargo,appearance,blocked);
         routeRuntime().boxes[box.id].watch(cargo);
-        routeRuntime().observedBoxes.insert(box.id);
+        FDUMP(0x100002,"CargoRoute: spawn box=%u object=%u location=%u bay=%u",box.id,cargo->Id,unsigned(box.location),box.bay);
         yard().vehicles[0].loose.emplace_back(cargo);
     }
     return cargo;
 }
 
+// Keep the native solar attachment, body and equipment IDs when the miner
+// already carries this commodity. Only the stack size belongs to the order.
+bool routeChangePod(CEqObj* source, CargoLoading::Pod const& current, CargoLoading::Pod const* next) {
+    if(!next || current.shell!=next->shell || current.commodity!=next->commodity)
+        return CargoLoading::ReplacePod(source,current,next);
+    auto* cargo=CECargo::cast(source->EquipManager.FindByID(current.contents));
+    if(!cargo || !cargo->GetContainer() || cargo->GetContainer()->GetID()!=current.equipment)return false;
+    cargo->SetCount(next->count);
+    return true;
+}
+
+bool routePrepareMiner(CEqObj* source, CargoRoute::Port const& port, std::vector<CargoRoute::Box*> const& boxes) {
+    if(port.sourceHardpoints.size()<boxes.size())return false;
+    std::vector<CargoLoading::Pod> originals(boxes.size());
+    std::vector<bool> present(boxes.size());
+    // Validate the entire source before changing any of its equipment.
+    for(unsigned i=0;i<boxes.size();++i) {
+        present[i]=routeReadPod(source,port.sourceHardpoints[i],originals[i]);
+        if(!present[i] && !boxes[i]->original.replaced)return false;
+    }
+    std::vector<CargoLoading::Pod> replacements=originals;
+    unsigned candidate=1;
+    for(unsigned i=0;i<boxes.size();++i) {
+        auto& box=*boxes[i];auto& pod=replacements[i];
+        pod.commodity=Archetype::GetEquipment(CreateID(box.commodity.c_str()));pod.count=box.units;
+        pod.shell=pod.commodity?pod.commodity->get_pod_appearance():nullptr;
+        if(!pod.shell || !pod.commodity)return false;
+        pod.hardpoint={StringAlloc(port.sourceHardpoints[i].c_str(),false)};
+        if(!present[i]) {
+            // Reserve distinct free IDs for all missing source parts before mutation.
+            while(candidate<65535 && source->EquipManager.FindByID(static_cast<unsigned short>(candidate)))++candidate;
+            if(candidate>=65535)return false;
+            pod.equipment=static_cast<unsigned short>(candidate++);
+            while(candidate<65535 && source->EquipManager.FindByID(static_cast<unsigned short>(candidate)))++candidate;
+            if(candidate>=65535)return false;
+            pod.contents=static_cast<unsigned short>(candidate++);
+        }
+        if(!present[i] || originals[i].shell!=pod.shell || originals[i].commodity!=pod.commodity) {
+            pod.shellHealth=box.original.replaced?box.shellHealth:pod.shell->HitPts;
+            pod.contentsHealth=box.original.replaced?box.contentsHealth:pod.commodity->HitPts;
+        }
+    }
+    unsigned changed=0;
+    for(;changed<boxes.size();++changed) {
+        auto location=boxes[changed]->location;
+        bool needed=location==CargoRoute::Location::Pending || location==CargoRoute::Location::Source;
+        bool success=present[changed]?routeChangePod(source,originals[changed],needed?&replacements[changed]:nullptr):
+            (!needed || CargoLoading::RestorePod(source,replacements[changed]));
+        if(!success)break;
+    }
+    if(changed!=boxes.size()) {
+        for(unsigned i=0;i<changed;++i) {
+            CargoLoading::Pod current;
+            if(routeReadPod(source,port.sourceHardpoints[i],current))routeChangePod(source,current,present[i]?&originals[i]:nullptr);
+            else if(present[i])CargoLoading::RestorePod(source,originals[i]);
+        }
+        return false;
+    }
+    for(unsigned i=0;i<boxes.size();++i) {
+        auto& box=*boxes[i];auto const& original=originals[i];
+        if(!box.original.replaced) {
+            box.original={true,original.shell->get_id(),original.commodity->get_id(),
+                original.count,original.shellHealth,original.contentsHealth};
+            box.shellHealth=replacements[i].shellHealth;box.contentsHealth=replacements[i].contentsHealth;
+        }
+        box.sourceHardpoint=port.sourceHardpoints[i];
+        if(box.location==CargoRoute::Location::Pending)box.location=CargoRoute::Location::Source;
+        if(box.location==CargoRoute::Location::Source)box.system=port.system;
+    }
+    FDUMP(0x100002,"CargoRoute: prepared %u pods on %s",unsigned(boxes.size()),port.object.c_str());
+    return true;
+}
+
 bool routePrepareSource(CargoRoute::Port const& port,CShip* player) {
     auto& r=routeRuntime();auto* source=routeObject(port.object);
     if(!source)return false;
-    if(r.preparedSources[port.nickname].get()==source)return true;
+    if(r.preparedSources[port.nickname].get()==source) {
+        bool missing=false;
+        for(auto const& box:r.saved.boxes)
+            if(box.source==port.nickname && box.location==CargoRoute::Location::Source &&
+               port.sourceHardpoints.empty() && !port.terminalSlots.empty() && !r.boxes[box.id].get())missing=true;
+        if(!missing)return true;
+    }
     std::vector<CargoRoute::Box*> boxes;
     for(auto& box:r.saved.boxes)if(box.source==port.nickname)boxes.push_back(&box);
     if(boxes.empty())return true;
     T anchor;if(!routeFrame(port,anchor))return false;
     if(!port.sourceHardpoints.empty()) {
-        if(port.sourceHardpoints.size()!=boxes.size())return false;
-        std::vector<CargoLoading::Pod> originals(boxes.size());
-        std::vector<bool> present(boxes.size());
-        // Validate the entire source before changing any of its equipment.
+        if(!routePrepareMiner(source,port,boxes))return false;
+    } else if(!port.terminalSlots.empty()) {
+        // Validate every configured lane before creating any of its cargo.
+        TerminalPath path;
+        for(unsigned i=0;i<port.terminalSlots.size();++i)
+            if(!routeTerminalPath(port,i,path)) return false;
+        if(boxes.size()>port.terminalSlots.size()) return false;
         for(unsigned i=0;i<boxes.size();++i) {
-            present[i]=routeReadPod(source,port.sourceHardpoints[i],originals[i]);
-            if(!present[i] && !boxes[i]->original.replaced)return false;
-        }
-        std::vector<CargoLoading::Pod> replacements=originals;
-        unsigned candidate=1;
-        for(unsigned i=0;i<boxes.size();++i) {
-            auto& box=*boxes[i];auto& pod=replacements[i];
-            pod.commodity=Archetype::GetEquipment(CreateID(box.commodity.c_str()));pod.count=box.units;
-            pod.shell=pod.commodity?pod.commodity->get_pod_appearance():nullptr;
-            if(!pod.shell || !pod.commodity)return false;
-            pod.hardpoint={StringAlloc(port.sourceHardpoints[i].c_str(),false)};
-            if(!present[i]) {
-                // Reserve distinct free IDs for all missing source parts before mutation.
-                while(candidate<65535 && source->EquipManager.FindByID(static_cast<unsigned short>(candidate)))++candidate;
-                if(candidate>=65535)return false;
-                pod.equipment=static_cast<unsigned short>(candidate++);
-                while(candidate<65535 && source->EquipManager.FindByID(static_cast<unsigned short>(candidate)))++candidate;
-                if(candidate>=65535)return false;
-                pod.contents=static_cast<unsigned short>(candidate++);
+            auto& box=*boxes[i];
+            if(box.location!=CargoRoute::Location::Pending && box.location!=CargoRoute::Location::Source) continue;
+            bool pending=box.location==CargoRoute::Location::Pending;
+            // Migrate only uncollected prototype cargo. Loose/mounted cargo keeps its place.
+            if(pending || box.sourceHardpoint.compare(0,9,"dispatch_")==0) {
+                auto* commodity=Archetype::GetEquipment(CreateID(box.commodity.c_str()));
+                auto* shell=commodity?commodity->get_pod_appearance():nullptr;
+                if(!shell) return false;
+                if(pending) {
+                    box.shellHealth=shell->HitPts;
+                    box.contentsHealth=commodity->HitPts;
+                }
+                box.location=CargoRoute::Location::Source;
+                box.system=port.system;
+                box.bay=i;
+                box.sourceHardpoint=port.terminalSlots[i].entry;
+                box.progress=0;
             }
-            pod.shellHealth=box.original.replaced?box.shellHealth:pod.shell->HitPts;
-            pod.contentsHealth=box.original.replaced?box.contentsHealth:pod.commodity->HitPts;
-        }
-        unsigned changed=0;
-        for(;changed<boxes.size();++changed) {
-            auto location=boxes[changed]->location;
-            bool needed=location==CargoRoute::Location::Pending || location==CargoRoute::Location::Source;
-            bool success=present[changed]?CargoLoading::ReplacePod(source,originals[changed],needed?&replacements[changed]:nullptr):
-                (!needed || CargoLoading::RestorePod(source,replacements[changed]));
-            if(!success)break;
-        }
-        if(changed!=boxes.size()) {
-            for(unsigned i=0;i<changed;++i) {
-                CargoLoading::Pod current;
-                if(routeReadPod(source,port.sourceHardpoints[i],current))CargoLoading::ReplacePod(source,current,present[i]?&originals[i]:nullptr);
-                else if(present[i])CargoLoading::RestorePod(source,originals[i]);
+            if(box.bay>=port.terminalSlots.size() || box.sourceHardpoint!=port.terminalSlots[box.bay].entry) return false;
+            if(!r.boxes[box.id].get()) {
+                routeTerminalPath(port,box.bay,path);
+                routePose(box.pose,dispatchPose(path.hidden,path.bottom,path.entry,{},
+                    box.progress*(port.travelSeconds+port.liftSeconds),port.travelSeconds,port.liftSeconds));
+                auto* cargo=routeSpawn(box,player);
+                if(!cargo) return false;
+                CargoLoading::SetInstalling(cargo,true);
+                PhySys::SetCollisionState(cargo,false);
+                if(!routePlaceDispatch(port,box,cargo,box.progress)) return false;
+                PhySys::SetCollisionState(cargo,box.progress>=1);
             }
-            return false;
-        }
-        for(unsigned i=0;i<boxes.size();++i) {
-            auto& box=*boxes[i];auto const& original=originals[i];
-            if(!box.original.replaced) {
-                box.original={true,original.shell->get_id(),original.commodity->get_id(),
-                    original.count,original.shellHealth,original.contentsHealth};
-                box.shellHealth=replacements[i].shellHealth;box.contentsHealth=replacements[i].contentsHealth;
-            }
-            box.sourceHardpoint=port.sourceHardpoints[i];
-            if(box.location==CargoRoute::Location::Pending)box.location=CargoRoute::Location::Source;
-            if(box.location==CargoRoute::Location::Source)box.system=port.system;
         }
     } else {
         for(unsigned i=0;i<boxes.size();++i) {
@@ -297,7 +406,7 @@ bool routePrepareSource(CargoRoute::Port const& port,CShip* player) {
 void routeCapture() {
     auto& r=routeRuntime();if(!yard().count)return;
     auto& s=yard().vehicles[0];auto* player=playerShip(r.owner);
-    if(r.saved.inTransit)return;
+    if(r.saved.fleet.inTransit || r.restoring || s.leaving || s.parkingPending)return;
     for(auto& box:r.saved.boxes) {
         if(auto* cargo=loot(r.boxes[box.id])) {
             box.shellHealth=cargo->get_hit_pts();box.contentsHealth=cargo->ContentsHitPts;
@@ -327,13 +436,15 @@ void routeCapture() {
         }
     }
     // Keep parked vehicles in unloaded systems. Only replace records observed live.
-    auto capture=[&](char const* name,CEqObj* object,unsigned arch,ShipCacheRecord const* cache) {
-        if(!object || object->get_hit_pts()<=0)return;
+    auto capture=[&](char const* name,CEqObj* object,unsigned arch,bool parked) {
+        if(!arch || !object || object->get_hit_pts()<=0)return;
         CargoRoute::Vehicle vehicle;vehicle.name=name;
         auto* archetype=Archetype::GetShip(arch);auto* system=Universe::get_system(object->PhysicsSystemId);
         if(!archetype || !system)return;
         vehicle.archetype=archetype->get_id();vehicle.system=system->GetNickname();
-        vehicle.driven=object==player;vehicle.coupled=player && CmnTrain::Trailer(player)==object;
+        vehicle.driven=object==player;
+        if(vehicle.name=="wagon")
+            vehicle.coupled=s.onboard ? player && CmnTrain::Trailer(player)==object : s.parkedCoupled;
         Transform pose;if(!CargoLoading::Pose(object,pose))return;
         routePose(vehicle.pose,frame(pose));
         if(object->BodyPtr) {
@@ -341,20 +452,25 @@ void routeCapture() {
             vehicle.pose.velocity={linear.x,linear.y,linear.z};vehicle.pose.angularVelocity={angular.x,angular.y,angular.z};
         }
         ShipCacheRecord record;
-        if(cache)record=*cache;else snapshotTransport(object,arch,record);
-        vehicle.health=object->get_hit_pts()/object->get_max_hit_pts();
+        if(parked)boardingTransport(s,object,record);
+        else snapshotTransport(object,arch,record);
+        vehicle.health=record.RelativeHealth;
         for(auto const& item:record.Equipment.Items) {
+            if(!item.get_arch_id() || !item.get_count())continue;
             auto* equipment=Archetype::GetEquipment(item.get_arch_id());if(!equipment)continue;
             auto* hp=item.get_hardpoint().Value;
             vehicle.equipment.push_back({equipment->get_id(),hp?hp:"",unsigned(item.get_count()),item.get_status(),item.is_equipped()!=0});
         }
         for(auto const& group:record.Groups)vehicle.groups.push_back({group.Id,group.Health});
-        auto found=std::find_if(r.saved.vehicles.begin(),r.saved.vehicles.end(),
+        auto found=std::find_if(r.saved.fleet.vehicles.begin(),r.saved.fleet.vehicles.end(),
             [&](CargoRoute::Vehicle const& old){return old.name==name;});
-        if(found==r.saved.vehicles.end())r.saved.vehicles.push_back(vehicle);else *found=vehicle;
+        if(found==r.saved.fleet.vehicles.end())r.saved.fleet.vehicles.push_back(vehicle);else *found=vehicle;
     };
-    capture("train",s.onboard?player:boarding(s),s.vehicleArch,s.onboard?nullptr:&s.vehicle);
-    auto* wagon=carrier(s);if(wagon)capture("wagon",wagon,wagon->get_archetype()->get_id(),nullptr);
+    if(s.onboard) {
+        if(player && player->Id==s.onboard)capture("train",player,s.vehicleArch,false);
+    } else capture("train",boarding(s),s.vehicleArch,true);
+    if(auto* wagon=ship(s.carrier))capture("wagon",wagon,wagon->get_archetype()->get_id(),false);
+    if(!r.saved.fleet.vehicles.empty())r.saved.fleet.deployed=true;
 }
 
 void routeRestoreOriginals() {
@@ -381,11 +497,18 @@ void routeRestoreOriginals() {
             if(id>=65535){pending=true;continue;}
             original.contents=static_cast<unsigned short>(id);
         }
-        bool success=present?CargoLoading::ReplacePod(source,current,&original):CargoLoading::RestorePod(source,original);
+        bool success=present?routeChangePod(source,current,&original):CargoLoading::RestorePod(source,original);
         if(success)box.original.replaced=false;else pending=true;
     }
     r.saved.cleanupPending=pending;
 }
+void routeCancelExchange() {
+    auto& r=routeRuntime();
+    cleanup(r.pendingVehicle,false);
+    r.pendingContract=CargoRoute::State();
+    r.pendingConfig=CargoRoute::Config();
+}
+
 void routeReset() {
     auto& r=routeRuntime();
     if(r.owner) {
@@ -393,29 +516,44 @@ void routeReset() {
         // The player ship belongs to the native save/transfer code, never the yard cleanup.
         clearYard();
     }
-    r.saved=CargoRoute::State();r.owner=0;r.boxes.clear();r.preparedSources.clear();r.observedBoxes.clear();
+    routeCancelExchange();
+    r.alternatives.clear();
+    r.config=CargoRoute::Config();r.attempted=false;r.configured=false;
+    r.saved=CargoRoute::State();r.owner=0;r.boxes.clear();r.preparedSources.clear();
     r.restoring=false;r.jumpArrived=false;r.critical=false;r.restoreControl=false;r.snapshot.clear();
+}
+
+bool routePrepareVehicle(State& vehicle,CShip* player,CargoRoute::Config const& config) {
+    if(config.ports.empty())return false;
+    auto const& port=config.ports.front();
+    T anchor;
+    if(!routeFrame(port,anchor,true))return false;
+    T pose=anchor*T{routeRotation(port.berthRotation),routeVector(port.berth)};
+    vehicle.owner=routeRuntime().owner;
+    vehicle.player.watch(player);
+    vehicle.system=player->PhysicsSystemId;
+    vehicle.vehicleArch=CreateID(config.vehicle.c_str());
+    vehicle.rules.read();
+    unsigned trailer=config.trailer.empty()?0:CreateID(config.trailer.c_str());
+    return prepareTransport(vehicle,player,pose,trailer,false);
 }
 
 bool routeRestoreVehicles(CShip* player) {
     auto& r=routeRuntime();auto& s=yard().vehicles[0];
     auto* world=SysDB_LookupSystem(player->PhysicsSystemId);if(!world)return false;
-    if(r.saved.vehicles.empty()) {
-        auto const& port=r.config.ports.front();T anchor;if(!routeFrame(port,anchor))return false;
-        // Retain the authored initial train offset; no docking sphere is involved.
-        T pose=anchor*T{routeRotation(port.berthRotation),routeVector(port.berth)};
-        pose.p=pose.point({0,0,-300});
-        s.owner=r.owner;s.player.watch(player);s.system=player->PhysicsSystemId;s.vehicleArch=CreateID(r.config.vehicle.c_str());s.rules.read();
-        if(!prepareTransport(s,player,pose,CreateID(r.config.trailer.c_str()),false))return false;
+    auto& fleet=r.saved.fleet;
+    if(!fleet.deployed) {
+        if(!r.configured || !routePrepareVehicle(s,player,r.config))return false;
     } else {
         bool local=false;
-        for(auto const& vehicle:r.saved.vehicles)
-            if(CreateID(vehicle.system.c_str())==player->PhysicsSystemId || r.saved.inTransit)local=true;
+        for(auto const& vehicle:fleet.vehicles)
+            if(vehicle.driven || CreateID(vehicle.system.c_str())==player->PhysicsSystemId || fleet.inTransit)local=true;
         if(!local)return false;
         s.owner=r.owner;s.player.watch(player);s.system=player->PhysicsSystemId;s.rules.read();
-        for(auto const& vehicle:r.saved.vehicles) {
-            if(CreateID(vehicle.system.c_str())!=player->PhysicsSystemId && !r.saved.inTransit)continue;
+        for(auto const& vehicle:r.saved.fleet.vehicles) {
+            if(!vehicle.driven && CreateID(vehicle.system.c_str())!=player->PhysicsSystemId && !fleet.inTransit)continue;
             if(vehicle.name=="train") {
+                if(!vehicle.driven && boarding(s))continue;
                 s.vehicleArch=vehicle.archetype;s.vehicle=ShipCacheRecord();
                 s.vehicle.ShipArchetype=s.vehicleArch;s.vehicle.RelativeHealth=vehicle.health;
                 SubObjectID::EquipIdMaker ids;
@@ -431,7 +569,8 @@ bool routeRestoreVehicles(CShip* player) {
                     s.onboard=player->Id;
                 } else if(!boarding(s) && !parkTransport(s,player))return false;
             } else if(vehicle.name=="wagon") {
-                if(carrier(s))continue;
+                if(ship(s.carrier))continue;
+                s.parkedCoupled=vehicle.coupled;
                 TrainCourier::Packet packet;packet.player=r.owner;packet.operation=TrainCourier::Operation::Register;
                 if(!TrainCourierBridge(&packet)||packet.result!=1)return false;
                 packet.operation=TrainCourier::Operation::Restore;
@@ -439,7 +578,7 @@ bool routeRestoreVehicles(CShip* player) {
                 auto* arch=Archetype::GetShip(vehicle.archetype);if(!arch)return false;
                 snapshot.arch=arch->get_id();snapshot.system=player->PhysicsSystemId;snapshot.hitpoints=int(vehicle.health*arch->HitPts);
                 T pose=routePose(vehicle.pose);
-                if(r.saved.inTransit) {Transform live;if(!CargoLoading::Pose(player,live))return false;pose=frame(live);}
+                if(r.saved.fleet.inTransit) {Transform live;if(!CargoLoading::Pose(player,live))return false;pose=frame(live);}
                 auto p=native(pose);snapshot.position=p.Translation;snapshot.orientation=p.Rotation;
                 snapshot.coupled=vehicle.coupled && s.onboard!=0;
                 if(vehicle.equipment.size()>TrainCourier::CargoSnapshot::MaxEquipment || vehicle.groups.size()>TrainCourier::CargoSnapshot::MaxGroups)return false;
@@ -451,8 +590,9 @@ bool routeRestoreVehicles(CShip* player) {
                 for(auto const& group:vehicle.groups)snapshot.groups[snapshot.groupCount++]={group.first,group.second};
                 if(!TrainCourierBridge(&packet)||packet.result!=1)return false;
                 packet.operation=TrainCourier::Operation::Query;
-                if(!TrainCourierBridge(&packet)||!packet.trailer)return false;
+                if(!TrainCourierBridge(&packet)||!packet.trailer || (snapshot.coupled && !packet.coupled))return false;
                 s.carrier.watch(routeObject(packet.trailer));
+                if(!ship(s.carrier))return false;
                 if(!vehicle.coupled && carrier(s)) {
                     velocity(carrier(s),native(routeVector(vehicle.pose.velocity)));
                     PhySys::AddToAngularVelocityOS(carrier(s),native(routeVector(vehicle.pose.angularVelocity)));
@@ -460,25 +600,24 @@ bool routeRestoreVehicles(CShip* player) {
             }
         }
     }
-    if(!carrier(s) || (!s.onboard && !boarding(s)))return false;
+    if(!s.onboard && !boarding(s) && !ship(s.carrier))return false;
     yard().count=1;yard().attempted=true;r.restoring=false;
-    if(r.saved.inTransit) {
-        auto* system=Universe::get_system(player->PhysicsSystemId);
-        for(auto& box:r.saved.boxes)if(box.location==CargoRoute::Location::Carrier && system)box.system=system->GetNickname();
-    }
-    r.saved.inTransit=false;r.saved.arrivalSystem.clear();
     return true;
 }
 
 void routeRestoreBoxes(CShip* player) {
     auto& r=routeRuntime();auto& s=yard().vehicles[0];
     for(auto& box:r.saved.boxes) {
-        if(CreateID(box.system.c_str())!=player->PhysicsSystemId || r.boxes[box.id].get())continue;
+        if(box.system.empty() || CreateID(box.system.c_str())!=player->PhysicsSystemId || r.boxes[box.id].get())continue;
         if(box.location!=CargoRoute::Location::Loose && box.location!=CargoRoute::Location::Mounting &&
             box.location!=CargoRoute::Location::Intake)continue;
         auto* cargo=routeSpawn(box,player);if(!cargo)continue;
         if(box.location==CargoRoute::Location::Mounting) {
-            unsigned slot=0;std::sscanf(box.hardpoint.c_str(),"HpCargo%u",&slot);
+            unsigned slot=0;
+            auto const& settings=CargoLoading::Settings(s.vehicleArch);
+            if(settings.trailer)std::sscanf(box.hardpoint.c_str(),"HpCargo%u",&slot);
+            else for(unsigned i=0;i<settings.mounts.size();++i)
+                if(settings.mounts[i].hardpoint==box.hardpoint)slot=i+1;
             CargoLoading::Slot mount;
             if(slot && CargoLoading::GetSlot(carrier(s),slot,cargo,s.rules.height,mount)) {
                 s.slot=slot;s.active.watch(cargo);s.collision=true;
@@ -495,12 +634,101 @@ void routeRestoreBoxes(CShip* player) {
 void routeCloseService() {
     routeRuntime().saved.closeService();
 }
+void routeRemoveVehicle(char const* name) {
+    auto& r=routeRuntime();
+    r.saved.fleet.destroy(name);
+    FDUMP(0x100001,"CargoFleet: destroyed player=%u role=%s",r.owner,name);
+    yard().vehicles[0].parkedCoupled=false;
+
+    // Damage to a vehicle is permanent. Only the contract owns penalties.
+    if(!r.saved.licensed())return;
+    for(auto& box:r.saved.boxes)
+        if(box.location==CargoRoute::Location::Carrier && box.carrier==name)
+            box.location=CargoRoute::Location::Lost;
+    if(std::strcmp(name,"train")==0)r.saved.locomotiveLost=true;
+    routeCloseService();
+    r.saved.outcome=CargoRoute::Outcome::Failed;
+    r.saved.cleanupPending=true;
+}
+bool routeFinishExchange(State& s) {
+    auto& r=routeRuntime();
+    auto& next=r.pendingVehicle;
+    if(!boarding(next) || !carrier(next) || !r.saved.licensed() || r.critical) {
+        routeCancelExchange();
+        return false;
+    }
+    // Detach the old empty loaner from the destruction handler before returning it.
+    FSimpleWatcher previous(s.boarding);
+    s.boarding.watch(next.boarding.get());
+    s.carrier.watch(next.carrier.get());
+    next.boarding.watch(nullptr);
+    next.carrier.watch(nullptr);
+    s.vehicleArch=next.vehicleArch;
+    s.vehicle=next.vehicle;
+    s.parkedPose=next.parkedPose;
+    s.parkedCoupled=true;
+    s.parkingPending=false;
+    r.config=r.pendingConfig;
+    r.alternatives.clear();
+    r.saved=r.pendingContract;
+    r.pendingContract=CargoRoute::State();
+    r.pendingConfig=CargoRoute::Config();
+    r.snapshot.clear();
+    vanish(previous);
+    routeCapture();
+    return true;
+}
+
+bool routeAcceptAlternative(State& s,CShip* player,unsigned offer) {
+    auto& r=routeRuntime();
+    auto selected=std::find_if(r.alternatives.begin(),r.alternatives.end(),[offer](auto const& entry) {
+        return CreateID(entry.route.nickname.c_str())==offer;
+    });
+    if(!offer || selected==r.alternatives.end() ||
+       r.pendingContract.instance || s.leaving || s.active.get() || r.critical ||
+       s.vehicleArch!=CreateID(r.config.vehicle.c_str()) || !r.config.trailer.empty())return false;
+    EquipDescVector equipment;
+    carrier(s)->get_equip_desc_list(equipment);
+    for(auto* item=equipment.Begin;item!=equipment.End;++item)
+        if(transportCargo(*item,CargoLoading::Settings(s.vehicleArch)))return false;
+
+    CargoRoute::State contract;
+    auto const& config=*selected;
+    if(!contract.begin(config.route,r.saved.instance))return false;
+    auto const& origin=config.ports.front().nickname;
+    if(contract.current()->terminal==origin && !contract.openService(origin,"train"))return false;
+    contract.accepted=true;
+    // Two transport offers can share the same empty loaner, including while piloted.
+    if(config.vehicle==r.config.vehicle && config.trailer.empty()) {
+        contract.fleet=r.saved.fleet;
+        contract.magnetEnabled=r.saved.magnetEnabled;
+        r.config=config;
+        r.saved=contract;
+        r.alternatives.clear();
+        r.snapshot.clear();
+        routeCapture();
+        return true;
+    }
+    if(!routePrepareVehicle(r.pendingVehicle,player,config)) {
+        routeCancelExchange();
+        return false;
+    }
+    r.pendingConfig=config;
+    r.pendingContract=contract;
+    if(!s.onboard)return routeFinishExchange(s);
+    if(leaveTransport(s,player))return true;
+    routeCancelExchange();
+    return false;
+}
+
 void routeTransferred(State& state,bool returning) {
     auto& r=routeRuntime();
     r.saved.returnRemaining=0;
+    if(returning && r.pendingContract.instance && routeFinishExchange(state))return;
     if(returning && r.critical) {
-        routeCloseService();r.saved.outcome=CargoRoute::Outcome::Failed;r.saved.cleanupPending=true;r.critical=false;
-        vanish(state.boarding);vanish(state.carrier);state.parkingPending=false;
+        routeRemoveVehicle("train");
+        r.critical=false;r.saved.fleet.evacuating=false;
+        vanish(state.boarding);state.parkingPending=false;
     }
     routeCapture();
 }
@@ -511,7 +739,27 @@ void routeCheckService(CShip* player) {
     if(!r.saved.serviceActive)return;
     auto* port=r.config.port(r.saved.terminal);
     if(port && routeInRange(*port,player))return;
+    FDUMP(0x100002,"CargoRoute: out of service range port=%s",r.saved.terminal.c_str());
     routeCloseService();
+}
+void routeAdvanceDispatches(CShip* player,float dt) {
+    if(!std::isfinite(dt) || dt<=0) return;
+    auto& r=routeRuntime();
+    for(auto& box:r.saved.boxes) {
+        if(box.location!=CargoRoute::Location::Source || box.progress>=1 || CreateID(box.system.c_str())!=player->PhysicsSystemId) continue;
+        auto* port=r.config.port(box.source);
+        if(!port || !port->sourceHardpoints.empty() || port->terminalSlots.empty()) continue;
+        auto* cargo=loot(r.boxes[box.id]);
+        if(!cargo) continue;
+        bool granted=r.saved.serviceActive && r.saved.pickupGranted && r.saved.terminal==box.source;
+        float progress=box.progress;
+        if(progress>0 || granted)
+            progress=(std::min)(1.f,progress+dt/(port->travelSeconds+port->liftSeconds));
+        // A missing model HP pauses the operation; it must not finish invisibly.
+        if(!routePlaceDispatch(*port,box,cargo,progress)) continue;
+        if(box.progress<1 && progress>=1) PhySys::SetCollisionState(cargo,true);
+        box.progress=progress;
+    }
 }
 void routeAdvanceIntakes(CShip* player,float dt) {
     auto& r=routeRuntime();
@@ -520,27 +768,44 @@ void routeAdvanceIntakes(CShip* player,float dt) {
         auto* port=r.config.port(box.destination);if(!port)continue;
         if(CreateID(box.system.c_str())!=player->PhysicsSystemId)continue;
         float duration=port->alignSeconds+port->travelSeconds+port->liftSeconds;
-        box.progress=(std::min)(1.f,box.progress+dt/duration);
-        auto* cargo=loot(r.boxes[box.id]);T anchor;
-        if(cargo && routeFrame(*port,anchor)) {
+        auto* cargo=loot(r.boxes[box.id]);
+        if(!cargo)continue;
+        float progress=(std::min)(1.f,box.progress+dt/duration);
+        float elapsed=progress*duration;
+        T target;
+        if(!port->terminalSlots.empty()) {
+            TerminalPath path;
+            Vector low,high;
+            if(!routeTerminalPath(*port,box.bay,path) || !cargo->get_surface_extents(low,high))continue;
+            V centre=(v(low)+v(high))*.5;
+            // Reverse the same path used for dispatch, after capturing the load.
+            target=dispatchPose(path.hidden,path.bottom,path.entry,centre,duration-elapsed,
+                                port->travelSeconds,port->liftSeconds);
+            if(elapsed<port->alignSeconds)
+                target=blend(routePose(box.pose),target,elapsed/port->alignSeconds);
+        } else {
+            T anchor;
+            Vector low,high;
+            if(!routeFrame(*port,anchor) || !cargo->get_surface_extents(low,high))continue;
+            V centre=(v(low)+v(high))*.5;
             anchor.p=anchor.point({double(box.bay)*port->baySpacing,0,0});
             T start=anchor.inverse()*routePose(box.pose);
+            start.p=start.point(centre);
             M orientation=routeRotation({0,port->intakeYaw,0});
             V entry=routeVector(port->intake);
-            T local=deliveryPose(start,orientation,entry,{entry.x,entry.y,0},routeVector(port->finish),
-                routeVector(port->lift),box.progress*duration,port->alignSeconds,port->travelSeconds,port->liftSeconds);
-            CargoLoading::MoveInstalling(cargo,native(anchor*local));
+            target=anchor*deliveryPose(start,orientation,entry,{entry.x,entry.y,0},routeVector(port->finish),
+                routeVector(port->lift),elapsed,port->alignSeconds,port->travelSeconds,port->liftSeconds);
+            target.p=target.p-target.r.mul(centre);
         }
-        if(box.progress>=1) {
-            if(cargo) {
-                unsigned id=cargo->Id;pub::SpaceObj::Destroy(id,DESTROY_NORMAL);CargoLoading::Forget(id);
-                r.boxes[box.id].watch(nullptr);
-                r.observedBoxes.erase(box.id);
-            }
-            r.saved.finishIntake(box.id);
-        }
+        if(!CargoLoading::MoveInstalling(cargo,native(target)))continue;
+        box.progress=progress;
+        if(progress<1 || !r.saved.finishIntake(box.id))continue;
+        unsigned id=cargo->Id;
+        FDUMP(0x100002,"CargoRoute: delivered box=%u object=%u port=%s bay=%u",box.id,id,port->nickname.c_str(),box.bay);
+        pub::SpaceObj::Destroy(id,DESTROY_NORMAL);
+        CargoLoading::Forget(id);
+        r.boxes[box.id].watch(nullptr);
     }
-    (void)player;
 }
 bool routeIntake(CShip* player,CargoLoadingTest::Packet& p) {
     auto& r=routeRuntime();auto const* step=r.saved.current();
@@ -548,7 +813,7 @@ bool routeIntake(CShip* player,CargoLoadingTest::Packet& p) {
     auto const* port=r.config.port(step->terminal);if(!port)return false;
     CLoot* cargo=nullptr;auto* tractor=holding(player,cargo);auto* box=routeBox(cargo);
     if(!tractor || !box || box->location!=CargoRoute::Location::Loose)return false;
-    if(box->destination!=step->terminal)return false; // Native carrier mounting still runs.
+    if(!r.saved.deliveryOrder(*box))return false; // Native carrier mounting still runs.
     T anchor;Transform pose;if(!routeFrame(*port,anchor)||!CargoLoading::Pose(cargo,pose))return false;
     // Let an intentional return to the wagon win over a nearby receiving port.
     for(unsigned i=1;i<=r.saved.capacity;++i) {
@@ -556,27 +821,52 @@ bool routeIntake(CShip* player,CargoLoadingTest::Packet& p) {
         if(CargoLoading::GetSlot(carrier(yard().vehicles[0]),i,cargo,3,mount) &&
             inside(frame(mount.entry),v(pose.Translation),v(mount.halfExtents)))return false;
     }
-    for(unsigned bay=0;bay<2;++bay) {
+    Vector low,high;
+    if(!cargo->get_surface_extents(low,high))return false;
+    V centre=(v(low)+v(high))*.5;
+    V position=frame(pose).point(centre);
+    struct Candidate {unsigned bay;T entry;float distance;bool ready;};
+    std::vector<Candidate> slots;
+    unsigned count=port->terminalSlots.empty()?2:unsigned(port->terminalSlots.size());
+    for(unsigned bay=0;bay<count;++bay) {
         bool busy=false;
         for(auto const& other:r.saved.boxes)
             if(other.location==CargoRoute::Location::Intake && other.destination==port->nickname && other.bay==bay)busy=true;
         if(busy)continue;
-        T frame=anchor;frame.p=anchor.point({double(bay)*port->baySpacing,0,0});
-        CargoLoading::Slot slot;T entry=frame;entry.p=frame.point(routeVector(port->intake));
-        entry.r=(frame*T{routeRotation({0,port->intakeYaw,0}),{}}).r;
-        slot.entry=slot.seated=native(entry);slot.halfExtents=native(routeVector(port->half));
-        float distance=float((v(pose.Translation)-entry.p).length());
+        T entry;
+        if(port->terminalSlots.empty()) {
+            entry=anchor*T{routeRotation({0,port->intakeYaw,0}),routeVector(port->intake)+V{bay*port->baySpacing,0,0}};
+        } else {
+            TerminalPath path;
+            if(!routeTerminalPath(*port,bay,path))continue;
+            entry=path.entry;entry.r=path.bottom.r;
+        }
+        float distance=float((position-entry.p).length());
         if(distance>250)continue;
-        bool ready=inside(entry,v(pose.Translation),routeVector(port->half));
-        zone(p,bay+1,slot,distance,ready);describeCargo(p,cargo,pose);
-        if(!ready)continue;
-        if(!r.saved.startIntake(box->id,bay))continue;
-        routePose(box->pose,CargoLoadingMath::frame(pose));
-        TractorMagnet::Stop(*tractor);CargoLoading::SetInstalling(cargo,true);PhySys::SetCollisionState(cargo,false);
-        CargoLoading::MoveInstalling(cargo,pose);p.cargo=0;p.zoneCount=0;p.status=Status::Delivering;
-        return true;
+        bool ready=inside(entry,position,routeVector(port->half));
+        entry.p=entry.p-entry.r.mul(centre);
+        slots.push_back({bay,entry,distance,ready});
     }
-    return p.zoneCount!=0;
+    if(slots.empty())return false;
+    std::sort(slots.begin(),slots.end(),[](Candidate const& a,Candidate const& b) {
+        if(a.ready!=b.ready)return a.ready;
+        return a.distance<b.distance;
+    });
+    describeCargo(p,cargo,pose);
+    for(auto const& candidate:slots) {
+        CargoLoading::Slot slot;
+        slot.entry=slot.seated=native(candidate.entry);slot.halfExtents=native(routeVector(port->half));
+        zone(p,candidate.bay+1,slot,candidate.distance,candidate.ready);
+    }
+    auto const& best=slots.front();
+    if(!best.ready || !r.saved.startIntake(box->id,best.bay))return true;
+    routePose(box->pose,frame(pose));
+    TractorMagnet::Stop(*tractor);
+    CargoLoading::SetInstalling(cargo,true);
+    PhySys::SetCollisionState(cargo,false);
+    CargoLoading::MoveInstalling(cargo,pose);
+    p.cargo=0;p.zoneCount=0;p.status=Status::Delivering;
+    return true;
 }
 bool routeReleaseDispatch(CShip* player,CargoLoadingTest::Packet& p) {
     auto& r=routeRuntime();auto& s=yard().vehicles[0];
@@ -589,6 +879,7 @@ bool routeReleaseDispatch(CShip* player,CargoLoadingTest::Packet& p) {
     auto const& settings=TractorMagnet::GetSettings(*tractor->TractorArch());
     for(auto& box:r.saved.boxes) {
         if(box.source!=r.saved.terminal || box.location!=CargoRoute::Location::Source)continue;
+        if(!port->terminalSlots.empty() && box.progress<1)continue;
         auto* cargo=loot(r.boxes[box.id]);Transform pose;Vector lo,hi;
         if(!cargo || !CargoLoading::Pose(cargo,pose) || !cargo->get_surface_extents(lo,hi))continue;
         V local=frame(pose).inverse().point(point);
@@ -600,52 +891,44 @@ bool routeReleaseDispatch(CShip* player,CargoLoadingTest::Packet& p) {
         if(TractorMagnet::Start(*tractor,cargo)!=TractorMagnet::Result::Ready) {
             CargoLoading::SetInstalling(cargo,true);return true;
         }
-        r.saved.release(box.id);p.status=Status::Released;return true;
+        if(!r.saved.release(box.id)) {
+            TractorMagnet::Stop(*tractor);
+            CargoLoading::SetInstalling(cargo,true);
+            return true;
+        }
+        p.status=Status::Released;return true;
     }
     return false;
 }
+bool routePodDestroyed(CEqObj* source,std::string const& hardpoint) {
+    if(!source || source->get_hit_pts()<=0)return false;
+    CacheString name={StringAlloc(hardpoint.c_str(),false)};
+    auto* pod=CECargoPod::cast(source->EquipManager.FindByHardpoint(name));
+    if(!pod)return true;
+    auto* contents=pod->GetContents();
+    return pod->IsDestroyed() || pod->GetHitPoints()<=0 ||
+        !contents || contents->IsDestroyed() || contents->GetHitPoints()<=0 || !contents->Count;
+}
 void routeDetectLoss(CShip* player) {
     auto& r=routeRuntime();auto& s=yard().vehicles[0];
-    if(r.saved.outcome!=CargoRoute::Outcome::Active || r.restoring || r.saved.inTransit)return;
-    // Missing watchers only mean destruction in the same live world. A parked
-    // train in an unloaded system remains in the save until that system returns.
-    if(yard().count && s.system==player->PhysicsSystemId && !s.leaving && !s.parkingPending) {
-        auto* train=s.onboard==player->Id?static_cast<CEqObj*>(player):boarding(s);
-        auto* wagon=carrier(s);
-        if(!train || train->get_hit_pts()<=0 || !wagon || wagon->get_hit_pts()<=0) {
-            FDUMP(0x100001,"CargoRoute: vehicle lost player=%u train=%u hp=%.3f wagon=%u hp=%.3f",
-                r.owner,train?train->Id:0,train?train->get_hit_pts():0,wagon?wagon->Id:0,wagon?wagon->get_hit_pts():0);
-            r.saved.locomotiveLost=true;
-            if(s.onboard==player->Id)r.critical=true;
-            else {
-                routeCloseService();r.saved.outcome=CargoRoute::Outcome::Failed;r.saved.cleanupPending=true;
-                cancel(s);vanish(s.boarding);vanish(s.carrier);
-            }
-            return;
-        }
-    }
+    if(!r.configured || !r.saved.licensed() || r.restoring ||
+       r.saved.fleet.inTransit || s.leaving || s.parkingPending)return;
+    // Loss is a gameplay event. Render roots and physics surfaces may be unavailable.
     for(auto& box:r.saved.boxes) {
-        if(CreateID(box.system.c_str())!=player->PhysicsSystemId) {
-            if(!r.boxes[box.id].get())r.observedBoxes.erase(box.id);
-            continue;
-        }
+        if(box.system.empty() || CreateID(box.system.c_str())!=player->PhysicsSystemId)continue;
         bool lost=false;
-        if(r.observedBoxes.count(box.id)) {
-            auto* live=r.boxes[box.id].get();lost=!live || live->get_hit_pts()<=0;
-        }
-        if(box.location==CargoRoute::Location::Carrier && carrier(s)) {
-            CargoLoading::Pod pod;lost=!routeReadPod(carrier(s),box.hardpoint,pod);
-        }
+        if(box.location==CargoRoute::Location::Carrier)
+            lost=routePodDestroyed(carrier(s),box.hardpoint);
         if(box.location==CargoRoute::Location::Source) {
             auto* port=r.config.port(box.source);
             if(port && !port->sourceHardpoints.empty())if(auto* source=routeObject(port->object))
-                if(r.preparedSources[port->nickname].get()==source) {
-                    CargoLoading::Pod pod;lost=!routeReadPod(source,box.sourceHardpoint,pod);
-                }
+                if(r.preparedSources[port->nickname].get()==source)
+                    lost=routePodDestroyed(source,box.sourceHardpoint);
         }
         if(lost) {
             FDUMP(0x100001,"CargoRoute: container lost player=%u box=%u location=%u",r.owner,box.id,unsigned(box.location));
-            routeCloseService();r.saved.lose(box.id);break;
+            r.saved.lose(box.id);
+            break;
         }
     }
 }
@@ -656,37 +939,85 @@ void routeFailedCargo(CShip* player) {
     for(auto& box:r.saved.boxes)if(auto* cargo=loot(r.boxes[box.id])) {
         // A failed contract must not leave an animation frozen with no physics.
         if(box.location==CargoRoute::Location::Intake || box.location==CargoRoute::Location::Source) {
+            if(box.location==CargoRoute::Location::Source)
+                if(auto* port=r.config.port(box.source))
+                    if(!port->terminalSlots.empty()) routePlaceDispatch(*port,box,cargo,1);
             CargoLoading::SetInstalling(cargo,false);
             if(cargo->BodyPtr)PhySys::SetCollisionState(cargo,true);
             box.location=CargoRoute::Location::Loose;
         }
         if(cargo->PhysicsSystemId!=player->PhysicsSystemId ||
             (v(cargo->WorldPosition)-v(player->WorldPosition)).length()>25000) {
-            unsigned id=cargo->Id;vanish(r.boxes[box.id]);CargoLoading::Forget(id);r.observedBoxes.erase(box.id);
+            unsigned id=cargo->Id;vanish(r.boxes[box.id]);CargoLoading::Forget(id);
         }
     }
 }
+bool routeResumeJump(CShip* player) {
+    auto& r=routeRuntime();
+    auto& fleet=r.saved.fleet;
+    if(player->is_jumping())return false;
+    if(!fleet.inTransit)return true;
+
+    // Destination physics exists before JumpInAction starts. Only JumpInComplete
+    // confirms the final gate pose. Loading a transit save has no live jump event.
+    if(!r.restoring && !r.jumpArrived)return false;
+    if(player->PhysicsSystemId!=CreateID(fleet.arrivalSystem.c_str()))return false;
+
+    auto& s=yard().vehicles[0];
+    if(auto* wagon=ship(s.carrier)) {
+        unsigned wagonId=wagon->Id;
+        TrainCourier::Packet packet;
+        packet.player=r.owner;
+        packet.operation=TrainCourier::Operation::ResumeCargo;
+        if(!TrainCourierBridge(&packet) || packet.result!=1 || !packet.coupled || packet.trailer!=wagonId)
+            return false;
+    } else if(!routeRestoreVehicles(player))return false;
+
+    s.system=player->PhysicsSystemId;
+    for(auto& box:r.saved.boxes)
+        if(box.location==CargoRoute::Location::Carrier)box.system=fleet.arrivalSystem;
+    fleet.inTransit=false;
+    fleet.arrivalSystem.clear();
+    r.jumpArrived=false;
+    FDUMP(0x100001,"CargoRoute: consist arrived player=%u system=%u",r.owner,s.system);
+    return true;
+}
+
 void routeTick(float dt) {
     auto& r=routeRuntime();auto* player=playerShip(r.owner);
     if(!player || !player->BodyPtr || player->is_launching())return;
-    if(r.saved.inTransit && !r.jumpArrived)return;
-    if(r.saved.inTransit && player->PhysicsSystemId!=CreateID(r.saved.arrivalSystem.c_str()))return;
-    if(r.saved.inTransit && r.jumpArrived && carrier(yard().vehicles[0])) {
-        TrainCourier::Packet packet;packet.player=r.owner;packet.operation=TrainCourier::Operation::ResumeCargo;
-        if(!TrainCourierBridge(&packet)||packet.result!=1)return;
-        r.saved.inTransit=false;r.saved.arrivalSystem.clear();r.jumpArrived=false;
-        yard().vehicles[0].system=player->PhysicsSystemId;
-        auto* system=Universe::get_system(player->PhysicsSystemId);
-        for(auto& box:r.saved.boxes)if(box.location==CargoRoute::Location::Carrier && system)box.system=system->GetNickname();
+    if(!routeResumeJump(player))return;
+    auto& s=yard().vehicles[0];
+    if(s.leaving)return;
+    if(s.parkingPending && !parkTransport(s,player))return;
+    if(s.onboard && player->get_archetype()->get_id()!=s.vehicleArch)return;
+    if(s.onboard) {
+        s.onboard=player->Id;
+        s.system=player->PhysicsSystemId;
     }
-    if(player->is_jumping())return;
-    if(r.critical && r.restoring && !yard().count && !routeRestoreVehicles(player))return;
-    if(r.critical && yard().vehicles[0].onboard==player->Id) {
-        TrainCourier::Packet request;request.player=r.owner;request.trailer=carrier(yard().vehicles[0])?carrier(yard().vehicles[0])->Id:0;
+    s.player.watch(player);
+    // Rebuild only missing local objects. Never spawn the initial loadout again
+    // once the fleet has a snapshot, even after the contract has ended.
+    bool restore=!yard().count;
+    for(auto const& vehicle:r.saved.fleet.vehicles) {
+        if(CreateID(vehicle.system.c_str())!=player->PhysicsSystemId)continue;
+        if(vehicle.name=="train" && !s.onboard && !boarding(s))restore=true;
+        if(vehicle.name=="wagon" && !ship(s.carrier))restore=true;
+    }
+    if(restore && !routeRestoreVehicles(player))return;
+    if(s.system!=player->PhysicsSystemId)return;
+    if(s.onboard && !CargoLoading::Settings(s.vehicleArch).trailer) {
+        auto* system=Universe::get_system(player->PhysicsSystemId);
+        for(auto& box:r.saved.boxes)
+            if(box.location==CargoRoute::Location::Carrier && system)box.system=system->GetNickname();
+    }
+    if(r.critical && s.onboard==player->Id) {
+        TrainCourier::Packet request;request.player=r.owner;
+        if(auto* wagon=ship(s.carrier))request.trailer=wagon->Id;
         request.operation=TrainCourier::Operation::Register;TrainCourierBridge(&request);
         request.operation=TrainCourier::Operation::PrepareEvacuation;
         if(TrainCourierBridge(&request) && request.result==1) {
-            routeCloseService();leaveTransport(yard().vehicles[0],player);
+            routeCloseService();leaveTransport(s,player);
         }
         return;
     }
@@ -694,12 +1025,10 @@ void routeTick(float dt) {
     routeDetectLoss(player);
     if(r.critical)return;
     routeFailedCargo(player);
-    auto& vehicle=yard().vehicles[0];
-    if(yard().count && !r.saved.inTransit && vehicle.system!=player->PhysicsSystemId &&
-        !boarding(vehicle) && !carrier(vehicle)) {yard().count=0;vehicle.onboard=0;}
-    if(!yard().count && (r.saved.locomotiveLost || !routeRestoreVehicles(player)))return;
-    auto& s=yard().vehicles[0];s.player.watch(player);
-    if(s.parkingPending)parkTransport(s,player);
+    if(!r.configured || !r.saved.instance) {
+        routeCapture();
+        return;
+    }
     auto const* step=r.saved.current();
     if(step && r.saved.accepted && r.saved.outcome==CargoRoute::Outcome::Active) {
         for(auto const& port:r.config.ports) {
@@ -709,10 +1038,12 @@ void routeTick(float dt) {
             if(prepared)routePrepareSource(port,player);
         }
     }
-    if(r.saved.outcome==CargoRoute::Outcome::Active)routeRestoreBoxes(player);
+    if(r.saved.licensed())routeRestoreBoxes(player);
     routeCheckService(player);
-    if(r.saved.outcome==CargoRoute::Outcome::Active)routeAdvanceIntakes(player,dt);
-    if(r.saved.advance())++s.event;
+    if(r.saved.advance()) {
+        ++s.event;
+        step=r.saved.current();
+    }
     if(step)if(auto* port=r.config.port(step->terminal))s.source.watch(routeObject(port->object));
     routeCapture();
 }
@@ -726,26 +1057,120 @@ int routeCargoTick(CargoLoadingTest::Packet& p) {
     p.onboard=s.onboard==player->Id;p.canLeave=p.onboard && canLeaveTransport(s,player);
     if(p.command==CargoLoadingTest::Command::Query) {
         auto* parked=boarding(s);
-        p.canBoard=!p.onboard && parked && p.carrier==parked->Id && !s.active.get() &&
+        p.canBoard=r.configured && r.saved.licensed() && !p.onboard && parked && p.carrier==parked->Id && !s.active.get() &&
             parked->get_hit_pts()>0 && parked->PhysicsSystemId==player->PhysicsSystemId;
         if(p.canBoard)yard().boardingTarget=parked->Id;return 1;
     }
     if(p.command==CargoLoadingTest::Command::Leave) {p.canLeave=p.onboard && leaveTransport(s,player);return 1;}
     if(p.command!=CargoLoadingTest::Command::Tick)return 0;
-    if(p.onboard || r.saved.inTransit || p.suspended || p.dt<=0 || p.dt>.2f)return 1;
+    p.carrier=carrier(s)?carrier(s)->Id:0;
+    if(p.onboard || r.saved.fleet.inTransit || p.suspended || p.dt<=0 || p.dt>.2f)return 1;
     if(!r.restoreControl)r.saved.magnetEnabled=p.magnet!=0;
-    if(r.saved.outcome!=CargoRoute::Outcome::Active)return 1;
+    if(!r.configured || !r.saved.licensed())return 1;
+    unsigned previous=s.event;
     CargoLoading::UpdateReturnBlocks(s.rules.height,s.rules.returnClearance);
     bool handled=routeReleaseDispatch(player,p) || routeIntake(player,p);
     if(!handled)tick(s,player,p);
     else if(s.active.get()) {auto mounting=p;mounting.zoneCount=0;tick(s,player,mounting);}
-    p.carrier=carrier(s)?carrier(s)->Id:0;p.status=handled?p.status:s.status;p.event=s.event;
+    p.status=handled?p.status:s.status;p.event=s.event;
     p.mounted=0;p.delivered=0;
     for(auto const& box:r.saved.boxes) {
         if(box.location==CargoRoute::Location::Carrier)++p.mounted;
         if(box.location==CargoRoute::Location::Delivered)++p.delivered;
     }
-    routeCapture();return 1;
+    if(s.event!=previous)routeCapture();
+    return 1;
+}
+
+void routeDescribeOffer(CargoRoute::Packet& p,CargoRoute::Config const& config,
+                        std::vector<CargoRoute::Stage> const& stages) {
+    p.offer=CreateID(config.route.nickname.c_str());
+    p.title=config.title;
+    p.description=config.description;
+    p.routeCount=0;
+    CargoRoute::Itinerary* trip=nullptr;
+    if(p.command==CargoRoute::Command::Query && p.buffer && p.bufferSize==sizeof(CargoRoute::Itinerary)) {
+        trip=reinterpret_cast<CargoRoute::Itinerary*>(p.buffer);
+        trip->count=0;
+    }
+    auto addStop=[&](CargoRoute::Port const* port) {
+        if(!port)return;
+        unsigned id=CreateID(port->system.c_str());
+        if(!p.routeCount || p.routeSystems[p.routeCount-1]!=id) {
+            if(p.routeCount)for(auto const& via:port->via) {
+                if(p.routeCount>=std::size(p.routeSystems))return;
+                p.routeSystems[p.routeCount++]=CreateID(via.c_str());
+            }
+            if(p.routeCount>=std::size(p.routeSystems))return;
+            p.routeSystems[p.routeCount++]=id;
+        }
+        if(trip) {
+            auto& stop=trip->stops[trip->count++];
+            stop.system=id;
+            stop.name=port->name;
+            stop.position=native(routeVector(port->position));
+            T anchor;
+            if(routeFrame(*port,anchor))stop.position=native(anchor.p);
+        }
+    };
+    if(!config.ports.empty() && !stages.empty() && stages.size()<std::size(p.routeSystems) &&
+       config.ports.front().nickname!=stages.front().terminal)addStop(&config.ports.front());
+    // Delivery and pickup at the same object share a single map stop.
+    for(unsigned i=0;i<stages.size();++i) {
+        if(i && stages[i].terminal==stages[i-1].terminal)continue;
+        addStop(config.port(stages[i].terminal));
+    }
+}
+
+void routeManifest(CargoRoute::Packet& p) {
+    if(!p.buffer || p.bufferSize!=sizeof(CargoRoute::Manifest))return;
+    auto& manifest=*reinterpret_cast<CargoRoute::Manifest*>(p.buffer);
+    manifest.count=0;
+    manifest.unloadSource=0;
+    manifest.unloadCount=0;
+    manifest.rejected=false;
+    auto& r=routeRuntime();
+    auto& state=r.saved;
+    if(!state.accepted || !state.licensed() || !state.current())return;
+    auto* player=playerShip(p.player);
+    for(unsigned stage=state.stage;stage<state.stages.size();++stage) {
+        auto const& step=state.stages[stage];
+        auto* port=r.config.port(step.terminal);
+        if(!port)continue;
+        bool pickup=step.operation==CargoRoute::Operation::Pickup;
+        bool nearby=stage==state.stage && routeInRange(*port,player);
+        // The miner changes its mounted shells as soon as the pickup stage starts.
+        // The client needs their materials on approach. Only the highlights require proximity.
+        bool fromSource=stage==state.stage && pickup && !port->sourceHardpoints.empty();
+        if(fromSource && player && player->PhysicsSystemId==CreateID(port->system.c_str()))
+            manifest.unloadSource=CreateID(port->object.c_str());
+        unsigned first=manifest.count;
+        for(auto const& box:state.boxes) {
+            // The bay already owns cargo travelling inside the terminal.
+            if(!state.outstanding(box,step) || box.location==CargoRoute::Location::Intake)continue;
+            unsigned commodity=CreateID(box.commodity.c_str());
+            unsigned i=first;
+            while(i<manifest.count && manifest.items[i].commodity!=commodity)++i;
+            if(i==manifest.count) {
+                if(i==std::size(manifest.items))continue;
+                manifest.items[i]={stage,port->name,commodity,0,pickup};
+                ++manifest.count;
+            }
+            ++manifest.items[i].count;
+            if(!nearby || manifest.unloadCount>=std::size(manifest.unload))continue;
+            if(fromSource && box.location==CargoRoute::Location::Source)
+                manifest.unload[manifest.unloadCount++]={CreateID(box.sourceHardpoint.c_str()),commodity};
+            if(!pickup && box.location==CargoRoute::Location::Carrier && !box.hardpoint.empty())
+                manifest.unload[manifest.unloadCount++]={CreateID(box.hardpoint.c_str()),commodity};
+        }
+    }
+    if(player && state.deliveryGranted) {
+        CLoot* cargo=nullptr;
+        if(holding(player,cargo)) {
+            auto* box=routeBox(cargo);
+            manifest.rejected=box && box->location==CargoRoute::Location::Loose && !state.deliveryOrder(*box);
+        }
+    }
 }
 
 void routeDescribe(CargoRoute::Packet& p) {
@@ -756,8 +1181,7 @@ void routeDescribe(CargoRoute::Packet& p) {
     p.restoreControl=r.restoreControl;p.magnetEnabled=state.magnetEnabled;
     p.employer=~0u;
     auto const& employer=r.owner==p.player?state.employer:r.config.route.employer;
-    pub::Reputation::GetReputationGroup(p.employer,employer.c_str());
-    p.title=r.config.title;p.description=r.config.description;
+    if(!employer.empty())pub::Reputation::GetReputationGroup(p.employer,employer.c_str());
     auto const* step=state.current();
     if(step) {
         p.pickup=step->operation==CargoRoute::Operation::Pickup;p.remaining=state.remaining(step->operation);
@@ -768,21 +1192,38 @@ void routeDescribe(CargoRoute::Packet& p) {
             if(routeFrame(*port,anchor))p.objectivePosition=native(anchor.p);
         }
     }
-    p.routeCount=0;
-    auto const& stages=r.owner==p.player?state.stages:r.config.route.stages;
-    for(auto const& stage:stages)if(auto* port=r.config.port(stage.terminal)) {
-        unsigned id=CreateID(port->system.c_str());
-        if(!p.routeCount || p.routeSystems[p.routeCount-1]!=id)p.routeSystems[p.routeCount++]=id;
+    routeDescribeOffer(p,r.config,r.owner==p.player?state.stages:r.config.route.stages);
+}
+void routeLoadAlternatives() {
+    auto& r=routeRuntime();
+    if(!r.alternatives.empty() || r.config.ports.empty())return;
+    for(auto file:{"legacy.ini","matilda.ini","eberbach.ini"}) {
+        CargoRoute::Config config;
+        if(!readRoute(config,file) || config.route.nickname==r.config.route.nickname ||
+           config.base!=r.config.base || config.ports.empty() ||
+           config.ports.front().object!=r.config.ports.front().object)continue;
+        // Older world builds referenced removed standalone fixtures.
+        bool valid=true;
+        for(auto const& port:config.ports)
+            if(port.terminalSlots.empty() && port.sourceHardpoints.empty())valid=false;
+        if(valid)r.alternatives.push_back(config);
     }
 }
+
 int routeDispatch(CargoRoute::Packet& p) {
     using CargoRoute::Command;using CargoRoute::Result;
     auto& r=routeRuntime();
     if(p.command==Command::Reset) {if(r.owner==p.player)routeReset();return 1;}
-    if(!routeConfigure())return 0;
     if(p.command==Command::Available) {
-        p.result=p.base==CreateID(r.config.base.c_str()) && !r.owner?Result::Ready:Result::None;return 1;
+        // The issuing base owns the offer even when it cannot start another contract.
+        if(!r.owner)routeConfigure(true);
+        if(r.config.base.empty() || p.base!=CreateID(r.config.base.c_str()))
+            p.result=Result::None;
+        else
+            p.result=r.configured && !r.owner?Result::Ready:Result::Invalid;
+        return 1;
     }
+    if(p.command!=Command::Load && !r.owner && !routeConfigure())return 0;
     if(p.command==Command::Issue) {
         unsigned base=0;pub::Player::GetBase(p.player,base);
         if(r.owner || base!=CreateID(r.config.base.c_str()))return 0;
@@ -793,34 +1234,77 @@ int routeDispatch(CargoRoute::Packet& p) {
     if(p.command==Command::Load) {
         if(!p.buffer || p.bytes>p.bufferSize || !p.bytes)return 0;
         CargoRoute::State restored;
-        if(!CargoRoute::load(std::string(p.buffer,p.bytes),restored) || restored.route!=r.config.route.nickname)return 0;
-        for(auto const& step:restored.stages)if(!r.config.port(step.terminal))return 0;
-        if(!routeResolveModels(restored))return 0;
-        for(auto const& box:restored.boxes) {
-            if(box.original.replaced && (!Archetype::GetEquipment(box.original.shell) || !Archetype::GetEquipment(box.original.commodity)))return 0;
+        if(!CargoRoute::load(std::string(p.buffer,p.bytes),restored))return 0;
+        CargoRoute::Config config;
+        bool matched=false;
+        if(restored.instance) {
+            for(auto file:{"route.ini","legacy.ini","matilda.ini","eberbach.ini"}) {
+                config=CargoRoute::Config();
+                if(readRoute(config,file) && config.route.nickname==restored.route &&
+                   config.route.revision==restored.routeRevision) {
+                    matched=true;
+                    break;
+                }
+            }
+            for(auto const& step:restored.stages)if(!config.port(step.terminal))matched=false;
+            if(matched && !routeResolveModels(restored))matched=false;
+            for(auto const& box:restored.boxes)
+                if(box.original.replaced && (!Archetype::GetEquipment(box.original.shell) ||
+                   !Archetype::GetEquipment(box.original.commodity)))matched=false;
+            if(!matched && !restored.fleet.deployed)return 0;
         }
-        for(auto const& vehicle:restored.vehicles) {
+        for(auto const& vehicle:restored.fleet.vehicles) {
             if(!Archetype::GetShip(vehicle.archetype))return 0;
             for(auto const& item:vehicle.equipment)if(!Archetype::GetEquipment(item.archetype))return 0;
         }
-        routeReset();r.saved=restored;r.owner=p.player;r.restoring=true;r.jumpArrived=restored.inTransit;
-        r.restoreControl=restored.magnetEnabled;
-        r.critical=restored.locomotiveLost && restored.outcome==CargoRoute::Outcome::Active;
+        routeReset();
+        r.configured=matched;r.attempted=true;
+        if(matched)r.config=config;
+        r.saved=restored;r.owner=p.player;r.restoring=true;
+        r.restoreControl=matched && restored.magnetEnabled;
+        r.critical=restored.fleet.evacuating;
         routeDescribe(p);return 1;
     }
     if(p.command==Command::Query && p.target) {
         for(auto const& port:r.config.ports)if(p.target==CreateID(port.object.c_str())) {
+            unsigned requested=p.offer;
             routeDescribe(p);
             p.result=routeInRange(port,playerShip(p.player))?Result::Ready:Result::OutOfRange;
             p.canAccept=p.result==Result::Ready && p.active && !p.accepted && !p.outcome &&
-                p.objective==p.target && carrier(yard().vehicles[0]);
+                p.objective==p.target && !r.pendingContract.instance && carrier(yard().vehicles[0]);
+            p.alternative=0;
+            if(!p.accepted && !p.outcome && p.buffer && p.target==CreateID(r.config.ports.front().object.c_str())) {
+                routeLoadAlternatives();
+                // Each preview names the next offer so Packet stays compatible with Content.dll.
+                for(auto const& config:r.alternatives) {
+                    unsigned id=CreateID(config.route.nickname.c_str());
+                    if(!requested || requested==p.offer) {
+                        p.alternative=id;
+                        break;
+                    }
+                    if(requested==id) {
+                        routeDescribeOffer(p,config,config.route.stages);
+                        p.reward=config.route.reward;
+                    }
+                }
+            }
+            if(requested && requested!=p.offer)return 0;
             return 1;
         }
         return 0;
     }
-    if(r.owner!=p.player)return 0;
+    if(!r.owner || r.owner!=p.player)return 0;
+    if(p.command==Command::AcknowledgePenalty) {
+        if(r.saved.outcome!=CargoRoute::Outcome::Failed && r.saved.outcome!=CargoRoute::Outcome::Cancelled)return 0;
+        r.saved.penalties|=p.penalties;
+        return 1;
+    }
+    unsigned requested=p.offer;
     routeDescribe(p);
-    if(p.command==Command::Query && !p.target)return 1;
+    if(p.command==Command::Query && !p.target) {
+        routeManifest(p);
+        return 1;
+    }
     if(p.command==Command::Save) {
         if(r.snapshot.empty()) {routeCapture();if(!CargoRoute::save(r.saved,r.snapshot))return 0;}
         if(!p.buffer || r.snapshot.size()+1>p.bufferSize)return 0;
@@ -830,9 +1314,8 @@ int routeDispatch(CargoRoute::Packet& p) {
         if(std::isfinite(p.dt) && p.dt>0 && p.dt<=1)routeTick(p.dt);
         routeDescribe(p);return 1;
     }
-    if(p.command==Command::Abort) {r.saved.outcome=CargoRoute::Outcome::Cancelled;r.saved.cleanupPending=true;routeCloseService();return 1;}
+    if(p.command==Command::Abort && r.saved.licensed()) {r.saved.outcome=CargoRoute::Outcome::Cancelled;r.saved.cleanupPending=true;routeCloseService();return 1;}
     if(p.command==Command::AcknowledgePayment) {if(r.saved.outcome==CargoRoute::Outcome::Complete)r.saved.paid=true;return 1;}
-    if(p.command==Command::AcknowledgePenalty) {r.saved.penalties|=p.penalties;return 1;}
     auto* player=playerShip(p.player);auto& s=yard().vehicles[0];
     if(p.command==Command::RestoreControl) {
         if(!player || !yard().count)return 0;
@@ -846,30 +1329,51 @@ int routeDispatch(CargoRoute::Packet& p) {
         r.restoreControl=false;return 1;
     }
     if(p.command==Command::JumpBegin) {
-        if(!player || !carrier(s) || CmnTrain::Trailer(player)!=carrier(s) || !p.system)return 0;
+        if(!player || !p.system)return 0;
+        if(r.saved.fleet.inTransit)return 1;
+        auto* system=Universe::get_system(p.system);if(!system)return 0;
         routeCapture();
+        routeCloseService();
+        if(!ship(s.carrier) || CmnTrain::Trailer(player)!=ship(s.carrier))return 1;
         TrainCourier::Packet request;request.player=p.player;request.operation=TrainCourier::Operation::Register;request.trailer=carrier(s)->Id;
         if(!TrainCourierBridge(&request)||request.result!=1)return 0;
         request.operation=TrainCourier::Operation::SuspendCargo;request.system=p.system;
         if(!TrainCourierBridge(&request)||request.result!=1)return 0;
-        auto* system=Universe::get_system(p.system);if(!system)return 0;
-        r.saved.inTransit=true;r.saved.arrivalSystem=system->GetNickname();routeCloseService();return 1;
+        r.jumpArrived=false;
+        r.saved.fleet.inTransit=true;
+        r.saved.fleet.arrivalSystem=system->GetNickname();
+        return 1;
     }
-    if(p.command==Command::JumpEnd) {r.jumpArrived=true;return 1;}
+    if(p.command==Command::JumpEnd) {
+        if(r.saved.fleet.inTransit && p.system==CreateID(r.saved.fleet.arrivalSystem.c_str())) {
+            r.jumpArrived=true;
+            FDUMP(0x100001,"CargoRoute: jump-in complete player=%u system=%u",p.player,p.system);
+        }
+        return 1;
+    }
     auto const* step=r.saved.current();
     auto* port=step?r.config.port(step->terminal):nullptr;
     if(!port || p.target!=CreateID(port->object.c_str()))return 0;
     if(!routeInRange(*port,player)) {p.result=Result::OutOfRange;return 1;}
     p.result=Result::Invalid;
     if(r.saved.outcome!=CargoRoute::Outcome::Active || !carrier(s))return 1;
-    if(p.command==Command::Accept && !r.saved.accepted) {
-        if(r.saved.openService(port->nickname,"train")) {
+    if(p.command==Command::Accept && !r.saved.accepted && !r.pendingContract.instance) {
+        if(requested && requested!=p.offer) {
+            if(routeAcceptAlternative(s,player,requested))p.result=Result::Granted;
+        } else if(r.saved.openService(port->nickname,"train")) {
             r.saved.accepted=true;r.saved.returnRemaining=0;p.result=Result::Granted;
         }
     } else if(p.command==Command::Pickup || p.command==Command::Deliver) {
-        if(r.saved.accepted && r.saved.openService(port->nickname,"train") &&
+        if(!r.saved.accepted || (p.command==Command::Pickup)!=(step->operation==CargoRoute::Operation::Pickup))return 1;
+        if(p.command==Command::Pickup && !port->sourceHardpoints.empty() &&
+           !routePrepareSource(*port,player)) {
+            FDUMP(0x100001,"CargoRoute: unable to prepare pickup on %s",port->object.c_str());
+            return 1;
+        }
+        if(r.saved.openService(port->nickname,"train") &&
             r.saved.grant(p.command==Command::Pickup?CargoRoute::Operation::Pickup:CargoRoute::Operation::Deliver)) {
             r.saved.returnRemaining=0;p.result=Result::Granted;
+            FDUMP(0x100002,"CargoRoute: service granted port=%s pickup=%u",port->nickname.c_str(),unsigned(r.saved.pickupGranted));
         }
     }
     routeDescribe(p);return 1;

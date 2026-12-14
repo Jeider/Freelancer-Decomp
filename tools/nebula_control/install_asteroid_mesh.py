@@ -23,7 +23,7 @@ def prepare():
     for name,h in checks['sources'].items():assert base.digest(ROOT/name)==h,name
     for name,h in checks['assets'].items():assert base.digest(Path(name))==h,name
     deps,count=base.verify_imports(('freelancer.exe',))
-    guards={str(GAME/'bin'/n):optional(GAME/'bin'/n) for n in ('RP9.dll','D3D9.dll','dgVoodoo.conf','port.ini')}
+    guards={str(GAME/'bin'/n):optional(GAME/'bin'/n) for n in ('RP9.dll','D3D9.dll','dgVoodoo.conf','nomad_legacy_engine.ini')}
     for p in ('DATA/SOLAR/ASTEROIDS_MOD/GENERATED/om15_ast1_asteroids.ini','DATA/SOLAR/solararch.ini'):
         guards[str(GAME/p)]=base.digest(GAME/p)
     plan=dict(files={n:dict(before=optional(GAME/n),after=base.digest(p)) for n,p in FILES.items()},

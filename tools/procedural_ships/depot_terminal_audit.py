@@ -70,7 +70,7 @@ def main(stations_only=False):
     records, loaded = {}, {}
     paths = [ROOT / 'tools/cargo_loading/delivery.ini',
              ROOT / 'src/Server/cargo_delivery.inl',
-             source.GAME / 'bin/port.ini',
+             source.GAME / 'bin/nomad_legacy_engine.ini',
              source.DATA / 'SOLAR/solararch.ini',
              source.DATA / 'SOLAR/loadouts.ini',
              source.DATA / 'SHIPS/shiparch.ini',

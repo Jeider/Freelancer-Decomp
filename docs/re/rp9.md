@@ -995,7 +995,7 @@ haze; fast drift (`drift_scale` 45); the walker texture projected strongly (dens
 Entry, distances and the hybrid puff pass follow crow.
 
 The sun shows through: a style may set `sun_nebula_halo` (the round halo kept at full immersion,
-`NebulaVolume::SunNebulaHalo`, read by star_sphere.cpp in place of port.ini's 0.12 while the camera
+`NebulaVolume::SunNebulaHalo`, read by star_sphere.cpp in place of nomad_legacy_engine.ini's 0.12 while the camera
 is inside such a nebula); walker uses 0.22 and `sun_occlusion_halo` 0.18.
 
 Walker lightning is rare and dim (`lightning_intensity_scale` 4 against the global 20,
@@ -1099,7 +1099,7 @@ end it takes 0.12 seconds; at the recycling edge it approaches the configured
 4 seconds. Crow's spatial fade occupies the outer 40% of the radius, leaving
 the inner 60% opaque. Counts, placement and collisions remain untouched.
 
-`port.ini [Render] solar_draw_distance = 50000` is the RP9 equivalent of
+`nomad_legacy_engine.ini [Render] solar_draw_distance = 50000` is the RP9 equivalent of
 patching the spatial render query at original file offset 0x213ec8
 (DAT_00613ec8). The inspected FL_ND/FL_ND/EXE/Freelancer.exe holds 10000
 there. Mesh LOD ranges, the camera far clip and the spatial query capacity
@@ -1166,7 +1166,7 @@ parts of that document are proposals; the solar/equipment fixes are implemented.
 
 ### Nebula puff layer
 
-Port-only (`port.ini [Render] nebula_puff_layer = 1`; 0 restores retail).
+Port-only (`nomad_legacy_engine.ini [Render] nebula_puff_layer = 1`; 0 restores retail).
 Retail spawns a nebula's interior puffs (`[Clouds]`, `FNebulaClouds`) on a
 sphere around a point ahead of the camera (`LocalNebulaCloudsUpdate`), so they
 travel with the ship and there is no parallax. `NebulaLayerUpdate`
@@ -1230,7 +1230,7 @@ brightness * density), c3 (tint with its brightest channel 1), c4 (haze, rim, fa
 surface * (1 + thickness). The sun is the brightest surface light (`ExCollectSurfaceLights`), or
 the direction to the camera when there is none; density is Alpha/0.6 clamped to 0.5..1.5.
 
-port.ini `[Render]`: `planet_atmosphere` (1), `atmosphere_thickness` (0.06), `atmosphere_brightness`
+nomad_legacy_engine.ini `[Render]`: `planet_atmosphere` (1), `atmosphere_thickness` (0.06), `atmosphere_brightness`
 (0.9), `atmosphere_haze` (0.12), `atmosphere_rim` (2.5), `atmosphere_falloff` (3),
 `atmosphere_wrap` (0.3), `atmosphere_forward` (1.5), `atmosphere_warmth` (0.5), `atmosphere_veil`
 (0.5), `atmosphere_exclude`.
@@ -1315,7 +1315,7 @@ relief / base texel size, c6 glow strength / night-only (1, 0: retail) / terrain
 fog, c9 layer water/relief (layer 0, layer 1), c10 layer elevations / luminance weight. Samplers 0-2 get linear or
 anisotropic filtering for the draw and are restored afterwards.
 
-port.ini `[Render]`: `planet_surface` (1), `planet_relief` (6), `planet_glint` (10),
+nomad_legacy_engine.ini `[Render]`: `planet_surface` (1), `planet_relief` (6), `planet_glint` (10),
 `planet_glint_roughness` (0.13), `planet_glint_fresnel` (0.02), `planet_cloud_threshold` (0.45),
 `planet_terminator_wrap` (0.05), `planet_detail_relief` (1), `planet_terrain_shadows` (8),
 `planet_surface_exclude` (`sw_center,bh_,blackhole,neutron`).
@@ -1361,7 +1361,7 @@ pulses (`planet_lava_pulse`); ice layers get a soft GGX sheen (`planet_ice_sheen
 Lommel-Seeliger (brightness ~ cos(i)/(cos(i)+cos(e)): a flat disc to the limb and a sharp
 terminator; `planet_airless`). c6.w lava pulse, c17 airless / ice sheen / layer 0 ice / layer 1 ice.
 
-Planet eclipses: port.ini `planet_eclipses = caster:receiver[,...]` (solar nicknames). While
+Planet eclipses: nomad_legacy_engine.ini `planet_eclipses = caster:receiver[,...]` (solar nicknames). While
 the client draws the receiver (DrainBucket, space_scene_obj_draw.cpp) it calls
 `IRPPlanetSurface::SetPlanetEclipse` with the caster's and the system sun's spheres (solar_radius)
 and a range of the caster-receiver distance plus the receiver's radius; planet_surface.hlsl and
@@ -1372,7 +1372,7 @@ seen from each point (umbra where it covers it all, a soft penumbra), within tha
 Seams: the normal is the analytic sphere normal (no facets, no lighting step between side and
 cap meshes); base samples stay half a texel inside 0..1 (no wrap bleeding); within the seam band
 of a uv edge the colour fades to a blurred mip and relief/terrain shadows fade out, so two
-mismatched textures meet as a soft gradient. port.ini: `planet_seam_blend` (0.01), `gas_flow`,
+mismatched textures meet as a soft gradient. nomad_legacy_engine.ini: `planet_seam_blend` (0.01), `gas_flow`,
 `gas_turbulence`, `gas_storms` (1 each), `gas_swirl_planets`.
 
 ### Planet rings
@@ -1421,7 +1421,7 @@ are unchanged. `[Clouds]` is independent. Tau-37's `solar/rings/tau37_ice.ini` u
 for the ring around its blue star; `tools/install_ring_lighting.py` stages the single INI key
 and client executable with a verified backup. No RP9 interface or shader change is required.
 
-port.ini `[Render]`: `planet_rings` (1), `ring_brightness` (2), `ring_backlight` (1),
+nomad_legacy_engine.ini `[Render]`: `planet_rings` (1), `ring_brightness` (2), `ring_backlight` (1),
 `ring_opacity` (1), `ring_forward` (1.5), `ring_sun_block` (0.6).
 
 The sun behind a ring: `TexturePanelsRayTransmittance(camera, sun)` (texture_panels.cpp) intersects
@@ -1442,7 +1442,7 @@ view moved). Rings authored with a detail map keep that map's average (ringdetai
 0.525, alpha 0.237) so their tuned brightness and density hold. The band's shape is sampled down the middle of its atlas
 rectangle (retail alternated the two U edges per segment and the neighbouring shapes bled in).
 
-Ring puff layer (`RingLayerUpdate`, texture_panels.cpp; port.ini `[Render] ring_puff_layer`, 1): retail
+Ring puff layer (`RingLayerUpdate`, texture_panels.cpp; nomad_legacy_engine.ini `[Render] ring_puff_layer`, 1): retail
 `FNebulaClouds` update (`LocalNebulaCloudsUpdate`) respawns the ring's `[Clouds]` puffs on a sphere
 of radius `max_distance` around a point ahead of the camera, so the puffs follow the camera and
 ignore the band. With the layer on, `FTexturePanels::Update` calls `RingLayerUpdate` instead. The
@@ -1690,7 +1690,7 @@ central glow, expanding flash ring and short light veil are enabled. All three
 star populations gather, stretch into radial trails and fade through the first
 0.55 seconds of tunnel entry. Do not return early for a claimed gate, as that
 removes the entire launch effect. The travel and arrival visuals continue
-through their existing paths. `port.ini [Render] jumpgate_visual = 0`, followed by
+through their existing paths. `nomad_legacy_engine.ini [Render] jumpgate_visual = 0`, followed by
 a system/game reload, restores the original activation.
 
 The lens and glow compile separately as shader model 3 programs with the normal
@@ -1719,7 +1719,7 @@ activation, fallback and transforms independent; rotating solars update their tr
 simulation tick. Visible holes draw far to near. The configured-universe audit finds 22 existing
 idle anomalies covered in 17 systems; the remaining `JUMP_HOLE` is a station with no idle effect.
 The station does not acquire an idle anomaly merely from its object type.
-`port.ini [Render] jumphole_visual = 0` restores the original effect on the next load;
+`nomad_legacy_engine.ini [Render] jumphole_visual = 0` restores the original effect on the next load;
 the prototype defaults to 1. No universe, archetype, loadout, ALE or jump timing data is edited.
 
 The replacement integrates an asymmetric cloud volume with generated 3D noise through a
@@ -1911,7 +1911,7 @@ before attached travel lights/global hyperjump refraction and the HUD. It skips 
 person, invisible/cloaked/offscreen exhaust, disabled particles and unavailable depth.
 All visible nozzles share one colour capture and draw; depth is read-only, and displaced
 sampling rejects nearer hull pixels. The prototype is disabled in the shipped
-`port.ini` (`[Render] engine_heat_visual = 0`); set it to 1 to enable it again.
+`nomad_legacy_engine.ini` (`[Render] engine_heat_visual = 0`); set it to 1 to enable it again.
 The source fallback is also 0: omitting the key does not enable exhaust refraction.
 The installer above includes the new shader. `tools/check_engine_heat_render.cpp`
 checks production meshes/shaders on D3D9 HAL from front/side/rear, both depth partitions,

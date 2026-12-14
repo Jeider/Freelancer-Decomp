@@ -9,7 +9,7 @@
 // common_cequip_internal.h (namespace CmnCequip).
 #include "common_cequip.h"
 #ifdef FREELANCER_ADOXA
-#include "common_adoxa.h" // port-only adoxa plugins
+#include "common_adoxa.h" // Nomad Legacy Engine adoxa plugins
 #include "common_adoxa_api.h"
 #include <cmath>
 #include <map>
@@ -283,13 +283,13 @@ void CELauncher::ConsumeFireResources()
     DrawAmmoFromCargo(Count);
     DrawPower(Count);
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's DamagePerFire.dll (docs/adoxa.md; hooked at 06299623): every shot wears
+    // Nomad Legacy Engine, adoxa's DamagePerFire.dll (docs/adoxa.md; hooked at 06299623): every shot wears
     // the launcher by its damage_per_fire. <= 1: that fraction of the current hit points
     // (destroyed below 1); < 2: (fraction * 100 + 1) shots of the archetype's hit_pts; else
     // that many hit points. Negative values make a destroyed launcher disappear, not debris.
     // The damage goes to the server's next tick of the ship (AdoxaTakeFireDamage).
     float const PerFire = LauncherArch()->DamagePerFire;
-    if (PerFire != 0.0f && Owner != nullptr && PORT_PLUGIN_ON("DamagePerFire"))
+    if (PerFire != 0.0f && Owner != nullptr && NOMAD_PLUGIN_ON("DamagePerFire"))
     {
         FFireDamage Entry;
         Entry.SubObjId = Id;

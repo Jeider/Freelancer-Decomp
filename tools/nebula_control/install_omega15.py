@@ -27,7 +27,7 @@ def prepare():
     for n,h in mesh['assets'].items():assert digest(Path(n))==h,n
     for n,h in content['files'].items():assert digest(GAME/n)==h['before'] and digest(STAGE/n)==h['after'],n
     deps,count=base.verify_imports(('freelancer.exe',))
-    guards={str(GAME/'bin'/n):optional(GAME/'bin'/n) for n in ('RP9.dll','RP9.pdb','Server.dll','Content.dll','D3D9.dll','dgVoodoo.conf','port.ini')}
+    guards={str(GAME/'bin'/n):optional(GAME/'bin'/n) for n in ('RP9.dll','RP9.pdb','Server.dll','Content.dll','D3D9.dll','dgVoodoo.conf','nomad_legacy_engine.ini')}
     guards[str(PY/'tools/data_folder.py')]=content['data_folder_api']
     guards[str(GAME/'DATA/UNIVERSE/SYSTEMS_MOD/OMEGA15/om15.ini')]=digest(GAME/'DATA/UNIVERSE/SYSTEMS_MOD/OMEGA15/om15.ini')
     for n,h in volume['sources'].items():

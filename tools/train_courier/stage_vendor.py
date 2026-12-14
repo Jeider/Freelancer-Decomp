@@ -36,7 +36,7 @@ def main():
     for name in ('Content.dll','Content.pdb','freelancer.exe','freelancer.pdb'):
         put('bin/'+name,(ROOT/'src/obj/train_courier/rpg1/bin'/name).read_bytes())
     dependencies={p:hashlib.sha256((game/p).read_bytes()).hexdigest()
-                  for p in ('bin/Common.dll','bin/Server.dll','bin/port.ini','bin/freelancer.ini','bin/freelan_en_port.ini')}
+                  for p in ('bin/Common.dll','bin/Server.dll','bin/nomad_legacy_engine.ini','bin/freelancer.ini','bin/freelan_en.ini')}
     (out/'manifest.json').write_text(json.dumps({'game':str(game),'language':'both','files':records,'dependencies':dependencies},indent=2),encoding='utf-8')
     print(f'Staged {len(records)} files: configurable 2/10/20 starts, launch comm, RU/EN resources and Pythonlancer static cache')
 

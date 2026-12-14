@@ -29,7 +29,7 @@ def main():
         root = Path(directory)
         audio = RpgAudioManager(root / 'Assets/Pythonlancer', script, root / 'game')
         scenes = RpgSceneManager(dependencies, script, root / 'game')
-        for name in ('freelancer.ini', 'freelan_en_port.ini'):
+        for name in ('freelancer.ini', 'freelan_en.ini'):
             audio.folder.sync_rpg_bin_file(name, b'[Data]\nsounds = audio\\story.ini\n')
         for language, seconds in (('ru', 27), ('en', 2)):
             for fragment in script.fragments:

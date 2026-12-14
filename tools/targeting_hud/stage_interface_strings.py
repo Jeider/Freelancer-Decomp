@@ -19,6 +19,10 @@ STAGE = REPO / 'src/obj/hud_saved_tooltips/install'
 ROWS = [
     ('GraphicsTradeLane', 'Качество торговых путей', 'Trade lane quality'),
     ('GraphicsHyperspace', 'Качество гиперпрыжка', 'Hyperspace quality'),
+    ('CutsceneSubtitles', 'Субтитры в катсценах', 'Cutscene subtitles'),
+    ('SpaceSubtitles', 'Субтитры в космосе', 'Space subtitles'),
+    ('SubtitlesBelowPortrait', 'Под портретом', 'Below portrait'),
+    ('SubtitlesAboveRadar', 'Над радаром', 'Above radar'),
     ('GraphicsAllOff', 'Выкл всё', 'All off'),
     ('GraphicsStandard', 'Стандартное', 'Standard'),
     ('GraphicsAdditional', 'Дополнительно', 'Additional'),

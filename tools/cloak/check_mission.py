@@ -25,7 +25,7 @@ def main():
         '/DSERVER_EXPORTS','/D_ITERATOR_DEBUG_LEVEL=1','/D_CRT_SECURE_NO_WARNINGS',str(source),
         '/Fo'+str(OUT/'test_mission.obj'),'/Fe'+str(OUT/'test_mission.exe'),'/link','Common.lib','dacom.lib'],
         env=env,cwd=OUT,check=True)
-    (OUT/'port.ini').write_text('[Equipment]\ninternal_classes=1\n')
+    (OUT/'nomad_legacy_engine.ini').write_text('[Equipment]\ninternal_classes=1\n')
     subprocess.run([str(OUT/'test_mission.exe')],env=env,cwd=OUT,check=True)
 
 if __name__=='__main__':main()

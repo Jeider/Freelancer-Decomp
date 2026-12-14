@@ -143,7 +143,7 @@ def prepare():
         if rel != SOLAR: guards[str(live.data_path(rel))] = file_hash(live.data_path(rel))
     for path in (a.GAME / 'DATA').rglob('*.ini'):
         if path.resolve() != live.data_path(SOLAR).resolve(): guards[str(path)] = file_hash(path)
-    for name in ('freelancer.exe', 'RP9.dll', 'Common.dll', 'Server.dll', 'Shading.dll', 'port.ini'):
+    for name in ('freelancer.exe', 'RP9.dll', 'Common.dll', 'Server.dll', 'Shading.dll', 'nomad_legacy_engine.ini'):
         guards[str(a.GAME / 'bin' / name)] = file_hash(a.GAME / 'bin' / name)
     for path in (a.GAME / 'DATA_EXTRA/SHADERS').glob('*.hlsl'): guards[str(path)] = file_hash(path)
     guards[str(a.PL / 'templates/solar/asteroid.py')] = file_hash(a.PL / 'templates/solar/asteroid.py')

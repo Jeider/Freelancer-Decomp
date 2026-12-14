@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Обломки · пробная серия 01</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0c1118;--edge:#313c4b;--cyan:#83e5d1;--mid:#b3c2d2}
+body{margin:0 auto;width:min(1440px,96%);color:#eaf1f9;background:var(--base);font:16px/1.5 "Segoe UI",sans-serif}
+header{margin:36px 0 15px;display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,48px);font-weight:550;letter-spacing:-.03em}
+h2{font-size:20px;line-height:1.35;font-weight:600}
+b,small{font:600 16px/1.3 Consolas,monospace;color:var(--cyan);letter-spacing:.07em;margin-right:14px}
+p{color:var(--mid)}nav{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;padding:14px 0;background:var(--base);z-index:2}
+button{color:#d9e3ed;font:inherit;border:1px solid var(--edge);background:#19232f;padding:7px 15px;border-radius:6px;cursor:pointer}
+button:hover,a:hover{color:white;border-color:#76b9b1}
+button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#0e2021}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:6px 0 40px}
+article{border-radius:8px;overflow:hidden;border:1px solid var(--edge);background:#131b25}
+.info{padding:16px 21px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.info span{font:16px Consolas,monospace;color:#d7e3ed}
+.picture{width:100%;display:block;border:0;border-radius:0;padding:0;cursor:zoom-in;background-color:#1b222c}
+img{display:block;width:100%}.art{width:100%;aspect-ratio:1.5;background-size:300% 200%}
+[hidden]{display:none!important}
+.meta{padding:15px 21px 20px;font-size:15px}.meta p{margin-bottom:8px}
+a{overflow-wrap:anywhere;color:var(--cyan);text-decoration-thickness:1px;text-underline-offset:3px;font:14px/1.45 Consolas,monospace}
+dialog{background:var(--base);max-height:98dvh;max-width:98vw;width:1400px;border:1px solid var(--edge);padding:12px;color:#eaf1f9}
+dialog::backdrop{background:#050a10df}.pair{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:12px}
+#large{max-height:80dvh;object-fit:contain}
+#filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}
+#filters button{font-size:15px}
+summary{cursor:pointer;color:var(--cyan)}
+details a{display:block;font-size:13px;margin:12px 0}
+.series .info{padding:14px 16px}
+.series .picture img{aspect-ratio:1}
+.series .meta{font-size:14px;padding:12px 16px}
+.series .info span{font-size:14px}
+@media(min-width:1150px){.series main{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){main,.pair{grid-template-columns:1fr}nav{gap:4px}button{font-size:14px;padding:5px 9px}.info{padding:13px}}
+</style>
+<header><div><small>FREELANCER &nbsp; / &nbsp; ПРОБА 01</small><h1>Динамические обломки</h1></div>
+<p>Максимальный габарит 50 м · поле камеры 67 м<br>Нажмите на модель, чтобы сравнить её с эскизом.</p></header>
+<div id="filters" role="group" aria-label="Семейство" hidden></div>
+<nav aria-label="Ракурс"></nav>
+<main></main>
+<dialog>
+<div class="info"><h2></h2><div><button id="prev" aria-label="Предыдущий вид">←</button> <button id="next" aria-label="Следующий вид">→</button> <button id="close">Закрыть</button></div></div>
+<div class="pair"><img id="large" alt=""><div class="art" role="img"></div></div>
+</dialog>
+<template>
+<article>
+<div class="info"><h2><b></b></h2><span></span></div>
+<button class="picture"><img alt=""><div class="art" hidden></div></button>
+<div class="meta"><p></p><a></a></div>
+</article>
+</template>
+<script>
+const rows=__MODELS__
+const labels={study:'Общий вид',angle:'Поворот',clay:'Без текстуры',distance:'LOD1',reverse:'Сзади снизу',
+              front:'Спереди',side:'Сбоку',top:'Сверху',bottom:'Снизу',back:'Сзади',art:'Эскиз'}
+const keys=Object.keys(labels)
+const modal=document.querySelector('dialog')
+const nav=document.querySelector('nav')
+const list=document.querySelector('main')
+const filters=document.getElementById('filters')
+if(rows[0].family){
+  document.body.classList.add('series')
+  filters.hidden=false
+  const families=['Все 48','A · Валы и ободы','B · Барабаны и опоры','C · Обшивка','D · Палубы и стойки']
+  families.forEach((name,id)=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.setAttribute('aria-pressed',String(id===0))
+    button.onclick=()=>{
+      for(const b of filters.children)b.setAttribute('aria-pressed',String(b===button))
+      rows.forEach((row,i)=>list.children[i].hidden=id!==0 && row.family!==id)
+    }
+    filters.append(button)
+  })
+}
+let current='study',selected
+function art(el,row){
+  el.style.backgroundImage='url("'+row.art+'")'
+  el.style.backgroundPosition=row.pos
+  el.setAttribute('aria-label','Эскиз '+row.name)
+}
+function inspect(row,key){
+  selected=row
+  current=key==='art'?'study':key
+  modal.querySelector('h2').textContent=row.name+' · '+labels[current]+' / Эскиз'
+  const img=document.getElementById('large')
+  img.src=row.images[current]
+  img.alt=row.title
+  art(modal.querySelector('.art'),row)
+  if(!modal.open)modal.showModal()
+}
+function show(key){
+  current=key
+  for(const button of nav.children)button.setAttribute('aria-pressed',String(button.value===key))
+  rows.forEach((row,i)=>{
+    const card=list.children[i]
+    const img=card.querySelector('img')
+    img.hidden=key==='art'
+    card.querySelector('.art').hidden=!img.hidden
+    if(!img.hidden)img.src=row.images[key]
+    const stats=row.stats
+    const count=key==='distance'?stats.far.triangles:stats.near.triangles
+    card.querySelector('span').textContent=img.hidden?'Эскиз':(key==='distance'?'LOD1':'LOD0')+' · '+count+' тр.'
+  })
+}
+for(const key of keys){
+  const button=document.createElement('button')
+  button.value=key
+  button.textContent=labels[key]
+  button.onclick=()=>show(key)
+  nav.append(button)
+}
+for(const row of rows){
+  const card=document.querySelector('template').content.firstElementChild.cloneNode(true)
+  card.querySelector('b').textContent=row.name
+  card.querySelector('h2').append(row.title)
+  card.querySelector('img').alt=row.title
+  art(card.querySelector('.art'),row)
+  const button=card.querySelector('.picture')
+  button.setAttribute('aria-label','Сравнить '+row.name+' с эскизом')
+  button.onclick=()=>inspect(row,current)
+  card.querySelector('p').textContent=row.stats.xyz.join(' × ')+' м  ·  R '+row.stats.radius+' м  ·  '+row.mat
+  const link=card.querySelector('a')
+  link.href=row.url
+  link.textContent=row.path
+  if(row.model){
+    const files=document.createElement('details')
+    const title=document.createElement('summary')
+    title.textContent='Файлы 3DB, SUR и Blender'
+    files.append(title)
+    for(const key of ['model','sur']){
+      const file=document.createElement('a')
+      file.textContent=row[key]
+      file.href=row[key+'Url']
+      files.append(file)
+    }
+    files.append(link)
+    card.querySelector('.meta').append(files)
+  }
+  list.append(card)
+}
+function step(n){
+  const length=keys.length-(modal.open?1:0)
+  const key=keys[(keys.indexOf(current)+n+length)%length]
+  if(modal.open)inspect(selected,key)
+  else show(key)
+}
+document.getElementById('close').onclick=()=>modal.close()
+document.getElementById('prev').onclick=()=>step(-1)
+document.getElementById('next').onclick=()=>step(1)
+modal.onclose=()=>show(current)
+document.onkeydown=e=>{
+  if(e.key==='ArrowRight')step(1)
+  if(e.key==='ArrowLeft')step(-1)
+}
+show('study')
+</script>
+</html>

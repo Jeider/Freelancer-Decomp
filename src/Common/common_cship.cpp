@@ -15,7 +15,7 @@
 #include "common_adoxa_api.h" // AmmoLimit
 #endif
 #ifdef FREELANCER_ADOXA
-#include "common_adoxa.h" // port-only LaneSpeed
+#include "common_adoxa.h" // Nomad Legacy Engine LaneSpeed
 #endif
 #include "common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDbCollisionGroup
 #include "x86math.h"
@@ -1017,11 +1017,11 @@ float CShip::get_tradelane_speed()
 #ifdef FREELANCER_ADOXA
 namespace
 {
-    // Port-only, adoxa's EquipDrag.dll: armour and external equipment (traverser mask
+    // Nomad Legacy Engine, adoxa's EquipDrag.dll: armour and external equipment (traverser mask
     // 0x1001fe3) add their linear_drag; a shield generator only while active. Never below 0.
     void AddAdoxaEquipDrag(CEquipManager const& Equipment, float& Drag)
     {
-        if (!PORT_PLUGIN_ON("EquipDrag"))
+        if (!NOMAD_PLUGIN_ON("EquipDrag"))
             return;
         CEquipTraverser Walk(0x1001fe3);
         while (CEquip const* const Equip = Equipment.Traverse(Walk))
@@ -1047,9 +1047,9 @@ int CShip::go_tradelane(IObjInspect const* EntranceRing, IObjInspect const* Exit
     // returns 0.
     bUsingTradelane = 1;
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's LaneSpeed.dll (docs/adoxa.md): the player's lane runs at the entrance
+    // Nomad Legacy Engine, adoxa's LaneSpeed.dll (docs/adoxa.md): the player's lane runs at the entrance
     // ring archetype's lane_speed (else the retail 2500). NPCs keep the last value, as there.
-    if (PORT_PLUGIN_ON("LaneSpeed") && is_player() && EntranceRing != nullptr)
+    if (NOMAD_PLUGIN_ON("LaneSpeed") && is_player() && EntranceRing != nullptr)
     {
         G_AdoxaLaneSpeed = 2500.0f;
         if (CObject const* const Ring = EntranceRing->cobject())

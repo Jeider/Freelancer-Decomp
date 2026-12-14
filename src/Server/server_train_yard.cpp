@@ -4,7 +4,7 @@
 #include "server_cargo_loading.h"
 #include "cargo_loading.h"
 #include "cargo_loading_ids.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "train_courier_state.h"
 #include "train_evacuation.h"
 #include "server_cobject.h"
@@ -108,7 +108,7 @@ int resumeCourierCargo(Courier& state,CShip* loco,unsigned currentSystem) {
         if(pub::SpaceObj::Relocate(state.trailer,currentSystem,loco->WorldPosition,loco->Orientation)!=0)return -4;
     }
     tail=ship(state.trailer);
-    if(!tail || !CmnTrain::RestoreCoupling(loco,tail))return -5;
+    if(!tail || !CmnTrain::RestoreCoupling(loco,tail) || CmnTrain::Trailer(loco)!=tail)return -5;
     state.inTransit=false;return 1;
 }
 CEqObj* parkedSolar(unsigned id) {
@@ -218,7 +218,7 @@ extern "C" __declspec(dllexport) int __cdecl TrainYardBridge(TrainYard::Packet* 
     } else if(yard.revision!=p->revision || yard.locomotive!=id) {
         yard={};yard.revision=p->revision;yard.locomotive=id;
     }
-    if(p->operation==1 && !yard.spawned && PortConfigInt("TrainYardTest","enabled",0) &&
+    if(p->operation==1 && !yard.spawned && NomadConfigInt("TrainYardTest","enabled",0) &&
        !CargoLoading::Settings(loco->get_archetype()->get_id()).boardingSolar) {
         yard.trailer=spawn(loco,p->player);
         yard.spawned=yard.trailer!=0;
@@ -267,7 +267,8 @@ extern "C" __declspec(dllexport) int __cdecl TrainCourierBridge(TrainCourier::Pa
     unsigned locoId=0;pub::Player::GetShip(p->player,locoId);
     auto* loco=ship(locoId);
     if(p->operation==Op::PrepareEvacuation) {
-        if(!loco || !CmnTrain::IsLocomotive(loco) || loco->is_jumping() || loco->is_launching())return 1;
+        if(!loco || loco->is_jumping() || loco->is_launching())return 1;
+        if(!CmnTrain::IsLocomotive(loco) && !CargoLoading::Settings(loco->get_archetype()->get_id()).boardingSolar)return 1;
         if(loco->is_using_tradelane()){loco->request_exit_tradelane();return 1;}
         if(auto* behavior=loco->get_behavior_interface()) {
             behavior->cancel_behavior(CancelAll);
@@ -345,7 +346,9 @@ extern "C" __declspec(dllexport) int __cdecl TrainCourierBridge(TrainCourier::Pa
         auto* created=world->create_ship(req);
         if(!created){pub::Reputation::Free(req.VibeGroupId);return 1;}
         state.trailer=created->get_id();state.inTransit=false;
-        if(c.coupled && (!loco || !CmnTrain::RestoreCoupling(loco,ship(state.trailer)))) {
+        auto* restored=ship(state.trailer);
+        if(c.coupled && (!loco || !restored || !CmnTrain::RestoreCoupling(loco,restored) ||
+                         CmnTrain::Trailer(loco)!=restored)) {
             unsigned failed=state.trailer;state.trailer=0;pub::SpaceObj::Destroy(failed,DESTROY_NORMAL);return 1;
         }
         p->result=1;
@@ -404,13 +407,13 @@ extern "C" __declspec(dllexport) int __cdecl TrainCourierBridge(TrainCourier::Pa
 
 bool TrainCourierProtectHull(CObject* object,float& hitpoints) {
 #ifdef FREELANCER_RPG_WORLD
-    if(!SinglePlayer() || !object || object->ObjectClass!=CObject::ClassShip ||
-       !CmnTrain::IsLocomotive(object))return false;
+    if(!SinglePlayer() || !object || object->ObjectClass!=CObject::ClassShip)return false;
     auto* loco=static_cast<CShip*>(object);
     float maximum=loco->get_max_hit_pts();
     if(!loco->OwnerPlayer || !std::isfinite(hitpoints) || !std::isfinite(maximum) ||
        maximum<=0 || hitpoints>maximum*.05f)return false;
     if(CargoRouteProtectHull(loco,hitpoints))return true;
+    if(!CmnTrain::IsLocomotive(object))return false;
     auto module=GetModuleHandleA("Content.dll");
     auto bridge=module?reinterpret_cast<TrainEvacuation::Bridge>(GetProcAddress(module,TrainEvacuation::Export)):nullptr;
     TrainEvacuation::Status status;status.ship=loco->Id;

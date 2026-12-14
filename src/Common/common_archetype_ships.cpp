@@ -14,8 +14,8 @@
 #include "equipment_slots.h"
 #endif
 #ifdef FREELANCER_ADOXA
-#include "common_adoxa.h" // port-only LaneSpeed
-#include "common_adoxa_engclass.h" // port-only engclass hp types
+#include "common_adoxa.h" // Nomad Legacy Engine LaneSpeed
+#include "common_adoxa_engclass.h" // Nomad Legacy Engine engclass hp types
 #include <stdio.h>
 #endif
 #include "common_archetype_internal.h"
@@ -950,8 +950,8 @@ namespace Archetype
         // read() (062f3705). The three string keys use the no-argument get_value_string
         // (06310b70, the whole value), not the indexed one.
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's LaneSpeed.dll: lane_speed (after the nickname) is taken first.
-        if (PORT_PLUGIN_ON("LaneSpeed") && Reader.is_value("lane_speed"))
+        // Nomad Legacy Engine, adoxa's LaneSpeed.dll: lane_speed (after the nickname) is taken first.
+        if (NOMAD_PLUGIN_ON("LaneSpeed") && Reader.is_value("lane_speed"))
         {
             AdoxaLaneSpeeds()[Nickname.Id] = Reader.get_value_float(0);
             return true;
@@ -1284,12 +1284,12 @@ namespace Archetype
         {
             unsigned Value = 0;
 #ifdef FREELANCER_ADOXA
-            // Port-only, adoxa's engclass.dll (docs/adoxa.md; 062f2598, the not-in-table path):
+            // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; 062f2598, the not-in-table path):
             // hp_<fighter|elite|freighter>_<power|engine>_special_N, and "hp_type = TYPE MAX,
             // hp, ..." for hp_TYPE_special_MAX down to _1, each with the same hardpoints. The
             // plugin re-read the line once per class (patching 062f2f1e); a class it cannot
             // name adds nothing.
-            if (PORT_PLUGIN_ON("engclass") && !TryLookupHpType(Reader.get_value_string(0), &Value))
+            if (NOMAD_PLUGIN_ON("engclass") && !TryLookupHpType(Reader.get_value_string(0), &Value))
             {
                 // The table-hit path below (062f25a2 on), once per type.
                 auto const AddEngclassLegalHps = [this](INI_Reader& Ini, unsigned Type)

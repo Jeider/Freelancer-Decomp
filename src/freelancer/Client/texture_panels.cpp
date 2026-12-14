@@ -37,7 +37,7 @@
 #include <new>
 #ifdef FREELANCER_PARTICLE_FX
 #include "dacom_iids.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "globals.h" // GetClientElapsedTime (ring puff layer)
 #ifdef FREELANCER_RP9
 #include "render/IRPPlanetSurface.h"
@@ -55,7 +55,7 @@
 namespace
 {
     // sun_scatter's light (docs/particle_fx.md): the centre of the zone that owns the clouds
-    // being drawn (a ring round a sun: the sun). Set by FTexturePanels::DrawPanels and
+    // being drawn (a ring round a sun: the sun). Set by FTexturePanels::DrawPuffs and
     // NebulaDrawCloudsPanels.
     Universe::IZone const* G_CloudsLightZone = nullptr;
 }
@@ -420,7 +420,7 @@ namespace
     }
 
 #ifdef FREELANCER_RP9
-    // Port-only ring puff layer: per clouds object, the key of the puff cell each slot shows
+    // Nomad Legacy Engine ring puff layer: per clouds object, the key of the puff cell each slot shows
     // (0 = free), so a slot keeps its puff from frame to frame while it stays in range.
     std::unordered_map<FNebulaClouds*, std::vector<uint64_t>>& RingLayerSlots()
     {
@@ -601,6 +601,31 @@ void TexturePanelsDrawAll(void* Camera)
         N->Panels->DrawPanels(Camera);
 }
 
+#ifdef FREELANCER_RP9
+// A solar's ring directive can also carry planet rings, debris and black hole layers.
+static bool IsLightCloudFile(char const* IniPath)
+{
+    static constexpr char Suffix[] = "_light_cloud.ini";
+    const size_t Length = std::strlen(IniPath);
+    const size_t SuffixLength = sizeof(Suffix) - 1;
+    return Length >= SuffixLength && _stricmp(IniPath + Length - SuffixLength, Suffix) == 0;
+}
+
+void TexturePanelsDrawLightClouds(void* Camera, float Opacity)
+{
+    if (Opacity < 1.0f / 255.0f)
+        return;
+
+    for (FTexturePanelsGlobalNode* N = G_PanelsListSentinel.Next; N != &G_PanelsListSentinel;
+         N = N->Next)
+    {
+        FTexturePanels* const Panels = N->Panels;
+        if (Panels->bLoaded && Panels->bLightCloud)
+            Panels->DrawPuffs(Camera, Opacity);
+    }
+}
+#endif
+
 // FUN_00509f20 (&DAT_0067505c) followed by the callers' MOV EAX,[EAX+4].
 FTexturePanelsGlobalNode* TexturePanelsListSentinel()
 {
@@ -773,7 +798,7 @@ namespace
         float DistSq;
     };
 
-    // Port-only (port.ini [Render] ring_puff_layer): the ring's [Clouds] puffs placed in the ring
+    // Nomad Legacy Engine (nomad_legacy_engine.ini [Render] ring_puff_layer): the ring's [Clouds] puffs placed in the ring
     // plane, dense where the band is dense and absent in its gaps, instead of on a sphere around
     // a point ahead of the camera. The ring is cut into polar cells; each cell holds a fixed set
     // of puffs from a hash of (radial, angular, k), so the puffs near the camera are the same
@@ -1167,8 +1192,8 @@ void FTexturePanels::Update(void* Camera, float Dt)
     for (FTexturePanelsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
     {
 #ifdef FREELANCER_RP9
-        // Port-only: puffs anchored in the ring instead of following the camera.
-        static int const S_PuffLayer = PortConfigInt("Render", "ring_puff_layer", 1);
+        // Nomad Legacy Engine: puffs anchored in the ring instead of following the camera.
+        static int const S_PuffLayer = NomadConfigInt("Render", "ring_puff_layer", 1);
         if (S_PuffLayer != 0 && RingLayerUpdate(this, N->Clouds, Camera, Dt))
             continue;
 #endif
@@ -1324,7 +1349,7 @@ void FTexturePanels::DrawPiece(void* Camera, int PieceIndex)
             if (G_PanelBatcher.Pipeline != nullptr)
             {
 #ifdef FREELANCER_RP9
-                // Port-only: the band is drawn by RP9 (planet_ring.hlsl) as a lit particle layer.
+                // Nomad Legacy Engine: the band is drawn by RP9 (planet_ring.hlsl) as a lit particle layer.
                 IRPPlanetSurface* RingScope = nullptr;
                 if (G_PanelBatcher.Pipeline->QueryInterface(Iids::RPPlanetSurface,
                                                             reinterpret_cast<void**>(&RingScope)) >= 0 &&
@@ -1445,22 +1470,18 @@ void FTexturePanels::DrawPanels(void* Camera)
     if (bLoaded == 0)
         return;
 #ifdef FREELANCER_RP9
-    // Port-only: the ring puff layer is seen from outside the ring zone's slab too (approaching
+    // Nomad Legacy Engine: the ring puff layer is seen from outside the ring zone's slab too (approaching
     // the plane from above); RingLayerUpdate leaves no puff active when nothing is in range.
-    static int const S_PuffLayer = PortConfigInt("Render", "ring_puff_layer", 1);
+    static int const S_PuffLayer = NomadConfigInt("Render", "ring_puff_layer", 1);
     if (S_PuffLayer == 0 && !(Visibility > kZero))
         return;
 #else
     if (!(Visibility > kZero))
         return;
 #endif
-    // 0x0050bca9..0x0050bcc6: every node of the +0x68 list -> FUN_00551500(node+8, camera, 0).
-    FTexturePanelsListNode* const Sentinel = ListSentinel;
-#ifdef FREELANCER_PARTICLE_FX
-    G_CloudsLightZone = Zone;
-#endif
 #ifdef FREELANCER_RP9
-    // Port-only (port.ini [Render] ring_dust): a ring with puffs is drawn as a lit dust volume
+    FTexturePanelsListNode* const Sentinel = ListSentinel;
+    // Nomad Legacy Engine (nomad_legacy_engine.ini [Render] ring_dust): a ring with puffs is drawn as a lit dust volume
     // instead (field_dust.cpp); the puff quads of this ring are skipped for the frame.
     if (Sentinel->Next != Sentinel && Zone != nullptr)
     {
@@ -1468,8 +1489,18 @@ void FTexturePanels::DrawPanels(void* Camera)
         FieldDustRingUpdate(Zone, RingLayerThickness, RingLayerDensity, Tint); // the fog experiment: off
     }
 #endif
+    DrawPuffs(Camera, 1.0f);
+}
+
+void FTexturePanels::DrawPuffs(void* Camera, float LayerOpacity)
+{
+    // 0x0050bca9..0x0050bcc6: every node of the +0x68 list -> FUN_00551500(node+8, camera, 0).
+    FTexturePanelsListNode* const Sentinel = ListSentinel;
+#ifdef FREELANCER_PARTICLE_FX
+    G_CloudsLightZone = Zone;
+#endif
     for (FTexturePanelsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
-        TexturePanelDrawClouds(N->Clouds, Camera, nullptr);
+        TexturePanelDrawClouds(N->Clouds, Camera, nullptr, LayerOpacity);
 #ifdef FREELANCER_PARTICLE_FX
     G_CloudsLightZone = nullptr;
 #endif
@@ -1482,6 +1513,7 @@ void FTexturePanels::Load(char const* IniPath,
 {
 #ifdef FREELANCER_RP9
     bRingLighting = true;
+    bLightCloud = IsLightCloudFile(IniPath);
 #endif
     // 0050a263..0050a271: a loaded ring is cleared first (slot 2).
     if (bLoaded != 0)
@@ -1492,7 +1524,7 @@ void FTexturePanels::Load(char const* IniPath,
     // with no null test.
     Zone = Universe::get_zone(QueryActiveSystemIdStarSys(), Nickname);
 #ifdef FREELANCER_RP9
-    // Port-only: a ring line naming a zone the loaded universe lacks (the system ini edited
+    // Nomad Legacy Engine: a ring line naming a zone the loaded universe lacks (the system ini edited
     // after the game started) crashed here; the ring stays unloaded instead.
     if (Zone == nullptr)
         return;
@@ -1592,7 +1624,7 @@ void FTexturePanels::Load(char const* IniPath,
                         bRingLighting = Reader.get_value_bool(0);
                     else if (Reader.is_value("fade_range"))
                     {
-                        // Port-only (2002 beta [Exterior] fade_range = far, near): the band fades
+                        // Nomad Legacy Engine (2002 beta [Exterior] fade_range = far, near): the band fades
                         // out between these distances as the camera closes in.
                         FadeFar = Reader.get_value_float(0);
                         FadeNear = Reader.get_value_float(1);
@@ -1603,7 +1635,7 @@ void FTexturePanels::Load(char const* IniPath,
 #ifdef FREELANCER_RP9
             else if (Reader.is_header("RingLayer"))
             {
-                // Port-only: where the ring's puff layer sits (see RingLayerUpdate).
+                // Nomad Legacy Engine: where the ring's puff layer sits (see RingLayerUpdate).
                 while (Reader.read_value())
                 {
                     if (Reader.is_value("thickness"))
@@ -1862,8 +1894,8 @@ namespace
 #ifdef FREELANCER_PARTICLE_FX
 namespace
 {
-    // Port-only (docs/particle_fx.md): the nebula puffs sorted back to front, with smooth
-    // fades, and drawn as soft particles (port.ini [Render]).
+    // Nomad Legacy Engine (docs/particle_fx.md): the nebula puffs sorted back to front, with smooth
+    // fades, and drawn as soft particles (nomad_legacy_engine.ini [Render]).
     struct FCloudQuad
     {
         float Depth;
@@ -1876,13 +1908,13 @@ namespace
 
     bool CloudsSorted()
     {
-        static int const S_Value = PortConfigInt("Render", "cloud_sort", 0);
+        static int const S_Value = NomadConfigInt("Render", "cloud_sort", 0);
         return S_Value != 0;
     }
 
     bool CloudsSmoothFade()
     {
-        static int const S_Value = PortConfigInt("Render", "cloud_smooth_fade", 0);
+        static int const S_Value = NomadConfigInt("Render", "cloud_smooth_fade", 0);
         return S_Value != 0;
     }
 
@@ -1890,7 +1922,7 @@ namespace
     // the puffs that are inside it. NebulaDrawCloudsPanels sets the zone for its draws.
     bool CloudsInsideOnly()
     {
-        static int const S_Value = PortConfigInt("Render", "cloud_inside_only", 0);
+        static int const S_Value = NomadConfigInt("Render", "cloud_inside_only", 0);
         return S_Value != 0;
     }
 
@@ -1933,8 +1965,8 @@ namespace
     // (90: 0/90/180/270 degrees) wins; with step 0 the range gives a uniform angle in +-range.
     double PuffRotation(void const* Puff, FCloudsPortParams const* PortParams)
     {
-        static float const S_IniStep = PortConfigFloat("Render", "puff_rotation_step", 90.0f);
-        static float const S_IniRange = PortConfigFloat("Render", "puff_rotation_range", 0.0f);
+        static float const S_IniStep = NomadConfigFloat("Render", "puff_rotation_step", 90.0f);
+        static float const S_IniRange = NomadConfigFloat("Render", "puff_rotation_range", 0.0f);
         float const Step = PortParams != nullptr && PortParams->RotationStep >= 0.0f ? PortParams->RotationStep : S_IniStep;
         float const Range =
             PortParams != nullptr && PortParams->RotationRange >= 0.0f ? PortParams->RotationRange : S_IniRange;
@@ -1953,7 +1985,7 @@ namespace
     // puff_shadow_floor: the share of its colour a puff keeps fully inside a planet's shadow.
     float PuffShadowFloor()
     {
-        static float const S_Floor = (std::max)(0.0f, (std::min)(1.0f, PortConfigFloat("Render", "puff_shadow_floor", 0.2f)));
+        static float const S_Floor = (std::max)(0.0f, (std::min)(1.0f, NomadConfigFloat("Render", "puff_shadow_floor", 0.2f)));
         return S_Floor;
     }
 
@@ -1984,7 +2016,7 @@ namespace
 // .text:00551500..0055240d (__thiscall, RET 8): this = the clouds object, arg1 = the camera,
 // arg2 = the exclusion manager handed to FUN_005513b0. No null tests anywhere: not on the camera,
 // its orientation, the pipeline, the vertex-buffer manager, the puff table or a puff.
-void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx)
+void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx, float LayerOpacity)
 {
     unsigned char* const B = Clouds->Raw;
     ICamera* const Cam = static_cast<ICamera*>(Camera);
@@ -2140,7 +2172,7 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
     // 0x005519ba..0x005519ed: RS 0x18 saved (into a zeroed local) then 5.
     int Saved18 = 0;
     Pipe->GetRenderState(D3DRS_ALPHAREF, &Saved18);
-    Pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+    Pipe->SetRenderState(D3DRS_ALPHAREF, static_cast<int>(5.0f * LayerOpacity + 0.5f));
 
     // 0x005519f3..0x00551a17: V = I3DMathEngine::InverseRotate (+0x34)(CamXform, N).
     FVector V;
@@ -2191,7 +2223,7 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
     FVertexMemoryLock Desc = {}; // [ESP+0xa0]: VB wrapper, FVF, start vertex, bits
     unsigned char** const Table = *reinterpret_cast<unsigned char***>(B);
 #ifdef FREELANCER_PARTICLE_FX
-    // Port-only: retail binds the first shape's texture for every puff, so the shapes of another
+    // Nomad Legacy Engine: retail binds the first shape's texture for every puff, so the shapes of another
     // texture drew as pieces of the first one. With several textures among the puff shapes the
     // quads are collected and drawn in runs of one texture.
     bool bMixedTextures = false;
@@ -2352,7 +2384,7 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
         Col[2] = *reinterpret_cast<float*>(Puff + 0x14);
 #ifdef FREELANCER_RP9
         {
-            // Port-only: a puff in a planet's shadow keeps only the floor of its colour (ring and
+            // Nomad Legacy Engine: a puff in a planet's shadow keeps only the floor of its colour (ring and
             // nebula puffs alike); alpha is left alone.
             float const Floor = PuffShadowFloor();
             if (Floor < 1.0f)
@@ -2420,6 +2452,8 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
                 Col[Channel] = static_cast<float>(Col[Channel] + (PortParams->DepthTint[Channel] - Col[Channel]) * T);
         }
 #endif
+        // Fade after native puff rejection and sun gain, before both diffuse packing paths.
+        Alpha2 *= LayerOpacity;
         // 0x00551e20..0x00551ef9: the diffuse word through _ftol (DAT_005c75d8 = 255.0f). With
         // alpha: A from alpha2, R G B from the colour. Without: A = 0xff and each channel is
         // colour * alpha2. Only the low byte of each _ftol survives the shifts and masks.
@@ -2528,7 +2562,7 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
 #endif
 #ifdef FREELANCER_RP9
         {
-            // Port-only: the quad's own turn in its plane (puff_rotation_step / puff_rotation_range),
+            // Nomad Legacy Engine: the quad's own turn in its plane (puff_rotation_step / puff_rotation_range),
             // added to the facing / spin angle above.
             double const Rot = PuffRotation(Puff, PortParams);
             if (Rot != 0.0)
@@ -2778,10 +2812,10 @@ int TexturePanelsFvfDiffuseNormalBytes(unsigned char FvfLow)
 #ifdef FREELANCER_RP9
 float TexturePanelsRayTransmittance(float const* From, float const* To, float SunRadius)
 {
-    // port.ini [Render] ring_sun_block: scales the band's opacity for the sun (0 = rings never
+    // nomad_legacy_engine.ini [Render] ring_sun_block: scales the band's opacity for the sun (0 = rings never
     // dim it). The band's own profile when RP9 read it back; else its average, about 0.6.
-    float const Block = PortConfigFloat("Render", "ring_sun_block", 1.0f);
-    if (!(Block > 0.0f) || PortConfigInt("Render", "planet_rings", 1) == 0)
+    float const Block = NomadConfigFloat("Render", "ring_sun_block", 1.0f);
+    if (!(Block > 0.0f) || NomadConfigInt("Render", "planet_rings", 1) == 0)
         return 1.0f;
     double const Ray[3] = {static_cast<double>(To[0]) - From[0], static_cast<double>(To[1]) - From[1],
                            static_cast<double>(To[2]) - From[2]};

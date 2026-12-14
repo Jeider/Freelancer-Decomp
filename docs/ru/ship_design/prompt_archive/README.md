@@ -1,5 +1,44 @@
 # Постоянный архив промптов кораблей: RH, BW, LI, BH, PI и CV
 
+**13 декабря 2026. BHP37 — финал.** Выбор относится к исходному листу. Точные три запроса и порядок входов [D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_07.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_07.md). Рецепт [D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\selected\bh_pirate_BHP37.json](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/selected/bh_pirate_BHP37.json).
+
+**12–13 декабря 2026. Barracuda BHP59–62.** Четыре вызова image_gen.imagegen. BHP59 использует BHP37 и вид штатного bh_elite. BHP60 и BHP61 взяты за основу BHP62. Запросы, входы и контрольные суммы [D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_16.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_16.md)
+
+**12 декабря 2026. Barracuda BHP56–58.** Три вызова image_gen.imagegen. Первые две пробы используют форму носа BHF20. У BHP58 изменены опора и наклон BHP56 по примеру штатного bh_elite. Запросы, входы и контрольные суммы [D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_15.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_15.md)
+
+**12 декабря 2026. Barracuda BHP52–55.** Шесть вызовов image_gen.imagegen, четыре концепта и два прохода для профилей. Для сравнения использовать BHP52_55_SIDE_R1. Запросы, исправления, входные изображения и контрольные суммы [D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_14.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_14.md)
+
+**12 декабря 2026. Barracuda BHP48–51.** Пять отдельных вызовов image_gen.imagegen, четыре листа для сравнения. Вариант BHP50_R1 заменяет первый BHP50. Входы, параметры, контрольные суммы и точные тексты [D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_13.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_13.md)
+
+**12 декабря 2026. BHP46 и BHP47.** Пять вызовов image_gen. Две конверсии грузовика, поправка масштаба и дополнительные ракурсы.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_12.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_12.md)
+
+**12 декабря 2026. BHP44 и BHP45.** Три вызова image_gen. Две пробы и план с профилем.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_11.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_11.md)
+
+**12 декабря 2026. BHP43.** Три вызова image_gen. Основной лист, вид сверху и спереди, поправка заднего вида.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_10.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_10.md)
+
+**12 декабря 2026. BH, BHP40–42.** Семь вызовов image_gen. Три идеи, виды Hammerhead и поправки ракурсов.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_09.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_09.md)
+
+**12 декабря 2026. BH, BHP38 и BHP39.** Пять вызовов image_gen, включая исправления нижних плавников и сравнение в плане.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_08.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_08.md)
+
+**12 декабря 2026. BHP37.** Семейство, профиль с планом и исправление проекции.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_07.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_07.md)
+
+**12 декабря 2026. BH · BHP35 и BHP36.** Смена компоновки после отклонения BHP33 и BHP34.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_06.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_06.md)
+
+**12 декабря 2026. BH · BHP33 и BHP34.** Два листа семейства, общий вид
+сбоку и его коррекция. BHP13 сохраняется как исторический рецепт.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\bh_pirate_round_05.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/bh_pirate_round_05.md)
+
+**12 декабря 2026. Проба EP53–EP55.** Три варианта и четыре правки
+вида сверху. Выбор EP48–EP52 сохраняется.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\prompt_archive\cv_pir_bird_round_14.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/prompt_archive/cv_pir_bird_round_14.md)
+
 **4 декабря: все EP48–EP52 отмечены выбранными.** Запросы, референсы и PNG
 сохранены без изменений; галерея и записи содержат новый статус. Возврат к теме:
 [D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/SELECTED_CONCEPT.md).

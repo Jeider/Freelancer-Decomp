@@ -8,16 +8,17 @@
 #include "hud_status_core.h"
 #ifdef FREELANCER_RPG_WORLD
 #include "train_courier_hud.h"
+#include "player_cargo_loading.h"
 #include <windows.h>
 namespace { WinControl* CourierTimer=nullptr; WinControl* CourierReturnTimer=nullptr; }
 #endif
 #ifdef FREELANCER_MOD_PLUGINS
-#include "port_plugins.h"     // port-only mod plugins (Invisibility)
+#include "nomad_plugins.h"     // Nomad Legacy Engine mod plugins (Invisibility)
 #include "cli_projectile_fx.h"  // CliShipActivateEquip
 #include "player_spawn.h"      // GetPlayerConnectionId
 #endif
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h"     // port-only adoxa patches (DisableAutoLevelToggle)
+#include "nomad_plugins.h"     // Nomad Legacy Engine adoxa patches (DisableAutoLevelToggle)
 #endif
 
 #include "character_select_equip.h"
@@ -35,7 +36,7 @@ namespace { WinControl* CourierTimer=nullptr; WinControl* CourierReturnTimer=nul
 #include "DALib.h"
 #include "game_options.h"
 #include "globals.h"
-#include "widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "widescreen.h"   // Nomad Legacy Engine (FREELANCER_WIDESCREEN_SUPPORT)
 #include "hud_command_dispatch.h"
 #include "hud_targetable_objects.h"
 #include "hud_weapon_groups.h"
@@ -321,7 +322,7 @@ void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
     float const HalfThickness =
         static_cast<float>(static_cast<double>(SurfaceHeight) * kHalfThicknessPerLine);
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
+    // Nomad Legacy Engine Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below.
     int const SegmentWidth = static_cast<int>(WidescreenEquivalentSurfaceWidth() * kSegmentWidthA *
                                               kSegmentWidthB); // ftol
@@ -704,7 +705,7 @@ void HUD_Status::Slot13(bool bHide)
 void HUD_Status::Slot14()
 {
     if (HealthOwnsShipView(this)) return;
-    // Port-only, from HudStatus.dll (0x00418d90): HUD_Target::Slot14's part-cache branch
+    // Nomad Legacy Engine, from HudStatus.dll (0x00418d90): HUD_Target::Slot14's part-cache branch
     // (FUN_004e3c90 0x004e3ce6..0x004e3ed2) for the status panel's view object, the player ship.
     // Gated by option 0xa ("HUD") rather than 0xb, always the fixed orbit, no wire sphere, no
     // scan sweep and no sub-target bracket.
@@ -1194,6 +1195,7 @@ void HUD_Status::Draw()
     RefreshWeaponRows();
     PlayerTurretHud::UpdateRows(this);
  #ifdef FREELANCER_RPG_WORLD
+    PlayerCargoLoading::UpdateManifest(this);
     if(CourierTimer) {
         TrainCourierHud hud;
         HMODULE content=GetModuleHandleA("Content.dll");
@@ -2050,7 +2052,7 @@ namespace
 #ifdef FREELANCER_FLSHARP
 void HudStatusSetAutoLevelState(bool bOn)
 {
-    // Port-only (FLSharp flight_controls_fix): DAT_00612700 resynced with the behaviour.
+    // Nomad Legacy Engine (FLSharp flight_controls_fix): DAT_00612700 resynced with the behaviour.
     G_StatusAutoLevel = bOn ? 1 : 0;
 }
 #endif
@@ -2363,10 +2365,10 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case 0x3e:
         // 0x004dbe07: FUN_004c79a0 with the flipped toggle.
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's "Disable auto-level toggling" exe patch (0x004dbe0f SETE -> SETNE,
+        // Nomad Legacy Engine, adoxa's "Disable auto-level toggling" exe patch (0x004dbe0f SETE -> SETNE,
         // file offset 0xdbe10 94 -> 95): the key keeps the current state instead of flipping it,
         // so auto-level can stay off for roll.
-        if (PORT_PLUGIN_ON("DisableAutoLevelToggle"))
+        if (NOMAD_PLUGIN_ON("DisableAutoLevelToggle"))
             G_StatusAutoLevel = (G_StatusAutoLevel != 0) ? 1 : 0;
         else
 #endif
@@ -2398,7 +2400,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
 
     case 0x8e:
     {
-        // Port-only, the mod's Invisibility.dll: toggle the cloaking device. The plugin hid this
+        // Nomad Legacy Engine, the mod's Invisibility.dll: toggle the cloaking device. The plugin hid this
         // behind Ctrl + the collect-loot key (0x004dbae3), flipped a private flag (so its first
         // press switched off) and called the local server directly (single player only); here
         // it is its own rebindable command, toggled from the device's real state through the

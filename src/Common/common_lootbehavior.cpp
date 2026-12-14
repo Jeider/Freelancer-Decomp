@@ -6,7 +6,7 @@
 
 #include "common_lootbehavior.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #endif
 
 #include "common_aisteer.h"        // FAiTarget
@@ -290,9 +290,9 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
     ScanList const* List = nullptr;
     (void)Sys->Timers.GetOwnScanList(List, 0x10000000);   // 062ce948, loot class
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's chklootvol.dll (docs/adoxa.md): loot whose unit volume exceeds the free
+    // Nomad Legacy Engine, adoxa's chklootvol.dll (docs/adoxa.md): loot whose unit volume exceeds the free
     // hold is skipped, so the NPC does not freeze chasing loot it can never pick up.
-    bool const bCheckVolume = PORT_PLUGIN_ON("chklootvol");
+    bool const bCheckVolume = NOMAD_PLUGIN_ON("chklootvol");
     float const HoldRemaining = bCheckVolume
         ? static_cast<CShip const*>(CObjectOfClass(OwnShip(Sys), CObject::ClassShip))->get_cargo_hold_remaining()
         : 0.0f;

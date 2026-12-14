@@ -1,7 +1,7 @@
 # Asteroid and debris relief normals (RP9)
 
 Not in the original game. Part of the Direct3D 9 renderer (`FreelancerRp9`); switched at run time by
-`port.ini` `[Render]`, all keys restart-required:
+`nomad_legacy_engine.ini` `[Render]`, all keys restart-required:
 
 ```ini
 rock_normals = 1          ; master switch

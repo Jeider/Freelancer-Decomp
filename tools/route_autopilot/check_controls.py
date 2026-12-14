@@ -227,7 +227,7 @@ unsigned login=1;
 unsigned currentSystem=55;
 unsigned GetPlayerConnectionId(){return login;}
 unsigned GetPlayerStarSystemIdRetail(){return currentSystem;}
-int PortConfigInt(char const*,char const*,int fallback){return fallback;}
+int NomadConfigInt(char const*,char const*,int fallback){return fallback;}
 struct Request {V from,to;unsigned object,system;};
 std::vector<Request> requests;
 void RequestBestPathRetail(Vector const&,Vector const&,unsigned,unsigned);

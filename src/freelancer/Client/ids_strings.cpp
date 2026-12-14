@@ -7,7 +7,7 @@
 #include "ids_strings.h"
 #include "inventory_categories.h"
 #include "equipment_slot_text.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include <string>
 #include "player_turret_hud.h"
 #include "player_flight_actions.h"
@@ -94,7 +94,7 @@ unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
 {
     if (Ids == InventoryCategories::BoostersName || Ids == InventoryCategories::KeysName)
     {
-        bool const ru = _stricmp(PortLanguage(), "ru") == 0;
+        bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
         wchar_t const* text = Ids == InventoryCategories::BoostersName
             ? (ru ? L"\u0423\u0441\u0438\u043b\u0438\u0442\u0435\u043b\u0438" : L"Boosters")
             : (ru ? L"\u041a\u043b\u044e\u0447\u0438" : L"Keys");
@@ -105,7 +105,7 @@ unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
     }
     if (Ids >= 0x7f5300 && Ids <= 0x7f5307)
     {
-        bool const ru = _stricmp(PortLanguage(), "ru") == 0;
+        bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
         std::wstring text = Ids == 0x7f5307
             ? (ru ? L"\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0440\u0435\u043c\u043e\u043d\u0442: \u0432\u043a\u043b/\u0432\u044b\u043a\u043b" : L"Automatic repair: on/off")
             : Ids == 0x7f5306
@@ -429,7 +429,7 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
                         AppendIdsStringOrWarn(&Cursor, End, 0x331b);
                         AppendIdsStringOrWarn(&Cursor, End, 1);
 #ifdef FREELANCER_JFLP
-                        // Port-only: the letter first, as jflp.dll does in the branch below.
+                        // Nomad Legacy Engine: the letter first, as jflp.dll does in the branch below.
                         AppendIdsStringOrWarn(&Cursor, End, ((Zone >> 3) & 7) + 0x506);
                         AppendIdsStringOrWarn(&Cursor, End, (Zone & 7) + 0x514);
 #else
@@ -449,7 +449,7 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
                         AppendIdsStringOrWarn(&Cursor, End, Override * 0xc8 + 0x50fa0);
                         AppendIdsStringOrWarn(&Cursor, End, 1);
 #ifdef FREELANCER_JFLP
-                        // Port-only (jflp.dll ADDR_LETTER3a/b, the pushes at 0x004baee8 /
+                        // Nomad Legacy Engine (jflp.dll ADDR_LETTER3a/b, the pushes at 0x004baee8 /
                         // 0x004baf52 swapped): the column letter before the row digit.
                         AppendIdsStringOrWarn(&Cursor, End, ((Zone >> 3) & 7) + 0x506);
                         AppendIdsStringOrWarn(&Cursor, End, (Zone & 7) + 0x514);

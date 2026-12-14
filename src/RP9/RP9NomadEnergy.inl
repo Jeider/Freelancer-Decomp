@@ -5,7 +5,7 @@ void FDirectX9::ExNomadEnergyPrepare()
     if(!E || !Device_ || E->bNomadEnergyPrepared) return;
     E->bNomadEnergyPrepared=true;
     E->bNomadEnergyEnabled=ReadShadowSetting("nomad_energy_fx",1,0,1)>0.5f &&
-        ReadShadowSetting("nomad_shader",1,0,1)>0.5f && ReadPortFade("surface_shaders")>0.5f;
+        ReadShadowSetting("nomad_shader",1,0,1)>0.5f && ReadNomadFade("surface_shaders")>0.5f;
     E->NomadEnergyStrength=ReadShadowSetting("nomad_energy_glow",0.7f,0,2);
     if(E->bNomadEnergyEnabled && E->NomadEnergyStrength>0 &&
        !ExCompileShaderPair("nomad_energy.hlsl",&E->NomadEnergyVs,&E->NomadEnergyPs))

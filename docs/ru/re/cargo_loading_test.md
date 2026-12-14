@@ -81,7 +81,7 @@
 
 ## Настройки
 
-Файл: [D:\Games\FL_MOD\bin\port.ini](D:/Games/FL_MOD/bin/port.ini).
+Файл: [D:\Games\FL_MOD\bin\nomad_legacy_engine.ini](D:/Games/FL_MOD/bin/nomad_legacy_engine.ini).
 
 ```ini
 [CargoLoadingTest]

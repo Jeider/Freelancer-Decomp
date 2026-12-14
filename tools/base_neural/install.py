@@ -49,11 +49,11 @@ def stage(game):
         relative='bin/'+name
         copy(binary/name,payload/relative)
         files[relative]={'before':digest(game/relative),'after':digest(payload/relative)}
-    original=(game/'bin/port.ini').read_bytes()
+    original=(game/'bin/nomad_legacy_engine.ini').read_bytes()
     config=re.sub(rb'(?ims)^\[BaseNeural\][^\r\n]*\r?\n.*?(?=^\[|\Z)',b'',original).rstrip()+b'\r\n\r\n'
     config+=b'[BaseNeural]\r\nenabled=0\r\nmode=2\r\nresult_deadline_ms=250\r\nblend_strength=1\r\nsupersample_scale=1.0\r\n'
-    (payload/'bin/port.ini').write_bytes(config)
-    files['bin/port.ini']={'before':digest(game/'bin/port.ini'),'after':digest(payload/'bin/port.ini')}
+    (payload/'bin/nomad_legacy_engine.ini').write_bytes(config)
+    files['bin/nomad_legacy_engine.ini']={'before':digest(game/'bin/nomad_legacy_engine.ini'),'after':digest(payload/'bin/nomad_legacy_engine.ini')}
     deps={p.relative_to(game).as_posix():digest(p) for p in (game/'bin').glob('*.dll') if p.name.lower()!='rp9.dll'}
     for name in ('freelancer.ini','dacom.ini'):
         p=game/'bin'/name

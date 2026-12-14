@@ -138,7 +138,7 @@ def check_native():
     shaders = native / 'DATA_EXTRA/SHADERS'
     shaders.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / 'DATA_EXTRA/SHADERS/surface_material.hlsl', shaders / 'surface_material.hlsl')
-    (native / 'bin/port.ini').write_text('[Render]\nrock_debug = 0\n')
+    (native / 'bin/nomad_legacy_engine.ini').write_text('[Render]\nrock_debug = 0\n')
     source = (ROOT / 'tools/nebula_control/check_object_fog.cpp').read_text()
     source = '#include "server_asteroid_fade.h"\n' + source[:source.index(' for(float keep:')]
     source += '\n#include "asteroid_spawn_cases.inl"\n#include "open_asteroid_spawn_cases.inl"\nreturn 0;\n}\n'

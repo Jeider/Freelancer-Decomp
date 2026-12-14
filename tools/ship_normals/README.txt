@@ -30,7 +30,7 @@ renderer no longer loads or binds them, so they consume no GPU memory.
 Generic instancing is bypassed for selected objects to retain per-material scope.
 Actual FPS impact must be measured in gameplay.
 
-[Render] in port.ini: ship_normals defaults to 1; ship_normal_strength defaults
+[Render] in nomad_legacy_engine.ini: ship_normals defaults to 1; ship_normal_strength defaults
 to 0.25 (one quarter of strength 1; range 0..4). Slope is limited to
 2 (about 63 degrees). The player retains the previous 2000..6000 metre fade.
 NPC CAPITAL and solar battleship hulls fade at 320..400 metres.

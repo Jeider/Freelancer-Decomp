@@ -88,7 +88,7 @@ def check():
     stub+='''
 int quality=3;bool fogEnabled=true,paintEnabled=true,compositeEnabled=true;
 namespace GraphicsSettings {enum {Nebulae};int Get(int){return quality;}}
-int PortConfigInt(char const*,char const* key,int value){
+int NomadConfigInt(char const*,char const* key,int value){
  if(!strcmp(key,"nebula_object_fog_shape_test"))return int(fogEnabled);
  if(!strcmp(key,"nebula_asteroid_fog_paint_test"))return int(paintEnabled);
  if(!strcmp(key,"nebula_object_composite_test"))return int(compositeEnabled);
@@ -134,7 +134,7 @@ def prepare():
     checks=json.loads((OUT/'checks.json').read_text());assert checks['passed'] and checks['sources']==hashes()
     assert base.digest(OUT/'audit.json')==checks['audit_sha256']
     deps,count=base.verify_imports(('freelancer.exe',))
-    guards={str(base.GAME/n):base.digest(base.GAME/n) for n in ('Common.dll','RP9.dll','RP9.pdb','Shading.dll','Content.dll','Server.dll','port.ini')}
+    guards={str(base.GAME/n):base.digest(base.GAME/n) for n in ('Common.dll','RP9.dll','RP9.pdb','Shading.dll','Content.dll','Server.dll','nomad_legacy_engine.ini')}
     guards.update(json.loads((OUT/'audit.json').read_text())['inputs'])
     plan={'installed':False,'game_launched':False,'data_changed':False,'cache_cleared':False,
         'checks_sha256':base.digest(OUT/'checks.json'),'sources':checks['sources'],'guards':guards,

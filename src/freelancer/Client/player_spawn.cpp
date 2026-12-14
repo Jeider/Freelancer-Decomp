@@ -7,10 +7,11 @@
 #include "player_spawn.h"
 #include "player_ship_transfer.h"
 #include "player_route.h"
+#include "player_magnet.h"
 #include "hud_element_list.h"
 #include "hud_contact_list.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa patches (DisableLevelCameraToggle)
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa patches (DisableLevelCameraToggle)
 #endif
 #include "client_objdb.h"
 
@@ -481,8 +482,10 @@ bool UpdatePlayerShipTransfer()
     auto* prepared = PreparePlayerShipInSpace(p.ship.ShipArchetype, parms);
     if (!prepared) { cancel(); return true; }
     bool committed = false;
-    for (int attempt = 0; attempt < (p.returning ? 6 : 1); ++attempt) {
-        if (p.returning) {
+    // Cargo exits are placed by the server against the live collision scene.
+    bool const verticalExit = p.returning && p.purpose != Purpose::CargoLeave;
+    for (int attempt = 0; attempt < (verticalExit ? 6 : 1); ++attempt) {
+        if (verticalExit) {
             auto* raw = static_cast<CShip*>(prepared->Object);
             Vector minimum, maximum;
             float roof = previous->Object->get_surface_extents(minimum, maximum) ? maximum.y : previous->Object->get_radius();
@@ -503,6 +506,7 @@ bool UpdatePlayerShipTransfer()
         DiscardPreparedPlayerShip(prepared); cancel(); return true;
     }
     // Everything below runs synchronously before the next simulation step.
+    PlayerMagnet::Cancel(); // Detach the beam while its original ship still exists.
     PlayerRoute::Cancel(false);
     BindPreparedPlayerShip(prepared);
     SetPlayerShipArchetypeIdRetail(p.ship.ShipArchetype);
@@ -552,7 +556,7 @@ static void InitializePlayerShipControls(CShip* Ship)
     // the same policy as a normal launch before the camera or mouse uses it.
     // Otherwise a non-leveling camera drives camera-relative steering with an
     // obsolete world-up vector, scrambling pitch/yaw after either transfer.
-    if (PORT_PLUGIN_ON("DisableLevelCameraToggle"))
+    if (NOMAD_PLUGIN_ON("DisableLevelCameraToggle"))
     {
         G_SpaceApp.ThirdPerson.bCameraLevelEnabled = 0;
         if (IBehaviorManager* const Manager = GetBehaviorManager(static_cast<IObjRW*>(GetPlayerObjRW())))

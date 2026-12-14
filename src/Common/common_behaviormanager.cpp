@@ -30,6 +30,7 @@
 #include "common_universe.h"
 #include "dacom.h"
 #include "cargo_loading.h"
+#include "common_train.h"
 
 // UpdateAttackTargetOverride (FUN_062ed780, item 1896) is TargetManager::UpdateAttackTargetOverride
 // (common_targetmanager.cpp); FUN_062ecaf0 (item 1869) is
@@ -332,10 +333,35 @@ bool IBehaviorManager::enable_maneuver(int Maneuver, bool bEnable)
     return true;
 }
 
+static bool IsRestrictedTransportManeuver(SystemManager* Sys, int Maneuver)
+{
+    if (!Sys || (Maneuver != 7 && Maneuver != 10))
+        return false;
+    auto* Self = Sys->SelfTarget.Iface;
+    return Self && Self->is_player() && CargoLoading::IsTransport(Self->cobject());
+}
+
+static bool IsTransportPassage(SystemManager* Sys, IObjRW const* Target)
+{
+    unsigned Type = 0;
+    if (!Target || Target->get_type(Type) != 0)
+        return false;
+    if (Type & 0x80u) // TRADELANE_RING
+        return true;
+    return (Type & 0x40u) && CmnTrain::IsLocomotive(Sys->SelfTarget.Iface->cobject()); // JUMP_GATE
+}
+
 EvaluateResult IBehaviorManager::external_player_evaluate(int PlayerIndex)
 {
-    if((PlayerIndex==7 || PlayerIndex==10) && Sys && Sys->SelfTarget.Iface &&
-       Sys->SelfTarget.Iface->is_player() && CargoLoading::IsTransport(Sys->SelfTarget.Iface->cobject()))return EvalSkip;
+    if (IsRestrictedTransportManeuver(Sys, PlayerIndex))
+    {
+        if (PlayerIndex == 10)
+            return EvalSkip;
+        IObjRW* Target = nullptr;
+        Sys->SelfTarget.Iface->get_target(Target);
+        if (!IsTransportPassage(Sys, Target))
+            return EvalSkip;
+    }
     // .text:062d3f40-062d3f82, RET 0x4. 062d3f42-062d3f56: LockManeuversByte (+0xbc) set and
     // PlayerIndex != CurrentBehaviorIndex (+0xc0) -> 2. 062d3f58-062d3f65: ManeuverMask
     // (+0xb8) & (2 << (PlayerIndex & 0x1f)) -> 2. 062d3f67-062d3f7a: tail-jump into
@@ -554,9 +580,16 @@ void IBehaviorManager::set_content_callback(pub::AI::ContentCallback* Callback)
 bool IBehaviorManager::set_current_directive(IDirectiveInfo const& Dir,
                                               pub::AI::BaseOp const* Op)
 {
-    int const* requested=reinterpret_cast<int const*>(&Dir);
-    if(requested[0]==1 && (requested[2]==7 || requested[2]==10) && Sys && Sys->SelfTarget.Iface &&
-       Sys->SelfTarget.Iface->is_player() && CargoLoading::IsTransport(Sys->SelfTarget.Iface->cobject()))return false;
+    int const* const Incoming = reinterpret_cast<int const*>(&Dir);
+    if (Incoming[0] == 1 && IsRestrictedTransportManeuver(Sys, Incoming[2]))
+    {
+        if (Incoming[2] == 10 || !Op)
+            return false;
+        // The route pilot may issue a dock command for a different object than the HUD target.
+        auto const* Dock = static_cast<pub::AI::DirectiveDockOp const*>(Op);
+        if (!IsTransportPassage(Sys, Sys->Timers.FindVerifiedObject(&Dock->DockObjectId)))
+            return false;
+    }
     // .text:062d3d70-062d3e60 (Common.dll.txt 213539-213634), RET 8. Rewritten 2026-09-24
     // (claude-code:w4-behaviormgr-stubs): the earlier body skipped both FUN_062d3420 calls
     // and FUN_062ec970 ("BLOCKED"), and on every other directive returned true without
@@ -566,7 +599,6 @@ bool IBehaviorManager::set_current_directive(IDirectiveInfo const& Dir,
     // 062d3d79-062d3d8e: the three dwords go to +0xC4 first; every branch reads them back.
     std::memcpy(DirectiveStorage, &Dir, sizeof(DirectiveStorage));
     int* const Stored = reinterpret_cast<int*>(DirectiveStorage);
-    int const* const Incoming = reinterpret_cast<int const*>(&Dir);
 
     if (Incoming[0] == 0)
     {

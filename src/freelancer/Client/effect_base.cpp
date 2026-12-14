@@ -285,12 +285,10 @@ void EffectFreezeToWorld(FEffectBase* This)
 
     if (EffectWatchedObject(This) == nullptr)
     {
-        // 0x004f7dd4: FUN_004f7af0 inlined (link unless linked or dead, RefCount++).
+        // The owner can disappear during a ship transfer. Its engine instance
+        // can no longer supply a world transform.
         EffectTypeListLink(This);
-        // 0x004f7e17: `CALL FUN_004f7db0` on the same object. The index is still set and the
-        // watcher still empty, so retail recurses until the stack runs out if this is reached;
-        // reproduced as written.
-        EffectFreezeToWorld(This);
+        This->EngineIndex = -1;
         This->Flags08 = static_cast<unsigned char>(This->Flags08 | 2u);
         return;
     }
@@ -304,19 +302,7 @@ void FEffectBase::Kill()
     // FUN_004f7bd0.
     EffectTypeListLink(This);      // 0x004f7bd6..0x004f7c18 inlined
 
-    if (This->EngineIndex != -1)
-    {
-        if (EffectWatchedObject(This) == nullptr)
-        {
-            // 0x004f7c37: `CALL FUN_004f7bd0` on itself, then the flag. Same unbounded recursion
-            // as FUN_004f7db0's; reproduced as written.
-            EffectKill(This);
-            This->Flags08 = static_cast<unsigned char>(This->Flags08 | 2u);
-            return;
-        }
-        EffectBakeInstance(This);
-    }
-
+    EffectFreezeToWorld(This);
     This->Flags08 = static_cast<unsigned char>(This->Flags08 | 2u);   // 0x004f7d04
 }
 

@@ -1,4 +1,4 @@
-// Port-only (RP9) field dust: a faint lit dust volume filling an asteroid field's zone ellipsoid.
+// Nomad Legacy Engine (RP9) field dust: a faint lit dust volume filling an asteroid field's zone ellipsoid.
 // See field_dust.h and docs/re/asteroid_far_look.md ("Field dust").
 
 #include "field_dust.h"
@@ -13,7 +13,7 @@
 #include "common_misc.h" // ICamera
 #include "common_universe.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render/IRenderPipeline.h"
 #include "render/IRenderPipelineEx.h"
 #include "render_ex.h"
@@ -282,7 +282,7 @@ namespace
 
     bool GatesPass(int Enclosure)
     {
-        static int const S_Enabled = PortConfigInt("Render", "field_dust", 1);
+        static int const S_Enabled = NomadConfigInt("Render", "field_dust", 1);
         if (S_Enabled == 0 || Enclosure == 2 || !RenderEx::IsAvailable())
             return false;
         if (GetGameOption(kGameOptEffectsGroup) == 0 || GetGameOption(kGameOptAsteroids) == 0)
@@ -294,7 +294,7 @@ namespace
     // A ring's dust needs the extension and a depth buffer, not the asteroid options.
     bool RingGatesPass()
     {
-        static int const S_Enabled = PortConfigInt("Render", "ring_dust", 0);
+        static int const S_Enabled = NomadConfigInt("Render", "ring_dust", 0);
         if (S_Enabled == 0 || !RenderEx::IsAvailable() || GetGameOption(kGameOptEffectsGroup) == 0)
             return false;
         FRPExCaps Caps;
@@ -336,23 +336,23 @@ namespace
 
         // The extinction per metre at full density: about the opacity through the slab (ring_dust_opacity)
         // scaled by the layer's density.
-        static float const S_Opacity = (std::max)(0.0f, PortConfigFloat("Render", "ring_dust_opacity", 1.0f));
+        static float const S_Opacity = (std::max)(0.0f, NomadConfigFloat("Render", "ring_dust_opacity", 1.0f));
         D.Sigma = S_Opacity * (std::max)(0.05f, Density) * 0.9f / Thickness;
 
         FDustParams& P = D.P;
         P.MaxOpacity = 0.6f;
         P.Ambient = 0.10f;
-        P.Brightness = (std::max)(0.0f, PortConfigFloat("Render", "ring_dust_brightness", 1.1f));
+        P.Brightness = (std::max)(0.0f, NomadConfigFloat("Render", "ring_dust_brightness", 1.1f));
         P.Forward = 0.65f;       // ice: the glow against the sun
         P.ForwardWeight = 0.6f;
         P.Back = 0.25f;
-        P.NoiseScale = (std::max)(100.0f, PortConfigFloat("Render", "ring_dust_noise_scale", 700.0f));
+        P.NoiseScale = (std::max)(100.0f, NomadConfigFloat("Render", "ring_dust_noise_scale", 700.0f));
         P.Coverage = 0.45f;
         P.Softness = 0.25f;
-        P.Clump = (std::max)(0.0f, (std::min)(1.0f, PortConfigFloat("Render", "ring_dust_clump", 0.85f)));
+        P.Clump = (std::max)(0.0f, (std::min)(1.0f, NomadConfigFloat("Render", "ring_dust_clump", 0.85f)));
         P.Steps = 8;
         P.LodDistance = 1.0e9f;  // always sampled: the closed form has no hole
-        D.ClearRadius = (std::max)(1.0f, PortConfigFloat("Render", "ring_dust_clear", 25.0f));
+        D.ClearRadius = (std::max)(1.0f, NomadConfigFloat("Render", "ring_dust_clear", 25.0f));
         D.FarDist = Outer * 8.0f;
         D.FarFade = Outer * 4.0f;
 
@@ -385,7 +385,7 @@ namespace
         auto const Found = G_Fields.find(Field);
         if (Found != G_Fields.end())
             return Found->second.get();
-        static int const S_Auto = PortConfigInt("Render", "field_dust_auto", 0);
+        static int const S_Auto = NomadConfigInt("Render", "field_dust_auto", 0);
         if (S_Auto == 0 || Field->FlagF8 == 0)
             return nullptr;
         std::unique_ptr<FDustField>& Slot = G_Fields[Field];
@@ -629,7 +629,7 @@ void FieldDustShutdown()
 
 void FieldDustPrepareSystem()
 {
-    if (!GatesPass(0) || (G_Fields.empty() && PortConfigInt("Render", "field_dust_auto", 0) == 0)) return;
+    if (!GatesPass(0) || (G_Fields.empty() && NomadConfigInt("Render", "field_dust_auto", 0) == 0)) return;
     RuntimeHitchScope Hitch("preload", "field dust shaders noise and target");
     auto* Ex = RenderEx::GetPipelineEx();
     if (!G_bProgramsTried)
@@ -639,7 +639,7 @@ void FieldDustPrepareSystem()
         Ex->CreateExProgram(RenderEx::GetExtraData(), kShader, "VSMain", "PSComposite", &G_CompositeProgram);
     }
     SpaceHazeEnsureNoise();
-    EnsureTarget(Ex, (std::max)(0.25f, (std::min)(1.0f, PortConfigFloat("Render", "field_dust_resolution", 0.5f))));
+    EnsureTarget(Ex, (std::max)(0.25f, (std::min)(1.0f, NomadConfigFloat("Render", "field_dust_resolution", 0.5f))));
 }
 
 void FieldDustDraw(ICamera* Cam, float Near, float Far, int Enclosure)
@@ -654,11 +654,11 @@ void FieldDustDraw(ICamera* Cam, float Near, float Far, int Enclosure)
     if (!bFields && !bRings)
         return;
     // Fields only take part when one has [FieldDust] or the auto switch can give one the defaults.
-    static int const S_Auto = PortConfigInt("Render", "field_dust_auto", 0);
+    static int const S_Auto = NomadConfigInt("Render", "field_dust_auto", 0);
     if ((!bFields || (G_Fields.empty() && S_Auto == 0)) && !bRings)
         return;
     static float const S_Resolution =
-        (std::max)(0.25f, (std::min)(1.0f, PortConfigFloat("Render", "field_dust_resolution", 0.5f)));
+        (std::max)(0.25f, (std::min)(1.0f, NomadConfigFloat("Render", "field_dust_resolution", 0.5f)));
 
     IRenderPipelineEx* const Ex = RenderEx::GetPipelineEx();
     IRPDrawEx* const DrawEx = RenderEx::GetDrawEx();

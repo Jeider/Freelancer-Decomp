@@ -38,7 +38,7 @@ can regenerate buckets. Static frames use one textured quad / 2 triangles.
 Managed textures survive D3D9 reset; MouseShutdown releases them.
 Allocation/upload failure or unknown shape uses the original cursor.
 
-Render settings in bin/port.ini:
+Render settings in bin/nomad_legacy_engine.ini:
   [Render]
   vector_cursors = 0
 disables the prototype after restarting. Default is 1 in RP9 builds.

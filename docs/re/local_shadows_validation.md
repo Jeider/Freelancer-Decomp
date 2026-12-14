@@ -103,7 +103,7 @@ checks that strength zero restores illumination, and confirms a caster beyond
 200 metres does not occlude. It also checks the 80-200 metre fade. The user has
 confirmed the rh_biz fix; the new soft profile still needs in-game visual review.
 
-## Configuration (port.ini, [Render], restart required)
+## Configuration (nomad_legacy_engine.ini, [Render], restart required)
 
 | Key | Default | Meaning |
 | --- | --- | --- |

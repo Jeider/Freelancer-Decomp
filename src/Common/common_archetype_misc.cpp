@@ -9,12 +9,12 @@
 
 #include "common_archetype.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "port_plugins.h" // port-only mod plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine mod plugins
 #include "common_mod_plugins_api.h"
 #include <set>
 #endif
 #ifdef FREELANCER_ADOXA
-#include "common_adoxa.h" // port-only adoxa plugins
+#include "common_adoxa.h" // Nomad Legacy Engine adoxa plugins
 #include "common_adoxa_api.h"
 #include <cstdlib>
 #endif
@@ -291,10 +291,10 @@ namespace Archetype
             return true;
         }
 #ifdef FREELANCER_MOD_PLUGINS
-        // Port-only, the mod's PowerDamage.dll (docs/mod_plugins.md): force_energy_damage = true
+        // Nomad Legacy Engine, the mod's PowerDamage.dll (docs/mod_plugins.md): force_energy_damage = true
         // keeps this explosion's energy damage when [ModServer] no_energy_damage switches it off.
         // The plugin read only DATA\EQUIPMENT\weapon_equip.ini; every [Explosion] is read here.
-        if (PORT_PLUGIN_ON("PowerDamage") && Reader.is_value("force_energy_damage"))
+        if (NOMAD_PLUGIN_ON("PowerDamage") && Reader.is_value("force_energy_damage"))
         {
             if (Reader.get_value_bool(0))
                 ModForcedEnergyExplosions().insert(this);
@@ -302,9 +302,9 @@ namespace Archetype
         }
 #endif
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's criticalhit.dll (docs/adoxa.md), on retail's unknown-key path
+        // Nomad Legacy Engine, adoxa's criticalhit.dll (docs/adoxa.md), on retail's unknown-key path
         // (0630bb21): critical_hit = <percent>, <multiplier>.
-        if (PORT_PLUGIN_ON("criticalhit") && Reader.is_value("critical_hit"))
+        if (NOMAD_PLUGIN_ON("criticalhit") && Reader.is_value("critical_hit"))
         {
             float Probability = Reader.get_value_float(0) / 100.0f;
             if (Probability > 0.0f && !Reader.is_value_empty(1))
@@ -330,7 +330,7 @@ std::map<Archetype::Explosion const*, std::pair<float, float>>& AdoxaCriticalHit
 
 float __cdecl AdoxaCriticalHitMultiplier(Archetype::Explosion const* Explosion)
 {
-    if (!PORT_PLUGIN_ON("criticalhit"))
+    if (!NOMAD_PLUGIN_ON("criticalhit"))
         return 1.0f;
     std::map<Archetype::Explosion const*, std::pair<float, float>>::const_iterator const Found =
         AdoxaCriticalHits().find(Explosion);
@@ -349,6 +349,6 @@ std::set<Archetype::Explosion const*>& ModForcedEnergyExplosions()
 
 bool __cdecl ModExplosionForcesEnergyDamage(Archetype::Explosion const* Explosion)
 {
-    return PORT_PLUGIN_ON("PowerDamage") && ModForcedEnergyExplosions().count(Explosion) != 0;
+    return NOMAD_PLUGIN_ON("PowerDamage") && ModForcedEnergyExplosions().count(Explosion) != 0;
 }
 #endif

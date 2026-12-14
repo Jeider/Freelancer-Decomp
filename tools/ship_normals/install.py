@@ -39,7 +39,7 @@ def with_strength(raw, strength):
 
 def allowed(relative):
     p=Path(relative)
-    return relative in FIXED+EQUIPMENT+('bin/port.ini',) or (p.parent.as_posix()=='DATA_EXTRA/SHIP_NORMALS' and p.suffix=='.dds'
+    return relative in FIXED+EQUIPMENT+('bin/nomad_legacy_engine.ini',) or (p.parent.as_posix()=='DATA_EXTRA/SHIP_NORMALS' and p.suffix=='.dds'
         and len(p.stem)==32 and all(c in '0123456789abcdef' for c in p.stem))
 
 
@@ -67,14 +67,14 @@ def main():
                 if digest(safe(STAGE,rel))!=after:raise ValueError(f'Staged file verification failed: {rel}')
                 items.append(dict(relative=rel,original=before,prepared=after))
         if args.strength is not None:
-            rel='bin/port.ini';original=safe(game,rel).read_bytes();before=digest(safe(game,rel))
+            rel='bin/nomad_legacy_engine.ini';original=safe(game,rel).read_bytes();before=digest(safe(game,rel))
             prepared=with_strength(original,args.strength)
             if prepared!=original:
                 target=safe(STAGE,rel);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(prepared)
                 items.append(dict(relative=rel,original=before,prepared=digest(target)))
-        data=dict(game=str(game),files=items,source_files=report['source_files'],scope='Automatic normals for player, nearby human solars, CAPITAL and CRUISER; alien/rock materials excluded; original DATA, authored lights, UVs and port.ini untouched')
+        data=dict(game=str(game),files=items,source_files=report['source_files'],scope='Automatic normals for player, nearby human solars, CAPITAL and CRUISER; alien/rock materials excluded; original DATA, authored lights, UVs and nomad_legacy_engine.ini untouched')
         if args.with_equipment:data['scope']+='; includes matching equipment-capable Common/Server'
-        if args.strength is not None:data['scope']=data['scope'].replace(' and port.ini untouched',' untouched')+f'; ship_normal_strength={args.strength:g}'
+        if args.strength is not None:data['scope']=data['scope'].replace(' and nomad_legacy_engine.ini untouched',' untouched')+f'; ship_normal_strength={args.strength:g}'
         (STAGE/'manifest.json').write_text(json.dumps(data,indent=2),encoding='utf8')
         print(f'Prepared {len(items)} changed files; {report["profiles"]} profiles, {len(report["maps"])} maps; game untouched.',flush=True)
         return

@@ -548,7 +548,7 @@ empathy_rate = rh_grp, 1.0
 
 После игрового сообщения об изменившихся движениях мыши найдена пропущенная
 инициализация: пересадка вызывала `BindPreparedPlayerShip`, минуя настройки
-`SpawnPlayerShip`. В установленном `port.ini` включён
+`SpawnPlayerShip`. В установленном `nomad_legacy_engine.ini` включён
 `DisableLevelCameraToggle = 1`, но новый `IBehaviorManager` сохранял
 `LevelCameraFlag = 1`, тогда как камера оставалась с выключенным выравниванием.
 Обработка мыши в Common использует этот флаг для преобразования осей; ошибка

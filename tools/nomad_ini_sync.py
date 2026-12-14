@@ -1,7 +1,7 @@
-"""Adds the keys the repo's bin/port.ini has and the game's port.ini lacks, with their default
+"""Adds the keys the repo's bin/nomad_legacy_engine.ini has and the game's nomad_legacy_engine.ini lacks, with their default
 value and comment, at the end of the matching section (a missing section is appended). Existing
-keys and values are never touched. usage: port_ini_sync.py <repo port.ini> <game port.ini>
-(python -I tools/port_ini_sync.py bin/port.ini D:/games/FL_MOD/bin/port.ini; a backup is written first)"""
+keys and values are never touched. usage: nomad_ini_sync.py <repo nomad_legacy_engine.ini> <game nomad_legacy_engine.ini>
+(python -I tools/nomad_ini_sync.py bin/nomad_legacy_engine.ini D:/games/FL_MOD/bin/nomad_legacy_engine.ini; a backup is written first)"""
 import re
 import shutil
 import sys

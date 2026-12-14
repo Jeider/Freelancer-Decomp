@@ -128,5 +128,5 @@ private:
     NnShipPark& operator=(NnShipPark const&) = delete;
 };
 
-bool ShipParkApiReady();
+bool ShipParkAvailable(unsigned BaseId);
 void ShipParkOpen();

@@ -43,7 +43,7 @@ def prepare():
     for name in ('planet_atmosphere.hlsl','tradelane_corridor.hlsl'):
         files[GAME/'DATA_EXTRA/SHADERS'/name]=ROOT/'DATA_EXTRA/SHADERS'/name
     guards={str(GAME/n):base.digest(GAME/n) for n in (
-        'bin/Shading.dll','bin/Server.dll','bin/Content.dll','bin/port.ini',
+        'bin/Shading.dll','bin/Server.dll','bin/Content.dll','bin/nomad_legacy_engine.ini',
         'DATA_EXTRA/SHADERS/surface_material.hlsl','DATA_EXTRA/SHADERS/nebula_volume.hlsl')}
     assert base.digest(Path(checks['lane_reference']['path']))==checks['lane_reference']['sha256']
     assert base.digest(GAME/'DATA_EXTRA/SHADERS/surface_material.hlsl')==checks['sources']['DATA_EXTRA/SHADERS/surface_material.hlsl']

@@ -5,7 +5,7 @@
 // developed by Digital Anvil.
 // Author: Giperion.
 
-// RP9 Ex: the port-only Direct3D 9 extensions of RP9.dll -- IRenderPipelineEx and IRPDrawEx
+// RP9 Ex: the Nomad Legacy Engine Direct3D 9 extensions of RP9.dll -- IRenderPipelineEx and IRPDrawEx
 // (render/IRenderPipelineEx.h). Retail and RP8 have nothing like this; the code below is new
 // port feature work, not a mirror of an RP8 function. docs/re/rp9.md, "Ex extensions",
 // describes the contract.
@@ -19,6 +19,7 @@
 //   are re-queued to their pre-pass values, fixed-function stages the pass touched are saved
 //   and re-sent, shaders are unbound, colour target / depth surface / viewport are restored.
 #include "RP9Ex.h"
+#include "../include/nomad_config_path.h"
 #include "RP9UserGraphics.h"
 #include "RP9DeviceCallCache.h"
 #include "RP9RoomCpuProfile.h"
@@ -49,7 +50,7 @@
 
 namespace
 {
-    float ReadPortFade(const char* Key);
+    float ReadNomadFade(const char* Key);
 
     const int kExFdumpError = 0x100001;
     const int kExFdumpWarning = 0x100002;
@@ -1345,7 +1346,9 @@ GENRESULT DACOM_API FDirectX9::BindExProgram(FRPExProgram* Program)
     // A program that never compiled has no shaders; its compile errors are already logged.
     if (Program->Vs == nullptr || Program->Ps == nullptr)
         return GR_GENERIC;
-    if(Rp9FogCapture::Get().Enabled && Rp9FogCapture::Get().Count<2 && Program->Path.find("nebula_volume.hlsl")!=std::string::npos)
+    if(Rp9FogCapture::Get().Enabled && Rp9FogCapture::Get().Count<2 &&
+       (Program->Path.find("nebula_volume.hlsl")!=std::string::npos ||
+        Program->Path.find("nebula_volume_four.hlsl")!=std::string::npos))
         Rp9FogCapture::BeforeVolume(Ex_->SavedColor);
     Rp9SetVertexShader(Device_, Program->Vs);
     Rp9SetPixelShader(Device_, Program->Ps);
@@ -1656,10 +1659,7 @@ namespace
     float ReadShadowSetting(const char* Key, float Default, float Min, float Max, bool User=true)
     {
         char Path[MAX_PATH]={};
-        DWORD Length=GetModuleFileNameA(nullptr,Path,MAX_PATH);
-        if(!Length || Length>=MAX_PATH) return Default;
-        char* Slash=strrchr(Path,'\\'); if(!Slash) return Default;
-        strcpy(Slash+1,"port.ini");
+        if (!NomadConfigPath(Path)) return Default;
         char Text[64]={};
         GetPrivateProfileStringA("Render",Key,"",Text,sizeof(Text),Path);
         char* End=nullptr;
@@ -1669,17 +1669,12 @@ namespace
         return User ? Rp9UserGraphics(Key,Result) : Result;
     }
 
-    // port.ini next to the exe, [Render] <Key> (metres; 0 or missing = off).
-    float ReadPortFade(const char* Key)
+    // nomad_legacy_engine.ini next to the exe, [Render] <Key> (metres; 0 or missing = off).
+    float ReadNomadFade(const char* Key)
     {
         char Path[MAX_PATH];
-        const DWORD Length = GetModuleFileNameA(nullptr, Path, MAX_PATH);
-        if (Length == 0 || Length >= MAX_PATH)
+        if (!NomadConfigPath(Path))
             return 0.0f;
-        char* Slash = strrchr(Path, '\\');
-        if (Slash == nullptr)
-            return 0.0f;
-        strcpy(Slash + 1, "port.ini");
         char Text[64] = {};
         GetPrivateProfileStringA("Render", Key, "0", Text, sizeof(Text), Path);
         const double Value = atof(Text);
@@ -1721,8 +1716,8 @@ GENRESULT DACOM_API FDirectX9::SetSoftParticles(unsigned long Kind)
     if (!Ex->bSoftConfigRead)
     {
         Ex->bSoftConfigRead = true;
-        Ex->SoftFade[RPExSoftEffects] = ReadPortFade("soft_particles_effects");
-        Ex->SoftFade[RPExSoftClouds] = ReadPortFade("soft_particles_clouds");
+        Ex->SoftFade[RPExSoftEffects] = ReadNomadFade("soft_particles_effects");
+        Ex->SoftFade[RPExSoftClouds] = ReadNomadFade("soft_particles_clouds");
         ExLogf(kExFdumpNotice, "NOTICE", __LINE__, "soft particles: effects %.1f, clouds %.1f",
                (double)(Ex->SoftFade[RPExSoftEffects]), (double)(Ex->SoftFade[RPExSoftClouds]));
     }
@@ -1739,7 +1734,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
     ExFlushSurfaceInstances();
     auto* E = Ex_;
     std::vector<Rp9Warmup::Pair> pairs;
-    bool surfaces = ReadPortFade("surface_shaders") > .5f && !E->SurfaceDriverWarmed;
+    bool surfaces = ReadNomadFade("surface_shaders") > .5f && !E->SurfaceDriverWarmed;
     bool prepared = true;
     if (surfaces)
     {
@@ -1755,10 +1750,11 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             fclose(f);
         }
         if(source.empty()) return GR_GENERIC;
+        FRp9ExShaderInclude include(nullptr,DirectoryOf(path));
         auto vertex = [&](IDirect3DVertexShader9*& shader, char const* prefix) {
             if(shader) return true;
             std::vector<unsigned char> code;
-            return CompileStage(std::string(prefix)+source,path,nullptr,"VSMain","vs_3_0",&code) &&
+            return CompileStage(std::string(prefix)+source,path,&include,"VSMain","vs_3_0",&code) &&
                 SUCCEEDED(Device_->CreateVertexShader(reinterpret_cast<DWORD const*>(code.data()),&shader));
         };
         prepared=vertex(E->SurfaceVs,"") && vertex(E->NomadVs,"#define SURFACE_NOMAD 1\n");
@@ -1774,7 +1770,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             std::string quality=Rp9Startup::SurfaceQualityPrefix(relief,highlights);
             if(!selected) {
                 std::vector<unsigned char> code;
-                if(!CompileStage(quality+prefix+source,path,nullptr,entry,"ps_3_0",&code) ||
+                if(!CompileStage(quality+prefix+source,path,&include,entry,"ps_3_0",&code) ||
                    FAILED(Device_->CreatePixelShader(reinterpret_cast<DWORD const*>(code.data()),&selected))) {
                     prepared=false;return;
                 }
@@ -1785,7 +1781,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
                 auto*& composite=E->SurfaceQualityPs[compositeKey];
                 if(!composite) {
                     std::vector<unsigned char> code;
-                    if(!CompileStage(Rp9SurfaceFade::Composite(quality+prefix+source),path,nullptr,"PSMain","ps_3_0",&code) ||
+                    if(!CompileStage(Rp9SurfaceFade::Composite(quality+prefix+source),path,&include,"PSMain","ps_3_0",&code) ||
                        FAILED(Device_->CreatePixelShader(reinterpret_cast<DWORD const*>(code.data()),&composite))) {
                         prepared=false;return;
                     }
@@ -1795,7 +1791,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
                 auto*& fading=E->SurfaceQualityPs[key];
                 if(!fading) {
                     std::vector<unsigned char> code;
-                    if(!CompileStage(Rp9SurfaceFade::Wrap(quality+prefix+source),path,nullptr,"PSMain","ps_3_0",&code) ||
+                    if(!CompileStage(Rp9SurfaceFade::Wrap(quality+prefix+source),path,&include,"PSMain","ps_3_0",&code) ||
                        FAILED(Device_->CreatePixelShader(reinterpret_cast<DWORD const*>(code.data()),&fading))) {
                         prepared=false;return;
                     }
@@ -2061,18 +2057,13 @@ static std::string LowerString(std::string Text)
     return Text;
 }
 
-// A port.ini [Render] string (next to the exe), lowercased.
+// A nomad_legacy_engine.ini [Render] string (next to the exe), lowercased.
 static std::string ReadLowerRenderString(const char* Key, const char* Default)
 {
     char Path[MAX_PATH] = {};
     char Text[256] = {};
-    const DWORD Length = GetModuleFileNameA(nullptr, Path, MAX_PATH);
-    char* Slash = Length != 0 && Length < MAX_PATH ? strrchr(Path, '\\') : nullptr;
-    if (Slash != nullptr)
-    {
-        strcpy(Slash + 1, "port.ini");
+    if (NomadConfigPath(Path))
         GetPrivateProfileStringA("Render", Key, Default, Text, sizeof(Text), Path);
-    }
     else
         strcpy(Text, Default);
     // GetPrivateProfileString keeps an inline "; comment": cut it and the blanks before it.
@@ -3258,8 +3249,11 @@ bool FDirectX9::ExSurfaceBeginImpl()
     const bool DetailedProceduralRock=Ex && Ex->bProceduralRockScope && Ex->RockClass==RPRockAsteroid &&
         (Rp9UserGraphics("space_relief_quality",3)>=3 ||
          Ex->SurfaceShader==RPSurfaceObsidian);
+    // The spawn/handoff mask still needs the opaque surface and its alpha holes
+    // when the foreground nebula supplies all fog and D3D material fog is off.
+    const bool VolumeCoverage=Ex && Ex->ObjectFadeTarget && (Ex->bNebulaFogSolar || Ex->bNebulaFogPaint);
     const bool FogShape=Ex && Ex->bNebulaFogShape && !Ex->bRoomFrame &&
-        RenderStates_.GetPending(kRsFogEnable) && !RenderStates_.GetPending(kRsAlphaBlendEnable);
+        (RenderStates_.GetPending(kRsFogEnable) || VolumeCoverage) && !RenderStates_.GetPending(kRsAlphaBlendEnable);
     bool NativeFogShape=(FogShape || SpawnFade) && (Ex->bNativeNebulaObject || Ex->SurfaceDistanceTier==2) && !DetailedProceduralRock;
     if (Ex && !Ex->bRoomFrame && Ex->bNativeNebulaObject && !FogShape && !SpawnFade && !DetailedProceduralRock) return false;
     // Keep room scope even with enhancements off, so fallback cannot select
@@ -3274,13 +3268,14 @@ bool FDirectX9::ExSurfaceBeginImpl()
     if (!Ex->bSurfaceConfigRead)
     {
         Ex->bSurfaceConfigRead = true;
-        Ex->bSurfaceEnabled = ReadPortFade("surface_shaders") > 0.5f;
+        Ex->bSurfaceEnabled = ReadNomadFade("surface_shaders") > 0.5f;
         Ex->SurfaceHighlights=ReadShadowSetting("surface_highlights",1.35f,0,4,false);
         Ex->SurfaceCoat=ReadShadowSetting("surface_clearcoat",0.9f,0,3,false);
         Ex->SurfaceBrushed=ReadShadowSetting("surface_brushed",0.8f,0,3,false);
         Ex->bCockpitShader=ReadShadowSetting("cockpit_shader",1,0,1,false)>0.5f;
         Ex->bGlassShader=ReadShadowSetting("glass_shader",1,0,1,false)>0.5f;
         Ex->SurfaceCockpitStrength=ReadShadowSetting("cockpit_finish",0.65f,0,2,false);
+        Ex->CockpitAmbient=ReadShadowSetting("cockpit_ambient",0.08f,0,1,false);
         Ex->CockpitRelief=ReadShadowSetting("cockpit_relief",0.35f,0,2,false);
         Ex->SurfaceGlassStrength=ReadShadowSetting("glass_reflections",1.5f,0,4,false);
         Ex->bIceShader=ReadShadowSetting("ice_shader",1,0,1,false)>0.5f;
@@ -3443,9 +3438,9 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // Near ordinary hulls retain their existing material under the same mask.
     const bool SolarCoverage=Ex->bNebulaFogSolar && !Cockpit && !Glass && !Ice && !Nomad;
     const bool FogPaint=FogShape && Ex->bNebulaFogPaint && RockClassNow==RPRockAsteroid;
-    const bool FogCoverage=FogShape && !FogPaint && (SolarCoverage || (RockClassNow!=0 && (LowDetail || Rock)));
-    const bool FogComposite=Ex->ObjectFadeTarget && FogShape && (FogPaint || FogCoverage);
-    const bool CoverageProgram=SpawnFade || FogCoverage || FogComposite;
+    const bool FogComposite=Ex->ObjectFadeTarget && FogShape &&
+        (FogPaint || SolarCoverage || (RockClassNow!=0 && (LowDetail || Rock)));
+    const bool CoverageProgram=SpawnFade || FogComposite;
     // rock_shadows = 0: asteroids and debris take no local shadows (no hard ship / hull shadow edge on a
     // rock seen close up); the sun still lights them and the planets' light is unchanged.
     // BEAST uses the inexpensive rock-style finish, without PCSS shadow sampling.
@@ -3667,6 +3662,14 @@ bool FDirectX9::ExSurfaceBeginImpl()
     Ps[4]+=Mat.Ambient.r*Ex->SurfaceLightAmbient[0];
     Ps[5]+=Mat.Ambient.g*Ex->SurfaceLightAmbient[1];
     Ps[6]+=Mat.Ambient.b*Ex->SurfaceLightAmbient[2];
+    // Cabin lights illuminate the panel texture independently of direct sunlight.
+    // Keep this out of the cached world lights and the instrument emission.
+    if(Cockpit)
+    {
+        Ps[4]+=Ex->CockpitAmbient;
+        Ps[5]+=Ex->CockpitAmbient;
+        Ps[6]+=Ex->CockpitAmbient;
+    }
 
     // Reuse the strongest directional light in view space. Fog transmission and
     // authored alpha stay unchanged; only the in-scatter colour receives shape.
@@ -3708,7 +3711,8 @@ bool FDirectX9::ExSurfaceBeginImpl()
     Set(72,std::tan(Ex->ShadowLightAngle*0.00872664626f),
         (float)SearchSamples,(float)FilterSamples,Ex->ShadowStrength);
     Set(73,Ex->ShadowNearRadius*2/Ex->ShadowResolution[0],
-        Ex->ShadowFarRadius*2/Ex->ShadowResolution[1],Ex->ShadowBiasScale,0);
+        Ex->ShadowFarRadius*2/Ex->ShadowResolution[1],Ex->ShadowBiasScale,
+        Ex->bShadowReceiverIsPlayer ? 0.0f : Ex->ShadowMaxLength);
     Set(74,Ex->ShadowDepthSpan[0],Ex->ShadowDepthSpan[1],0,0);
     Set(75,Ex->SurfaceHighlights,Ex->SurfaceCoat,Ex->SurfaceBrushed,1);
     const unsigned Tier=Ex->bShadowReceiverIsShip ? Ex->ShadowReceiverTier : 0u;
@@ -3885,7 +3889,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
         }
         Upload(110,3);
     }
-    if(CoverageProgram) {Set(109,SpawnFade?Ex->SurfaceSpawnCoverage:1.f,FogCoverage?.55f:0.f,
+    if(CoverageProgram) {Set(109,SpawnFade?Ex->SurfaceSpawnCoverage:1.f,0,
         SpawnFade && Ex->bSurfaceSpawnAlpha?1.f:0.f,0);Upload(109,1);}
     if (!LowDetail)
     {
@@ -4368,7 +4372,7 @@ GENRESULT DACOM_API FDirectX9::SetLocalShadowReceiver(unsigned long Enabled)
 GENRESULT DACOM_API FDirectX9::SetLocalShadowCaster(unsigned long Flags)
 {
     if(!Ex_->bShadowDrawing) return GR_GENERIC;
-    Ex_->bShadowShortCaster=(Flags&1u)!=0;
+    Ex_->ShadowCasterFlags=Flags;
     return GR_OK;
 }
 
@@ -4659,7 +4663,7 @@ GENRESULT DACOM_API FDirectX9::BeginLocalShadowMap(unsigned long Cascade)
     }
     Device_->GetDepthStencilSurface(&E->ShadowSavedDepth); // no surface is valid too
     E->bShadowDrawing=true; E->ShadowCascade=Cascade; E->bShadowStaticDrawing=StaticPass;
-    E->bShadowShortCaster=false;
+    E->ShadowCasterFlags=0;
     ExGpuMark(FRp9GpuTimers::ShadowBegin);
     // Remove any sampler alias before making its texture the render target (the surface
     // route keeps the maps on samplers 8/9 and the station map on 11). The far map holds only
@@ -4709,7 +4713,9 @@ bool FDirectX9::ExShadowDrawBegin()
     Rp9SetRenderState(Device_, D3DRS_ALPHATESTENABLE,FALSE); Rp9SetRenderState(Device_, D3DRS_COLORWRITEENABLE,15);
     Rp9SetRenderState(Device_, D3DRS_FOGENABLE,FALSE); Rp9SetRenderState(Device_, D3DRS_SRGBWRITEENABLE,FALSE);
     if(FAILED(Rp9SetVertexShader(Device_, E->ShadowVs)) || FAILED(Rp9SetPixelShader(Device_, E->ShadowPs))) return false;
-    C[19]=E->bShadowShortCaster ? -1.0f : 1.0f;
+    C[19]=1.0f;
+    if(E->ShadowCasterFlags & IRPLocalShadows::PlayerCaster) C[19]=2.0f;
+    else if(E->ShadowCasterFlags & IRPLocalShadows::ShortCaster) C[19]=-1.0f;
     Rp9SetVertexConstants(Device_, 0,C,4); Rp9SetPixelConstants(Device_, 4,C+16,1);
     return true;
 }
@@ -4723,7 +4729,7 @@ GENRESULT DACOM_API FDirectX9::EndLocalShadowMap()
     Device_->SetDepthStencilSurface(E->ShadowSavedDepth); Device_->SetViewport(&E->ShadowSavedViewport);
     HRESULT Hr=E->ShadowSavedState->Apply();
     Rp9DeviceCalls().Invalidate();
-    E->bShadowShortCaster=false;
+    E->ShadowCasterFlags=0;
     ExGpuMark(FRp9GpuTimers::ShadowEnd);
     if(E->ShadowSavedColor) {E->ShadowSavedColor->Release();E->ShadowSavedColor=nullptr;}
     if(E->ShadowSavedDepth) {E->ShadowSavedDepth->Release();E->ShadowSavedDepth=nullptr;}

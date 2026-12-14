@@ -5,6 +5,8 @@
 // Author: Giperion.
 
 #include "client_gameobj.h"
+#include "cargo_loading.h"
+#include "../../Common/cargo_loading_native.h"
 #include "procedural_asteroid_client.h"
 #include "solar_animation_client.h"
 #include "cockpit_effect_brightness.h"
@@ -12,7 +14,7 @@
 #include "black_hole_visual.h"
 #include "jumpgate_visual.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "vis_effect_arch.h" // FindEffectArch (burn)
 #endif
 
@@ -31,7 +33,7 @@
 #include "common_server.h"       // IServer (DAT_0067ecd0)
 #include "common_server_asteroid.h"
 #include "server_asteroid_fade.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "runtime_hitch_log.h"
 #include "common_misc.h"         // SinglePlayer, GetFileSysPath (Common exports)
 #include "dacom.h"               // FDUMP
@@ -54,7 +56,7 @@
 #include "globals.h"             // G_RenderSurfaceWidth (DAT_00610850)
 #include "menu_sound_arch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
 #ifdef FREELANCER_RP9
-#include "nebula_volume.h"       // NebulaVolume::NoteOpaqueSphere (port-only Direct3D 9 nebula)
+#include "nebula_volume.h"       // NebulaVolume::NoteOpaqueSphere (Nomad Legacy Engine Direct3D 9 nebula)
 #endif
 #include "nn_messaging.h"        // NnVoiceEnqueue (FUN_00489e80)
 #include "nn_modal.h"            // G_bNnScreenUp (DAT_0067dcc8), NnArrivalTextShow (FUN_0045b310)
@@ -467,7 +469,24 @@ void FClientGameobj::update(float Dt)
 
 float FClientGameobj::Slot178(Vector& Center)
 {
-    // FUN_00539810: the object's vt+0x64, no null test.
+    // A terminal moves loose containers between physics ticks. Cull around
+    // the current shell, even when the cached centre still lies inside the dock.
+    if (Object->ObjectClass == CObject::ClassLoot && CargoLoading::Managed(static_cast<CLoot*>(Object)))
+    {
+        using namespace CargoLoadingMath;
+        Transform pose;
+        Vector low, high;
+        if (CargoLoading::Pose(Object, pose) && Object->get_surface_extents(low, high))
+        {
+            V center = frame(pose).point((v(low) + v(high)) * .5);
+            double radius = (v(high) - v(low)).length() * .5;
+            if (finite(center) && radius > 0 && std::isfinite(radius))
+            {
+                Center = native(center);
+                return float(radius);
+            }
+        }
+    }
     return Object->get_physical_radius_r(Center);
 }
 
@@ -2076,10 +2095,10 @@ unsigned* FClientSolarGameobj::Slot188(unsigned* OutLod, void* Camera, unsigned 
         }
         bSubmit = true;
 #ifdef FREELANCER_RP9
-        // Port-only: the far bucket draws planets without depth; the Direct3D 9 volumetric
+        // Nomad Legacy Engine: the far bucket draws planets without depth; the Direct3D 9 volumetric
         // nebula ends its rays on their bounding sphere instead (nebula_volume.cpp). Only while
         // it is active.
-        if (NebulaVolume::IsActive() && SpacePlanetDrawOpacity()>=1)
+        if (NebulaVolume::IsActive())
         {
             Vector Centre;
             const float Radius = Slot178(Centre);
@@ -3098,7 +3117,7 @@ void FClientShipGameobj::update(float Dt)
         }
         // Expensive hull traversal and synchronous spew are opt-in, never part
         // of normal flight through a server asteroid population.
-        static bool const SCollisionDump = PortConfigInt("Diagnostics", "collision_dump", 0) != 0;
+        static bool const SCollisionDump = NomadConfigInt("Diagnostics", "collision_dump", 0) != 0;
         static DWORD SLastCollDiag = 0;
         if (SCollisionDump && GetTickCount() - SLastCollDiag > 2000)
         {
@@ -3393,9 +3412,9 @@ void FClientShipGameobj::update(float Dt)
         ID_String BurnEffect;
         BurnEffect.Id = CreateID("atmosphere_burn");
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's burn.dll (docs/adoxa.md): the ship type's own effect,
+        // Nomad Legacy Engine, adoxa's burn.dll (docs/adoxa.md): the ship type's own effect,
         // atmosphere_burn_<type>, when the effect exists.
-        if (PORT_PLUGIN_ON("burn"))
+        if (NOMAD_PLUGIN_ON("burn"))
         {
             char const* TypeBurn = nullptr;
             switch (Ship->TypeBits)

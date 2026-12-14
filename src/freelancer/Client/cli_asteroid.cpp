@@ -3462,21 +3462,8 @@ namespace
     unsigned GTransparentFieldCount = 0;
 #endif
 
-    // FUN_005225d0 (thiscall on the field, RET 4: camera). No test of the field or the camera.
-    void CliAsteroidTickOne(FCliAsteroid* Field, FSpaceCamera* Cam)
+    bool DrawFieldBillboards(FCliAsteroid* Field, FSpaceCamera* Cam, Vector const& CamPos)
     {
-        // 0x005225d9..0x005225f9: the ambient-done byte cleared; the camera position (vt+0xc)
-        // copied.
-        unsigned char bAmbientDone = 0;
-        float const* const Pos3 = AsCamera(Cam)->GetPosition();
-        Vector CamPos;
-        CamPos.x = Pos3[0];
-        CamPos.y = Pos3[1];
-        CamPos.z = Pos3[2];
-
-        // Volumetric fog must not override authored fill_dist. Keep the native near-field,
-        // billboard and exclusion cut-offs in agreement with the cube walk and detail slider.
-
         // 0x005225fd..0x00522658: [AsteroidBillboards] (+0x198), ASTEROID_EXT above 1 (signed
         // JLE), [EFFECTS], each read only when the one before passed, and FUN_0054e040 on the
         // billboard block: FUN_00522700(camera, 100.0f), the byte set, then
@@ -3489,7 +3476,6 @@ namespace
             BillboardNearCamera(&Field->Billboard, CamPos))
         {
             CliAsteroidAmbientPass(Field, Cam, kAmbientScaleArg);
-            bAmbientDone = 1;
 #ifdef FREELANCER_RP9
             // Port-only: the billboards follow the dynamic managers' band (the largest one).
             float MaxBand = 0.0f;
@@ -3507,7 +3493,21 @@ namespace
             BillboardLinkDynamicBand(&Field->Billboard, MaxBand, MaxPlacement);
 #endif
             BillboardDraw(&Field->Billboard, Cam, Field->ExclusionMgr, 2);
+            return true;
         }
+        return false;
+    }
+
+    // FUN_005225d0 (thiscall on the field, RET 4: camera).
+    void CliAsteroidTickOne(FCliAsteroid* Field, FSpaceCamera* Cam)
+    {
+        float const* const Pos3 = AsCamera(Cam)->GetPosition();
+        Vector CamPos{Pos3[0], Pos3[1], Pos3[2]};
+        unsigned char bAmbientDone = 0;
+#ifdef FREELANCER_RP9
+        if (!AsteroidFieldBehindVeil(Field))
+#endif
+            bAmbientDone = DrawFieldBillboards(Field, Cam, CamPos) ? 1 : 0;
 
         // 0x0052265d..0x005226c4: ASTEROIDS, [OBJECTS], the common field (+4) and its
         // near_field(camera position): the ambient pass unless already done (the byte set
@@ -3544,6 +3544,17 @@ namespace
 } // namespace
 
 #ifdef FREELANCER_RP9
+void CliAsteroidDrawExteriorBillboards(FSpaceCamera* Cam)
+{
+    if (GetGameOption(kGameOptAsteroids) == 0)
+        return;
+    float const* const Pos = AsCamera(Cam)->GetPosition();
+    Vector CamPos{Pos[0], Pos[1], Pos[2]};
+    for (FCliAsteroid* Field : Registry())
+        if (Field->Flag198 && AsteroidFieldBehindVeil(Field))
+            DrawFieldBillboards(Field, Cam, CamPos);
+}
+
 void CliAsteroidBeginVolumeFrame()
 {
     GTransparentFieldCount = 0;

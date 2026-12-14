@@ -90,10 +90,10 @@ def main():
         data = (PACKAGE / 'resources/install' / row['relative']).read_bytes()
         assert digest(data) == row['prepared']
         add(GAME / row['relative'], data, row['original'])
-    for name in ('freelancer.ini', 'freelan_en_port.ini'):
+    for name in ('freelancer.ini', 'freelan_en.ini'):
         target = GAME / 'bin' / name
         add(target, section_key(target.read_bytes(), b'Data', b'solar', b'SOLAR\\cargo_transports.ini'))
-    target = GAME / 'bin/port.ini'
+    target = GAME / 'bin/nomad_legacy_engine.ini'
     data = section_key(target.read_bytes(), b'CargoLoadingTest', b'enabled', b'1')
     add(target, section_key(data, b'CargoLoadingTest', b'vehicle', b'ge_transport_player'))
     report = dict(installed=False, files={str(p): dict(before=digest(old[p]) if old[p] is not None else None,

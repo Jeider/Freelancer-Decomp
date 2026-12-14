@@ -19,7 +19,7 @@ PAYLOAD = ('bin/freelancer.exe', 'bin/freelancer.pdb',
            'bin/RP9.dll', 'bin/RP9.pdb',
            'DATA_EXTRA/SHADERS/jump_cloud.hlsl',
            'DATA_EXTRA/FX/JUMP_CLOUD/modulation.png',
-           'DATA_EXTRA/FX/JUMP_CLOUD/path.dds', 'bin/port.ini')
+           'DATA_EXTRA/FX/JUMP_CLOUD/path.dds', 'bin/nomad_legacy_engine.ini')
 
 
 def configure(raw):
@@ -28,7 +28,7 @@ def configure(raw):
     sections = list(re.finditer(r'^\[([^\]\r\n]+)\][^\r\n]*(?:\r?\n|$)', text, re.M))
     selected = [(i, s) for i, s in enumerate(sections) if s[1].strip().lower() == 'render']
     if len(selected) != 1:
-        raise ValueError('Expected exactly one [Render] section in bin/port.ini')
+        raise ValueError('Expected exactly one [Render] section in bin/nomad_legacy_engine.ini')
     i, section = selected[0]
     end = sections[i+1].start() if i+1 < len(sections) else len(text)
     body = text[section.end():end]
@@ -52,7 +52,7 @@ def main():
     if not (args.apply or args.restore):
         items = []
         for rel in PAYLOAD:
-            if rel == 'bin/port.ini':
+            if rel == 'bin/nomad_legacy_engine.ini':
                 target = safe(STAGE, rel)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(configure(safe(game, rel).read_bytes()))

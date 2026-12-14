@@ -92,7 +92,7 @@ float4 ShadowPlanetControl : register(c62); // x planet count, y near moving-cas
 float4 ShadowRange : register(c63); // length, fade start, near/far map world widths
 float4 ShadowPlanets[8] : register(c64);
 float4 ShadowFilter : register(c72); // tan(angular radius), search/filter samples, strength
-float4 ShadowBias : register(c73); // near/far world texel size, bias scale
+float4 ShadowBias : register(c73); // near/far world texel size, bias scale, player caster reach
 float4 ShadowDepthSpan : register(c74); // near/far orthographic depth spans, metres
 float4 SurfaceFinish : register(c75); // highlight strength, clear coat, brushed finish, valid
 float4 ShadowQuality : register(c76); // full-quality distance, adaptive enabled, low search/filter taps
@@ -134,13 +134,13 @@ float2 ShadowRotate(float2 Direction)
     return float2(Direction.x*ShadowGolden.x-Direction.y*ShadowGolden.y,
                   Direction.x*ShadowGolden.y+Direction.y*ShadowGolden.x);
 }
-// Map texels hold the caster depth; a negative value marks a caster whose shadow
-// reaches only ShadowExtra.y metres (NPC ships), positive the full ShadowRange.x.
+// The player's tagged depth has zero reach on its own hull and cockpit.
+// Decode before both blocker search and filtering, including the moving map.
 float ShadowDepth(sampler2D Map, float2 Uv, out float Reach)
 {
     float Raw=tex2Dlod(Map,float4(Uv,0,0)).r;
-    Reach=Raw<0 ? ShadowExtra.y : ShadowRange.x;
-    return abs(Raw);
+    Reach=Raw>1.0 ? ShadowBias.w : (Raw<0 ? ShadowExtra.y : ShadowRange.x);
+    return Raw>1.0 ? Raw-2.0 : abs(Raw);
 }
 float ShadowOcclusion(float Gap, float Bias, float Reach)
 {
@@ -347,7 +347,7 @@ float3 SurfaceFogColour(float3 N, float3 V, float Transmission)
 #endif
 }
 
-float SurfaceFogPathTransmission(float3 Position)
+float SurfaceFogTransmission(float3 Position)
 {
 #ifdef SURFACE_FOG_PAINT
     return RockFogTransmission(Position, Fog.xy);
@@ -357,24 +357,12 @@ float SurfaceFogPathTransmission(float3 Position)
     // Extinction is a property of the fog, not the current directional light.
     [branch] if(FogShape.w>.5)
     {
-        float Path=max(0,(length(Position)-Fog.x)/max(Fog.y-Fog.x,1.0e-4));
-        return exp2(-2*Path*Path/(Path+.35));
+        return saturate((Fog.y-length(Position))/max(Fog.y-Fog.x,.0001));
     }
     float Z = FogColour.w > 0.5 ? length(Position) : abs(Position.z);
     return Fog.w > 2.5 ? saturate((Fog.y - Z) / max(Fog.y - Fog.x, 1.0e-4)) :
         (Fog.w > 1.5 ? exp(-pow(Z * Fog.z, 2.0)) : exp(-Z * Fog.z));
 #endif
-}
-
-float SurfaceFogTransmission(float3 Position)
-{
-    float Keep=SurfaceFogPathTransmission(Position);
-#ifdef SURFACE_PIXEL_COVERAGE
-    // Coverage carries the remaining extinction. Surviving samples retain
-    // material contrast instead of becoming an opaque fog-coloured silhouette.
-    Keep=max(Keep,ObjectCoverage.y);
-#endif
-    return Keep;
 }
 
 float GgxDistribution(float NoH, float A2)

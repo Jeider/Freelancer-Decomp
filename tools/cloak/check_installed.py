@@ -61,7 +61,7 @@ int main(int argc,char** argv){
     subprocess.run([str(compiler/'cl.exe'),'/nologo','/std:c++17','/EHsc','/O2','/MD','/D_ITERATOR_DEBUG_LEVEL=1',
         '/D_CRT_SECURE_NO_WARNINGS',str(source),'/Fo'+str(OUT/'check.obj'),'/Fe'+str(OUT/'check.exe'),
         '/link','Common.lib','dacom.lib'],env=envvars,cwd=OUT,check=True)
-    (OUT/'port.ini').write_text('[Equipment]\ninternal_classes=1\n')
+    (OUT/'nomad_legacy_engine.ini').write_text('[Equipment]\ninternal_classes=1\n')
     result=subprocess.run([str(OUT/'check.exe'),str(ROOT/'tools/cloak/equipment.ini')],env=envvars,cwd=OUT,capture_output=True,text=True)
     print(result.stdout);print(result.stderr[-1500:] if result.returncode else '',end='');result.check_returncode()
     loaded=re.search(r'(?m)^LOADED (.+)$',result.stdout)[1].strip()

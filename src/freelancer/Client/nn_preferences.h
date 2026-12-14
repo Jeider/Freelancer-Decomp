@@ -280,8 +280,9 @@ public:
     UiScroll* GraphicsScroll = nullptr;
     WinControl* GraphicsInteriorSeparator = nullptr;
     int GraphicsFirstRow = 0;
-    FPrefMiscCell SubtitleCells[2]; // Cutscenes and the disabled future space option.
+    FPrefMiscCell SubtitleCells[2];
     bool SubtitlesValue=true,SubtitlesOriginal=true;
+    int SpaceSubtitlesValue=0,SpaceSubtitlesOriginal=0;
     FPrefMiscCell ColorGradeCell;
     int ColorGradeValue=0,ColorGradeOriginal=0;
 #ifdef FREELANCER_DLSS5

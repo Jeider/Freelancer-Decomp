@@ -9,7 +9,7 @@
 #include "space_camera.h"
 #include "common_visible_draw.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "nebula_volume.h"
 #include "render_ex.h"
 #include "win3d_render.h"
@@ -76,7 +76,7 @@ void EngineHeatVisualDraw(FSpaceCamera* Camera)
 #ifdef FREELANCER_RP9
     if(!Camera||Camera==GetFirstPersonSpaceCamera()||!G_Heat.Host||G_Heat.Heat<.005f||
         !GetGameOption(kGameOptEffectsGroup)||!GetGameOption(kGameOptParticles)||
-        !PortConfigInt("Render","engine_heat_visual",0)||!RenderEx::IsAvailable())return;
+        !NomadConfigInt("Render","engine_heat_visual",0)||!RenderEx::IsAvailable())return;
     // Check the live player before touching cached pointers (death, respawn, docking).
     if(GetPlayerObjRW()!=G_Heat.Host)return;
     auto* Host=G_Heat.Host;auto* Obj=Host->GetObject();

@@ -9,7 +9,7 @@
 // common_cequip_internal.h (namespace CmnCequip).
 #include "common_cequip.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #endif
 #include "x86math.h"
 
@@ -727,7 +727,7 @@ void CEShield::SetFate(DamageEntry::SubObjFate FateValue)
 #ifdef FREELANCER_ADOXA
 bool CEShield::IsActive() const
 {
-    if (PORT_PLUGIN_ON("ShieldOffline") && Owner != nullptr && Owner->HitPts == 0.0f)
+    if (NOMAD_PLUGIN_ON("ShieldOffline") && Owner != nullptr && Owner->HitPts == 0.0f)
         return false;
     return CEquip::IsActive();
 }

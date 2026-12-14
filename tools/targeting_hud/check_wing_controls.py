@@ -20,9 +20,9 @@ stub = r'''
 constexpr unsigned WM_KEYDOWN=0x100,VK_SHIFT=0x10,VK_CONTROL=0x11,VK_MENU=0x12;
 short GetKeyState(unsigned){return 0;}
 bool enabled=true,cruise=false;
-#define PORT_PLUGIN_ON(name) enabled
-void PortConfigString(char const*,char const*,char const* value,char* out,unsigned size){strncpy_s(out,size,value,_TRUNCATE);}
-int PortConfigInt(char const*,char const* key,int){return std::strcmp(key,"key")==0?86:0;}
+#define NOMAD_PLUGIN_ON(name) enabled
+void NomadConfigString(char const*,char const*,char const* value,char* out,unsigned size){strncpy_s(out,size,value,_TRUNCATE);}
+int NomadConfigInt(char const*,char const* key,int){return std::strcmp(key,"key")==0?86:0;}
 struct IObjRW {unsigned type=0x10;void get_type(unsigned& out)const{out=type;}};
 struct IBehaviorManager {
     bool docking=false;IObjRW port;

@@ -26,7 +26,7 @@ def prepare():
     report=validate_check();deps,count=base.verify_imports(('RP9.dll',))
     files={GAME/'bin'/n:BUILD/'bin'/n for n in FILES}
     guards={str(GAME/n):base.digest(GAME/n) for n in (
-        'bin/Common.dll','bin/freelancer.exe','bin/freelancer.pdb','bin/port.ini',
+        'bin/Common.dll','bin/freelancer.exe','bin/freelancer.pdb','bin/nomad_legacy_engine.ini',
         'bin/Shading.dll','bin/Server.dll','bin/Content.dll',
         'DATA_EXTRA/SHADERS/planet_atmosphere.hlsl','DATA_EXTRA/SHADERS/tradelane_corridor.hlsl',
         'DATA_EXTRA/SHADERS/surface_material.hlsl','DATA_EXTRA/SHADERS/nebula_volume.hlsl')}

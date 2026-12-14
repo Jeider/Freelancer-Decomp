@@ -6,8 +6,10 @@
 // A reused address starts a new fade only after the old object was forgotten.
 namespace ServerAsteroidFade {
 inline std::unordered_map<void const*, float>& Ages() {
-    static std::unordered_map<void const*, float> ages;
-    return ages;
+    // ClientAtExitTeardown is registered before the first fade. Solar destructors
+    // still call Forget after destructors of function-local statics have run.
+    static auto* ages = new std::unordered_map<void const*, float>;
+    return *ages;
 }
 constexpr float Duration = 0.75f;
 inline void Begin(void const* object) { Ages().emplace(object, 0.0f); }

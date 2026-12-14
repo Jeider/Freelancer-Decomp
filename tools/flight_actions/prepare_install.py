@@ -87,7 +87,7 @@ def main():
             raise RuntimeError(f'Missing installed DLL: {dll}')
         d += 20
     stage = ROOT / 'src/obj/flight_actions_install' / datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    names = ['bin/freelancer.exe', 'bin/freelancer.pdb', 'bin/port.ini'] + [
+    names = ['bin/freelancer.exe', 'bin/freelancer.pdb', 'bin/nomad_legacy_engine.ini'] + [
         f'DATA/INTERFACE/HUD/EXTRA/{f}' for f in
         ['HUD_drasticevade.3db', 'HUD_turntoface.3db', 'hud_mnvrstrafe.3db', 'hud_mnvrevade.3db']]
     files = []
@@ -95,7 +95,7 @@ def main():
         target = stage / name
         target.parent.mkdir(parents=True, exist_ok=True)
         original = GAME / name
-        if name == 'bin/port.ini':
+        if name == 'bin/nomad_legacy_engine.ini':
             target.write_bytes(flight_config(original.read_bytes()))
         else:
             source = args.client_bin / Path(name).name if name.startswith('bin/') else ROOT / 'assets/hud/extra' / Path(name).name

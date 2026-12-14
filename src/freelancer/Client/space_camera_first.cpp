@@ -41,6 +41,7 @@
 #ifdef FREELANCER_RP9
 #include "render_ex.h"
 #include "star_sphere.h"
+#include "render/IRPLocalShadows.h"
 #include "render/IRPSurfaceContext.h"
 #include "render/IRPWeaponGlints.h"
 #include "render/shading.h"
@@ -586,7 +587,7 @@ void FirstPersonCameraSceneDraw(FFirstPersonCamera* Cam, unsigned LayerFlags, un
         SpaceSetCockpitGlintBounds(Center,Radius);
     }
 #endif
-    SpaceObjDrawPass(Space, LayerFlags, Param2);
+    [[maybe_unused]] const bool ShadowsReady = SpaceObjDrawPass(Space, LayerFlags, Param2);
 #ifdef FREELANCER_RP9
     SpaceSetCockpitGlintBounds(nullptr,0);
 #endif
@@ -625,7 +626,8 @@ void FirstPersonCameraSceneDraw(FFirstPersonCamera* Cam, unsigned LayerFlags, un
         // tunnel light, with the same missing-effect and lighting-option handling.
         FClientShipGameobj* const Ship =
             static_cast<FClientShipGameobj*>(static_cast<IObjRW*>(GetPlayerObjRW()));
-        if (Ship != nullptr && (Ship->Field_0x158 == 2 || Ship->Field_0x158 == 3))
+        const bool InTunnel = Ship != nullptr && (Ship->Field_0x158 == 2 || Ship->Field_0x158 == 3);
+        if (InTunnel)
         {
             Ship->Slot184(Camera);
         }
@@ -655,9 +657,15 @@ void FirstPersonCameraSceneDraw(FFirstPersonCamera* Cam, unsigned LayerFlags, un
 #ifdef FREELANCER_RP9
             DALib::MaterialBatcher->FlushAll(1u);
             IRPSurfaceContext* Finish=nullptr;IRPWeaponGlints* Glints=nullptr;
+            IRPLocalShadows* Shadows=nullptr;
             DALib::Pipeline->QueryInterface(Iids::RPSurfaceContext,reinterpret_cast<void**>(&Finish));
-            DALib::Pipeline->QueryInterface(Iids::RPWeaponGlints,reinterpret_cast<void**>(&Glints));
+            // Tunnel frames skip the world maps and projectile collection entirely.
+            if(!InTunnel)
+                DALib::Pipeline->QueryInterface(Iids::RPWeaponGlints,reinterpret_cast<void**>(&Glints));
+            if(ShadowsReady)
+                DALib::Pipeline->QueryInterface(Iids::RPLocalShadows,reinterpret_cast<void**>(&Shadows));
             if(Finish) Finish->SetCockpitSurface(1);
+            if(Shadows) Shadows->SetLocalShadowReceiver(IRPLocalShadows::PlayerReceiver);
             if(Glints)
             {
                 float Center[3];float Radius=ClientMeshHolderGetBoundingSphere(&Cam->Mesh,Center);
@@ -667,6 +675,7 @@ void FirstPersonCameraSceneDraw(FFirstPersonCamera* Cam, unsigned LayerFlags, un
             ClientMeshHolderRender(&Cam->Mesh, Space, 0x100);
 #ifdef FREELANCER_RP9
             DALib::MaterialBatcher->FlushAll(1u);
+            if(Shadows) {Shadows->SetLocalShadowReceiver(0);Shadows->Release();}
             if(Glints) {Glints->SetWeaponGlintReceiver(0);Glints->Release();}
             if(Finish) {Finish->SetCockpitSurface(0);Finish->Release();}
 #endif

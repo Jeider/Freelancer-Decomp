@@ -18,7 +18,7 @@
 #include "vis_effect_arch.h"
 #include "perf_options.h"
 #include "game_options.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "render_ex.h"
 #include "win3d_render.h"
 #include "DALib.h"
@@ -90,7 +90,7 @@ bool WarpReady()
 
 bool Ready()
 {
-    if(G_Failed||!RenderEx::IsAvailable()||!PortConfigInt("Render","ship_warp_visual",1)) return false;
+    if(G_Failed||!RenderEx::IsAvailable()||!NomadConfigInt("Render","ship_warp_visual",1)) return false;
     // Do not suppress NPC particles on a device without the sampled scene depth.
     FRPExTexture* Depth=nullptr;unsigned long W=0,H=0;
     auto* Ex=RenderEx::GetPipelineEx();
@@ -169,7 +169,7 @@ void TickHot(float Dt)
     auto& H=G_Hot;
     auto* Ship=reinterpret_cast<FClientGameobj*>(GetPlayerObjRW());
     float Target=0;
-    if(Ship&&Ship->ManagerKind==1&&Ship->GetObject()&&PortConfigInt("Render","black_hole_ship_fx",1))
+    if(Ship&&Ship->ManagerKind==1&&Ship->GetObject()&&NomadConfigInt("Render","black_hole_ship_fx",1))
     {
         auto const& P=Ship->get_position();
         float W[3]={P.x,P.y,P.z},Strength=0;
@@ -185,7 +185,7 @@ void TickHot(float Dt)
                 H.Velocity={V.x,V.y,V.z};H.Immersion=Strength;H.Dist=Dist;
                 for(int I=0;I<3;++I) H.ToCentre[I]=ToCentre[I];
                 float Factor=(std::max)(.3f,(std::min)(1.5f,Speed/300.f));
-                Target=Strength*Factor*(std::max)(0.f,PortConfigFloat("Render","black_hole_ship_fx_strength",1.f));
+                Target=Strength*Factor*(std::max)(0.f,NomadConfigFloat("Render","black_hole_ship_fx_strength",1.f));
             }
         }
     }

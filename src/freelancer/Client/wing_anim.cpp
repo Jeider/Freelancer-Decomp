@@ -4,7 +4,7 @@
 // developed by Digital Anvil.
 // Author: Giperion.
 
-// Port-only: the wing animation system. See wing_anim.h.
+// Nomad Legacy Engine: the wing animation system. See wing_anim.h.
 
 #include "wing_anim.h"
 
@@ -12,7 +12,7 @@
 
 #include "player_behavior.h"     // GetPlayerEngineCruiseActive, GetPlayerObjRW
 #include "game_options.h"
-#include "port_plugins.h"
+#include "nomad_plugins.h"
 
 #include "DALib.h"
 #include "common_animdb.h"
@@ -59,7 +59,7 @@ namespace
     {
         static char S_Script[64] = {};
         if (S_Script[0] == '\0')
-            PortConfigString("WingAnim", "script", "Sc_extend wing", S_Script, sizeof(S_Script));
+            NomadConfigString("WingAnim", "script", "Sc_extend wing", S_Script, sizeof(S_Script));
         return S_Script;
     }
 
@@ -169,7 +169,7 @@ namespace
 
 void WingAnimTick()
 {
-    if (!PORT_PLUGIN_ON("WingAnim"))
+    if (!NOMAD_PLUGIN_ON("WingAnim"))
         return;
     CEqObj* const Ship = PlayerShip();
     if (Ship != G_Ship)
@@ -302,11 +302,11 @@ void WingAnimTick()
 
 bool WingAnimHandleKey(unsigned Message, unsigned Wparam)
 {
-    if (Message != WM_KEYDOWN || !PORT_PLUGIN_ON("WingAnim"))
+    if (Message != WM_KEYDOWN || !NOMAD_PLUGIN_ON("WingAnim"))
         return false;
     // [WingAnim] key = a virtual-key code (0 = none), modifiers = 1 Shift | 2 Ctrl | 4 Alt.
-    static int const S_Key = PortConfigInt("WingAnim", "key", 0);
-    static int const S_Modifiers = PortConfigInt("WingAnim", "modifiers", 0);
+    static int const S_Key = NomadConfigInt("WingAnim", "key", 0);
+    static int const S_Modifiers = NomadConfigInt("WingAnim", "modifiers", 0);
     if (S_Key == 0 || static_cast<int>(Wparam) != S_Key)
         return false;
     int const Held = ((GetKeyState(VK_SHIFT) & 0x8000) ? 1 : 0) | ((GetKeyState(VK_CONTROL) & 0x8000) ? 2 : 0) |
@@ -318,7 +318,7 @@ bool WingAnimHandleKey(unsigned Message, unsigned Wparam)
 
 bool WingAnimAvailable()
 {
-    return PORT_PLUGIN_ON("WingAnim") && G_Ship && PlayerShip() == G_Ship &&
+    return NOMAD_PLUGIN_ON("WingAnim") && G_Ship && PlayerShip() == G_Ship &&
         G_State != EWing::None && ModShipOneShotAnim(G_Ship) != -1;
 }
 

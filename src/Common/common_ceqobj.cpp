@@ -11,7 +11,7 @@
 #include "equipment_slots.h"
 #endif
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h" // port-only adoxa plugins
+#include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "common_adoxa_api.h"
 #endif
 #include "x86math.h"
@@ -200,9 +200,9 @@ bool CEqObj::add_equipped_item(EquipDesc const& Desc)
         }
 #endif
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's engclass.dll (docs/adoxa.md; 062a9775 JE retargeted 0x0d -> 0x4e):
+        // Nomad Legacy Engine, adoxa's engclass.dll (docs/adoxa.md; 062a9775 JE retargeted 0x0d -> 0x4e):
         // engines and powerplants now sit on hardpoints, so the warning is gone.
-        else if (PORT_PLUGIN_ON("engclass"))
+        else if (NOMAD_PLUGIN_ON("engclass"))
         {
         }
 #endif
@@ -778,7 +778,7 @@ ObjActivateResult CEqObj::activate(bool bOn, unsigned DockIndex)
     Archetype::EqObj const* Arch = eqobjarch();
     if (DockIndex >= Arch->DockingSpheres.size())
         return ObjActivateFailed;
-    // Port-only: flush_animations (CArchGroupManager::DestroyDeadGroups, when a ship such as a
+    // Nomad Legacy Engine: flush_animations (CArchGroupManager::DestroyDeadGroups, when a ship such as a
     // battleship loses a part) clears DockingPoints for good while the archetype keeps its
     // spheres. Retail then swapped a byte in the vector's stale capacity; the checked STL
     // fast-fails (c0000409) docking at such a ship. The door animations are gone with the
@@ -1033,9 +1033,9 @@ bool CEqObj::launch_pos(Vector& OutPos, Matrix& OutOrient, int HardpointIndex) c
         char const* HpName = Arch->DockingSpheres[(unsigned)HardpointIndex].HardpointName.c_str();
         HardpointPosition(this->EngineInstanceId, HpName, &OutPos, &OutOrient);
 #ifdef FREELANCER_ADOXA
-        // Port-only, adoxa's moors.dll (062aa9de): launching from a moor (dock type 4 or 5)
+        // Nomad Legacy Engine, adoxa's moors.dll (062aa9de): launching from a moor (dock type 4 or 5)
         // turns the ship round to face away from it (rows 0 and 2 negated).
-        if (PORT_PLUGIN_ON("moors"))
+        if (NOMAD_PLUGIN_ON("moors"))
         {
             unsigned const Type = Arch->DockingSpheres[(unsigned)HardpointIndex].Type;
             if (Type == 4 || Type == 5)

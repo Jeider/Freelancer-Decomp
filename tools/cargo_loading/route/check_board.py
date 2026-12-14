@@ -5,16 +5,62 @@ import sys
 import tempfile
 
 from check_service import block, compiler_env, ROOT, OUT
+sys.path.insert(0, str(ROOT / 'tools/train_courier'))
+from export import sections, one
+
+
+def bismarck():
+    data = Path('D:/Games/FL_MOD/DATA')
+    objects = sections(data / 'UNIVERSE/SYSTEMS_MOD/RH_BIZMARK/rh_biz.ini')
+    rings = {one(o, 'nickname').lower(): o for kind, o in objects
+             if kind == 'object' and ('next_ring' in o or 'prev_ring' in o)}
+    code = ['void ReadBismarck() {']
+    visited = set()
+    for key, first in rings.items():
+        if one(first, 'prev_ring'):
+            continue
+        code.append('{ FTradeLane Lane;')
+        while key:
+            assert key not in visited
+            visited.add(key)
+            ring = rings[key]
+            yaw = one(ring, 'rotate').split(',')[1].strip()
+            code.append('Lane.Rings.push_back({%d, {%s}, {%s * 0.017453293f}});'
+                        % (len(visited), one(ring, 'pos'), yaw))
+            key = one(ring, 'next_ring').lower()
+        code.append('Lane.StartPosition=Lane.Rings.front().Position;')
+        code.append('Lane.EndPosition=Lane.Rings.back().Position; Bismarck.Lanes.push_back(Lane); }')
+    assert visited == set(rings)
+    route = sections(data / 'MISSIONS/CargoRoute/route.ini')
+    ports = {one(o, 'nickname'): o for kind, o in route if kind == 'port'}
+    for step in route[0][1]['step']:
+        port = ports[step.split(',')[1].strip()]
+        assert one(port, 'system') == 'rh_biz'
+        pos = ','.join(str(float(v)) + 'f' for v in one(port, 'position').split(','))
+        code.append('OfferTrip.stops[OfferTrip.count++]={1,%s,{%s}};' % (one(port, 'name'), pos))
+    code.append('}')
+    return '\n'.join(code)
 
 
 def main():
     vendor = (ROOT / 'src/freelancer/Client/nn_mission_vendor.cpp').read_text()
     cargo = (ROOT / 'src/freelancer/Client/nn_cargo_contract.cpp').read_text()
-    parts = ['#include "board_fixture.h"']
+    paths = (ROOT / 'src/Content/SpacePaths.cpp').read_text()
+    support = (ROOT / 'src/Content/SpaceSupport.cpp').read_text()
+    content = (ROOT / 'src/Content/CargoRoute.cpp').read_text()
+    mission = (ROOT / 'src/Content/MissionObject.h').read_text()
+    parts = ['#include "board_fixture.h"', '#include "map_fixture.h"', bismarck(),
+             block(mission, 'struct FNnPathLeg\n') + ';',
+             block(paths, 'namespace\n'), block(paths, 'double __cdecl FastLength('),
+             block(paths, 'void __cdecl FindEntryRing('), block(paths, 'bool __cdecl BuildNnPath('),
+             block(support, 'bool __cdecl BuildBestPathLegs('),
+             block(content, 'extern "C" bool __cdecl CargoRoutePreview(')]
     for method in ('bool NnMissionVendor::Create(', 'bool NnMissionVendor::CreateBoard(',
                    'void NnMissionVendor::RefreshRows(', 'void NnMissionVendor::ShowSelected('):
         parts.append(block(vendor, method))
     parts.append(block(cargo, 'namespace\n'))
+    hud = (ROOT / 'src/freelancer/Client/player_cargo_loading.cpp').read_text()
+    parts.append(block(hud, 'void UpdateManifest('))
     parts.append('#include "test_board.cpp"')
     compiler, env = compiler_env()
     OUT.mkdir(parents=True, exist_ok=True)

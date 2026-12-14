@@ -6,7 +6,7 @@
 #include "character_select_equip.h"
 #include "common_universe.h"
 #include "common_server_asteroid.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include <algorithm>
 #include <map>
 #include <string>
@@ -36,7 +36,7 @@ void load() {
     unsigned system=GetPlayerStarSystemIdRetail();
     if(cachedSystem==system) return;
     hazards.clear(); corridors.clear(); cachedSystem=system;
-    float setting=PortConfigFloat("Navigation","clearance",300);
+    float setting=NomadConfigFloat("Navigation","clearance",300);
     margin=std::isfinite(setting) ? std::clamp(setting,150.f,3000.f):300.f;
     if(auto p=static_cast<IObjRW*>(GetPlayerObjRW())) {
         float radius=0; Vector center; p->get_physical_radius(radius,center);

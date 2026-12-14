@@ -1,11 +1,3 @@
-// Position-driven reveal. Reach zero before the authored fog visibility limit;
-// the object's arrival/range fade can only reduce it, never resurrect a silhouette.
-float ObjectFogVisibility(float3 Position,float2 Range,float Appearance)
-{
-    float Path=max(0,(length(Position)-Range.x)/max(Range.y-Range.x,1));
-    return saturate(Appearance)*(1-smoothstep(.35,1,Path));
-}
-
 float ObjectFogDepthMatch(float DeviceDepth,float MaskDepth,float2 Projection)
 {
     // The mask stores half-float metres; INTZ stores nonlinear 24-bit depth.

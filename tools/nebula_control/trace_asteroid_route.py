@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'out/graphics_settings/nebula_asteroid_mesh/fog_coverage/physical_order/trace'
-CONFIG = Path('D:/Games/FL_MOD/bin/port.ini')
+CONFIG = Path('D:/Games/FL_MOD/bin/nomad_legacy_engine.ini')
 LOG = Path.home() / 'AppData/Local/Freelancer-Decomp/Diagnostics/rock_debug.txt'
 PLAN = OUT / 'trace.json'
 PATTERN = rb'(?m)^(rock_debug[ \t]*=[ \t]*)([01])(?=[ \t;\r\n])'

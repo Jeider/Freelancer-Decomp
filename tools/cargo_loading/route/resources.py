@@ -4,12 +4,15 @@ import json
 from pathlib import Path
 import shutil
 import sys
+from types import ModuleType
+
+sys.modules['settings'] = ModuleType('settings')
 
 ROOT = Path(__file__).resolve().parents[3]
 GAME = Path('D:/Games/FL_MOD')
 SOURCE = GAME / 'Assets/Pythonlancer'
 OUT = ROOT / 'out/cargo_loading/route/resources'
-IDS = range(238441, 238472)
+IDS = range(238441, 238481)
 sys.path.insert(0, str(ROOT / 'tools/targeting_hud'))
 sys.path.insert(0, str(ROOT / 'tools/train_courier'))
 sys.path.insert(0, str(ROOT / 'tools/shader_startup'))
@@ -24,12 +27,15 @@ def translations():
     # Construct only the text database, without LancerCore or DATA generation.
     rows = [row for row in IDsManager(None).static.ids if row.id in IDS]
     assert len(rows) == len(IDS) and {row.id for row in rows} == set(IDS)
-    return {language: {row.id: getattr(row.text, 'get_' + language)() for row in rows}
-            for language in ('ru', 'en')}
+    result = {language: {row.id: getattr(row.text, 'get_' + language)() for row in rows}
+              for language in ('ru', 'en')}
+    for texts in result.values():
+        assert all('??' not in text for text in texts.values()), 'Broken translation in Pythonlancer source'
+    return result
 
 
 def targets():
-    config = dict(sections(GAME / 'bin/port.ini'))
+    config = dict(sections(GAME / 'bin/nomad_legacy_engine.ini'))
     result = {}
     for language in ('ru', 'en'):
         ini = safe(GAME / 'bin' / one(config['language.' + language], 'freelancer_ini'), GAME / 'bin')
@@ -61,7 +67,7 @@ def prepare():
     OUT.mkdir(parents=True, exist_ok=True)
     texts = translations()
     inputs = [SOURCE / name for name in ('text/static.py', 'text/strings.py', 'managers/ids.py')]
-    inputs += [GAME / 'bin/port.ini', ROOT / 'src/include/cargo_route_ids.h',
+    inputs += [GAME / 'bin/nomad_legacy_engine.ini', ROOT / 'src/include/cargo_route_ids.h',
                ROOT / 'src/include/cargo_loading_ids.h', Path(__file__)]
     files = {}
     for language, (ini, path) in targets().items():
@@ -74,7 +80,7 @@ def prepare():
             keys = [key for key in before if key[:2] == (6, block)] or [(6, block, 1033)]
             for key in keys:
                 strings = blocks.setdefault(key, resource.decode_block(before.get(key, b'\0' * 32)))
-                # This module owns IDS 238441..238471, including revisions of their text.
+                # This module owns IDS 238441..238480, including both miner contracts.
                 # Preserve all other slots; verify the installed baseline before applying.
                 strings[slot] = text
         staged = safe(OUT / (language + '_NameResources.dll'), OUT)

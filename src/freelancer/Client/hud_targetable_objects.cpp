@@ -34,7 +34,7 @@
 #include "common_reputation.h" // Reputation::Vibe::GetAffiliation, Reputation::get_short_name
 #include "font_imp.h"         // FindMenuFontImp (FUN_004177b0)
 #include "globals.h"          // G_RenderSurfaceWidth / G_RenderSurfaceHeight
-#include "widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "widescreen.h"   // Nomad Legacy Engine (FREELANCER_WIDESCREEN_SUPPORT)
 #include "hud_comm.h"         // HudCommIsWatchedObjectId (FUN_004cc880)
 #include "hud_command_dispatch.h" // HudCommandRecord, FSpaceCommand, SpaceSendCommand
 #include "hud_status_core.h"  // HudSampleShieldHitPoints (FUN_004d4b50)
@@ -58,7 +58,7 @@
 #include "win3d_renderables.h" // Win3DImmedDrawLine (FUN_005a2940)
 #include "x86math.h"
 #ifdef FREELANCER_ADOXA
-#include "port_plugins.h"     // port-only adoxa plugins (numeric)
+#include "nomad_plugins.h"     // Nomad Legacy Engine adoxa plugins (numeric)
 #endif
 
 #include <cfloat>
@@ -2547,7 +2547,7 @@ void HudTargetableObjects::DrawWaypointArrow(FHudContactRecord const* Record)
                                static_cast<double>(0.0174533f)) *   // DAT_0067dc90
                       static_cast<double>(-(-1.3f)) * static_cast<double>(0.945f);
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-        // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
+        // Nomad Legacy Engine Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         Edge *= SpaceCameraHorPlusScale(Ui);
 #endif
         if (!(Local.X > 0.0f))
@@ -2897,14 +2897,14 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     }
 
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's numeric (docs/adoxa.md; copy_damage at 0x004ef771): the hit points
+    // Nomad Legacy Engine, adoxa's numeric (docs/adoxa.md; copy_damage at 0x004ef771): the hit points
     // behind the bars, shown under them next to the range. Hull only with a health bar and for a
     // CEqObj (class & 0x103): hit_pts times the first CEArmor's hit_pts_scale; shield whenever
     // its fraction is not zero (the dword at [ESP+0x2c]): the current shield. Both truncated
     // (_ftol); 0 means "not shown".
     int NumericHull = 0;
     int NumericShield = 0;
-    if (PORT_PLUGIN_ON("numeric") && Simple != nullptr)
+    if (NOMAD_PLUGIN_ON("numeric") && Simple != nullptr)
     {
         if (bHealthBar && (static_cast<unsigned>(Simple->ObjectClass) & 0x103u) == 0x103u)
         {
@@ -3017,7 +3017,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
                    &RangePoint);
 
 #ifdef FREELANCER_ADOXA
-    // Port-only, adoxa's numeric (docs/adoxa.md; display_damage at 0x004efd8e): the range text
+    // Nomad Legacy Engine, adoxa's numeric (docs/adoxa.md; display_damage at 0x004efd8e): the range text
     // control again, 0.1 below the range (double 0x005c7720) -- the hull 0.05 to its left
     // (DAT_005cb88c), the shield 0.1 further right -- "%d" (0x005d7c04) through the number-string
     // setter (FUN_0058a580), placed (slot 42, property 5) and drawn (slot 13).
@@ -3525,7 +3525,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
                                static_cast<double>(0.0174533f)) *   // DAT_0067dc90, DAT_005c77f4
                       static_cast<double>(-(-1.3f)) * static_cast<double>(0.89f);
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-        // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
+        // Nomad Legacy Engine Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         Edge *= SpaceCameraHorPlusScale(Ui);
 #endif
         if (!(Local.X > 0.0f))
@@ -3876,7 +3876,7 @@ void HudTargetableObjects::DrawLeadMarkers()
         Object->get_type(Type);   // slot 34
         float Size = 0.0f;
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-        // Port-only Hor+: marker size follows the height-scaled interface.
+        // Nomad Legacy Engine Hor+: marker size follows the height-scaled interface.
         double const Unit = WidescreenEquivalentSurfaceWidth() * static_cast<double>(0.0015625f);
 #else
         double const Unit = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) *

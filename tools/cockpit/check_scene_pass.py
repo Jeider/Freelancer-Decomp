@@ -24,17 +24,21 @@ stub = r'''
 #include <cstdio>
 #include <vector>
 #include <algorithm>
-enum Event {World, Wire, ClearDepth, BeginCabin, ClearLights, Ambient, TunnelLight, NormalLight, Mesh, Halo, Antialias, Hud, EndCabin};
+enum Event {World, Wire, ClearDepth, BeginCabin, ClearLights, Ambient, TunnelLight, NormalLight, Mesh, Antialias, Grade, Hud, EndCabin};
 std::vector<Event> events;
-namespace RenderEx {void AntialiasScene(){events.push_back(Antialias);}}
+namespace RenderEx {
+    void AntialiasScene(){events.push_back(Antialias);}
+    void ColorGradeScene(){events.push_back(Grade);}
+}
 bool sceneDepth=false, tunnelLit=false, lighting=true, hasMesh=true;
+bool mapsReady=false, glintReceiver=false, cockpitSurface=false;
+unsigned shadowReceiver=0;
 int hud=1;
 unsigned char ambient[3]={};
 constexpr int kGameOptHud=10,kWin3DClearDepth=2;
 struct Vector {float x=1,y=2,z=3;};
 struct ICamera {float nearZ=3,farZ=10000;float GetZNear(){return nearZ;}float GetZFar(){return farZ;}};
 struct FSpaceCamera:ICamera {};
-void StarSphereDrawNebulaHalo(FSpaceCamera*){events.push_back(Halo);}
 struct FGameCamera:FSpaceCamera {};
 struct FHudCamera:FGameCamera {struct Watcher {char storage[16];bool valid=true;void* target(){return valid?storage+8:nullptr;}} Watched;};
 struct FFirstPersonCamera:FHudCamera {int Mesh=0;};
@@ -43,7 +47,7 @@ ICamera* AsCamera(FSpaceCamera* c){return c;}
 struct Perf {float Applied=1;} cockpit;
 Perf* FindPerfOption(const char*){return &cockpit;}
 int GetGameOption(int key){assert(key==kGameOptHud);return hud;}
-void SpaceObjDrawPass(FSpaceCamera*,unsigned,unsigned){events.push_back(World);sceneDepth=true;}
+bool SpaceObjDrawPass(FSpaceCamera*,unsigned,unsigned){events.push_back(World);sceneDepth=true;return mapsReady;}
 void VulnerableTargetingDraw(FSpaceCamera* c){
     assert(sceneDepth && c->nearZ==3 && c->farZ==10000);
     events.push_back(Wire);
@@ -80,17 +84,42 @@ bool ClientMeshHolderHasInstance(int*){return hasMesh;}
 bool expectTunnelLight=false;
 void ClientMeshHolderRender(int*,FSpaceCamera* c,unsigned){
     assert(!sceneDepth && c->nearZ==.05f && c->farZ==500);
+#ifdef FREELANCER_RP9
+    assert(cockpitSurface && shadowReceiver==(mapsReady?131u:0u));
+    assert(glintReceiver==(ship.Field_0x158==0));
+#endif
     assert(tunnelLit==expectTunnelLight);events.push_back(Mesh);
 }
-void HudCameraDraw(FGameCamera* c){assert(c->nearZ==3 && c->farZ==10000);events.push_back(Hud);}
-struct IRPSurfaceContext {void SetCockpitSurface(int){}void Release(){}} finish;
-struct IRPWeaponGlints {void SetWeaponGlintReceiverBounds(const float*,float){}void SetWeaponGlintReceiver(int){}void Release(){}} glints;
-namespace Iids {constexpr int RPSurfaceContext=1,RPWeaponGlints=2;}
+void HudCameraDraw(FGameCamera* c){
+    assert(!cockpitSurface && !shadowReceiver && !glintReceiver);
+    assert(c->nearZ==3 && c->farZ==10000);events.push_back(Hud);
+}
+struct IRPSurfaceContext {void SetCockpitSurface(int on){cockpitSurface=on!=0;}void Release(){}} finish;
+struct IRPWeaponGlints {
+    void SetWeaponGlintReceiverBounds(const float*,float){glintReceiver=true;}
+    void SetWeaponGlintReceiver(int on){glintReceiver=on!=0;}
+    void Release(){}
+} glints;
+struct IRPLocalShadows {
+    static constexpr unsigned PlayerReceiver=131u;
+    void SetLocalShadowReceiver(unsigned flags){shadowReceiver=flags;}
+    void Release(){}
+} shadows;
+namespace Iids {constexpr int RPSurfaceContext=1,RPWeaponGlints=2,RPLocalShadows=3;}
 struct Pipe {
     void SetDepthRange(float,float){}
-    void QueryInterface(int id,void** out){*out=id==Iids::RPSurfaceContext?static_cast<void*>(&finish):static_cast<void*>(&glints);}
+    void QueryInterface(int id,void** out){
+        if(id==Iids::RPSurfaceContext) *out=&finish;
+        if(id==Iids::RPWeaponGlints) *out=&glints;
+        if(id==Iids::RPLocalShadows) {assert(mapsReady);*out=&shadows;}
+    }
 } pipe;
-struct Batcher {void FlushAll(unsigned){}} batcher;
+struct Batcher {
+    void FlushAll(unsigned){
+        if(events.back()==Mesh) assert(cockpitSurface && shadowReceiver==(mapsReady?131u:0u));
+        else assert(!cockpitSurface && !shadowReceiver);
+    }
+} batcher;
 namespace DALib {Pipe* Pipeline=&pipe;Batcher* MaterialBatcher=&batcher;}
 void SpaceSetCockpitGlintBounds(const float*,float){}
 '''
@@ -101,7 +130,8 @@ int main(){
     FJumpShipEffect effect{rgb,&tunnel};
     unsigned cases=0;
     for(int jump:{0,2,3}) for(bool cabin:{false,true}) for(bool hudOn:{false,true})
-    for(bool lit:{false,true}) for(int missing:{0,1,2,3,4}){
+    for(bool lit:{false,true}) for(bool shadowsOn:{false,true}) for(int missing:{0,1,2,3,4}){
+        mapsReady=shadowsOn && jump==0;
         events.clear();sceneDepth=false;tunnelLit=false;std::fill(ambient,ambient+3,static_cast<unsigned char>(0));
         lighting=lit;hud=hudOn;cockpit.Applied=cabin?1.f:0.f;
         ship.Field_0x158=jump;ship.Field_0x188=missing==1?nullptr:&effect;
@@ -122,9 +152,7 @@ int main(){
         assert(events[events.size()-2]==Hud && events.back()==EndCabin);
 #ifdef FREELANCER_RP9
         assert(std::count(events.begin(),events.end(),Antialias)==1);
-        assert(events[events.size()-3]==Antialias); // Complete cabin + world, before HUD.
-        assert(std::count(events.begin(),events.end(),Halo)==1);
-        assert(events[events.size()-4]==Halo); // Halo overlays the cabin, AA follows it.
+        assert(events[events.size()-4]==Antialias && events[events.size()-3]==Grade);
 #else
         assert(std::count(events.begin(),events.end(),Antialias)==0);
 #endif

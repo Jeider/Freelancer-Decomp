@@ -1,10 +1,10 @@
-// Port-only internal equipment classes. See docs/re/equipment_mount_classes.md.
+// Nomad Legacy Engine internal equipment classes. See docs/re/equipment_mount_classes.md.
 #include "equipment_slots.h"
 #include "common_archetype.h"
 #include "common_goods.h"
 #include "common_ini.h"
 #include "common_misc.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "dacom.h"
 #include <map>
 #include <set>
@@ -17,7 +17,7 @@ namespace EquipmentSlots
     {
 #ifdef FREELANCER_EQUIPMENT_SLOTS
         // Classes and slot bindings cannot be hot-switched while a loadout is live.
-        static bool const On = PortConfigInt("Equipment", "internal_classes", 0) != 0;
+        static bool const On = NomadConfigInt("Equipment", "internal_classes", 0) != 0;
         return On;
 #else
         return false;

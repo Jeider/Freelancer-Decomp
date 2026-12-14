@@ -1,5 +1,55 @@
 # Исходные корабли и работа с артами
 
+**13 декабря 2026. BHF20, Refit 02.** Светлые рёбра вдоль кабины, тёмные скосы и двойная вентиляционная решётка перед стеклом. По разовой просьбе пользователя в DATA установлен анимированный CMP. Проверены все 10 файлов. Pythonlancer остался без изменений.
+Сравнение [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_02/index.html). Рабочая сцена [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_02\bh_pir_freighter.blend](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_02/bh_pir_freighter.blend). Подробности [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_02/README.md).
+
+**13 декабря 2026. BHF20, Refit 01.** По разовой просьбе пользователя CMP и SUR установлены в DATA для проверки. В Pythonlancer осталась предыдущая версия. Сверка [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_01\installation.json](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/installation.json).
+
+**12 декабря 2026. BHF20, Refit 01.** Подготовлена рабочая версия для проверки. Изменены рёбра, кромки и дно ниш, гондолы, позиция пилота и точки эффектов.
+Галерея [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_01\index.html](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/index.html).
+Рабочая сцена [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_01\bh_pir_freighter.blend](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/bh_pir_freighter.blend).
+Для новых ручных правок [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_01\bh_pir_freighter_review_open.cmp](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/bh_pir_freighter_review_open.cmp).
+Проверки и выдача [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/README.md).
+
+**12 декабря 2026. BHF20, рабочая выдача с разрушениями.**
+Оба ската отделяются с выдвижными секциями. Двигатели независимы.
+На всех дистанциях используется li_pir_playerships. В Pythonlancer подключён
+PirateBountyFreighter (bh_freighter_pir). У PirateRhino восстановлен шаблон Liberty.
+Модели лежат в [D:\Games\FL_MOD\Assets\Pythonlancer\assets\ships\BOUNTY_HUNTER\bh_pir_freighter](D:/Games/FL_MOD/Assets/Pythonlancer/assets/ships/BOUNTY_HUNTER/bh_pir_freighter). В игровую DATA не переносились.
+Галерея [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\index.html](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/index.html).
+Для новых ручных правок [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\bh_pir_freighter_review_open.cmp](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/bh_pir_freighter_review_open.cmp).
+Журнал [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/README.md).
+
+**12 декабря 2026. BHF20, предыдущий CMP 03.** Источником ручных правок был
+[D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_cmp_03\bh_pir_freighter_review_open.cmp](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_cmp_03/bh_pir_freighter_review_open.cmp).
+Перенесены все 63 точки из набора li_freighter. Обновлены UV днища, трастеры
+выровнены на двигателях после ручной расстановки. Только LOD0, ждём оценки.
+Сцена, анимация и сверка в [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_cmp_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_cmp_03/README.md).
+
+**12 декабря 2026. Предыдущая проба BHF20 № 05 в Blender.**
+После пробы 04 переработаны корма и UV. Пара небольших пилонов уезжает
+с носовыми секциями. Нижнее место под кабиной удалено.
+[D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_05\index.html](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_05/index.html)
+
+История проверки 04 и отказа от круглых тумб в [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_04/README.md)
+
+**12 декабря 2026. Проба BHF20 № 03.** Изменены профиль, обшивка и UV.
+Механика крыльев и трюма показана в Blender. Ожидается оценка пользователя.
+[D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_03\index.html](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_03/index.html)
+
+**12 декабря 2026. Проба BHF20 № 02** с изменениями формы и UV ожидает оценки.
+[D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_02\index.html](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_02/index.html)
+
+**12 декабря 2026. Пробная форма bh_pir_freighter по BHF20.**
+Обычная библиотека li_playerships. Ожидается утверждение пробной сцены
+[D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_01\bh_pir_freighter.blend](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_01/bh_pir_freighter.blend).
+Сначала согласовать Blender с пользователем, затем переходить к чистовой работе.
+
+**11 декабря 2026. Аудит генерации артов и работы дизайнера.**
+Проверены запросы, рабочие PNG, различия силуэтов, история правок и передача
+решений. Выборы по кораблям сохранены.
+[D:\work\Freelancer-Decomp\docs\ru\ship_design\designer_workflow_audit.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/designer_workflow_audit.md).
+
 **4 декабря: набор EP48–EP52 выбран пользователем.** Eagle/Falcon/Hawk от EP36;
 к дальнейшей работе вернёмся позже. Запись решения:
 [D:\work\Freelancer-Decomp\out\ship_design\cv_family\pir\bird\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/cv_family/pir/bird/SELECTED_CONCEPT.md).

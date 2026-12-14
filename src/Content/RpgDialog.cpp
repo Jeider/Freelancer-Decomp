@@ -12,7 +12,7 @@
 #include "common_server_controller.h"
 #include "common_tstring.h"
 #include "content.h"
-#include "port_config.h"
+#include "nomad_config.h"
 #include "ship_parking.h"
 #include "rpg_fragment_rotation.h"
 
@@ -134,7 +134,7 @@ std::wstring Widen(char const* Text)
 
 std::wstring const& Localized(std::wstring const& Ru, std::wstring const& En)
 {
-    bool English = _stricmp(PortLanguage(), "en") == 0;
+    bool English = _stricmp(NomadLegacyLanguage(), "en") == 0;
     return English ? (!En.empty() ? En : Ru) : (!Ru.empty() ? Ru : En);
 }
 
@@ -279,9 +279,10 @@ void ReadDialogHeader(INI_Reader& Reader, Dialog& Tree)
         Tree.SessionScript = "SCRIPTS\\RPG\\" + Tree.SceneGroup + "\\conversation.thn";
 }
 
-bool StartScript(char const* Path, unsigned SessionId, bool Courier=false, unsigned FirstWagons=0)
+bool StartScript(Choice const& Pick, unsigned SessionId)
 {
-    if (Path == nullptr || Path[0] == '\0')
+    bool const Courier = Pick.Action == 3;
+    if (!Courier && Pick.Script.empty())
         return false;
     FContentPlayerState* State = FindContentPlayerState(SessionId);
     if (State == nullptr || State->GetGroupLiveMission() != 0)
@@ -290,36 +291,53 @@ bool StartScript(char const* Path, unsigned SessionId, bool Courier=false, unsig
                           SessionId, State ? State->GetGroupLiveMission() : 0);
         return false;
     }
-    bool const CargoRoute = Courier && State->GetBaseRecord() && CargoRouteCanStart(State->GetBaseRecord()->BaseId);
-    if (Courier && !CargoRoute && (!State->GetBaseRecord() ||
-        !TrainCourierCanStart(State->GetBaseRecord()->BaseId))) {
-        FDUMP(0x100001, "TrainCourier: start rejected player=%u reason=config-or-berth base=%u wagons=%u",
-              SessionId, State->GetBaseRecord() ? State->GetBaseRecord()->BaseId : 0, FirstWagons);
-        return false;
+    unsigned const BaseId = State->GetBaseRecord() ? State->GetBaseRecord()->BaseId : 0;
+    char const* Kind = "ScriptMission";
+    bool Route = false;
+    unsigned FirstWagons = 0;
+    if (Courier)
+    {
+        if (!BaseId) return false;
+        auto const Offer = CargoRouteOffer(BaseId);
+        Route = Offer == CargoRoute::Result::Ready;
+        if (Route)
+            Kind = "CargoRoute";
+        else if (Offer == CargoRoute::Result::None && Pick.FirstWagons && TrainCourierCanStart(BaseId))
+        {
+            Kind = "TrainCourier";
+            FirstWagons = Pick.FirstWagons;
+        }
+        else
+        {
+            FDUMP(0x100001, "Courier: start rejected player=%u base=%u offer=%u wagons=%u",
+                  SessionId, BaseId, unsigned(Offer), Pick.FirstWagons);
+            return false;
+        }
     }
-    strncpy(G_PendingScript, Path, 259);
+    strncpy(G_PendingScript, Pick.Script.c_str(), 259);
     G_PendingScript[259] = 0;
     FStoryMissionCreateParms Parms;
     Parms.PlayerId = State->PlayerId;
     Parms.StoryEvents = nullptr;
-    G_PendingCourierWagons = Courier ? FirstWagons : 0;
+    G_PendingCourierWagons = FirstWagons;
     unsigned int const Controller = pub::Controller::Create(
-        "content.dll", CargoRoute ? "CargoRoute" : Courier ? "TrainCourier" : "ScriptMission", &Parms, pub::Controller::ABOVE_NORMAL);
+        "content.dll", Kind, &Parms, pub::Controller::ABOVE_NORMAL);
     G_PendingCourierWagons = 0;
     if (Controller == 0)
     {
-        if (Courier) FDUMP(0x100001, "TrainCourier: start rejected player=%u reason=controller-create wagons=%u",
-                          SessionId, FirstWagons);
+        if (Courier) FDUMP(0x100001, "%s: start rejected player=%u reason=controller-create wagons=%u",
+                          Kind, SessionId, FirstWagons);
         return false;
     }
     ID_String NoVnpc;
     NoVnpc.clear();
-    unsigned int const BaseId = State->GetBaseRecord() != nullptr ? State->GetBaseRecord()->BaseId : 0;
     State->JoinMissionAsGroup(Controller, BaseId, &NoVnpc, false, 0);
-    pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::MissionStart, nullptr);
+    if (State->GetGroupLiveMission() == Controller)
+        pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::MissionStart, nullptr);
     bool const Started = State->GetGroupLiveMission() == Controller;
-    if (Courier) FDUMP(0x100001, "TrainCourier: start player=%u base=%u wagons=%u controller=%u active=%u result=%s",
-                      SessionId, BaseId, FirstWagons, Controller, State->GetGroupLiveMission(), Started ? "issued" : "mission-start-failed");
+    if (!Started && Route) CancelCargoRouteIssue(Parms.PlayerId, Controller);
+    if (Courier) FDUMP(0x100001, "%s: start player=%u base=%u wagons=%u controller=%u active=%u result=%s",
+                      Kind, SessionId, BaseId, FirstWagons, Controller, State->GetGroupLiveMission(), Started ? "issued" : "mission-start-failed");
     return Started;
 }
 }
@@ -550,7 +568,7 @@ extern "C" unsigned __cdecl RpgDialogChoose(unsigned DialogId, unsigned NodeId, 
                 else if (Check && (Tree->StrictReputation ? !(Attitude > Tree->MinimumReputation) :
                                    !(Attitude >= Tree->MinimumReputation))) { Next = Pick.BadReputation; Reason = "reputation-below-threshold"; }
                 else if (Pick.Action == 3) {
-                    bool const Started = StartScript("Missions\\TrainCourier\\courier.ini", SessionId, true, Pick.FirstWagons);
+                    bool const Started = StartScript(Pick, SessionId);
                     Reason = Started ? "issued" : "start-failed";
                     if (!Started) Next = Pick.Failed;
                 }
@@ -598,10 +616,8 @@ extern "C" unsigned __cdecl RpgDialogChoose(unsigned DialogId, unsigned NodeId, 
             Spoken->second.NodeId = Next;
         return Next;
     }
-    if (Pick.Action == 2)
-        StartScript(Pick.Script.c_str(), SessionId);
-    else if (Pick.Action == 3)
-        StartScript("Missions\\TrainCourier\\courier.ini", SessionId, true, Pick.FirstWagons);
+    if ((Pick.Action == 2 || Pick.Action == 3) && !StartScript(Pick, SessionId))
+        return Pick.Failed;
     if (Pick.Action == 1 || Pick.Goto == 0)
         return 0;
     return Pick.Goto;

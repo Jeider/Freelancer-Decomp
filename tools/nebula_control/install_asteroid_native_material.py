@@ -36,7 +36,7 @@ def prepare():
         p=GAME/'bin'/name;assert base.digest(p)==old_server['files'][str(p)]['after'],p
     deps,count=base.verify_imports(('RP9.dll','freelancer.exe'))
     files={GAME/'bin'/name:BUILD/'bin'/name for name in gpu['binaries']}
-    config=OUT/'port.ini';config.write_bytes(configuration((GAME/'bin/port.ini').read_bytes()));files[GAME/'bin/port.ini']=config
+    config=OUT/'nomad_legacy_engine.ini';config.write_bytes(configuration((GAME/'bin/nomad_legacy_engine.ini').read_bytes()));files[GAME/'bin/nomad_legacy_engine.ini']=config
     previous=json.loads((OUT.parent.parent/'lod/install.json').read_text())
     guards={n:base.digest(Path(n)) for n in previous['guards'] if Path(n) not in files}
     for name in previous['files']:

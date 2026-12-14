@@ -10,10 +10,10 @@
 #include "equipment_slots.h"
 #include "../include/common_server.h"
 #ifdef FREELANCER_MOD_PLUGINS
-#include "../include/port_config.h" // port-only mod server patches
+#include "../include/nomad_config.h" // Nomad Legacy Engine mod server patches
 #endif
 #ifdef FREELANCER_ADOXA
-#include "../include/port_plugins.h" // port-only adoxa plugins
+#include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #endif
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server
 #include "../include/server_cobject.h"
@@ -45,9 +45,10 @@
 #include "server_solar_animation.h"
 #include "../include/server_createinfo.h" // FShipCreateRequest, Server_Acquire3DMathEngine (PlayerLaunch)
 #include "server_train_courier.h"
+#include "server_cargo_loading.h"
 #include "../include/x86math.h"           // I3DMathEngine (PlayerLaunch)
 #ifdef FREELANCER_FLSHARP
-#include "../include/common_flsharp.h"    // port-only FLSharp feature switches
+#include "../include/common_flsharp.h"    // Nomad Legacy Engine FLSharp feature switches
 #endif
 #include <windows.h>
 #include <mmsystem.h>
@@ -330,6 +331,7 @@ void IServerImpl::ElapseTime(float dt) {
         ServerFlushCloakEvents();
         Server_SubsystemUpdate(dt);                // FUN_06d18860, .text:06d4519b PUSH ESI (the dt argument)
         Server_TimerTick(dt);
+        CargoRouteAnimate(dt);
         Server_TimerFiring(dt);
     }
 
@@ -1294,7 +1296,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
         if (ShipSimple->OwnerPlayer != session_id) return;
 
 #ifdef FREELANCER_DBG_OPTIONS
-        // Port-only: the console's "system" command (adoxa's console.dll patched this function
+        // Nomad Legacy Engine: the console's "system" command (adoxa's console.dll patched this function
         // at server+0xf600 to ignore the exit object and use its own system and position). The
         // ship moves without a gate; the arrival object is none and the autosave is skipped.
         {
@@ -3432,7 +3434,7 @@ unsigned int Server_ControllerCreate(const char* dll_path, const char* instance_
         FDUMP(0x100001, "%s(%d) : *** ERROR: failed create DLL instance '%s' (make sure file exists)\n",
               "E:\\FL\\Scratch\\Source\\Server\\dlls.cpp", 0xa7, dll_path);
 #ifdef FREELANCER_FLSHARP
-        // Port-only (FLSharp freelancer_dll_crash_fix, 06d43d6b / 06d43e6d -> 06d43f54):
+        // Nomad Legacy Engine (FLSharp freelancer_dll_crash_fix, 06d43d6b / 06d43e6d -> 06d43f54):
         // retail goes on and calls CreateInstance through a NULL module, which crashes.
         if (FlsharpFeatureEnabled("freelancer_dll_crash_fix"))
             return 0;
@@ -3739,8 +3741,8 @@ static void StarSystem_UpdateNearShips(StarSystem* Sys, float Step)
             continue;
         FScanSphere Sphere;
 #ifdef FREELANCER_MOD_PLUGINS
-        // Port-only: [ModServer] update_radius (the mod's server.dll: 100000).
-        static float const S_UpdateRadius = PortConfigFloat("ModServer", "update_radius", 10000.0f);
+        // Nomad Legacy Engine: [ModServer] update_radius (the mod's server.dll: 100000).
+        static float const S_UpdateRadius = NomadConfigFloat("ModServer", "update_radius", 10000.0f);
         Sphere.Radius = S_UpdateRadius;
 #else
         Sphere.Radius = 10000.0f;       // DAT_06d88af0 = 0x461c4000
@@ -4138,9 +4140,9 @@ static unsigned int StarSystem_Update(StarSystem* Sys, float Dt)
 
                     // .text:06d0c24c MOV AL,[EBX+0x1c] -- the land byte.
 #ifdef FREELANCER_ADOXA
-                    // Port-only, adoxa's moors.dll: a player's ship docking without the land
+                    // Nomad Legacy Engine, adoxa's moors.dll: a player's ship docking without the land
                     // byte (at a moor) lands as well.
-                    if (Node->Entry.bLand || (PORT_PLUGIN_ON("moors") && Obj->is_player()))
+                    if (Node->Entry.bLand || (NOMAD_PLUGIN_ON("moors") && Obj->is_player()))
 #else
                     if (Node->Entry.bLand)
 #endif

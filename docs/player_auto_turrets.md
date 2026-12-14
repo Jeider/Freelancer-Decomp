@@ -6,7 +6,7 @@ Implemented on 2026-10-27 for single player. The player flies normally; selected
 
 ## Enabling and controls
 
-Build Common and freelancer with `/p:FreelancerPlayerAutoTurrets=1`. The default build switch remains off. In `port.ini` beside the executable:
+Build Common and freelancer with `/p:FreelancerPlayerAutoTurrets=1`. The default build switch remains off. In `nomad_legacy_engine.ini` beside the executable:
 
 ```ini
 [AutoTurrets]
@@ -14,7 +14,7 @@ enabled = 1
 reserve_percent = 35
 ```
 
-Restart the game after changing `port.ini`. The reserve in the current save overrides the `port.ini` default. See the [configuration reference](ini/player-auto-turrets.md).
+Restart the game after changing `nomad_legacy_engine.ini`. The reserve in the current save overrides the `nomad_legacy_engine.ini` default. See the [configuration reference](ini/player-auto-turrets.md).
 
 Open **Options > Miscellaneous** to change the global auto-turret checkbox and energy reserve (left/right arrows, 0..90 percent in steps of 5). The native table also contains radar auto-show, automatic opening of enemy/ship status panels, and the original Miscellaneous preferences. Apply commits HUD changes to the current save state; Cancel discards them. HUD settings are available after loading a game.
 
@@ -22,7 +22,7 @@ The global switch overrides automatic firing without clearing individual gun sel
 
 Automatic targeting selects detected hostile ships independently for each turret, subject to its arc and projectile interception limits. Losing focus suspends fire and clears current attacks; returning focus permits fresh acquisition when the saved master setting is enabled. Native `USER_AUTO_TURRET` retains its camera function.
 
-The master setting and energy reserve are stored in the native save `interface` word. Individual hardpoint selections remain in `auto_turrets.ini` by character and hull. Loading another save restores that save's master and reserve. Legacy saves without a master value use the previous INI enabled preference; without a reserve value they use `port.ini`.
+The master setting and energy reserve are stored in the native save `interface` word. Individual hardpoint selections remain in `auto_turrets.ini` by character and hull. Loading another save restores that save's master and reserve. Legacy saves without a master value use the previous INI enabled preference; without a reserve value they use `nomad_legacy_engine.ini`.
 
 ## Beta icon
 
