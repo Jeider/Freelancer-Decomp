@@ -18,6 +18,19 @@ inline float JumpHoleApproachStrength(bool DockingSelectedHole, float X, float Y
     return JumpHoleSmooth((650+Z)/600)*(1-JumpHoleSmooth((Radial-110)/240))*
            (1-JumpHoleSmooth((Z-30)/100));
 }
+inline float JumpHoleHullStrength(float Distance)
+{
+    // A ship can enter sideways in free flight. Build up before the usual
+    // 200 m docking sphere, while the exterior camera still shows the hull.
+    if (!std::isfinite(Distance) || Distance<0) return 0;
+    return JumpHoleSmooth((350-Distance)/205);
+}
+inline float JumpHoleTunnelPull(float EntryPull, float Seconds)
+{
+    if (!std::isfinite(Seconds) || Seconds < 0 || Seconds >= JumpHoleIngressDuration) return 0;
+    // Keep the last exterior shape through the cut, then relax inside the tunnel.
+    return EntryPull*(1-JumpHoleSmooth((Seconds-.22f)/(JumpHoleIngressDuration-.22f)));
+}
 inline float JumpHoleIngressEnvelope(float Seconds)
 {
     if (!std::isfinite(Seconds) || Seconds < 0 || Seconds >= JumpHoleIngressDuration) return 0;

@@ -1,4 +1,5 @@
 #include "nn_preferences.h"
+#include "preferences_main_layout.h"
 #include "nn_button_control.h"
 #include "nn_text_control.h"
 #include "nn_dropdown.h"
@@ -7,7 +8,6 @@
 #include "ids_strings.h"
 #include "hud_interface_ids.h"
 #include "color_grade_preferences.h"
-#include "native_subtitles.h"
 #include "ui_scroll.h"
 #include "win3d_engine_submit.h"
 #include <cstring>
@@ -28,11 +28,10 @@ namespace
     }
     float MainRowY(int row, bool inGame)
     {
-        // Continue Monitor immediately after resolution and gamma.
-        return (inGame ? .195f : .205f) - (row + 3) * .035f;
+        return MainPreferences::RowY(row + 2, inGame);
     }
     bool MainSetting(int setting)
-    { return setting==GraphicsSettings::VSync || setting==GraphicsSettings::FpsLimit; }
+    { return setting==GraphicsSettings::VSync || setting==GraphicsSettings::FpsLimit || setting==GraphicsSettings::TradeLaneShape; }
     constexpr float GraphicsColumnShift=.03f;
     float ColumnShift(int setting) { return MainSetting(setting)?0.f:GraphicsColumnShift; }
     constexpr int GraphicsVisibleRows=11;
@@ -50,6 +49,8 @@ namespace
     }
     float SettingRowY(int setting, bool inGame, int first=0)
     {
+        if (setting==GraphicsSettings::TradeLaneShape)
+            return MainPreferences::LanguageTop(inGame)-MainPreferences::RingOffset;
         if(MainSetting(setting)) return MainRowY(setting==GraphicsSettings::VSync?0:1,inGame)+.0135f;
         return DetailRowY(GraphicsRow(setting)-first,inGame);
     }
@@ -67,6 +68,7 @@ namespace
     }
     std::wstring Label(int setting)
     {
+        if(setting==GraphicsSettings::TradeLaneShape)return IdText(PreferenceIds::TradeLaneShape);
         if(setting==GraphicsSettings::CharacterGeometry)return L"\u0414\u0415\u0422\u0410\u041b\u0418 \u041f\u0415\u0420\u0421\u041e\u041d\u0410\u0416\u0415\u0419";
         if(setting==GraphicsSettings::Hair)return L"\u0412\u041e\u041b\u041e\u0421\u042b \u041f\u0415\u0420\u0421\u041e\u041d\u0410\u0416\u0415\u0419";
         if(setting==GraphicsSettings::TradeLane)return IdText(PreferenceIds::GraphicsTradeLane);
@@ -80,6 +82,11 @@ namespace
     std::wstring ValueText(int setting, int value)
     {
         using namespace GraphicsSettings;
+        if (setting==TradeLaneShape)
+        {
+            constexpr int ids[]={PreferenceIds::TradeLaneHorizontal,PreferenceIds::TradeLaneVertical,PreferenceIds::TradeLaneClassic};
+            return IdText(ids[value]);
+        }
         if (((setting==Interiors || setting==Relief || setting==Highlights || setting==TradeLane || setting==Hyperspace) && value==0) || (setting==Anomalies && value==1))
             return IdText(PreferenceIds::GraphicsStandard);
         if (Toggle(setting)) return IdText(value ? PreferenceIds::GraphicsOn : PreferenceIds::GraphicsOff);
@@ -103,12 +110,6 @@ namespace
     {
         constexpr int ids[]={PreferenceIds::GraphicsOff,PreferenceIds::ColorGradeNatural,PreferenceIds::ColorGradeWarm,PreferenceIds::ColorGradeCool};
         return IdText(ids[preset]);
-    }
-    constexpr int SpaceSubtitlesRow=GraphicsSettings::Count+1;
-    std::wstring SpaceSubtitlesText(int mode)
-    {
-        constexpr int ids[]={PreferenceIds::GraphicsOff,PreferenceIds::SubtitlesBelowPortrait,PreferenceIds::SubtitlesAboveRadar};
-        return IdText(ids[mode]);
     }
 }
 
@@ -135,7 +136,7 @@ bool NnPreferences::HitTest(float const* ray)
 
 bool NnPreferences::CreateGraphicsRows()
 {
-    auto text=[&](char const* name,wchar_t const* value,float x,float y,float width,int align,float scale)
+    auto text=[&](char const* name,wchar_t const* value,float x,float y,float width,int align,float scale,float height=.027f)
     {
         std::wstring text=value;
         for(auto& c:text) {
@@ -143,7 +144,7 @@ bool NnPreferences::CreateGraphicsRows()
             else if(c==L'\u0451') c=L'\u0401';
         }
         float const at[3]={x,y,0};
-        auto* control=static_cast<NnTextControl*>(CreateTextControl(name,"ItemName",at,nullptr,width,.027f,scale,0,align,0,1));
+        auto* control=static_cast<NnTextControl*>(CreateTextControl(name,"ItemName",at,nullptr,width,height,scale,0,align,0,1));
         if (control) { control->SetText(text.c_str());control->Flags&=~kWin3DPickable;GraphicsWidgets.push_back(control); }
         return control;
     };
@@ -194,31 +195,6 @@ bool NnPreferences::CreateGraphicsRows()
     // its length to zero on the next Relayout (e.g. the first wheel event).
     GraphicsScroll->SetStepMode(false);
     GraphicsWidgets.push_back(GraphicsScroll);
-    SubtitlesValue=SubtitlesOriginal=NativeSubtitles::CutsceneEnabled();
-    {
-        auto& cell=SubtitleCells[0];
-        float const y=MainRowY(3,bInGame!=0)+.0135f;
-        cell.Label=text("CutsceneSubtitlesLabel",IdText(PreferenceIds::CutsceneSubtitles).c_str(),-.11f,y,.39f,0,.9f);
-        float const at[]={.405f,y-.0145f,0},half[]={.015f,.015f,0};
-        cell.Toggle=static_cast<NnButtonControl*>(CreateToggleButtonControl("CutsceneSubtitlesToggle",
-            "Interface\\NeuroNet\\Inventory\\check.3db","Interface\\NeuroNet\\Inventory\\repairblackbox.3db",
-            "ui_shipview_select",nullptr,at,nullptr,half,0,0,0,0,0x65f,0x67a));
-        if(!cell.Label||!cell.Toggle)return false;
-        cell.Toggle->SetProperty(0x35,1,0);
-        memcpy(cell.Toggle->Colour,&G_NnPaletteArgb_679b94,4);
-        GraphicsWidgets.push_back(cell.Toggle);
-    }
-    SpaceSubtitlesValue=SpaceSubtitlesOriginal=NativeSubtitles::GetSpaceMode();
-    {
-        auto& cell=SubtitleCells[1];
-        float const y=MainRowY(4,bInGame!=0)+.0135f;
-        cell.Label=text("SpaceSubtitlesLabel",IdText(PreferenceIds::SpaceSubtitles).c_str(),-.11f,y,.29f,0,.9f);
-        cell.Value=text("SpaceSubtitlesValue",L"",.188f,y,.207f,1,.9f);
-        float const at[]={.302f,y-.0145f,0},half[]={.121f,.0145f,0};
-        cell.Choice=static_cast<WireButtonControl*>(CreateWireButtonControl("SpaceSubtitlesChoice","ui_select_item",at,half,0,0,0,0,0xf));
-        if(!cell.Label||!cell.Value||!cell.Choice)return false;
-        GraphicsWidgets.push_back(cell.Choice);
-    }
     float hintY=-.23f;
     ColorGradeValue=ColorGradeOriginal=ColorGrade::ConfiguredPreset();
     float const gradeY=MainRowY(2,bInGame!=0);
@@ -233,7 +209,7 @@ bool NnPreferences::CreateGraphicsRows()
 #ifdef FREELANCER_DLSS5
     NeuralStrength=NeuralStrengthOriginal=BaseNeural::ConfiguredStrengthPercent();
     NeuralEnabled=NeuralEnabledOriginal=BaseNeural::ConfiguredEnabled();
-    float const y=MainRowY(5,bInGame!=0);
+    float const y=MainRowY(3,bInGame!=0);
     float const neuralLabelAt[3]={0.f,y,0};
     NeuralStrengthLabel=static_cast<NnTextControl*>(CreateTextControl("NeuralStrengthLabel","SubHeader",neuralLabelAt,nullptr,.215f,.03f,1.f,0,0,0,0));
     if(NeuralStrengthLabel){NeuralStrengthLabel->SetText(IdText(PreferenceIds::NeuralStrength).c_str());NeuralStrengthLabel->SetProperty(0x24,1,0);NeuralStrengthLabel->Flags&=~kWin3DPickable;GraphicsWidgets.push_back(NeuralStrengthLabel);}
@@ -251,6 +227,10 @@ bool NnPreferences::CreateGraphicsRows()
     NeuralStrengthSlider->SetStepMode(true);NeuralStrengthSlider->SetPageField(1.f);
     GraphicsWidgets.push_back(NeuralStrengthSlider);
 #endif
+    float const ringY=SettingRowY(GraphicsSettings::TradeLaneShape,bInGame!=0);
+    TradeLaneRestartHint=text("TradeLaneRestart",IdText(PreferenceIds::TradeLaneRestart).c_str(),
+                              .181f,ringY-.037f,.242f,1,.7f,.017f);
+    if (!TradeLaneRestartHint) return false;
     GraphicsHint=text("GraphicsRestartHint",L"",-.11f,hintY,.54f,0,.85f);
     GraphicsDropdown=CreateNnDropdownPopup(this);
     if (!GraphicsHint || !GraphicsDropdown) return false;
@@ -322,10 +302,6 @@ void NnPreferences::ApplyGraphicsTab()
     if(GraphicsInteriorSeparator)GraphicsInteriorSeparator->SetOffset(.1565f-GraphicsColumnShift*.5f,
         DetailRowY(separatorRow,bInGame!=0)-.0145f,GraphicsInteriorSeparator->Offset[2]);
     Visible(GraphicsInteriorSeparator,image && separatorRow>=0 && separatorRow<GraphicsVisibleRows);
-    for(auto& cell:SubtitleCells) {
-        Visible(cell.Label,main);Visible(cell.Toggle,main);
-        Visible(cell.Value,main);Visible(cell.Choice,main);
-    }
     Visible(ColorGradeCell.Label,main);
     Visible(ColorGradeCell.Value,main);
     Visible(ColorGradeCell.Choice,main);
@@ -348,7 +324,8 @@ void NnPreferences::ApplyGraphicsTab()
         Visible(GraphicsPresetButtons[preset],image);
         Visible(GraphicsPresetTexts[preset],image);
     }
-    Visible(GraphicsHint,image); // Main controls apply live; reserve the footer for customization.
+    Visible(TradeLaneRestartHint,main);
+    Visible(GraphicsHint,image);
     if (detail) SetOptionRowsHidden(image);
     RefreshGraphicsRows();
 }
@@ -369,10 +346,12 @@ void NnPreferences::RefreshGraphicsRows()
         auto& cell=GraphicsCells[i];
         cell.Value->SetText(ValueText(i,GraphicsValues[i]).c_str());
         if (cell.Toggle) cell.Toggle->SetProperty(0x30,GraphicsValues[i]!=0,0);
-        pending|=GraphicsValues[i]!=GraphicsSettings::Get(i);
+        bool const changed=GraphicsValues[i]!=GraphicsSettings::Get(i);
+        if (i==GraphicsSettings::TradeLaneShape)
+            TradeLaneRestartHint->TextColour=changed?G_NnPaletteArgb_679ba4:G_NnPaletteArgb_679b94;
+        else
+            pending|=changed;
     }
-    SubtitleCells[0].Toggle->SetProperty(0x30,SubtitlesValue,0);
-    SubtitleCells[1].Value->SetText(SpaceSubtitlesText(SpaceSubtitlesValue).c_str());
     ColorGradeCell.Value->SetText(GradeText(ColorGradeValue).c_str());
     unsigned hint=PreferenceIds::GraphicsRestartHint;
 #ifdef FREELANCER_DLSS5
@@ -386,8 +365,6 @@ void NnPreferences::RefreshGraphicsRows()
 }
 void NnPreferences::SnapshotGraphics()
 {
-    SubtitlesValue=SubtitlesOriginal=NativeSubtitles::CutsceneEnabled();
-    SpaceSubtitlesValue=SpaceSubtitlesOriginal=NativeSubtitles::GetSpaceMode();
     ColorGradeValue=ColorGradeOriginal=ColorGrade::ConfiguredPreset();ColorGrade::Cancel();
 #ifdef FREELANCER_DLSS5
     NeuralEnabled=NeuralEnabledOriginal=BaseNeural::ConfiguredEnabled();
@@ -400,8 +377,6 @@ void NnPreferences::SnapshotGraphics()
 }
 void NnPreferences::CommitGraphics()
 {
-    NativeSubtitles::SetCutsceneEnabled(SubtitlesValue);
-    NativeSubtitles::SetSpaceMode(SpaceSubtitlesValue);
     ColorGrade::Commit(ColorGradeValue);
 #ifdef FREELANCER_DLSS5
     BaseNeural::CommitEnabled(NeuralEnabled);
@@ -411,8 +386,6 @@ void NnPreferences::CommitGraphics()
 }
 void NnPreferences::RevertGraphics()
 {
-    SubtitlesValue=SubtitlesOriginal;
-    SpaceSubtitlesValue=SpaceSubtitlesOriginal;
     ColorGradeValue=ColorGradeOriginal;ColorGrade::Preview(ColorGradeValue);
 #ifdef FREELANCER_DLSS5
     NeuralEnabled=NeuralEnabledOriginal;BaseNeural::PreviewEnabled(NeuralEnabled);
@@ -426,8 +399,6 @@ void NnPreferences::RevertGraphics()
 }
 bool NnPreferences::GraphicsDirty() const
 {
-    if(SubtitlesValue!=SubtitlesOriginal)return true;
-    if(SpaceSubtitlesValue!=SpaceSubtitlesOriginal)return true;
     if(ColorGradeValue!=ColorGradeOriginal)return true;
 #ifdef FREELANCER_DLSS5
     if(NeuralEnabled!=NeuralEnabledOriginal)return true;
@@ -471,23 +442,6 @@ bool NnPreferences::GraphicsProperty(int msg, Win3D* source, uintptr_t value)
         return true;
     }
 #endif
-    if(CurPage==1 && source==SubtitleCells[0].Toggle) {
-        if(msg==0x30) { SubtitlesValue=value==0;RefreshGraphicsRows();UpdateDirty(-1,-1.f); }
-        return true;
-    }
-    if(CurPage==1 && source==SubtitleCells[1].Choice) {
-        if(msg==0x26) {
-            if(VideoModeDropdown) VideoModeDropdown->Close();
-            GraphicsDropdown->Close();
-            GraphicsDropdownRow=-1;
-            std::vector<std::wstring> choices;
-            for(int i=NativeSubtitles::SpaceOff;i<=NativeSubtitles::AboveRadar;++i)
-                choices.push_back(SpaceSubtitlesText(i));
-            if(GraphicsDropdown->Open(.181f,MainRowY(4,bInGame!=0)+.0135f,.242f,choices,SpaceSubtitlesValue))
-                GraphicsDropdownRow=SpaceSubtitlesRow;
-        }
-        return true;
-    }
     for (int tab=0;tab<2;++tab) if (CurPage==2 && msg==0x26 && source==GraphicsTabButtons[tab])
     {
         if (GraphicsDropdown) GraphicsDropdown->Close();
@@ -513,14 +467,6 @@ bool NnPreferences::GraphicsProperty(int msg, Win3D* source, uintptr_t value)
     {
         int const row=GraphicsDropdownRow;
         GraphicsDropdown->Close();GraphicsDropdownRow=-1;
-        if(CurPage==1 && row==SpaceSubtitlesRow) {
-            if(value<=NativeSubtitles::AboveRadar) {
-                SpaceSubtitlesValue=int(value);
-                RefreshGraphicsRows();
-                UpdateDirty(-1,-1.f);
-            }
-            return true;
-        }
         if(CurPage==1 && row==GraphicsSettings::Count){
             if(value<=3){ColorGradeValue=int(value);ColorGrade::Preview(ColorGradeValue);RefreshGraphicsRows();UpdateDirty(-1,-1.f);}
             return true;
@@ -533,10 +479,6 @@ bool NnPreferences::GraphicsProperty(int msg, Win3D* source, uintptr_t value)
     }
     if (source==DefaultsButton && msg==0x26)
     {
-        if(CurPage==1) {
-            SubtitlesValue=true;
-            SpaceSubtitlesValue=NativeSubtitles::DefaultSpaceMode;
-        }
         ColorGradeValue=ColorGrade::DefaultPreset();ColorGrade::Preview(ColorGradeValue);
 #ifdef FREELANCER_DLSS5
         if(NeuralEnabled)
@@ -584,8 +526,6 @@ void NnPreferences::DrawGraphicsDropdown()
 {
     if ((CurPage!=1 && CurPage!=2) || bConfirmMode || bVideoConfirm || bFlipping) return;
     if(ColorGradeCell.Choice&&(ColorGradeCell.Choice->Flags&kWin3DVisible))DrawNnDropdownCaret(ColorGradeCell.Choice);
-    if(SubtitleCells[1].Choice && (SubtitleCells[1].Choice->Flags&kWin3DVisible))
-        DrawNnDropdownCaret(SubtitleCells[1].Choice);
     for (auto const& cell:GraphicsCells)
         if (cell.Choice && (cell.Choice->Flags&kWin3DVisible)) DrawNnDropdownCaret(cell.Choice);
     if (GraphicsDropdown) GraphicsDropdown->Draw();

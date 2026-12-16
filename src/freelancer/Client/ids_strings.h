@@ -21,6 +21,9 @@ unsigned int RegisterIdsResourceModule(HMODULE Module);
 // index is past the list.
 HMODULE GetIdsResourceModule(unsigned int Ids);
 
+// Read the registered interface STRINGTABLE independently of the selected text language.
+unsigned int GetIdsResourceStringW(unsigned int Ids, wchar_t* Dest, int DestChars);
+
 // Returns wchar count excluding NUL. Dest may be null to query length (retail FUN_00434720).
 unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars);
 unsigned int GetIdsStringA(unsigned int Ids, char* Dest, int DestChars);

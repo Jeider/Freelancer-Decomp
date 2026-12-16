@@ -8,7 +8,7 @@ out = root / 'src/obj/cockpit_handoff_check'
 out.mkdir(parents=True, exist_ok=True)
 source = (root / 'src/freelancer/Client/cockpit_free_look.cpp').read_text()
 
-def function(signature):
+def function(signature, source=source):
     start = source.index(signature)
     end = source.index('{', start) + 1
     depth = 1
@@ -25,7 +25,16 @@ using CockpitFreeLook::State;
 State Look;
 bool Captured=false,LockedCapture=false,OwnLeftButton=false,EatReleaseFrame=false,EatMoveFrame=false,SavedFlightLock=false;
 int SavedX=0,SavedY=0,x=100,y=200;
+int& G_CursorX=x;
+int& G_CursorY=y;
+struct {unsigned Flags=0;} G_Mouse;
+constexpr unsigned kMouseClampToSurface=0x10;
 bool camera=true,input=true,hover=false,flightLock=false;
+bool letterbox=false,transition=false;
+struct IObjRW {bool lane=false;void is_using_tradelane(bool* out){*out=lane;}} ship;
+void* GetPlayerObjRW(){return &ship;}
+bool IsLetterboxVisible(){return letterbox;}
+bool IsClientLocationInTransition(){return transition;}
 unsigned buttons=0;
 int clears=0;
 int G_RenderSurfaceWidth=800,G_RenderSurfaceHeight=600,kGameOptInverseMouse=0;
@@ -52,8 +61,7 @@ int main(){
         Toggle();assert(Look.enabled && SavedFlightLock==initialLock);
         MouseFrame(true,0,0);hover=false;
         flightLock=true;MouseFrame(true,10,0);assert(Captured && LockedCapture);
-        // Space releases the cursor to click the icon. It must not alter the
-        // flight mode that the player had before entering cockpit look.
+        // Space must not alter the flight mode saved on entry.
         flightLock=false;MouseFrame(true,0,0);assert(!Captured);
         Look.currentYaw=.2f;
         if(exitByReset)Reset();else Toggle();
@@ -76,12 +84,94 @@ int main(){
     buttons=0;MouseFrame(true,0,0);FMouseEvent up;assert(ConsumeMouseEvent(up));
     camera=true;MouseFrame(true,0,0);
     assert(!ConsumeMouseEvent(down));assert(!ConsumeMouseEvent(up));
-    puts("PASS: production free-look toggle/reset, Space lock restoration, immediate camera handoff, mouse release ownership");
+
+    // Keep an existing drag across lane entry, or start looking inside the lane.
+    for(bool inLane : {false,true}) for(bool handsFree : {false,true}){
+        CockpitHeadMotion::State head;
+        ship.lane=inLane;
+        flightLock=handsFree;
+        x=100;y=200;
+        Toggle();
+        MouseFrame(true,0,0);
+        if(!handsFree){
+            buttons=1;
+            assert(ConsumeMouseEvent(down));
+        }
+        int const handoffs=clears;
+        for(bool riding : {inLane,true,true,false}){
+            ship.lane=riding;
+            int const oldX=x,oldY=y;
+            x+=10;y-=5;
+            assert(MouseFrame(true,10,-5)==!handsFree);
+            assert(HidesCursor()==!handsFree && BlocksMouseFlight());
+            FMouseEvent move;move.bMove=true;
+            assert(ConsumeMouseEvent(move)==!handsFree);
+            if(handsFree){
+                assert(x==oldX+10 && y==oldY-5);
+                assert(!ConsumeMouseEvent(down) && !ConsumeMouseEvent(up));
+                FMouseEvent right=down;right.ButtonIndex=1;
+                assert(!ConsumeMouseEvent(right));
+                right.Record.Byte18=0;
+                assert(!ConsumeMouseEvent(right));
+            }else{
+                assert(x==oldX && y==oldY);
+            }
+            auto const before=head;
+            assert(UpdateHead(head,1.f/60));
+            assert(head.yaw<before.yaw && head.pitch>before.pitch);
+            assert(Captured && LockedCapture==handsFree && clears==handoffs);
+        }
+        flightLock=false;
+        buttons=0;
+        MouseFrame(true,0,0);
+        if(!handsFree) assert(ConsumeMouseEvent(up));
+        assert(!Captured && Look.enabled);
+        if(handsFree) assert(x==140 && y==180);
+        Toggle();
+        assert(flightLock==handsFree);
+    }
+    // Promote an LMB drag to Space. The original button-up still belongs to
+    // the drag. At the window edge the pointer stops, the head keeps moving.
+    flightLock=false;
+    Toggle();MouseFrame(true,0,0);
+    buttons=1;assert(ConsumeMouseEvent(down) && HidesCursor());
+    flightLock=true;
+    buttons=0;
+    x=810;y=-15;
+    assert(!MouseFrame(true,20,-20) && !HidesCursor());
+    assert(ConsumeMouseEvent(up));
+    assert(!ClampOrRelease(20,-20) && x==799 && y==0);
+    float const yaw=Look.targetYaw;
+    x+=10;
+    assert(!MouseFrame(true,10,0) && Look.targetYaw<yaw);
+    assert(!ClampOrRelease(10,0) && x==799);
+    Toggle();
+    assert(x==799 && y==0 && !BlocksMouseFlight());
+    x+=10;
+    assert(ClampOrRelease(10,0));
+    x=100;y=200;
+    // Cinematics and actual location changes still take over the camera.
+    for(bool cinematic : {false,true}){
+        CockpitHeadMotion::State head;
+        flightLock=true;
+        Toggle();
+        MouseFrame(true,0,0);
+        assert(Captured);
+        letterbox=cinematic;
+        transition=!cinematic;
+        assert(!UpdateHead(head,1.f/60));
+        assert(!Look.enabled && !Captured);
+        letterbox=transition=false;
+    }
+    puts("PASS: visible Space cursor, HUD clicks, window edges, LMB drag, tradelane entry/exit, cinematic and location reset");
 }
 '''
-body = '\n'.join(function(s) for s in ('void ReleaseCursor()', 'void EndDrag()',
+body = '\n'.join(function(s) for s in ('bool HidesCursor()', 'bool BlocksMouseFlight()',
+    'void ReleaseCursor()', 'void EndDrag()',
     'void BeginDrag(', 'void Toggle()', 'void Reset()', 'void Suspend()',
-    'bool MouseFrame(', 'bool ConsumeMouseEvent('))
+    'bool MouseFrame(', 'bool ConsumeMouseEvent(', 'bool UpdateHead('))
+body += '\nnamespace CockpitFreeLook {\n' + function('bool HandsFree()') + '\n}\n'
+body += function('bool ClampOrRelease(', (root / 'src/freelancer/Client/input_manager.cpp').read_text())
 (out / 'check.cpp').write_text(stub + body + checks)
 vc = Path('C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231')
 sdk = Path('C:/Program Files (x86)/Windows Kits/10'); version = '10.0.26100.0'

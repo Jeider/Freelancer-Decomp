@@ -9,6 +9,7 @@ Action const Actions[]={
 };
 struct RouteAction {CargoRoute::Command command;char const* name;unsigned caption;};
 RouteAction const RouteActions[]={
+    {CargoRoute::Command::Ships,"RouteShips",CargoRouteIds::Ships},
     {CargoRoute::Command::Query,"RouteContract",CargoRouteIds::Contract},
     {CargoRoute::Command::Pickup,"RoutePickup",CargoRouteIds::Pickup},
     {CargoRoute::Command::Deliver,"RouteDeliver",CargoRouteIds::Deliver}
@@ -37,6 +38,7 @@ public:
     bool MouseEvent(FWin3DMouseEvent const* event) override {return usable?WireButtonControl::MouseEvent(event):true;}
     void Activate() override {
         if(!usable || !(Flags&kWin3DVisible) || HudIsMousePickBlocked() || host->TargetingObjectId()!=target)return;
+        if(command==CargoRoute::Command::Ships) {NnCargoShipOpen(target);return;}
         if(command==CargoRoute::Command::Query) {NnCargoContractOpen(target);return;}
         CargoRoute::Packet p;p.command=command;p.target=target;
         if(!CargoRouteRequest(p))return;
@@ -124,9 +126,14 @@ public:
         CargoLoadingTest::Packet p;p.command=Command::ServiceQuery;p.serviceTarget=target;
         bool service=target && PlayerCargoLoading::Service(p);
         CargoRoute::Packet route;route.target=target;
+        CargoRoute::TerminalActions actions;
+        route.buffer=reinterpret_cast<char*>(&actions);
+        route.bufferSize=sizeof(actions);
         bool routeService=target && CargoRouteRequest(route) && route.result!=CargoRoute::Result::None;
         // A known route terminal owns its Hail range, including the out-of-range case.
-        service=routeService?route.result==CargoRoute::Result::Ready:service;
+        bool quota=route.accepted && !route.outcome && route.objective==target && route.remaining;
+        if(routeService)service=route.result==CargoRoute::Result::Ready &&
+            (actions.ships || actions.contracts || actions.pickup || actions.deliver || quota);
         if(!service)openedTarget=0;
         bool visible=(host->Flags&kWin3DVisible) && GetGameOption(kGameOptDrawButtonControls) &&
             !IsSpaceInitInProgress() && !IsLetterboxVisible();
@@ -141,24 +148,32 @@ public:
         for (unsigned i=0;i<2;++i) {
             auto* button=static_cast<Button*>(FindChild(Actions[i].name));
             std::memcpy(button->AttachPosition,host->CommButton->AttachPosition,sizeof(button->AttachPosition));
-            button->SetOffset(x,y+i*.036f,0);
-            bool enabled=ready && (i?p.unloadRemaining!=0:p.demandRemaining[0]+p.demandRemaining[1]!=0);
-            button->Refresh(show && !routeService,target,enabled,i?p.unloadingGranted!=0:p.loadingGranted!=0);
+            bool granted=i?p.unloadingGranted!=0:p.loadingGranted!=0;
+            bool available=ready && !granted && (i?p.unloadRemaining!=0:p.demandRemaining[0]+p.demandRemaining[1]!=0);
+            bool display=show && !routeService && available;
+            button->SetOffset(x,y,0);
+            button->Refresh(display,target,available,granted);
+            if(display)y+=.036f;
         }
-        for(unsigned i=0;i<3;++i) {
+        bool const available[]={actions.ships,actions.contracts,actions.pickup,actions.deliver};
+        static_assert(std::size(available)==std::size(RouteActions));
+        for(unsigned i=0;i<std::size(RouteActions);++i) {
             auto* button=static_cast<RouteButton*>(FindChild(RouteActions[i].name));
             std::memcpy(button->AttachPosition,host->CommButton->AttachPosition,sizeof(button->AttachPosition));
-            button->SetOffset(x,y+i*.036f,0);
-            bool enabled=route.result==CargoRoute::Result::Ready;
-            if(i)enabled=enabled && route.accepted && !route.outcome && route.objective==target && route.remaining && (i==1?route.pickup:!route.pickup);
-            button->Refresh(show && routeService,target,enabled);
+            bool display=show && routeService && available[i];
+            button->SetOffset(x,y,0);
+            button->Refresh(display,target,available[i]);
+            if(display)y+=.036f;
         }
         char const* names[]={"CargoQuotaUnload","CargoQuotaFirst","CargoQuotaSecond"};
         for (unsigned i=0;i<3;++i) {
             auto* label=static_cast<NnTextControl*>(FindChild(names[i]));
             std::memcpy(label->AttachPosition,host->CommButton->AttachPosition,sizeof(label->AttachPosition));
-            label->SetOffset(x-.12f,y+(routeService?.116f:.080f)+i*.022f,0);
-            label->SetProperty(1,!show || (routeService && i!=0),0);
+            bool display=routeService ? quota && !i : (i?p.demandRemaining[i-1]!=0:p.unloadRemaining!=0);
+            label->SetProperty(1,!show || !display,0);
+            if(!show || !display)continue;
+            label->SetOffset(x-.12f,y+.008f,0);
+            y+=.022f;
             wchar_t format[160]{},text[256]{};
             if(routeService) {
                 GetIdsStringWWithRawFallback(CargoRouteIds::Progress,format,160);swprintf_s(text,format,route.remaining);

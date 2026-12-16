@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Спутник Solar Plant — кинематика для моделлера</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e3b;--rule:#bccbd0;--blue:#00687b;--gold:#a85108;--paper:#fcfcf8}
+body{margin:0;background:#dfe6e7;color:var(--ink);font:16px/1.45 "Segoe UI",sans-serif}
+main{width:min(1210px,100%);margin:24px auto;padding:30px 34px 22px;background:var(--paper);box-shadow:0 12px 40px #173a4a17}
+header,.row,footer,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:20px;align-items:flex-end}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,39px);line-height:1.16;font-weight:650;letter-spacing:-.03em}
+h2{font-weight:650;font-size:20px;line-height:1.2}
+.kicker,.stamp,.meta,output,code{font:600 14px/1.4 Consolas,monospace}
+.kicker,.meta{letter-spacing:.1em;color:var(--blue);text-transform:uppercase}
+.kicker{margin-bottom:7px}.stamp{text-align:right;font-size:13px;font-weight:400}.meta{white-space:nowrap}
+.layout{display:grid;grid-template-columns:1.18fr 1fr;border-block:1.5px solid var(--ink)}
+figure{margin:0;border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:space-between;background:#f2f6f5}
+figure>.row{padding:14px 18px 0}
+svg{display:block;width:100%;height:auto}
+svg text{font:600 14px "Segoe UI",sans-serif;fill:var(--ink)}
+svg .micro{font:13px Consolas,monospace;fill:#37515c}
+svg .dim{stroke:#748a95;stroke-width:1;fill:none}
+svg .guide{fill:none;stroke:#008398;stroke-width:1.4;stroke-dasharray:6 4}
+.legend{justify-content:center;flex-wrap:wrap;font-size:14px;gap:20px;padding:13px 10px 17px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;border:1px solid var(--ink)}
+button{border:1px solid #93aab3;border-radius:4px;padding:6px 11px;background:var(--paper);color:var(--ink);font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+button:hover{background:#e2edef}button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{min-width:40px}
+section{padding:18px 0 18px 24px}section+section{border-top:1px solid var(--rule)}
+p{font-size:15px;line-height:1.42;margin-top:8px}strong{font-weight:650}
+.control{display:grid;grid-template-columns:112px 1fr 55px;gap:7px;align-items:center;min-height:33px;font-size:14px;font-weight:600}
+input{width:100%;margin:0;accent-color:var(--blue);cursor:pointer}
+input[disabled]{cursor:default}
+#angle{accent-color:var(--gold)}output{text-align:right;color:var(--blue)}
+#keyValue{color:var(--gold)}#hint{font-size:14px;color:#425969;min-height:40px}
+#presets{margin-top:11px}.cut{margin:6px 0 0}
+footer{padding-top:14px;font-size:13px;color:#36505b}
+.print{display:none}
+@media(max-width:870px){
+ main{margin:0 auto;padding:18px}.layout{display:block}figure{border-right:none;border-bottom:1px solid var(--rule)}
+ section{padding:16px 0}figure>svg{max-height:620px}.stamp{display:none}header,footer{align-items:flex-start;flex-direction:column}
+ .legend{gap:9px;font-size:12px}figure>.row{padding:12px 10px 0}.meta{font-size:12px}
+}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{background:white}main{margin:0;padding:0;width:1120px;zoom:.89;box-shadow:none}
+ .screen{display:none!important}.print{display:block}.layout{display:grid}figure{border-right:1px solid var(--rule);border-bottom:0}
+ header,footer{flex-direction:row}.stamp{display:block}h1{font-size:34px}
+ header{margin-bottom:14px}section{padding:14px 0 14px 20px}
+ .legend{padding-block:8px}.meta{font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="kicker">Штутгарт &nbsp; / &nbsp; Solar Plant &nbsp; / &nbsp; 01</div>
+<h1>Спутник с двусторонним ключом</h1></div>
+<div class="stamp">СХЕМА ДЛЯ ПЕРВОЙ ПРИМЕРКИ<br>14.12.2026 &nbsp; · &nbsp; размеры в метрах</div>
+</header>
+<div class="layout">
+<figure>
+<div class="row"><span id="view" class="meta">Вид A · со стороны +Z</span>
+<nav class="screen" aria-label="Сторона спутника"><button id="a" aria-pressed="true">A</button><button id="b" aria-pressed="false">B</button></nav>
+</div>
+<svg viewBox="0 0 630 590" role="img" aria-labelledby="planTitle">
+<title id="planTitle">Вид на ступицу и три радиальных цилиндра. Стрелки указывают выход блоков.</title>
+<defs>
+ <pattern id="grid" width="36.5" height="36.5" patternUnits="userSpaceOnUse" x="315" y="346">
+  <path d="M36.5 0H0V36.5" fill="none" stroke="#d7e3e3" stroke-width="1"/>
+ </pattern>
+ <linearGradient id="steel"><stop stop-color="#6c8590"/><stop offset=".32" stop-color="#e0e9e9"/><stop offset=".62" stop-color="#c1d0d6"/><stop offset="1" stop-color="#728a96"/></linearGradient>
+ <linearGradient id="cell"><stop stop-color="#057583"/><stop offset=".36" stop-color="#87e2dc"/><stop offset=".75" stop-color="#36b6bd"/><stop offset="1" stop-color="#08707e"/></linearGradient>
+ <g id="tube" stroke="#172e3b" stroke-width=".18" stroke-linejoin="round">
+  <path d="M-5 -10L-4 -16V-29H4V-16L5 -10Z" fill="url(#steel)"/>
+  <path d="M-4.45 -15H4.45V-13.6H-4.45Z" fill="#728c97"/>
+  <path d="M-3 -18H3V-29H-3Z" fill="#243f4c"/>
+  <path d="M-2.1 -18V-28.9M2.1 -18V-28.9M0 -18V-28.9" stroke="#90afbb" stroke-dasharray=".9 .35" fill="none"/>
+  <path d="M-4 -28H-3V-29H-4ZM3 -28H4V-29H3Z" fill="#e1edef"/>
+  <path d="M-3.5 -27.1V-19M3.5 -27.1V-19" stroke="#526974"/>
+  <path d="M-2 -18V-18.7H-1V-18ZM1 -18V-18.7H2V-18Z" fill="#f3c66f"/>
+  <path d="M-3 -29H-4.9V-42H-3M3 -29H4.9V-42H3" fill="none" stroke="#8ba8af" stroke-dasharray=".6 .6" stroke-width=".12"/>
+  <path d="M0 -30V-43.4" stroke="#007b8e" stroke-width=".27" stroke-dasharray=".64 .53"/>
+  <path d="M-1 -42.85L0 -44.7L1 -42.85Z" fill="#007b8e" stroke="none"/>
+ </g>
+ <g id="block" stroke="#123b47" stroke-width=".17">
+  <path d="M-1.6 6V5.45H-2.3V-5H-2.5V-6H2.5V-5H2.3V5.45H1.6V6Z" fill="url(#cell)"/>
+  <path d="M-2.45 4.8H2.45V3.9H-2.45ZM-2.45 -3.4H2.45V-4.3H-2.45Z" fill="#ddeaea"/>
+  <path d="M-1.5 -2.6V3.1M1.5 -2.6V3.1" stroke="#166f77"/>
+  <path d="M-2.5 -6H2.5V-5H-2.5Z" fill="#a2eee6"/>
+  <path d="M-.8 .8L0 -.6L.8 .8" fill="none" stroke-width=".33"/>
+ </g>
+ <g id="spoke"><path d="M0 -9.1V-11.9" stroke="#526d78" stroke-width=".14"/><circle cy="-10.7" r=".32" fill="#354c58"/></g>
+ <g id="keyShape" stroke="#733d0d" stroke-width=".2" stroke-linejoin="round">
+  <path d="M-7 -1.3L-6.7 -1.5H-2L-1.2 -1.5H5.5L7 0L5.5 1.5H-6.7L-7 1.3Z" fill="#efab40"/>
+  <path d="M4.6 -1L5.65 0L4.6 1M-5.8 -.9V.9M-5 -.9V.9" fill="none" stroke-width=".33"/>
+  <circle r="2.1" fill="#f9d793"/><circle r="1.15" fill="#844710"/><circle r=".47" fill="#f5d490"/>
+ </g>
+</defs>
+<rect x="12" y="8" width="606" height="574" fill="url(#grid)"/>
+<g class="dim">
+ <circle cx="315" cy="346" r="211.7" stroke-dasharray="3 6"/>
+ <path d="M215 330L157 272H36M235 178H161L136 153H36"/>
+ <path d="M463 336H566M513 286V386" stroke-dasharray="4 4"/>
+</g>
+<g transform="translate(315 346) scale(7.3)">
+ <g id="arm1"><use href="#tube"/><use href="#block" id="g1"/></g>
+ <g id="arm2"><use href="#tube"/><use href="#block" id="g2"/></g>
+ <g id="arm3"><use href="#tube"/><use href="#block" id="g3"/></g>
+ <g stroke="#172e3b" stroke-width=".21">
+  <circle r="12" fill="#aabfc7"/><circle r="11.5" fill="#d2dee0"/><circle r="10.1" fill="#a6b8bf"/>
+  <circle r="9.25" fill="#6c8590"/><circle r="8.22" fill="#dce6e6"/>
+ </g>
+ <g id="fasteners"></g>
+ <path d="M-1.08 -9.2L0 -8L1.08 -9.2" fill="none" stroke="#9e4d07" stroke-width=".54"/>
+ <path id="stop" d="M8.8 -1.1V1.1" stroke="#9e4d07" stroke-width=".55"/>
+ <g id="shaft"><use href="#keyShape"/></g>
+</g>
+<g fill="#4a6672">
+ <circle cx="215" cy="330" r="3"/><circle cx="235" cy="178" r="3"/>
+</g>
+<path d="M215 330H231M235 178H288" class="dim"/>
+<path id="leader" class="dim"/>
+<circle id="tip" cx="331" r="2.7" fill="#37515c"/>
+<text x="36" y="144">Цилиндр Ø8</text><text x="36" y="168" class="micro">Оси через 120°</text>
+<text x="36" y="262">Ступица Ø24</text><text x="36" y="290" class="micro">Толщина 14</text>
+<text x="594" y="130" text-anchor="end">Генератор Ø5</text><text x="594" y="157" class="micro" text-anchor="end">Длина 12</text>
+<text id="tag1" text-anchor="middle" y="231" x="315">01</text>
+<text id="tag2" text-anchor="middle" y="411" x="419">02</text>
+<text id="tag3" text-anchor="middle" y="411" x="211">03</text>
+<path d="M513 336V292L509 299M513 292L517 299M513 336H558L551 332M558 336L551 340" fill="none" stroke="#172e3b" stroke-width="1.4"/>
+<text x="502" y="281" class="micro">+Y</text><text x="563" y="341" id="xAxis" class="micro">+X</text>
+<path d="M278.5 555v-6h73v6" stroke-width="2" fill="none" stroke="#172e3b"/>
+<text x="315" y="572" text-anchor="middle" class="micro">10 м</text>
+</svg>
+<div class="legend"><span><i style="background:#aabfc7"></i>Корпус</span><span><i style="background:#efab40"></i>Общий ключ</span><span><i style="background:#48c5c6"></i>Съёмный блок</span></div>
+</figure>
+<aside>
+<section>
+<div class="row"><h2>Один вал на две стороны</h2><span class="meta">0–90°</span></div>
+<p>Повернуть любую рукоятку выделенным концом к пазу 01. На обратной стороне видимое направление поворота меняется.</p>
+<svg viewBox="0 0 476 126" role="img" aria-label="Рукоятки с двух сторон и продольный разрез ступицы">
+ <defs>
+  <g id="dial">
+   <circle r="9.5" fill="#e1e9e9" stroke="#304753" stroke-width=".2"/>
+   <path d="M8.4 0A8.4 8.4 0 0 0 0 -8.4" fill="none" stroke="#b65c15" stroke-width=".42" stroke-dasharray=".7 .4"/>
+   <path d="M.8 -8.4L2.6 -9.1L2.3 -7.5Z" fill="#b65c15"/>
+   <path d="M-1 -9.7L0 -8.4L1 -9.7M8.5 -1L8.5 1" stroke="#a85108" stroke-width=".5" fill="none"/>
+  </g>
+ </defs>
+ <g transform="translate(60 50) scale(4.5)"><use href="#dial"/><use href="#keyShape" id="faceA"/></g>
+ <g transform="translate(416 50) scale(-4.5 4.5)"><use href="#dial"/><use href="#keyShape" id="faceB"/></g>
+ <g transform="translate(238 50) scale(6.6 3.8)" stroke="#213e4c" stroke-width=".22">
+  <path d="M-7 -12H7V-2.1H-7ZM-7 12H7V2.1H-7Z" fill="#b6c8cf"/>
+  <path d="M-9 -7H-7.3V-1.6H7.3V-7H9V7H7.3V1.6H-7.3V7H-9Z" fill="#efab40" stroke="#733d0d"/>
+  <path d="M-11 0H11" stroke-dasharray=".8 .65" stroke-width=".13"/>
+ </g>
+ <text x="155" y="46" class="micro">−Z</text><text x="307" y="46" class="micro">+Z</text>
+ <text x="60" y="117" text-anchor="middle">A · от +Z</text>
+ <text x="238" y="117" text-anchor="middle">Разрез по валу</text>
+ <text x="416" y="117" text-anchor="middle">B · от −Z</text>
+</svg>
+<label class="control screen">Угол ключа<input id="angle" type="range" min="0" max="90" value="90"><output id="keyValue"></output></label>
+<p class="print">Один шарнир вокруг +Z. В закрытой позе метка смотрит вправо на виде A и влево на виде B. Рукоятки выступают на 2 м.</p>
+</section>
+<section>
+<div class="row"><h2>Выход через внешний торец</h2><span class="meta">Ход 12 м</span></div>
+<p>Продольный разрез паза 02. Радиус R отсчитывается от центра ступицы. Блок движется по своей оси до полного выхода.</p>
+<svg class="cut" viewBox="0 0 476 181" role="img" aria-label="Продольный разрез паза 02. За торцом корпуса блок проходит ещё один метр до отделения.">
+ <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#8098a3"/></pattern></defs>
+ <g transform="translate(28 86) scale(14) rotate(90)">
+  <g stroke="#243f4c" stroke-width=".1">
+   <path d="M-4 0V-16H-3V-5H3V-16H4V0Z" fill="#c2d1d6"/>
+   <path d="M-4 0V-16H-3V-5H3V-16H4V0Z" fill="url(#hatch)"/>
+  </g>
+  <path d="M0 1V-30" stroke="#718792" stroke-dasharray=".28 .3" stroke-width=".09"/>
+  <use href="#block" id="cutBlock"/>
+ </g>
+ <g class="dim"><path d="M98 41V17M252 28V12M350 86V20M98 138V152M252 143V152M350 143V152M434 126V152"/>
+ <path d="M182 25V17M350 25V17M182 21H350" stroke="#007b8e" stroke-width="1.5"/></g>
+ <path d="M350 21L342 17V25Z" fill="#007b8e"/>
+ <text x="98" y="12" text-anchor="middle" class="micro">Упор</text>
+ <text x="185" y="13" text-anchor="middle" class="micro">R24</text>
+ <text x="350" y="13" text-anchor="middle" class="micro">R36</text>
+ <circle id="cutPoint" cx="266" cy="86" r="4" fill="#fcfcf8" stroke="#005768" stroke-width="2.3"/>
+ <text x="98" y="168" text-anchor="middle" class="micro">R18</text>
+ <text x="252" y="168" text-anchor="middle" class="micro">R29 · устье</text>
+ <text x="350" y="168" text-anchor="middle" class="micro">R36</text>
+ <text x="434" y="168" text-anchor="middle" class="micro">R42</text>
+</svg>
+<div class="screen">
+<label class="control">Генератор 01<input type="range" id="r1" min="0" max="12" step=".5" value="0"><output id="v1"></output></label>
+<label class="control">Генератор 02<input type="range" id="r2" min="0" max="12" step=".5" value="6"><output id="v2"></output></label>
+<label class="control">Генератор 03<input type="range" id="r3" min="0" max="12" step=".5" value="12"><output id="v3"></output></label>
+<p id="hint" role="status"></p>
+<nav id="presets" aria-label="Контрольные позы"><button id="closed">Закрыто</button><button id="open">Открыто</button><button id="example">Примерка</button><button id="out">Все вынуты</button></nav>
+</div>
+<p class="print"><strong>01</strong> в гнезде, центр R24. &nbsp; <strong>02</strong> на полпути, центр R30. &nbsp; <strong>03</strong> свободен, центр R36. Устье Ø6, радиальный зазор 0,5 м. Между внутренним концом вынутого блока и торцом цилиндра остаётся 1 м.</p>
+</section>
+</aside>
+</div>
+<footer><span>Все три блока взаимозаменяемы. Рисунок задаёт форму и движение для проверки пропорций.</span><span class="stamp">SOLAR PLANT &nbsp; / &nbsp; ШТУТГАРТ</span></footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const rails = [el('r1'), el('r2'), el('r3')];
+let side = 1;
+for(let i = 0; i < 12; ++i) {
+    const bolt = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    bolt.setAttribute('href', '#spoke');
+    bolt.setAttribute('transform', 'rotate(' + (15 + 30*i) + ')');
+    el('fasteners').append(bolt);
+}
+function pose(angle, strokes) {
+    el('angle').value = angle;
+    rails.forEach((s, i) => s.value = strokes[i]);
+    draw();
+}
+function draw() {
+    const angle = +el('angle').value;
+    const between = rails.some(s => s.value > 0 && s.value < 12);
+    el('angle').disabled = between;
+    el('keyValue').value = angle + '°';
+    el('view').textContent = side === 1 ? 'Вид A · со стороны +Z' : 'Вид B · со стороны −Z';
+    el('xAxis').textContent = side === 1 ? '+X' : '−X';
+    el('a').setAttribute('aria-pressed', side === 1);
+    el('b').setAttribute('aria-pressed', side === -1);
+    el('stop').setAttribute('transform', 'scale(' + side + ' 1)');
+    el('shaft').setAttribute('transform', 'scale(' + side + ' 1) rotate(' + -angle + ')');
+    for (const id of ['faceA','faceB']) el(id).setAttribute('transform', 'rotate(' + -angle + ')');
+    rails.forEach((s, i) => {
+        s.disabled = angle !== 90;
+        const id = i + 1, center = 24 + Number(s.value);
+        el('arm' + id).setAttribute('transform', 'rotate(' + side*120*i + ')');
+        el('g' + id).setAttribute('transform', 'translate(0 ' + -center + ')');
+        el('v' + id).value = s.value.replace('.', ',') + ' м';
+        if(id === 1) {
+            const y = 346 - 7.3*center;
+            el('leader').setAttribute('d', 'M331 ' + y + ' L434 139H593');
+            el('tip').setAttribute('cy', y);
+        }
+        if(i) el('tag' + id).setAttribute('x', 315 + side*(i === 1 ? 104 : -104));
+        if(id === 2) {
+            el('cutBlock').setAttribute('transform', 'translate(0 ' + (13-center) + ')');
+            el('cutPoint').setAttribute('cx', 28 + 14*(center-13));
+        }
+    });
+    let hint = 'Пазы открыты. Потяните ползунок нужного блока. На отметке 12 м он полностью вышел из направляющих.';
+    if(between) hint = 'Ключ удерживается открытым. Доведите каждый блок до 0 или 12 м, чтобы снова повернуть вал.';
+    if(angle < 90) hint = 'Пазы заперты. Поверните ключ до 90°, чтобы освободить все три генератора.';
+    el('hint').textContent = hint;
+}
+for(const input of document.querySelectorAll('input')) input.addEventListener('input', draw);
+el('a').onclick = () => {side=1; draw()};
+el('b').onclick = () => {side=-1; draw()};
+el('closed').onclick = () => pose(0, [0,0,0]);
+el('open').onclick = () => pose(90, [0,0,0]);
+el('example').onclick = () => pose(90, [0,6,12]);
+el('out').onclick = () => pose(90, [12,12,12]);
+let screenPose;
+window.addEventListener('beforeprint', () => {
+    screenPose = [side, el('angle').value, rails.map(s=>s.value)];
+    side=1;
+    pose(90,[0,6,12]);
+});
+window.addEventListener('afterprint', () => {
+    if (screenPose) {
+        side=screenPose[0];
+        pose(screenPose[1],screenPose[2]);
+    }
+});
+draw();
+</script>
+</body>
+</html>

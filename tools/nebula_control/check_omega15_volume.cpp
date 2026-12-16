@@ -48,6 +48,9 @@ int main(int argc,char**argv){
  Check(d->SetTexture(0,depth));Check(d->SetVertexShader(vs));Check(d->SetFVF(D3DFVF_XYZ|D3DFVF_TEX1));
  Check(d->SetRenderState(D3DRS_ZENABLE,0));Check(d->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE));Check(d->SetRenderState(D3DRS_SRGBWRITEENABLE,0));
  float quad[4][5]={{-1,1,0,0,0},{1,1,0,1,0},{-1,-1,0,0,1},{1,-1,0,1,1}};
+#ifdef CHECK_FOREGROUND_FOG
+ float objectLayer[4]={},objectColour[4]={};
+#endif
  auto pass=[&](bool march){unsigned width=march?LW:W,height=march?LH:H;float q[4][5];memcpy(q,quad,sizeof(q));for(auto&v:q){v[0]-=1.f/width;v[1]+=1.f/height;}
   D3DVIEWPORT9 vp={0,0,width,height,0,1};Check(d->SetRenderTarget(0,march?low:back));Check(d->SetViewport(&vp));Check(d->SetTexture(1,march?(IDirect3DBaseTexture9*)volume:target));
   for(auto address:{D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_ADDRESSW})Check(d->SetSamplerState(1,address,march?D3DTADDRESS_WRAP:D3DTADDRESS_CLAMP));
@@ -59,6 +62,8 @@ int main(int argc,char**argv){
    memcpy(p[25],c[108],16);
    p[27][0]=c[106][0];p[27][1]=c[106][1]>0?1.f/c[106][1]:0;p[27][2]=c[106][1];
    if(c[108][3]>0) p[24][3]=c[11][0]*(1+c[45][3]);
+   memcpy(p[23],objectColour,sizeof(objectColour));
+   Check(d->SetPixelShaderConstantF(28,objectLayer,1));
 #endif
    memcpy(p[0],c[0],16);p[1][0]=LW;p[1][1]=LH;p[1][2]=1.f/LW;p[1][3]=1.f/LH;
    p[2][0]=.5f/W;p[2][1]=.5f/H;p[2][2]=.06f;memcpy(p[3],tone,16);memcpy(p[4],c[1],16);memcpy(p[5],c[2],16);memcpy(p[6],c[3],48);memcpy(p[14],c[93],64);

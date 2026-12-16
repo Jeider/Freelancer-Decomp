@@ -9,6 +9,33 @@ FRPExProgram* GObjectComposite=nullptr;
 bool GObjectFadeActive=false;
 bool GObjectFadeFailed=false;
 float GObjectProjection[4]={};
+float GObjectFadeRange[8]={};
+
+// Save the controller's own viewport and fog range before another zone draws.
+// The clear pocket stretches the transition without pushing it out to fog_far.
+void SetObjectFadeRange()
+{
+    const float* View=&GCompositeConstants[4*4];
+    const float* Inverse=&GCompositeConstants[5*4];
+    const float* Layer=&GCompositeConstants[28*4];
+    if(View[2]<=0 || View[3]<=0 || Layer[1]<=0) {
+        std::memset(GObjectFadeRange,0,sizeof(GObjectFadeRange));
+        return;
+    }
+    const float X=2*Inverse[0]/View[2];
+    const float Y=2*Inverse[1]/View[3];
+    Set4(GObjectFadeRange,X,Y,-Inverse[0]-View[0]*X,-Inverse[1]-View[1]*Y);
+
+    const float Density=Layer[3];
+    const float Scale=1.0f+0.30f*(1.0f-Density);
+    const float Span=Scale/Layer[1];
+    const float Start=Layer[0]+0.45f*Span;
+    const float End=Layer[0]+1.75f*Span;
+    // At 25% gas and above the distant veil can close fully. Retain the
+    // camera's continuous edge weight and taper to zero in truly clear pockets.
+    const float Weight=Layer[2]/std::fmax(0.25f,Density);
+    Set4(GObjectFadeRange+4,Start,1.0f/(End-Start),Weight,0);
+}
 
 void ShutdownObjectFade()
 {
@@ -65,7 +92,8 @@ bool DrawObjectFade(FRPExTexture* Source,bool Composite)
     if(Ok && Composite) {
         Ok=Ex->BindExTexture(1,GObjectVisibility,&Point)==GR_OK &&
             Ex->BindExTexture(2,Depth,&Point)==GR_OK &&
-            Ex->SetExPixelConstants(0,GObjectProjection,1)==GR_OK;
+            Ex->SetExPixelConstants(0,GObjectProjection,1)==GR_OK &&
+            Ex->SetExPixelConstants(1,GObjectFadeRange,2)==GR_OK;
         auto* Pipe=DALib::Pipeline;
         Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE,1);
         Pipe->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);

@@ -45,6 +45,10 @@ def body(path):
 header=body('src/include/solar_animation.h').replace('#pragma once','').replace('COMMON_API','')
 server=body('src/Server/server_solar_animation.cpp')
 run('manager',r'''
+#include <string>
+#include "''' + str(ROOT/'src/Server/server_cargo_loading.h').replace('\\','/') + r'''"
+CargoServiceAnimation service;
+CargoServiceAnimation CargoRouteAnimation(){return service;}
 #include <map>
 #include <set>
 #include <cmath>
@@ -72,7 +76,10 @@ GameObject* Server_LookupGameObject(unsigned id){auto it=objects.find(id);return
 bool Server_FindLiveObject(unsigned id,GameObject*& obj,StarSystem*& sys){obj=Server_LookupGameObject(id);sys=world;return obj&&!obj->dead;}
 namespace SolarAnimation {
  bool GetConfig(Archetype::Root const* a, Config& c){strcpy_s(c.Open,"open");strcpy_s(c.Close,"close");c.OpenSound=11;c.CloseSound=12;return a&&a->automatic;}
- float Duration(CSolar const*,char const* n){return (!strcmp(n,"open")||!strcmp(n,"close")||!strcmp(n,"extra"))?3.333333f:-1;}
+ float Duration(CSolar const*,char const* n){
+    if(!strcmp(n,"Sc_solar_fold")||!strcmp(n,"Sc_solar_unfold"))return 6.f;
+    return (!strcmp(n,"open")||!strcmp(n,"close")||!strcmp(n,"extra"))?3.333333f:-1;
+ }
  unsigned plays=0;
  bool Play(CSolar*,SolarAnimationCommand const& c){++plays;return c.Name[0]!=0;}
 }
@@ -102,6 +109,22 @@ int main(){
  step(80);assert(StartSolarAnimation(101,"extra"));step(80);last=client.packets.size();s.pos.x=0;step(80);assert(client.packets.size()==last); // unrelated clip suspends scanner
  assert(StartSolarAnimation(101,"open"));step(40);assert(Managers[&sys].Objects[101].Door.Current==ProximityDoor::Phase::Open);
  d.dead=true;step(1);assert(Managers[&sys].Objects.empty());ForgetSolarAnimations(sys);assert(Managers.empty());
+ arch.automatic=false;d.dead=false;client.packets.clear();
+ step(10);assert(client.packets.empty());
+ CargoServiceAnimation grant{101,"Sc_solar_fold","Sc_solar_unfold"};
+ service=grant;step(10);
+ assert(client.packets.size()==1&&!strcmp(client.packets.back().Animation.Name,grant.start));
+ service={};step(15);service=grant;step(110);
+ assert(client.packets.size()==1);
+ SendSolarAnimations(sys,2);
+ assert(client.packets.size()==2&&client.packets.back().Animation.Time==6.f);
+ service={};step(1);
+ assert(client.packets.size()==3&&!strcmp(client.packets.back().Animation.Name,grant.end));
+ service=grant;step(25);assert(client.packets.size()==3);
+ step(40);assert(client.packets.size()==4&&!strcmp(client.packets.back().Animation.Name,grant.start));
+ service={};step(150);assert(client.packets.size()==5&&!strcmp(client.packets.back().Animation.Name,grant.end));
+ ForgetSolarAnimations(sys);
+ puts("PASS cargo: idle, fold once, transient grant loss, held pose snapshot, reopen, regrant and abort mid-clip");
  puts("PASS production manager: proximity, NPCs, hysteresis, delay, no repeat/queue, reversal, snapshots, script ownership, missing clips, cleanup");
 }
 ''')

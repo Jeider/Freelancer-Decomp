@@ -118,6 +118,8 @@ struct FTexturePanels : IPlanetRing
     float RingLayerBodyClear;             // [RingLayer] body_clear: no puff within this many radii (plus a puff)
                                           // of the sun or another planet/moon (0 = off; light clouds round a sun)
     float RingLayerOrbit;                 // degrees per second at the inner edge, Keplerian outwards (0)
+    float RingLayerStretch;               // [RingLayer] orbit_stretch: size along the flow (0 = off)
+    float RingLayerWidth;                 // size across the flow, relative to puff_radius
     // The band's opacity across it (inner edge .. outer, before Opacity), read back from RP9 at
     // the first draw: the sun behind the ring is dimmed by it (TexturePanelsRayTransmittance).
     float SunProfile[128];
@@ -140,7 +142,8 @@ static_assert(offsetof(FTexturePanels, bLoaded) == 0x74, "bLoaded +0x74");
 FTexturePanels* TexturePanelsCreate(); // FUN_0050bfa0
 
 // FUN_00551500 — shared Clouds panel draw (this = FNebulaClouds).
-void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx, float LayerOpacity = 1.0f);
+void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx, float LayerOpacity = 1.0f,
+                            FTexturePanels const* Ring = nullptr);
 
 // FUN_0050c040 — destroy all TexturePanels in the global Create list.
 void TexturePanelsDestroyAll();

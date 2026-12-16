@@ -36,6 +36,7 @@
 #include "gf_hotspot.h"
 #include "globals.h"
 #include "hud_command_dispatch.h"
+#include "hud_interface_ids.h"
 #include "input_manager.h"
 #include "menu_universe_base.h"
 #include "nav_bar.h"
@@ -48,6 +49,7 @@
 #include "space_letterbox.h"
 #include "tooltip_hover.h"
 #include "wincontrol_base.h"
+#include "wire_controls.h"
 #include "win3d_engine_submit.h"
 
 #include <cstring>
@@ -61,9 +63,6 @@ namespace
     float GEmoteDuration = 0;
     float GEmoteFloorY = 0, GEmoteSavedFloorHeight = 0;
     bool GEmoteRestoreFloorHeight = false;
-    int GEmoteHover = -1;
-    unsigned GEmoteButtons = 0;
-    bool GEmoteClick = false;
     struct FBaseWalkController
     {
         bool bEnabled = false;
@@ -369,10 +368,28 @@ namespace
         }
     };
 
+    struct FBaseEmote
+    {
+        char const* Name;
+        unsigned Caption;
+        int Motion;
+    };
+
+    FBaseEmote const Emotes[] = {
+        {"BaseDance", HudIds::BaseEmoteDance, 3},
+        {"BaseSalute", HudIds::BaseEmoteSalute, 4},
+        {"BaseStagger", HudIds::BaseEmoteStagger, 5},
+        {"BaseCrossArms", HudIds::BaseEmoteCrossArms, 6},
+        {"BaseRaiseHands", HudIds::BaseEmoteRaiseHands, 7}
+    };
+
     class FBaseWalkPanel : public WinControl
     {
     public:
         FBaseWalkButton* Button = nullptr;
+        PatternWireButtonControl* EmoteButtons[_countof(Emotes)] = {};
+        static constexpr float EmoteHalfWidth = 0.090f;
+        static constexpr float EmoteHalfHeight = 0.014f;
 
         bool CanShow() const
         {
@@ -392,6 +409,56 @@ namespace
         {
             // Draw is also called while simulation ticks are paused by F1.
             if (CanShow()) WinControl::Draw();
+        }
+
+        bool CreateEmotes()
+        {
+            float const Zero[3] = {}, Half[3] = {EmoteHalfWidth, EmoteHalfHeight, 0};
+            unsigned long const White = 0xfffffffful;
+            for (unsigned Index = 0; Index < _countof(Emotes); ++Index)
+            {
+                auto* Action = new PatternWireButtonControl;
+                if (!Action->Create(this, nullptr))
+                {
+                    delete Action;
+                    return false;
+                }
+                EmoteButtons[Index] = Action;
+                Action->SetName(Emotes[Index].Name);
+                Action->Init("ui_item_select", Zero, Half, 0, 0, 0, 0, 0xf);
+                auto* Label = Action->CreateTextControl("ActionText", "SubHeader",
+                    Zero, nullptr, 2 * EmoteHalfWidth, 0.020f, 1, Emotes[Index].Caption, 1, 0, 1);
+                if (!Label) return false;
+                Label->Flags &= ~(kWin3DPickable | kWin3DActive);
+                Label->SetOffset(-EmoteHalfWidth, 0.008f, 0);
+                Label->SetProperty(0x33, reinterpret_cast<uintptr_t>(&White), 1);
+                Action->SetProperty(1, 1, 0);
+            }
+            return true;
+        }
+
+        bool CanUseEmotes() const
+        {
+            return (Flags & kWin3DVisible) && G_BaseWalk.bEnabled && !G_BaseWalk.bLooking &&
+                WorldAvailable(G_BaseWalk.Room, G_BaseWalk.Player) && InputAvailable() &&
+                GetClientMouseCursorDrawFlag() != 0;
+        }
+
+        void UpdateEmotes()
+        {
+            bool const Show = CanUseEmotes();
+            for (unsigned Index = 0; Index < _countof(Emotes); ++Index)
+            {
+                auto* Action = EmoteButtons[Index];
+                if (!Show)
+                {
+                    if (Action->ButtonState & 1) Win3DRemoveCapture(Action);
+                    Action->ButtonState &= ~1u;
+                    Action->WireState &= ~7u;
+                }
+                Action->SetProperty(1, !Show, 0);
+                Action->SetProperty(0xc, G_BaseWalk.MotionKind == Emotes[Index].Motion, 0);
+            }
         }
 
         bool Create(Win3D* NewParent, void* Data) override
@@ -421,7 +488,7 @@ namespace
                 Button->MontageTile = &Button->IconTile;
             }
             RefreshSelection();
-            return true;
+            return CreateEmotes();
         }
 
         bool UpdatePlacement()
@@ -467,8 +534,25 @@ namespace
                 ToolbarLeft, ToolbarCenterY);
             std::memcpy(Button->Offset, Layout.ButtonPosition, sizeof(Button->Offset));
             std::memcpy(Button->HalfExtents, Layout.HalfExtents, sizeof(Button->HalfExtents));
+            PlaceEmotes(*Camera);
             SetPosition(Position);
             return true;
+        }
+
+        void PlaceEmotes(FSpaceCamera const& Camera)
+        {
+            // Anchor the column to the lower left of the Win3D plane at z = -1.
+            float const Left = -Camera.HalfWidth / Camera.XScale;
+            float const Bottom = Camera.HalfHeight / Camera.YScale;
+            for (unsigned Index = 0; Index < _countof(Emotes); ++Index)
+            {
+                float const Row = static_cast<float>(_countof(Emotes) - 1 - Index);
+                float const X = Left + 0.016f + EmoteHalfWidth;
+                float const Y = Bottom + 0.020f + EmoteHalfHeight + Row * 0.036f;
+                auto* Action = EmoteButtons[Index];
+                if (Action->Offset[0] != X || Action->Offset[1] != Y || Action->Offset[2] != -1.0f)
+                    Action->SetOffset(X, Y, -1.0f);
+            }
         }
 
         void RefreshSelection()
@@ -485,7 +569,23 @@ namespace
                 G_BaseWalk.bEnabled = !G_BaseWalk.bEnabled;
                 G_BaseWalk.bWaitingForRelease = false;
                 RefreshSelection();
+                UpdateEmotes();
                 return 1;
+            }
+            if (Message == 0x26 || Message == 0x27)
+            {
+                for (unsigned Index = 0; Index < _countof(Emotes); ++Index)
+                {
+                    if (A != reinterpret_cast<uintptr_t>(EmoteButtons[Index])) continue;
+                    // A right click must not fall through to the normal action.
+                    if (Message == 0x26 && (EmoteButtons[Index]->Flags & kWin3DVisible) &&
+                        CanShow() && CanUseEmotes())
+                    {
+                        StopMotion(); // Selecting the same gesture again restarts it.
+                        SetMotion(Emotes[Index].Motion);
+                    }
+                    return 1;
+                }
             }
             return WinControl::SetProperty(Message, A, B);
         }
@@ -517,6 +617,7 @@ void BaseWalkTick(float DeltaSeconds)
         G_BaseWalkPanel->SetHiddenWithChildren(!bPlaced || !G_BaseWalkPanel->CanShow() || G_ModalCaptureCount != 0 ||
             GetLetterboxAmount() != 0.0f ||
             (GetClientMouseCursorDrawFlag() == 0 && !BaseWalkShouldDrawInterface()));
+        G_BaseWalkPanel->UpdateEmotes();
     }
     if (!G_BaseWalk.bEnabled)
         return;
@@ -656,7 +757,6 @@ bool BaseWalkHandleKey(unsigned Message, unsigned Key)
 
 bool BaseWalkConsumeMouseEvent(FMouseEvent const& Event)
 {
-    if (GEmoteClick && Event.ButtonIndex == 0) return true;
     if (G_BaseWalk.bLooking || G_BaseWalk.bConsumeLookEvents)
         return true;
     if (G_BaseWalk.bEnabled && Event.ButtonIndex == 0 && Event.bMove == 0 &&
@@ -672,21 +772,6 @@ bool BaseWalkMouseFrame(bool bRead, int DeltaX, int DeltaY, int CursorX, int Cur
 {
     bool const bWasLooking = G_BaseWalk.bLooking;
     unsigned const Buttons = bRead ? GetClientMouseButtons() : 0;
-    GEmoteHover = -1;
-    if (G_BaseWalk.bEnabled && G_BaseWalk.Player && InputAvailable() &&
-        RoomAvailable(G_BaseWalk.Room) && !bWasLooking && GetClientMouseCursorDrawFlag() != 0) {
-        int top = static_cast<int>(G_RenderSurfaceHeight) - 160;
-        if (CursorX >= 16 && CursorX < 246 && CursorY >= top && CursorY < top + 140)
-            GEmoteHover = (CursorY - top) / 28;
-    }
-    bool pressed = (Buttons & 1u) && !(GEmoteButtons & 1u);
-    GEmoteButtons = Buttons;
-    if (pressed) GEmoteClick = GEmoteHover >= 0;
-    if (GEmoteClick) {
-        if (pressed) { StopMotion(); SetMotion(GEmoteHover + 3); }
-        if (!(Buttons & 1u)) GEmoteClick = false;
-        return true;
-    }
     if (G_BaseWalk.bWaitingForRelease && (Buttons & 3u) == 0 &&
         InputAvailable())
         G_BaseWalk.bWaitingForRelease = false;

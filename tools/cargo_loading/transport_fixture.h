@@ -11,7 +11,19 @@ struct Vector {float x=0,y=0,z=0;};
 struct Matrix {};
 struct Transform {Vector Translation;Matrix Rotation;};
 struct CacheString {char const* Value=nullptr;};
+namespace Archetype {
+struct Equipment {virtual ~Equipment() = default;} standard;
+struct Light: Equipment {} lamp;
+struct Gun: Equipment {} turret;
+Equipment* GetEquipment(unsigned id) {
+    if(id==90)return &lamp;
+    if(id==91)return &turret;
+    return &standard;
+}
+}
 struct EquipDesc {
+    bool is_equipped() const {return true;}
+    unsigned get_arch_id() const {return arch;}
     unsigned short id;unsigned arch;char const* hp;unsigned count;float health;
     unsigned short get_id() const{return id;}
     CacheString get_hardpoint() const{return {hp};}
@@ -101,7 +113,7 @@ inline CShip* ship(unsigned id){
 inline unsigned spawn(CShip*,unsigned){++spawnCount;legacyTrailer.Id=999;return legacyTrailer.Id;}
 inline bool routeActive=false;
 struct RouteRuntime {
-    struct Pending {unsigned instance=0;} pendingContract;
+    struct Pending {unsigned ship=0;} pendingChoice;
     unsigned owner=1;
     bool configured=true;
     struct License {bool active=true;bool licensed()const{return active;}} saved;
@@ -109,5 +121,5 @@ struct RouteRuntime {
 inline RouteRuntime testRoute;
 inline RouteRuntime& routeRuntime(){return testRoute;}
 inline bool routeOwnsYard(){return routeActive;}
-inline void routeCancelExchange(){testRoute.pendingContract.instance=0;}
+namespace TradeShipyard {inline void cancelExchange(){testRoute.pendingChoice.ship=0;}}
 inline void routeTransferred(State&,bool){}

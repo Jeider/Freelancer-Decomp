@@ -5,7 +5,7 @@
 Содержимое и исправления MD остаются в снимках. Старые README описывают состояние своего этапа;
 их слова «актуально» или «ожидает ревью» не заменяют более позднее решение пользователя.
 
-Журналов и записей: **1497**. Индекс собирается `tools/design_experience_index.py`.
+Журналов и записей: **1600**. Индекс собирается `tools/design_experience_index.py`.
 
 Корабельные выводы: [D:\work\Freelancer-Decomp\docs\ru\ship_design\model_work_experience.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/model_work_experience.md).
 
@@ -25,8 +25,13 @@
 - [D:\work\Freelancer-Decomp\out\asteroid_debris\concepts\series_02\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/concepts/series_02/README.md)
 - [D:\work\Freelancer-Decomp\out\asteroid_debris\concepts\series_03\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/concepts/series_03/README.md)
 - [D:\work\Freelancer-Decomp\out\asteroid_debris\integration\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/integration/README.md)
+- [D:\work\Freelancer-Decomp\out\asteroid_debris\integration\large\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/integration/large/README.md)
+- [D:\work\Freelancer-Decomp\out\asteroid_debris\integration\surface\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/integration/surface/README.md)
+- [D:\work\Freelancer-Decomp\out\asteroid_debris\integration\surface\ice\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/integration/surface/ice/README.md)
 - [D:\work\Freelancer-Decomp\out\asteroid_debris\prototypes\round_01\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/prototypes/round_01/README.md)
+- [D:\work\Freelancer-Decomp\out\asteroid_debris\prototypes\round_02\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/prototypes/round_02/README.md)
 - [D:\work\Freelancer-Decomp\out\asteroid_debris\release_01\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/release_01/README.md)
+- [D:\work\Freelancer-Decomp\out\asteroid_debris\release_02\README.md](D:/work/Freelancer-Decomp/out/asteroid_debris/release_02/README.md)
 
 ## base_interiors
 
@@ -126,6 +131,8 @@
 
 - [D:\work\Freelancer-Decomp\out\cargo_loading\miner_panel_fix\README.md](D:/work/Freelancer-Decomp/out/cargo_loading/miner_panel_fix/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\cargo_loading\miner_panel_fix\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/cargo_loading/miner_panel_fix/README.md)
 - [D:\work\Freelancer-Decomp\out\cargo_loading\route\audit_2026-12-11.md](D:/work/Freelancer-Decomp/out/cargo_loading/route/audit_2026-12-11.md)
+- [D:\work\Freelancer-Decomp\out\cargo_loading\route\manufacturing_platform\README.md](D:/work/Freelancer-Decomp/out/cargo_loading/route/manufacturing_platform/README.md)
+- [D:\work\Freelancer-Decomp\out\cargo_loading\route\manufacturing_platform\intake_01\pythonlancer.md](D:/work/Freelancer-Decomp/out/cargo_loading/route/manufacturing_platform/intake_01/pythonlancer.md)
 - [D:\work\Freelancer-Decomp\out\cargo_loading\transports\README.md](D:/work/Freelancer-Decomp/out/cargo_loading/transports/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\cargo_loading\transports\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/cargo_loading/transports/README.md)
 
 ## character_rounding
@@ -158,6 +165,10 @@
 
 - [D:\work\Freelancer-Decomp\out\console\reference\readme.txt](D:/work/Freelancer-Decomp/out/console/reference/readme.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\console\reference\readme.txt](D:/work/Freelancer-Decomp/assets/design/files/out/console/reference/readme.txt)
 
+## createid
+
+- [D:\work\Freelancer-Decomp\out\createid\README.md](D:/work/Freelancer-Decomp/out/createid/README.md)
+
 ## cruise_charge
 
 - [D:\work\Freelancer-Decomp\out\cruise_charge\README.txt](D:/work/Freelancer-Decomp/out/cruise_charge/README.txt)
@@ -165,6 +176,9 @@
 ## graphics_settings
 
 - [D:\work\Freelancer-Decomp\out\graphics_settings\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/README.txt)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\black_hole\audit\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/black_hole/audit/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\black_hole\optimization\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/black_hole/optimization/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\black_hole\plasma\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/black_hole/plasma/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\cockpit\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/cockpit/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\fog_coverage\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/fog_coverage/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\fog_coverage\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/fog_coverage/README.txt)
@@ -187,6 +201,8 @@
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\handoff\pythonlancer\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/pythonlancer/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\handoff\pythonlancer\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/handoff/pythonlancer/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\handoff\radius\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/radius/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\handoff\radius\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/handoff/radius/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\handoff\tooltip\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/handoff/tooltip/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\handoff\tooltip\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/handoff/tooltip/README.txt)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\ice_mining\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/ice_mining/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\ice_mining\insane_01\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/ice_mining/insane_01/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\lod\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/lod/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\lod\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/lod/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\lod\decor\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/lod/decor/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\lod\decor\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/lod/decor/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_asteroid_mesh\lod\decor\band\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_asteroid_mesh/lod/decor/band/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_asteroid_mesh\lod\decor\band\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_asteroid_mesh/lod/decor/band/README.txt)
@@ -207,11 +223,19 @@
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_crow\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_crow/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_edge\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_edge/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_edge\bright\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_edge/bright/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_edge\cadiz_volume\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_edge/cadiz_volume/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_edge\cadiz_volume\relief\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_edge/cadiz_volume/relief/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_edge\cadiz_volume\sharp\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_edge/cadiz_volume/sharp/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_edge\panels\study\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_edge/panels/study/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_exterior\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_exterior/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_exterior\circle\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_exterior/circle/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_exterior\preload\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_exterior/preload/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_object_fog\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_object_fog/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\all_nebulae\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/all_nebulae/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\distant_surfaces\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/distant_surfaces/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\foreground\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/foreground/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\full_volume\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/full_volume/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_object_fog\full_volume\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_object_fog/full_volume/README.txt)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\object_coating\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/object_coating/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\object_volume\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/object_volume/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_object_fog\object_volume\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_object_fog/object_volume/README.txt)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\om15_foreground\analysis_2026-12-11.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/om15_foreground/analysis_2026-12-11.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\pythonlancer\README.txt](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/pythonlancer/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\graphics_settings\nebula_object_fog\pythonlancer\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/graphics_settings/nebula_object_fog/pythonlancer/README.txt)
@@ -219,6 +243,9 @@
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_object_fog\volume_palette\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_object_fog/volume_palette/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_rheinland\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_rheinland/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_rheinland\filaments\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_rheinland/filaments/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_rheinland\ribbons\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_rheinland/ribbons/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_tau37\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_tau37/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_tau37\motion\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_tau37/motion/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_walker\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_walker/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_walker\budget\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_walker/budget/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\nebula_walker\live_gpu\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/nebula_walker/live_gpu/README.md)
@@ -249,11 +276,19 @@
 
 - [D:\work\Freelancer-Decomp\out\hardware_skills\README.md](D:/work/Freelancer-Decomp/out/hardware_skills/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\hardware_skills\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/hardware_skills/README.md)
 
+## jumphole
+
+- [D:\work\Freelancer-Decomp\out\jumphole\README.md](D:/work/Freelancer-Decomp/out/jumphole/README.md)
+
 ## launcher
 
 - [D:\work\Freelancer-Decomp\out\launcher\bin_dependencies_2026-12-14.md](D:/work/Freelancer-Decomp/out/launcher/bin_dependencies_2026-12-14.md)
 - [D:\work\Freelancer-Decomp\out\launcher\sync\DEPLOY.md](D:/work/Freelancer-Decomp/out/launcher/sync/DEPLOY.md)
 - [D:\work\Freelancer-Decomp\out\launcher\sync\SYNC.md](D:/work/Freelancer-Decomp/out/launcher/sync/SYNC.md)
+
+## localization
+
+- [D:\work\Freelancer-Decomp\out\localization\README.md](D:/work/Freelancer-Decomp/out/localization/README.md)
 
 ## m02_loudness
 
@@ -1139,13 +1174,25 @@
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\concepts\round_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/concepts/round_01/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\concepts\round_01\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/concepts/round_01/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\concepts\round_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/concepts/round_02/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\concepts\round_02\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/concepts/round_02/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\concepts\round_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/concepts/round_03/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\concepts\round_03\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/concepts/round_03/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\confederation\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/confederation/SELECTED_CONCEPT.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\confederation\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/confederation/SELECTED_CONCEPT.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\confederation\bhc01_bhc02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/confederation/bhc01_bhc02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\confederation\bhc01_full_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/confederation/bhc01_full_01/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\elite\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/elite/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\elite\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/elite/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\fighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/fighter/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\fighter\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/fighter/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/BRIEF.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\freighter\BRIEF.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/freighter/BRIEF.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/SELECTED_CONCEPT.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\freighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/freighter/SELECTED_CONCEPT.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_freighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_freighter/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_freighter\cockpit_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_freighter/cockpit_01/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_01/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\bh_pir_freighter\refit_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/bh_pir_freighter/refit_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/SELECTED_CONCEPT.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\bh_family\freighter\confederation\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/bh_family/freighter/confederation/SELECTED_CONCEPT.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\concepts\bhcf01_bhcf02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/concepts/bhcf01_bhcf02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\concepts\bhcf06_bhcf08\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/concepts/bhcf06_bhcf08/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\concepts\bhcf09_bhcf18\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/concepts/bhcf09_bhcf18/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\concepts\bhcf19_bhcf20\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/concepts/bhcf19_bhcf20/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\concepts\bhcf21_bhcf22\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/concepts/bhcf21_bhcf22/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_01/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_02/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\prototypes\bhf20_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/prototypes/bhf20_03/README.md)
@@ -1368,8 +1415,57 @@
 - [D:\work\Freelancer-Decomp\out\ship_design\li_elite\concepts\round_20\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/concepts/round_20/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\li_elite\concepts\round_20\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/li_elite/concepts/round_20/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\li_elite\concepts\round_21\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/concepts/round_21/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\li_elite\concepts\round_21\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/li_elite/concepts/round_21/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\li_elite\concepts\round_22\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/concepts/round_22/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\li_elite\concepts\round_22\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/li_elite/concepts/round_22/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx04_dx13\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx04_dx13/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx14_dx15\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx14_dx15/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx16_dx20\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx16_dx20/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx21_dx23\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx21_dx23/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx24_dx26\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx24_dx26/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx27_dx31\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx27_dx31/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx32_dx36\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx32_dx36/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\dx37_dx38\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/dx37_dx38/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\confederation\reliefs_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/confederation/reliefs_01/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\li_elite\fleet_study\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/fleet_study/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\li_elite\fleet_study\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/li_elite/fleet_study/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\ingame_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/ingame_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\ingame_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/ingame_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\ingame_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/ingame_03/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\pir_fit_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/pir_fit_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\release_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/release_03/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\release_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/release_04/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\uv_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/uv_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\uv_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/uv_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_elite\li_pir_elite\uv_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/li_pir_elite/uv_03/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\li_elite\structure_review\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_elite/structure_review/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\li_elite\structure_review\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/li_elite/structure_review/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_fighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_fighter/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_fighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/li_fighter/SELECTED_CONCEPT.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_fighter\confederation\df01_df02\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_fighter/confederation/df01_df02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_fighter\confederation\df03_df12\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_fighter/confederation/df03_df12/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_fighter\confederation\df13_df22\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_fighter/confederation/df13_df22/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/SELECTED_CONCEPT.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_03/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_04/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_05\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_05/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_06\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_06/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_07\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_07/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\concepts\round_08\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/concepts/round_08/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\confederation\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/confederation/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\confederation\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/confederation/SELECTED_CONCEPT.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_03\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_03/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_04\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_04/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_05\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_05/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_06\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_06/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_07\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_07/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_08\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_08/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_09\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_09/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_09\hp_review_01\roof_fit\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_09/hp_review_01/roof_fit/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_09\ingame_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_09/ingame_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_09\nose_pylons\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_09/nose_pylons/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\li_freighter\prototypes\lf47_09\wire_revision\README.md](D:/work/Freelancer-Decomp/out/ship_design/li_freighter/prototypes/lf47_09/wire_revision/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\pi_family\README.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\pi_family\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/pi_family/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\MOTION_BRIEF.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/MOTION_BRIEF.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\pi_family\blood\MOTION_BRIEF.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/pi_family/blood/MOTION_BRIEF.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\pi_family\blood\README.md](D:/work/Freelancer-Decomp/out/ship_design/pi_family/blood/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\pi_family\blood\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/pi_family/blood/README.md)
@@ -1487,7 +1583,14 @@
 - [D:\work\Freelancer-Decomp\out\ship_design\rh_freighter\rh_pir_freighter\lod_refinement\README.md](D:/work/Freelancer-Decomp/out/ship_design/rh_freighter/rh_pir_freighter/lod_refinement/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\rh_freighter\rh_pir_freighter\lod_refinement\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/rh_freighter/rh_pir_freighter/lod_refinement/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\rh_freighter\rh_pir_freighter\panel_damage\README.md](D:/work/Freelancer-Decomp/out/ship_design/rh_freighter/rh_pir_freighter/panel_damage/README.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\rh_freighter\rh_pir_freighter\panel_damage\README.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/rh_freighter/rh_pir_freighter/panel_damage/README.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\source_preservation\current_results_20261203\ARCHIVE.md](D:/work/Freelancer-Decomp/out/ship_design/source_preservation/current_results_20261203/ARCHIVE.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\current_results_20261203\ARCHIVE.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/current_results_20261203/ARCHIVE.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\source_preservation\current_results_20261217\ARCHIVE.md](D:/work/Freelancer-Decomp/out/ship_design/source_preservation/current_results_20261217/ARCHIVE.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\current_results_20261217\ARCHIVE.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/current_results_20261217/ARCHIVE.md)
 - [D:\work\Freelancer-Decomp\out\ship_design\source_preservation\retention_validation.md](D:/work/Freelancer-Decomp/out/ship_design/source_preservation/retention_validation.md) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\retention_validation.md](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/retention_validation.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\tradelane\README.md](D:/work/Freelancer-Decomp/out/ship_design/tradelane/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\tradelane\core_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/tradelane/core_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\tradelane\core_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/tradelane/core_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\tradelane\tc03_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/tradelane/tc03_01/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\tradelane\tc03_02\README.md](D:/work/Freelancer-Decomp/out/ship_design/tradelane/tc03_02/README.md)
+- [D:\work\Freelancer-Decomp\out\ship_design\tradelane\tc03_vertical_01\README.md](D:/work/Freelancer-Decomp/out/ship_design/tradelane/tc03_vertical_01/README.md)
 
 ## ship_parking
 
@@ -1496,6 +1599,9 @@
 ## stations
 
 - [D:\work\Freelancer-Decomp\out\stations\README.txt](D:/work/Freelancer-Decomp/out/stations/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\stations\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/stations/README.txt)
+- [D:\work\Freelancer-Decomp\out\stations\solar_plant\README.md](D:/work/Freelancer-Decomp/out/stations/solar_plant/README.md)
+- [D:\work\Freelancer-Decomp\out\stations\solar_satellite\README.md](D:/work/Freelancer-Decomp/out/stations/solar_satellite/README.md)
+- [D:\work\Freelancer-Decomp\out\stations\solar_satellite\art\README.md](D:/work/Freelancer-Decomp/out/stations/solar_satellite/art/README.md)
 
 ## story_cutscenes
 
@@ -1513,6 +1619,12 @@
 - [D:\work\Freelancer-Decomp\out\story_cutscenes\m03_m08\m07_battleship\translation_en\README.txt](D:/work/Freelancer-Decomp/out/story_cutscenes/m03_m08/m07_battleship/translation_en/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\story_cutscenes\m03_m08\m07_battleship\translation_en\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/story_cutscenes/m03_m08/m07_battleship/translation_en/README.txt)
 - [D:\work\Freelancer-Decomp\out\story_cutscenes\m03_m08\m07_reward\scenario_refresh\README.txt](D:/work/Freelancer-Decomp/out/story_cutscenes/m03_m08/m07_reward/scenario_refresh/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\story_cutscenes\m03_m08\m07_reward\scenario_refresh\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/story_cutscenes/m03_m08/m07_reward/scenario_refresh/README.txt)
 - [D:\work\Freelancer-Decomp\out\story_cutscenes\m03_m08\m07_timing_review\README.txt](D:/work/Freelancer-Decomp/out/story_cutscenes/m03_m08/m07_timing_review/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\story_cutscenes\m03_m08\m07_timing_review\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/story_cutscenes/m03_m08/m07_timing_review/README.txt)
+- [D:\work\Freelancer-Decomp\out\story_cutscenes\subtitles\translations\README.md](D:/work/Freelancer-Decomp/out/story_cutscenes/subtitles/translations/README.md)
+- [D:\work\Freelancer-Decomp\out\story_cutscenes\subtitles\translations\bg\notes.md](D:/work/Freelancer-Decomp/out/story_cutscenes/subtitles/translations/bg/notes.md)
+- [D:\work\Freelancer-Decomp\out\story_cutscenes\subtitles\translations\de\notes.md](D:/work/Freelancer-Decomp/out/story_cutscenes/subtitles/translations/de/notes.md)
+- [D:\work\Freelancer-Decomp\out\story_cutscenes\subtitles\translations\fr\notes.md](D:/work/Freelancer-Decomp/out/story_cutscenes/subtitles/translations/fr/notes.md)
+- [D:\work\Freelancer-Decomp\out\story_cutscenes\subtitles\translations\i18n_example\README.md](D:/work/Freelancer-Decomp/out/story_cutscenes/subtitles/translations/i18n_example/README.md)
+- [D:\work\Freelancer-Decomp\out\story_cutscenes\subtitles\translations\zh-Hans\notes.md](D:/work/Freelancer-Decomp/out/story_cutscenes/subtitles/translations/zh-Hans/notes.md)
 - [D:\work\Freelancer-Decomp\out\story_cutscenes\voice_direction_en\README.txt](D:/work/Freelancer-Decomp/out/story_cutscenes/voice_direction_en/README.txt) — [архив: D:\work\Freelancer-Decomp\assets\design\files\out\story_cutscenes\voice_direction_en\README.txt](D:/work/Freelancer-Decomp/assets/design/files/out/story_cutscenes/voice_direction_en/README.txt)
 
 ## tractor_magnet

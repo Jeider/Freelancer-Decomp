@@ -12,11 +12,12 @@ The tooltip is available in Russian and English. State is session-only.
 
 The entry Space mouse-flight toggle also selects hands-free cockpit look. If
 already locked when look is enabled, capture starts after releasing the icon
-click and moving outside HUD widgets. Mouse movement then turns the head without
-LMB; releasing LMB does not centre it. Space unlocks, restores the cursor and
-smoothly centres the head. Space can lock it again while look remains enabled.
-Unlock before clicking the person icon to disable look. With the lock off, the
-original hold/release behavior still applies. Menus and focus loss suspend capture.
+click and moving outside HUD widgets. Mouse movement then turns the head and
+moves the visible aiming cursor. HUD and gameplay clicks stay available. The
+pointer stops at the window boundary while the head can continue turning.
+Space unlocks and smoothly centres the head, keeping the cursor where it was.
+With the lock off, the original LMB hold/release behavior still applies.
+Menus and focus loss suspend capture.
 
 The existing head_turn limits and rate-limited smoothing are shared with the
 automatic look-ahead. Relative deltas use mouse speed/inversion and compensate
@@ -31,16 +32,18 @@ saved on entry, including after unlocking to click the icon. Automatic head look
 regains ownership immediately on exit and smooths from the current angles.
 Old hold/direction state is cleared at
 handoff and a centred cursor when returning to locked mouse flight. Already-held
-keyboard turning is resubmitted once on entry. Keyboard controls remain live:
-only the cursor's rendering is hidden, not the shared gameplay input flag.
+keyboard turning is resubmitted once on entry. Keyboard controls remain live.
 
-LMB press/release and drag moves are consumed before mouse key bindings, weak
-point selection and unclaimed-click dispatch. Clicks on HUD widgets retain their
-normal behavior. Other buttons and wheel are not remapped. Menu/focus/device
+Only an LMB look drag hides and restores the cursor. Its press/release and
+drag moves are consumed before mouse key bindings, weak point selection and
+unclaimed-click dispatch. The initiating release is still consumed if Space
+takes over mid-drag. Other buttons and wheel are not remapped. Menu/focus/device
 loss releases capture and requires release before a new drag. Cockpit load,
-attach, deactivate, missing ship, tradelane, transitions and HUD destruction
-reset the mode. HUD visibility is recomputed so Backspace does not permanently
-hide the new button.
+attach, deactivate, missing ship, cinematic letterbox, location transitions and
+HUD destruction reset the mode. Tradelane travel keeps manual look available.
+Both LMB and Space work before, during and after a ride. The lane retains
+control of the ship. HUD visibility is recomputed so Backspace does not
+permanently hide the new button.
 
 Implementation: Client/cockpit_free_look.{h,cpp}, cockpit_free_look_state.h;
 hooks in input_manager, player_behavior, space_camera_first, space_camera_game
@@ -92,7 +95,7 @@ roll, shake, HUD rendering and ship steering mode are retained.
 
 State lives outside the fixed-size first-person camera and is reset on construction,
 attach, deactivate, load, release or missing ship. Blocked input, cinematic letterbox,
-tradelane and disabled manual maneuvering suppress look input but preserve the current
+tradelane and disabled manual maneuvering suppress automatic look-ahead but preserve the current
 angles, returning smoothly to forward with the same 0.96-second response and
 30-degree/second cap as releasing the controls. Thus autopilot / jumpgate takeover
 does not instantly centre a sideways view. With no user turning input it also returns

@@ -22,10 +22,15 @@ static IDirect3DVertexShader9 *VS,*IngressVS;
 static IDirect3DPixelShader9 *PS,*White,*Warp,*IngressPS;
 static bool Ingress=false;
 static int OpticsMode=0;static bool MockShip=false,CombinedOptics=false,MockOccluders=true;
+static bool HullPass=false,WideDepth=false;
 static IDirect3DVertexShader9* OpticsVS[2]={};static IDirect3DPixelShader9* OpticsPS[2]={};
 static float OC[48]={},OpticsBasis[12]={1,0,0,0,0,1,0,0,0,0,1,0};
 static IDirect3DTexture9 *SceneColor,*SceneDepth;
 static IDirect3DVertexBuffer9* VB;
+static IDirect3DVertexBuffer9* GrainVB;
+static IDirect3DVertexShader9* GrainVS;
+static IDirect3DPixelShader9* GrainPS;
+static unsigned GrainCount,FirstGrain;
 static bool WarpEnabled=true,GlowEnabled=true,WallOnly=false,Beauty=false;
 static float Letterbox=1,Clock=3,BlockerDepth=0;
 static float LensWeight=1;
@@ -58,6 +63,22 @@ static void Compile() {
     ID3DXBuffer* code=nullptr;Check(D3DXCompileShader(text,UINT(strlen(text)),nullptr,nullptr,"main","ps_3_0",0,&code,nullptr,nullptr));
     Check(Dev->CreatePixelShader((DWORD*)code->GetBufferPointer(),&White));Release(code);
 }
+static void CompileGrains() {
+    for(int stage=0;stage<2;++stage) {
+        ID3DXBuffer *code=nullptr,*error=nullptr;
+        HRESULT hr=D3DXCompileShaderFromFileA("DATA_EXTRA/SHADERS/jumphole_lens.hlsl",nullptr,nullptr,
+            stage?"PSGrains":"VSGrains",stage?"ps_3_0":"vs_3_0",0,&code,&error,nullptr);
+        if(error) {puts((char*)error->GetBufferPointer());Release(error);}Check(hr);
+        if(stage) Check(Dev->CreatePixelShader((DWORD*)code->GetBufferPointer(),&GrainPS));
+        else Check(Dev->CreateVertexShader((DWORD*)code->GetBufferPointer(),&GrainVS));
+        Release(code);
+    }
+    Check(Dev->CreateVertexBuffer(JumpHoleParticleCount*3*sizeof(Vertex),D3DUSAGE_WRITEONLY,0,D3DPOOL_MANAGED,&GrainVB,nullptr));
+    void* data=nullptr;
+    Check(GrainVB->Lock(0,0,&data,0));
+    BuildJumpHoleGrains(static_cast<Vertex*>(data));
+    Check(GrainVB->Unlock());
+}
 static void CompileOptics() {
     const char* names[]={"VSOpticsWorld","PSOpticsWorld","VSOpticsScreen","PSOpticsShip"};
     for(int i=0;i<4;++i){ID3DXBuffer *code=nullptr,*error=nullptr,*dis=nullptr;HRESULT hr=D3DXCompileShaderFromFileA("DATA_EXTRA/SHADERS/jumphole_optics.hlsl",nullptr,nullptr,names[i],(i&1)?"ps_3_0":"vs_3_0",0,&code,&error,nullptr);if(error){puts((char*)error->GetBufferPointer());Release(error);}Check(hr);Check(D3DXDisassembleShader((DWORD*)code->GetBufferPointer(),FALSE,nullptr,&dis));std::string path=std::string(Out)+names[i]+".asm";FILE*f=fopen(path.c_str(),"wb");fwrite(dis->GetBufferPointer(),1,dis->GetBufferSize(),f);fclose(f);Release(dis);if(i&1)Check(Dev->CreatePixelShader((DWORD*)code->GetBufferPointer(),&OpticsPS[i/2]));else Check(Dev->CreateVertexShader((DWORD*)code->GetBufferPointer(),&OpticsVS[i/2]));Release(code);}
@@ -68,7 +89,7 @@ static bool ShipPixel(int x,int y) {
 }
 static float ZForDistance(float distance){return .9f*(20000.f/19999.f-20000.f/(19999.f*distance));}
 static void OpticsParams(float authorized=0,float clock=3,float gain=1) {
-    float c[48]={clock,1,0,authorized,1.f/W,1.f/H,.018f,gain,.5f/W,(1-Letterbox)*.5f+.5f/H,1-.5f/W,(1+Letterbox)*.5f-.5f/H,1,20000,0,.9f,Eye[0],Eye[1],Eye[2],145,tanf(.523598775f)*float(W)/(H*Letterbox),tanf(.523598775f),600,.9f,1,0,0,0,0,1,0,0,0,0,1,0,.5f,.52f,.15f,.16f,90,20,authorized,.5f,1,1,1,0};memcpy(OC,c,sizeof(c));memcpy(OC+24,OpticsBasis,sizeof(OpticsBasis));
+    float c[48]={clock,1,0,authorized,1.f/W,1.f/H,.018f,gain,.5f/W,(1-Letterbox)*.5f+.5f/H,1-.5f/W,(1+Letterbox)*.5f-.5f/H,1,20000,0,.9f,Eye[0],Eye[1],Eye[2],145,tanf(.523598775f)*float(W)/(H*Letterbox),tanf(.523598775f),600,.9f,1,0,0,0,0,1,0,0,0,0,1,0,.5f,.52f,.15f,.16f,90,20,0,-authorized,1,1,1,0};memcpy(OC,c,sizeof(c));memcpy(OC+24,OpticsBasis,sizeof(OpticsBasis));
 }
 static void CreateNoise() {
     unsigned const N=TradeLaneNoiseSize;
@@ -185,13 +206,23 @@ static void Draw() {
     Dev->SetDepthStencilSurface(nullptr);Dev->SetRenderState(D3DRS_ZENABLE,FALSE);Dev->SetRenderState(D3DRS_ALPHABLENDENABLE,TRUE);
     Dev->SetTexture(1,SceneDepth);Dev->SetSamplerState(1,D3DSAMP_MINFILTER,D3DTEXF_POINT);Dev->SetSamplerState(1,D3DSAMP_MAGFILTER,D3DTEXF_POINT);
     if(GlowEnabled) {Check(Dev->SetPixelShader(PS));Geometry(WallOnly?JumpHoleLensVertexCount:JumpHoleVertexCount);}
+    if(GlowEnabled && GrainCount) {
+        Check(Dev->SetVertexShader(GrainVS));
+        Check(Dev->SetPixelShader(GrainPS));
+        Check(Dev->SetStreamSource(0,GrainVB,0,sizeof(Vertex)));
+        Check(Dev->DrawPrimitive(D3DPT_TRIANGLELIST,FirstGrain*3,GrainCount));
+    }
     Dev->SetTexture(1,nullptr);Dev->SetDepthStencilSurface(Depth);
 }
 static void DepthTexture(bool blocker,bool cockpit) {
     D3DLOCKED_RECT r;Check(SceneDepth->LockRect(0,&r,nullptr,0));
     for(int y=0;y<H;++y)for(int x=0;x<W;++x) {
         float d=1.f;
-        if(MockShip){if(ShipPixel(x,y))d=ZForDistance(90);if(MockOccluders&&x>W*.58f&&x<W*.64f&&y>H*.35f&&y<H*.65f)d=ZForDistance(35);if(MockOccluders&&y>H*.78f)d=.95f;}
+        if(MockShip){
+            if(ShipPixel(x,y) || (WideDepth && abs(x-W/2)<110 && abs(y-H/2)<86)) d=ZForDistance(90);
+            if(MockOccluders&&x>W*.58f&&x<W*.64f&&y>H*.35f&&y<H*.65f)d=ZForDistance(35);
+            if(MockOccluders&&y>H*.78f)d=.95f;
+        }
         if(blocker&&x>=W/4&&x<W*3/4&&y>=H/4&&y<H*3/4)d=BlockerDepth;
         if(cockpit&&y>H*3/4)d=.95f;
         ((float*)((char*)r.pBits+y*r.Pitch))[x]=d;
@@ -235,6 +266,12 @@ static std::vector<DWORD> Render(const char* name=nullptr,bool background=false,
     Check(Dev->EndScene());CopyScene();Check(Dev->BeginScene());
     Draw();Check(Dev->EndScene());
     if(CombinedOptics){int saved=OpticsMode;OpticsMode=Ingress?2:1;CopyScene();Check(Dev->BeginScene());Draw();Check(Dev->EndScene());OpticsMode=saved;}
+    if(HullPass) {
+        int saved=OpticsMode;
+        OpticsMode=2;
+        CopyScene();Check(Dev->BeginScene());Draw();Check(Dev->EndScene());
+        OpticsMode=saved;
+    }
     Check(Dev->GetRenderTargetData(Target,Cpu));
     if(name) {std::string file=std::string(Out)+name+".png";Check(D3DXSaveSurfaceToFileA(file.c_str(),D3DXIFF_PNG,Cpu,nullptr,nullptr));}
     D3DLOCKED_RECT r;Check(Cpu->LockRect(&r,nullptr,D3DLOCK_READONLY));std::vector<DWORD> a(W*H);
@@ -361,9 +398,321 @@ static void CheckWorldLod() {
     printf("3300m, white flash: darkest green channel %d\n",floor);
     Require(floor>100&&floor<250,"bright backdrop remains visible inside the funnel");
 }
+static void CheckExterior(bool edge,bool movie,bool docking,bool hull) {
+    CompileGrains();
+    CompileOptics();
+    Beauty=true;
+    Size(960,540);
+    const float standard[]={85,85,255,0,207,48,48,0};
+    const float green[]={55,208,47,0,36,235,222,0};
+    auto prepare=[](float yaw,float distance,float time,const float* colours,int steps=64,float gain=1.f,
+                    const FJumpHoleVisualPhase& phase={},float approach=0) {
+        Camera(yaw,0,distance);
+        float open=JumpHoleSmooth(phase.Opening);
+        Params(open,time,phase.Ripple,gain,phase.ActivationEnvelope(),phase.ActivationAge/JumpHoleActivationDuration,
+               approach*.90f,approach*.65f);
+        auto lod=JumpHoleVisualLod(distance);
+        LensWeight=lod.Optics;
+        CombinedOptics=WarpEnabled=lod.Optics>0 && Eye[2]<136;
+        OpticsParams(0,time,gain*lod.Optics);
+        OC[1]=open;OC[2]=phase.ActivationEnvelope();OC[3]=approach*.90f;OC[19]=73;OC[23]=.18f;
+        std::fill(OC+36,OC+44,0.f);
+        float target[]={1.f/W,1.f/H,.008f,float(steps)};
+        float screen[]={1.f/W,1.f/H,H*.5f/tanf(.523598775f),lod.Funnel,Eye[0],Eye[1],Eye[2],0};
+        float palette[]={0,0,1-lod.Funnel,1-lod.Optics,0,0,0,0,0,0,0,0};
+        for(int i=0;i<8;++i) palette[i+4]=colours[i]/255.f;
+        memcpy(OC+44,palette+4,4*sizeof(float));
+        Check(Dev->SetPixelShaderConstantF(1,target,1));
+        Check(Dev->SetPixelShaderConstantF(6,palette,3));
+        Check(Dev->SetVertexShaderConstantF(13,screen,2));
+        FirstGrain=open>0 ? 0 : JumpHoleFlareCount;
+        GrainCount=lod.Funnel>0 ? JumpHoleFlareCount-FirstGrain+JumpHoleGrainCount*steps/64 : 0;
+    };
+    WarpEnabled=GlowEnabled=false;
+    auto bare=Render(nullptr,true);
+    GlowEnabled=true;
+    if(docking) {
+        FJumpHoleVisualPhase phase;
+        phase.Open();
+        phase.Tick(3);
+        // Keep the original inner lens active in both views. The final pass
+        // used to ignore the approach constant, so zero it for the reference.
+        auto dock=[&](float yaw,float z,float time,bool bend,const char* name=nullptr,bool block=false,float gain=1.f) {
+            float approach=JumpHoleApproachStrength(true,0,0,z);
+            prepare(yaw,125-z,time,green,64,gain,phase,approach);
+            if(!bend) OC[3]=0;
+            return Render(name,true,block,block);
+        };
+        for(float z:{-650.f,-331.f,-169.f,-28.f}) {
+            char before[32],after[32];
+            sprintf_s(before,"before_%d",int(-z));
+            sprintf_s(after,"dock_%d",int(-z));
+            auto a=dock(0,z,3,false,before);
+            auto b=dock(0,z,3,true,after);
+            int changed=Changes(a,b,8);
+            printf("dock Z %.0f: %d pixels changed by >8 levels\n",z,changed);
+            Require(z==-650 ? Changes(a,b)==0 : changed>1000,"the lens follows the authored approach");
+        }
+        for(float yaw:{1.5707963f,3.14159265f}) {
+            auto a=dock(yaw,-169,3,false);
+            Require(!Changes(a,dock(yaw,-169,3,true)),"no docking refraction from the side or rear");
+        }
+        Require(!Changes(bare,dock(0,-28,3,true,nullptr,false,0)),"zero visibility preserves the scene during docking");
+        auto blocked=dock(.14f,-28,3,true,"protected",true);
+        int leaks=0;
+        for(int y=0;y<H;++y) for(int x=0;x<W;++x) {
+            DWORD p=blocked[y*W+x];
+            if(y>3*H/4) leaks+=p!=0xff00ff00;
+            else if(x>=W/4 && x<3*W/4 && y>=H/4 && y<3*H/4) leaks+=p!=0xffff00ff;
+            else leaks+=(p==0xffff00ff || p==0xff00ff00);
+        }
+        Require(!leaks,"docking preserves foreground and cockpit without duplicating them");
+        if(hull) {
+            MockShip=true;
+            D3DLOCKED_RECT lock;
+            Check(Background->LockRect(0,&lock,nullptr,0));
+            for(int y=0;y<H;++y) for(int x=0;x<W;++x) {
+                DWORD& p=((DWORD*)((char*)lock.pBits+y*lock.Pitch))[x];
+                if(ShipPixel(x,y)) p=D3DCOLOR_XRGB(152+((x/8+y/8)&1)*72,33,18);
+                if(x>W*.58f&&x<W*.64f&&y>H*.35f&&y<H*.65f) p=0xffff00ff;
+                if(y>H*.78f) p=0xff00ff00;
+            }
+            Check(Background->UnlockRect(0));
+            auto player=[&](float distance,bool enabled,const char* name,float yaw=1.5707963f,float time=3) {
+                prepare(yaw,90+distance,time,green);
+                float pull=enabled ? JumpHoleHullStrength(distance) : 0;
+                HullPass=pull>0;
+                if(pull>0) {
+                    OC[36]=.5f;OC[37]=.52f;
+                    OC[38]=110.f/W;OC[39]=110.f/H;
+                    OC[40]=90;OC[41]=21.17f;OC[43]=-pull;
+                }
+                return Render(name,true);
+            };
+            int previous=0;
+            auto red=[](DWORD p){return (p>>16&255)>110 && (p>>8&255)<60 && (p&255)<60;};
+            for(float distance:{351.f,350.f,275.f,200.f,145.f,0.f}) {
+                char name[32];sprintf_s(name,"hull_%d",int(distance));
+                auto a=player(distance,false,distance==145 ? "hull_before" : nullptr);
+                auto b=player(distance,true,name);
+                int added=0,removed=0,leak=0;
+                int before=H,after=H;
+                for(int i=0;i<W*H;++i) {
+                    added+=!red(a[i]) && red(b[i]);
+                    removed+=red(a[i]) && !red(b[i]);
+                    if(red(a[i]))before=std::min(before,i/W);
+                    if(red(b[i]))after=std::min(after,i/W);
+                    if(a[i]==0xffff00ff || a[i]==0xff00ff00 || b[i]==0xffff00ff || b[i]==0xff00ff00)
+                        leak+=a[i]!=b[i];
+                }
+                int stretch=before-after;
+                printf("lateral entry %.0fm: bow +%d px, +%d -%d pixels, %d leaks\n",distance,stretch,added,removed,leak);
+                Require(!leak,"hull pull leaves nearer objects and cockpit in place");
+                if(distance>=350)Require(!Changes(a,b),"outside 350m the hull stays unchanged");
+                else Require(stretch>=previous && added>0 && removed>0,"idle flythrough stretches the ship and releases old edges");
+                if(distance<=200)Require(stretch>=75,"strong bow displacement before the 200m dock");
+                previous=stretch;
+            }
+            auto side=player(145,true,nullptr);
+            Require(Changes(side,player(145,true,nullptr,1.5707963f,3.3f))>1000,"bend travels across the ship");
+            for(float yaw:{0.f,3.14159265f}){
+                auto b=player(145,true,yaw==0 ? "hull_front" : "hull_rear",yaw);
+                int diff=0,area=0,top=H;
+                for(int i=0;i<W*H;++i){
+                    diff+=red(side[i])!=red(b[i]);
+                    if(red(b[i])){++area;top=std::min(top,i/W);}
+                }
+                printf("yaw %.3f: area %d silhouette diff %d top %d\n",yaw,area,diff,top);
+                Require(top<120 && area>11000,"the silhouette stretches from either end of the funnel");
+            }
+            // Same colour buffer, different hull depth outlines. A hard switch
+            // on the old hull makes a second silhouette in the displaced sky.
+            HullPass=CombinedOptics=WarpEnabled=GlowEnabled=false;
+            OpticsMode=2;
+            OC[42]=-1;OC[43]=0;
+            auto profile=Render("profile",true);
+            WideDepth=true;
+            auto wide=Render(nullptr,true);
+            WideDepth=false;
+            Require(!Changes(profile,wide),"the old depth silhouette cannot cut out a second ship");
+            auto tunnel=[&](float age,const char* name) {
+                OC[0]=3+age;
+                OC[42]=-JumpHoleTunnelPull(1,age);
+                return Render(name,true);
+            };
+            Require(!Changes(profile,tunnel(0,"tunnel_0")),"no straight frame between space and tunnel");
+            auto halfway=tunnel(.8f,"tunnel_800");
+            auto end=tunnel(JumpHoleIngressDuration,"tunnel_end");
+            Require(Changes(halfway,end)>1000 && Changes(profile,halfway)>1000,"bend releases inside the tunnel");
+            OpticsMode=0;
+            Require(!Changes(end,Render(nullptr,true)),"tunnel returns to the exact original ship");
+            return;
+        }
+        if(movie) {
+            FILE* file=nullptr;
+            Require(fopen_s(&file,"out/jumphole/build/check/docking.bgra","wb")==0,"dock preview opened");
+            for(int i=0;i<180;++i) {
+                float t=float(i)/179;
+                float z=-650+622*t;
+                float yaw=.25f*(1-t);
+                auto a=dock(yaw,z,phase.Time,false);
+                auto b=dock(yaw,z,phase.Time,true);
+                for(int y=0;y<H;++y) {
+                    if(fwrite(a.data()+y*W,sizeof(DWORD),W,file)!=W) std::abort();
+                    if(fwrite(b.data()+y*W,sizeof(DWORD),W,file)!=W) std::abort();
+                }
+                phase.Tick(1.f/30);
+            }
+            fclose(file);
+        }
+        return;
+    }
+    prepare(0,980,3,standard,64,0);
+    Require(Changes(bare,Render(nullptr,true))==0,"zero gain suppresses volume, dust and both optical passes");
+    prepare(0,980,3,standard);
+    auto body=Render("exterior",true);
+    prepare(0,980,3,green);
+    auto other=Render("green",true);
+    Require(Changes(body,other,10)>4000,"FX selects distinct palettes");
+    FJumpHoleVisualPhase active;
+    active.Open();
+    active.Tick(3);
+    prepare(0,980,3,green,64,1,active);
+    auto orbit=Render("orbit",true);
+    prepare(0,980,3,green,64,1,active);
+    FirstGrain=JumpHoleFlareCount;
+    GrainCount=JumpHoleGrainCount;
+    Require(Changes(orbit,Render(nullptr,true),15)>120,"orbiting lights persist after the opening flash");
+    prepare(-.75f,890,3.8f,green,64,1,active);
+    Render("orbit_side",true);
+    prepare(.2f,980,3,standard,64,1,active);
+    Render("orbit_standard",true);
+    prepare(0,980,3,green,64,0,active);
+    Require(Changes(bare,Render(nullptr,true))==0,"opaque fog also absorbs the orbiting lights");
+    prepare(0,980,0,green,64,1,active);
+    auto wrap=Render(nullptr,true);
+    prepare(0,980,96,green,64,1,active);
+    Require(Changes(wrap,Render(nullptr,true),3)<40,"orbiting lights wrap with the dust");
+    active.Close();
+    active.Tick(1.5f);
+    prepare(0,980,3,green,64,1,active);
+    Require(Changes(other,Render(nullptr,true))==0,"closing restores the exact idle effect");
+    prepare(0,980,3,standard);
+    GrainCount=0;
+    Require(Changes(body,Render(nullptr,true),2)>1000,"resolved particles contribute to the exterior");
+    prepare(.91f,1020,3,green);
+    Render("oblique",true);
+    prepare(1.570796f,1020,3,standard);
+    Render("side",true);
+    prepare(3.141592f,1020,3,standard);
+    Render("back",true);
+    prepare(0,980,3,standard,16);
+    Render("low",true);
+    prepare(0,6500,3,standard);
+    Require(!GrainCount && !WarpEnabled && Changes(bare,Render("distant",true))>20,"far volume survives without dust or optics");
+    prepare(0,980,0,green);
+    auto start=Render(nullptr,true);
+    prepare(0,980,96,green);
+    Require(Changes(start,Render(nullptr,true),3)<40,"clock loop is continuous");
+    active.Open();
+    active.Tick(3);
+    prepare(0,980,3,green,64,1,active);
+    auto blocked=Render("front_blocker",true,true,true);
+    int leaks=0;
+    for(int y=H/4;y<3*H/4;++y) for(int x=W/4;x<3*W/4;++x) leaks+=blocked[y*W+x]!=0xffff00ff;
+    for(int y=3*H/4+1;y<H;++y) for(int x=0;x<W;++x) leaks+=blocked[y*W+x]!=0xff00ff00;
+    Require(!leaks,"near objects and cockpit protected in every exterior pass");
+    prepare(0,1400,3,standard);
+    CombinedOptics=false;
+    Benchmark();
+    if(movie) {
+        FILE* file=nullptr;
+        Require(fopen_s(&file,"out/jumphole/build/check/orbit.bgra","wb")==0,"preview output opened");
+        FJumpHoleVisualPhase phase;
+        for(int i=0;i<240;++i) {
+            if(i==24) phase.Open();
+            if(i==189) phase.Close();
+            phase.Tick(1.f/30);
+            float yaw=-.95f*JumpHoleSmooth((phase.Time-2.5f)/4.5f);
+            prepare(yaw,935,phase.Time,green,64,1,phase);
+            auto image=Render(nullptr,true);
+            if(fwrite(image.data(),sizeof(DWORD),image.size(),file)!=image.size()) std::abort();
+        }
+        fclose(file);
+    }
+    if(edge) {
+        // A bright, flat backdrop exposes sudden changes in the extinction
+        // at the tip. Looking along the end cap is the worst case.
+        D3DLOCKED_RECT lock;
+        Check(Background->LockRect(0,&lock,nullptr,0));
+        for(int y=0;y<H;++y) {
+            DWORD* row=(DWORD*)((char*)lock.pBits+y*lock.Pitch);
+            std::fill(row,row+W,D3DCOLOR_XRGB(32,124,94));
+        }
+        Check(Background->UnlockRect(0));
+        prepare(-1.25f,735,3,green,64,.935f);
+        Render("edge_near",true);
+        prepare(-1.570796f,755,3,green,64,.933f);
+        Render("edge_side",true);
+        // Approximate Sigma-8 gains from the CPU visibility fixture.
+        prepare(-1.25f,3500,3,green,64,.4847f);
+        Render("edge_middle",true);
+        prepare(-1.25f,5000,3,green,64,.2570f);
+        Render("edge_far",true);
+        // Orbit through the brief pulse. Measure the volume alone so individual
+        // grains and the reflection can't hide changes between adjacent rays.
+        float const pulse=(6.2831853f-.35f)*96/131.946891f;
+        for(float angle:{0.f,-.62f,-1.25f,-1.57f}) {
+            int rough=0;
+            char name[48];
+            for(int frame=-6;frame<=6;++frame) {
+                prepare(angle+.004f*frame,755-frame*3,pulse+frame/60.f,green,64,.933f);
+                GrainCount=0;
+                CombinedOptics=WarpEnabled=false;
+                sprintf_s(name,"pulse_%d",int(-angle*100+.5f));
+                auto image=Render(frame==0 ? name : nullptr,true);
+                for(int y=1;y<H-1;++y) for(int x=1;x<W-1;++x) {
+                    int i=y*W+x;
+                    int red=int(image[i]>>16&255);
+                    for(int step:{1,W}) {
+                        int curve=2*red-int(image[i-step]>>16&255)-int(image[i+step]>>16&255);
+                        if(abs(curve)>8) ++rough;
+                    }
+                }
+            }
+            printf("pulse angle %.2f: %d sharp red changes over 13 frames\n",angle,rough);
+            Require(rough<1000,"the pulse does not resolve into stripes");
+        }
+        prepare(-1.25f,755,pulse,green,64,.933f);
+        Render("pulse_full",true);
+        for(float z:{315.f,317.f,319.f}) {
+            prepare(-acosf(-z/755.f),755,3,green);
+            GrainCount=0;
+            char name[40];
+            sprintf_s(name,"cap_%d",int(z));
+            auto image=Render(name,true);
+            int peak=0;
+            // Only inspect the sky past the visible tip, with the grains off.
+            for(int y=H/2-36;y<H/2+36;++y) for(int x=1;x<W/2-200;++x) {
+                int i=y*W+x;
+                peak=std::max(peak,abs(int(image[i]>>8&255)-int(image[i-1]>>8&255)));
+            }
+            printf("end cap z=%.0f peak horizontal change: %d/255\n",z,peak);
+            Require(peak<=4,"no vertical cut at the tip of the funnel");
+        }
+    }
+}
+
 int main(int argc,char**argv) {
     CheckLifecycle();if(argc>1&&strcmp(argv[1],"--lifecycle")==0)return 0;
-    SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);CreateDirectoryA("src/obj/jumphole_check",nullptr);
+    bool edge=argc>2&&strcmp(argv[2],"--edge")==0;
+    bool hull=argc>2&&strcmp(argv[2],"--hull")==0;
+    bool docking=hull || (argc>2&&strcmp(argv[2],"--docking")==0);
+    bool exterior=argc>1&&strcmp(argv[1],"--exterior")==0;
+    if(exterior) Out=edge ? "out/jumphole/d3d9_motion/" : "out/jumphole/d3d9/";
+    if(docking) Out="out/jumphole/d3d9_docking/";
+    if(hull) Out="out/jumphole/d3d9_carry/";
+    SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);CreateDirectoryA(Out,nullptr);
     HWND hwnd=CreateWindowA("STATIC","jumphole check",WS_POPUP,0,0,64,64,nullptr,nullptr,GetModuleHandle(nullptr),nullptr);
     IDirect3D9* api=Direct3DCreate9(D3D_SDK_VERSION);Require(api!=nullptr,"D3D9 available");
     D3DADAPTER_IDENTIFIER9 adapter;Check(api->GetAdapterIdentifier(0,0,&adapter));printf("GPU: %s (not GTX1060; isolated GPU timings only)\n",adapter.Description);
@@ -376,6 +725,10 @@ int main(int argc,char**argv) {
     Dev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);Dev->SetRenderState(D3DRS_ZWRITEENABLE,FALSE);Dev->SetRenderState(D3DRS_ZFUNC,D3DCMP_LESSEQUAL);
     Dev->SetRenderState(D3DRS_ALPHATESTENABLE,FALSE);Dev->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_ONE);Dev->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
     Dev->SetRenderState(D3DRS_BLENDOP,D3DBLENDOP_ADD);Dev->SetRenderState(D3DRS_LIGHTING,FALSE);
+    if(exterior) {
+        CheckExterior(edge,argc>3&&strcmp(argv[3],"--movie")==0,docking,hull);
+        return 0;
+    }
     if(argc>1&&strcmp(argv[1],"--lod")==0) {
         CheckWorldLod();
         return 0;
@@ -433,7 +786,7 @@ int main(int argc,char**argv) {
         OpticsMode=2;Camera();OpticsParams(0);auto shipBase=Render("ship_unwarped",true);OpticsMode=0;WarpEnabled=GlowEnabled=false;auto noPass=Render(nullptr,true);WarpEnabled=GlowEnabled=true;OpticsMode=2;Require(Changes(shipBase,noPass)==0,"unauthorized entry is exact identity");
         OpticsParams(1,3,0);Require(Changes(shipBase,Render(nullptr,true))==0,"ship optics zero gain is exact identity");OpticsParams(1);auto shipWarp=Render("ship_warped",true);leaks=0;int outside=0,inside=0;for(int y=0;y<H;++y)for(int x=0;x<W;++x){DWORD a=shipBase[y*W+x],b=shipWarp[y*W+x];if(a==0xffff00ff||a==0xff00ff00)leaks+=a!=b;bool redA=((a>>16)&255)>100&&((a>>8)&255)<60&&(a&255)<60,redB=((b>>16)&255)>100&&((b>>8)&255)<60&&(b&255)<60;outside+=!redA&&redB;inside+=redA&&!redB;}
         printf("Ship silhouette gained %d pixels and lost %d pixels\n",outside,inside);Require(outside>20&&inside>20,"authorized entry deforms ship silhouette, not only internal texture");Require(leaks==0,"ship warp preserves nearer nonplayer occluder and cockpit exactly");
-        Require(Changes(shipWarp,Render(nullptr,true))==0,"ship warp pause is pixel-exact");OC[0]=99;Require(Changes(shipWarp,Render(nullptr,true),2)<W*H/200,"ship warp clock repeats after96seconds");OC[0]=3;OC[40]=300;OC[41]=5;Require(Changes(shipBase,Render(nullptr,true))==0,"empty authorized depth band is exact identity");OpticsParams(1);OC[43]=0;Render("ship_entry_start",true);
+        Require(Changes(shipWarp,Render(nullptr,true))==0,"ship warp pause is pixel-exact");OC[0]=99;Require(Changes(shipWarp,Render(nullptr,true),2)<W*H/200,"ship warp clock repeats after96seconds");OC[0]=3;OC[40]=300;OC[41]=5;Require(Changes(shipBase,Render(nullptr,true))==0,"empty authorized depth band is exact identity");OpticsParams(1);Render("ship_entry_start",true);
         Camera(0,0,1400,.6f);OpticsParams(1);auto bars=Render("ship_letterbox",true);OpticsParams(0);auto bare=Render(nullptr,true);leaks=0;for(int y=0;y<H;++y)if(y<int(H*.2f)-2||y>int(H*.8f)+2)for(int x=0;x<W;++x)leaks+=bars[y*W+x]!=bare[y*W+x];Require(leaks==0,"ship optics respects viewport bars");
         OpticsMode=0;Ingress=true;CombinedOptics=true;Camera(0,0,180);Params(1,3,0,1,0,1,1,.5f);OpticsParams(1);Render("combined_ingress_ship",true);CombinedOptics=false;Ingress=false;OpticsMode=2;CheckFiniteFloatOutput();return 0;
     }

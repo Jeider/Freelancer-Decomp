@@ -61,10 +61,12 @@ the game/server to be closed, backs up every replaced file and rolls back errors
 
 ## Ship refraction (RP9)
 
-The client now draws moving background refraction over the actual hull and child
-meshes while cloaking. Three travelling waves also displace the visual silhouette.
-The transition is stronger than the residual ripple at full cloak; native opacity,
-cloak timers, targeting, radar and collisions retain their existing behavior.
+While the player fades, the native material still draws the hull. The client
+refracts that completed image once over a patch around the ship. Drawing a
+second displaced mesh with a copy of the visible player left a double outline.
+At full cloak the native hull is gone and the mesh ripple ramps in over 1/6 s.
+Other ships retain the original mesh pass. Native opacity, cloak timers,
+targeting, radar and collisions retain their existing behavior.
 Own-ship refraction is omitted in first-person view. Scene depth rejects foreground
 objects both at the destination pixel and over the displaced sampling footprint.
 
@@ -77,10 +79,15 @@ cloak_refraction_strength = 1.0
 ```
 
 Strength ranges from 0 to 3 and scales refraction plus silhouette deformation.
-Setting the switch or strength to zero restores the native fade. At most 16 nearby
+Setting the switch or strength to zero restores the native fade. The player
+pass also supports independent heat shimmer inside the black hole disc.
+`black_hole_ship_refraction` in the same section defaults to 1 (0 to 2).
+The heat uses disc immersion, follows `black_hole_ship_fx` and fades with
+the player. It shares a single scene copy with the transition when both occur.
+At most 16 nearby
 ships, 128 children per ship and 512 cached meshes participate; distance attenuation
 runs from 3 to 5 km and nebula visibility further reduces the effect. Animation
-uses pause-gated simulation time. One scene snapshot is shared by all cloak draws.
+uses pause-gated simulation time. One scene snapshot is shared by all mesh draws.
 RP8 and unavailable shader/capture paths keep the native rendering. Uniform space
 has little visible refraction by design; stars, clouds and structures reveal it.
 

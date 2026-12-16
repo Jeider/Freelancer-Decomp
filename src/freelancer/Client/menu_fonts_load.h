@@ -16,3 +16,4 @@ struct IFileSystem;
 // COMMON SetStandardFont, each [Style] becomes a RenderDisplayList handed to
 // StyleCollection::set_style under the CRC-16 of its "name".
 void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys);
+void RefreshRichFontLanguage();

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Грузовая диспетчерская</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e1b;color:#eff8ff;font:17px/1.5 system-ui,sans-serif}
+main{width:min(780px,94%);margin:5vh auto 12vh}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,4vw,31px);margin:0}
+small,footer,nav,label{color:#a1b9cc;font-size:14px}
+nav{margin:1.6em 0;justify-content:start}
+select{font:inherit;color:#eff8ff;background:#152039;border:1px solid #405978;padding:8px 11px;border-radius:4px;max-width:100%}
+section{margin:16px 0;padding:16px 20px;border:1px solid #405978;border-top:3px solid #4bd8e9;background:linear-gradient(115deg,#182847,#101827)}
+h2{font-size:14px;color:#73e5f5;letter-spacing:1px;margin:0 0 8px}
+p{margin:6px 0}section p:first-of-type{color:#fff2b0}
+button{float:right;min-width:40px;margin-left:12px;color:#9aeaff;background:#11243e;border:1px solid #405978;padding:5px 10px;border-radius:4px;cursor:pointer}
+button:hover,button:focus-visible,button.active{background:#1c4268;border-color:#79dafa}
+p{min-height:34px}
+summary{cursor:pointer;color:#73e5f5;margin:1.4em 0 .4em}
+</style>
+<main>
+<header><h1 id="title"></h1><select id="lang" aria-label="Язык"><option value="ru">Русский</option><option value="en">English</option></select></header>
+<nav><select id="route" aria-label="Рейс"></select><label><span id="label"></span> <select id="version"></select></label></nav>
+<small id="hint"></small><div id="status" role="status"></div>
+<div id="stops"></div>
+<details><summary id="extras"></summary><div id="more"></div></details>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+for(let n=1;n<=10;n++)el('version').add(new Option(String(n),n-1));
+let audio=null,playing=null;
+function stop(){
+ if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}
+ if(playing){playing.textContent='▶';playing.className='';playing=null}
+ el('status').textContent='';
+}
+function play(button,parts) {
+ const cancel=playing===button;
+ stop();if(cancel)return;
+ playing=button;button.className='active';button.textContent='■';
+ const lang=el('lang').value;
+ let index=0;
+ function next(){
+   if(index===parts.length){stop();return}
+   const part=parts[index++];
+   const sound=new Audio(data[lang].clips[part]);
+   audio=sound;sound.onended=next;
+   sound.play().catch(()=>{
+     if(audio!==sound)return;
+     stop();el('status').textContent=(lang==='ru'?'Нет записи для ':'Recording unavailable for ')+part;
+   });
+ }
+ next();
+}
+function draw() {
+ stop();
+ const lang=el('lang').value, say=(ru,en)=>lang==='ru'?ru:en;
+ document.documentElement.lang=lang;
+ const {routes,cues}=data[lang], version=Number(el('version').value);
+ const select=el('route'), id=Number(select.value);
+ select.replaceChildren();
+ routes.forEach((route,n)=>select.add(new Option(route.title,n)));
+ select.value=String(id);
+ el('title').textContent=say('Грузовая диспетчерская','Freight dispatch');
+ el('label').textContent=say('Вариант','Variant');
+ el('hint').textContent=say('Пример радиообмена. На каждом этапе показаны маршрут, запрос по связи и текущее действие. В игре эти реплики звучат в разные моменты.','Sample transcript. Each stop shows the objective, the hail request and the next action. Each cue has its own trigger.');
+ el('extras').textContent=say('Остальные ситуации','Other situations');
+ const suffix=String(version+1).padStart(2,'0');
+ const clip=cue=>'cr_'+cue+'_'+suffix+'-';
+ function add(where,heading,lines,recordings) {
+   const section=document.createElement('section'), title=document.createElement('h2');
+   title.textContent=heading; section.append(title);
+   lines.forEach((line,i)=>{
+     const p=document.createElement('p'), b=document.createElement('button');
+     b.textContent='▶';b.title=say('Слушать / стоп','Listen / stop');
+     b.onclick=()=>play(b,recordings[i]);p.append(b,line);section.append(p);
+   });
+   el(where).append(section);
+ }
+ el('stops').replaceChildren();el('more').replaceChildren();
+ const last=routes[id].audio.at(-1);
+ add('stops',say('Конечный пункт','Final destination'),
+     [cues.destination[version].replace('%s0',last.name)],[['cr_destination_'+suffix+'+',last.site]]);
+ routes[id].stops.forEach((stop,i)=>{
+   const {site,pickup}=routes[id].audio[i];
+   const lead=(pickup?'cr_collect_':'cr_deliver_')+suffix;
+   const parts=[[lead+'+',site],
+                [clip(pickup?'request_pickup':'request_delivery')],
+                pickup?[clip('magnet'),...(i===0?['cr_magnet_hint-']:[])]:[clip('unload')]];
+   add('stops',say('ЭТАП ','STAGE ')+(i+1),stop[version],parts);
+ });
+ for(const [key,ru,en] of [['license','После вылета','After launch'],['leave','Выход из транспорта','Leaving the carrier'],['board','Возвращение на борт','Boarding'],['wrong','Ошибочный груз','Wrong cargo'],['paid','Оплата','Payment'],['failed','Отмена','Cancellation']])
+   add('more',say(ru,en),[cues[key][version]],[[clip(key)]]);
+}
+el('lang').onchange=el('version').onchange=el('route').onchange=draw;
+draw();
+</script></html>

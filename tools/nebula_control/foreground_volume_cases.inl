@@ -107,6 +107,38 @@
     printf("PASS subpixel surface at 7400 m: finite %.4f, extended %.4f\n",finite,tail);
     memcpy(c,saved,sizeof(c));
 
+    // Tau-31, Edge. No spawn mask, material fog or light. Isolate the layer
+    // using an empty ray, then check a ray already covered by dense gas.
+    objectLayer[0]=200;
+    objectLayer[1]=1.f/2500;
+    objectColour[0]=30.f/255;
+    objectColour[1]=55.f/255;
+    objectColour[2]=40.f/255;
+    clearTarget(low,LW,LH,0xff000000);
+    for (float density : {0.f, .25f, 1.f}) {
+        objectLayer[2]=density;
+        double last=1;
+        for (float distance : {50.f,200.f,600.f,1200.f,1900.f,5000.f}) {
+            setDepth(distance,false);
+            double blue=centre();
+            float t=Clamp((distance-200)/1625,0,1);
+            double opacity=.48*density*t*t*(3-2*t);
+            Require(std::abs(blue-(1-opacity*(1-40./255)))<.006,"surface layer follows distance and local gas");
+            Require(blue<=last+.004,"smooth monotone hull coverage");
+            last=blue;
+        }
+        printf("PASS Edge, density %.2f: hull at 50-5000 m, final blue %.4f\n",density,last);
+    }
+    depthPattern(depth,0);
+    Require(centre()==1,"no film on sky");
+    setDepth(1900,false);
+    clearTarget(low,LW,LH,0x40000000);
+    double covered=centre();
+    objectLayer[2]=0;
+    Require(centre()==covered,"no second layer over dense gas");
+    memset(objectColour,0,sizeof(objectColour));
+    memset(objectLayer,0,sizeof(objectLayer));
+
     // Move the camera across the clear core toward the centre of om15_02.
     // Compare the analytical interval to the same medium marched in full.
     c[35][0]=1;c[37][3]=5;c[45][0]=c[53][1]=c[61][2]=1.f/4000;

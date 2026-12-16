@@ -1,5 +1,21 @@
 # Хранение дизайнерских исходников
 
+**17 декабря 2026 года · четыре новых корабля.** По прямой просьбе автора сохранены основные
+сцены `bh_freighter` cockpit_01, `bh_pir_freighter` refit_02, `li_pir_freighter` LF47/09 nose_pylons
+и `li_pir_elite` ingame_02. У Elite отдельно сохранён локальный офлайн-вариант ingame_03 с палитрой
+e1bd0a45. Для Git разрешены четыре новых основных Blend, всего двенадцать вместе с прежними
+восемью. Офлайн-вариант, описи и история остаются локальными. Коммит и отправка не выполнялись.
+
+Снимок `20261216T234818_728576Z` по UTC содержит десять изменений. Пять Blend занимают 61 594 007
+байт, остальное составляют три реестра, индекс и журнал выборки. Все пять файлов повторно открыты
+из архива. Проверены SHA-256, неизменность прочих записей и доступность предыдущих версий изменённых
+описей. Состав и ссылки приведены в [D:\work\Freelancer-Decomp\docs\ru\ship_design\archive_blender_index.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/archive_blender_index.md).
+Квитанция [D:\work\Freelancer-Decomp\out\ship_design\source_preservation\current_results_20261217\archive_receipt.json](D:/work/Freelancer-Decomp/out/ship_design/source_preservation/current_results_20261217/archive_receipt.json).
+
+**16 декабря 2026 года · BHCF21 + BHCF22.** По просьбе автора сохранён единый комплект для одной модели `bh_pir_freighter`. Локальный снимок `20261216T153223_070971Z` включает два выбранных PNG, памятку, точные запросы в Markdown и JSON и список разрешённых исходников. Проверены SHA-256, предыдущая версия списка и неизменность прочих записей. В рабочем ZIP два PNG, автономная галерея, памятка и оба формата запросов. Все шесть файлов ZIP проверены после упаковки. Подтверждение [D:\work\Freelancer-Decomp\out\ship_design\bh_family\freighter\confederation\archive_receipt.json](D:/work/Freelancer-Decomp/out/ship_design/bh_family/freighter/confederation/archive_receipt.json).
+
+**16 декабря 2026 года · BHC01, передача моделлеру.** По прямой просьбе автора локально сохранены оба общих листа BHC01, восемь листов по отдельным кораблям с ранними проекциями, отчёт, запросы в Markdown и JSON и обновлённый список разрешённых исходников. Снимок `20261216T101917_048153Z` затронул 14 файлов. Проверены SHA-256 копий, предыдущая версия списка и неизменность прочих записей. Обе версии «Молота» остаются в работе, окончательную форму подберём на модели. Концепты остаются локальными. [D:\work\Freelancer-Decomp\out\ship_design\bh_family\confederation\SELECTED_CONCEPT.md](D:/work/Freelancer-Decomp/out/ship_design/bh_family/confederation/SELECTED_CONCEPT.md) · [D:\work\Freelancer-Decomp\out\ship_design\bh_family\confederation\archive_receipt.json](D:/work/Freelancer-Decomp/out/ship_design/bh_family/confederation/archive_receipt.json)
+
 **5 декабря 2026, позднейшее уточнение — исключить PNG-арты из коммита.**
 В Git из `assets/design` остаются только восемь выбранных корабельных Blend.
 Все 536 PNG сохраняются локально, но исключаются из отслеживания; разрешения

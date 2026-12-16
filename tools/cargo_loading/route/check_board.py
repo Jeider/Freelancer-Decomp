@@ -1,5 +1,6 @@
 """Run actual bar/cargo window methods against a recording UI/server boundary."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -63,13 +64,19 @@ def main():
     parts.append(block(hud, 'void UpdateManifest('))
     parts.append('#include "test_board.cpp"')
     compiler, env = compiler_env()
+    env['PATH'] = 'D:/Games/FL_MOD/bin' + os.pathsep + env['PATH']
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT, prefix='board_') as folder:
-        work = Path(folder)
+        work = Path(folder) / 'bin'
+        work.mkdir()
+        trade = work.parent / 'DATA_EXTRA/TRADE'
+        trade.mkdir(parents=True)
+        (trade / 'shipyard.ini').write_bytes((ROOT / 'DATA_EXTRA/TRADE/shipyard.ini').read_bytes())
         (work / 'check.cpp').write_text('\n'.join(parts))
-        command = [str(compiler / 'cl.exe'), '/nologo', '/std:c++17', '/EHsc',
+        command = [str(compiler / 'cl.exe'), '/nologo', '/std:c++17', '/EHsc', '/MD', '/D_ITERATOR_DEBUG_LEVEL=1',
                    '/D_CRT_SECURE_NO_WARNINGS', '/I' + str(ROOT / 'src/include'),
-                   '/I' + str(Path(__file__).parent), 'check.cpp', '/Fe:check.exe']
+                   '/I' + str(Path(__file__).parent), 'check.cpp', '/Fe:check.exe',
+                   '/link', '/LIBPATH:' + str(ROOT / 'bin'), 'Common.lib']
         for name, args in [('compile', command), ('run', [str(work / 'check.exe')])]:
             result = subprocess.run(args, cwd=work, env=env, capture_output=True)
             (OUT / ('board_' + name + '.log')).write_bytes(result.stdout + result.stderr)

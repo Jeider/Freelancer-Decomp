@@ -61,10 +61,10 @@ def branch(name,*children):
     return node
 
 
-def write_model(path,data,salt):
+def write_model(path,data,salt,switch=SWITCH):
     header = native.mesh.read_tree(Path(data['source']['filename']).read_bytes())[0]
     mat = int(data['source']['id'],16)
-    levels = [Node('Switch2',struct.pack('<3f',*SWITCH))]
+    levels = [Node('Switch2',struct.pack('<3f',*switch))]
     libs,resources,original = [],[],[]
     for i,key in enumerate(('LOD0','LOD1')):
         corners = triangles(data[key])
@@ -81,11 +81,11 @@ def write_model(path,data,salt):
     return resources,original
 
 
-def read_model(path,data,original):
+def read_model(path,data,original,switch=SWITCH):
     nodes = native.mesh.read_tree(path.read_bytes())[1]
     flat = list(native.mesh.walk(nodes))
     assert len(flat)==5
-    assert next(v.blob for k,v in flat if k.endswith('/Switch2'))==struct.pack('<3f',*SWITCH)
+    assert next(v.blob for k,v in flat if k.endswith('/Switch2'))==struct.pack('<3f',*switch)
     result = []
     for i,expected in enumerate(original):
         scene,lods,warnings = lod_mesh(path,i)
@@ -103,7 +103,10 @@ def read_model(path,data,original):
         bounds = np.frombuffer(ref,'<f4',10,20)
         assert np.max(norm(xyz-bounds[6:9],axis=2))<=bounds[9]+1.e-4
         if not i:
-            assert abs(np.ptp(xyz,axis=(0,1)).max()-50)<1.e-4
+            dims = np.ptp(xyz,axis=(0,1))
+            assert abs(dims.max()-data.get('length',50))<1.e-4
+            if 'length' in data:
+                assert max(dims[1:])<=100.0001
         # The two directions of each geometric edge must occur equally often.
         from collections import Counter
         shell = xyz
@@ -179,10 +182,11 @@ def simplify_cell(xyz):
 
 def collision(data,path):
     pieces = []
+    merged = 0
     for item in data['collision']:
         xyz = game(item['vertices'])
         label = item['name']
-        if pieces and pieces[-1][0]==label:
+        if pieces and pieces[-1][0]==label and ('length' not in data or merged<2):
             # Merge the walls of small tubes in pairs, keeping the open shaft.
             prev = pieces[-1][1]
             together = np.vstack((prev,xyz))
@@ -190,8 +194,10 @@ def collision(data,path):
             ratio = volume/(ConvexHull(prev).volume+ConvexHull(xyz).volume)
             if ratio<(1.26 if label=='Wheel sector' else 1.45):
                 pieces[-1] = (label,together)
+                merged += 1
                 continue
         pieces.append((label,xyz))
+        merged = 1
     # Quantisation before hull construction removes almost coplanar slivers.
     cells = []
     for label,xyz in pieces:
@@ -213,7 +219,7 @@ def collision(data,path):
     return shapes
 
 
-def verify(data,visual,shapes):
+def verify(data,visual,shapes,probes=PROBES):
     last = data['LOD0'][-1]
     shell = visual[0][:-2*len(last['faces'])] if last.get('liner') else visual[0]
     p = shell.reshape(-1,3)
@@ -224,9 +230,9 @@ def verify(data,visual,shapes):
     error = np.min(distances,axis=0).max()
     assert error<.012,error
     checks = {}
-    for label,point,axis,expected in PROBES.get(data['id'],[]):
+    for label,point,axis,expected in probes.get(data['id'],[]):
         origin = game((point-np.array(data['center']))*data['scale'])
-        direction = game(axis)*100
+        direction = game(axis)*(data.get('length',50)*2)
         results = []
         for target in visual+[np.concatenate(shapes)]:
             for sign in (-1,1):
@@ -237,16 +243,16 @@ def verify(data,visual,shapes):
                 triangles=sum(map(len,shapes)))
 
 
-def release(n,salt,source):
-    folder = OUT/'models'/f'D{n}'
+def release(n,salt,source,out=OUT,probes=PROBES,switch=SWITCH):
+    folder = out/'models'/f'D{n}'
     data = json.loads((folder/'geometry.json').read_text('utf8'))
     assert data['source']==source and data['id']==f'D{n}'
-    path = DEST/f'dyn_debris_d{n}.3db'
+    path = out/'DATA/SOLAR/ASTEROIDS_MOD/DEBRIS'/f'dyn_debris_d{n}.3db'
     other = path.with_suffix('.sur')
-    resources,original = write_model(path,data,salt)
-    visual = read_model(path,data,original)
+    resources,original = write_model(path,data,salt,switch)
+    visual = read_model(path,data,original,switch)
     shapes = collision(data,other)
-    physics = verify(data,visual,shapes)
+    physics = verify(data,visual,shapes,probes)
     collision_mesh = []
     for i,tri in enumerate(shapes):
         points,indices = np.unique(tri.reshape(-1,3),axis=0,return_inverse=True)

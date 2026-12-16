@@ -12,10 +12,12 @@
 #endif
 #ifdef FREELANCER_FLPLUSPLUS
 #include "flplusplus.h"        // Nomad Legacy Engine flplusplus start-up
+#endif
 #ifdef FREELANCER_LANGUAGE
 #include "nomad_config.h" // Nomad Legacy Engine language switch
+#include "language_fonts.h"
 #endif
-#endif
+#include "story_language.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "client_frame_tick.h"
 #include "port_crash_dump.h" // Nomad Legacy Engine crash dumps, also in production
@@ -816,10 +818,14 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         LoadStartupConfig(&g_display, &CommandLine);
         ErrorHandler::activate(g_display.ini_path.c_str(), ClientAssertHandler);
         OpenSpewLog();
+        StoryLanguage::Initialize();
 #ifdef FREELANCER_FLPLUSPLUS
         // Nomad Legacy Engine (flplusplus init_patches, at plugin load): FLSpew timestamps and the
         // private fonts of DATA\FONTS\fonts.ini [FontFiles].
         FlplusplusStartup(g_display.data_path.c_str());
+#endif
+#ifdef FREELANCER_LANGUAGE
+        LanguageFonts::Initialize(g_display.data_path.c_str(), NomadLegacyLanguage());
 #endif
         // FUN_005a82d0(&CommandLine, ini path): [Freelancer] local_server / AppGUID, [ListServer]
         // hostname / port and [Login] name / pwd / char into the connect context. The command

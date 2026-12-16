@@ -597,7 +597,9 @@ namespace
     // (a windowed session) leaving the surface asks the caller to release the mouse instead.
     bool ClampOrRelease(int Dx, int Dy)
     {
-        bool const bMayRelease = (G_Mouse.Flags & kMouseClampToSurface) == 0;
+        // Keep turning the head at the window edge during hands-free cockpit look.
+        bool const bMayRelease = (G_Mouse.Flags & kMouseClampToSurface) == 0 &&
+            !CockpitFreeLook::HandsFree();
         bool bRelease = false;
         if (Dx != 0)
         {

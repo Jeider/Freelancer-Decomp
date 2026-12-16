@@ -3,6 +3,7 @@ import argparse
 import ast
 from collections import Counter
 import hashlib
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
@@ -50,7 +51,7 @@ def indices(system):
                 raise ValueError(cls.name)
 
 
-def check_fields(fields, debris):
+def check_fields(fields, debris, large):
     counts = Counter()
     groups = {}
     for name in debris.SYSTEMS:
@@ -71,14 +72,27 @@ def check_fields(fields, debris):
             for slot, (visual, solar) in enumerate(zip(near, live)):
                 assert visual['count'] == '0' and visual['decoration_lod'] == '1'
                 assert solar['asteroid'] == 'srv_' + visual['asteroid']
-                assert int(solar['seed']) == 801 + slot and int(solar['count']) > 0
+                assert int(solar['seed']) == 801 + slot
+                assert int(solar['count']) == (20, 20, 20, 8)[slot]
                 number = int(visual['asteroid'].removeprefix('din_debris_d'))
-                assert (number - 97) % 24 // 6 == slot
+                if large:
+                    assert 145 <= number <= 204
+                    assert (number - 145) // 6 % 2 == slot % 2
+                else:
+                    assert (number - 97) % 24 // 6 == slot
                 block.append(visual['asteroid'])
+            if large:
+                sheets = {(int(name.split('_d')[-1]) - 145) // 6 for name in block}
+                assert len(sheets) == 4
             counts.update(block)
             groups[f'zone_{name}_deb{index}_debris'] = tuple(block)
     assert len(groups) == len(set(groups.values())) == 52
-    assert set(counts) == set(debris.MODELS) and set(counts.values()) == {4, 5}
+    assert set(counts) == set(debris.MODELS)
+    assert set(counts.values()) == ({3, 4} if large else {4, 5})
+    if large:
+        # A given pair should only appear together in one field.
+        pairs = Counter(pair for group in groups.values() for pair in combinations(sorted(group), 2))
+        assert len(pairs) == 312 and max(pairs.values()) == 1
     for name, story in [('rh_biz', True), ('omicron2', False)]:
         system = SimpleNamespace(SYSTEMS_ROOT='SYSTEMS_MOD', NAME=name, IS_STORY=story)
         text = fields.DebrisDefinition(system, None).get_file_content()
@@ -116,20 +130,27 @@ def check_sync(debris, folder):
     return data.files
 
 
-def check_models(files):
-    assert len(files) == 98
+def check_models(files, large):
+    numbers = range(145, 205) if large else range(97, 145)
+    assert len(files) == 2 * len(numbers) + 2
     near = sections(files['solar/debris_dynamics.ini'], 'DynamicAsteroid')
     live = sections(files['solar/debris_solars.ini'], 'Solar')
-    assert len(near) == len(live) == 48
+    assert len(near) == len(live) == len(numbers)
     mat = GAME / 'DATA/SOLAR/ASTEROIDS_MOD/DEBRIS/dyn_debris.mat'
     assert hashlib.sha256(mat.read_bytes()).hexdigest() == MAT
-    release = json.loads((WORK / 'release_01/release.json').read_text(encoding='utf-8'))
-    assert release['switch'][1] == 180
+    folder = WORK / ('release_02' if large else 'release_01')
+    release = json.loads((folder / 'release.json').read_text(encoding='utf-8'))
+    # The original release_02 stays intact. A LOD-only re-export has its own salt.
+    if large and release['switch'][1] == 180:
+        manifest = WORK / 'integration/surface/release.json'
+        release = json.loads(manifest.read_text(encoding='utf-8'))
+    boundary = 800 if large else 180
+    assert release['switch'] == [0, boundary, 1000000]
     models = {m['name'].lower(): m for m in release['models']}
     totals = [0, 0]
-    for number, (a, b) in enumerate(zip(near, live), 97):
+    for number, (a, b) in enumerate(zip(near, live), numbers.start):
         assert a['nickname'] == f'din_debris_d{number}' and b['nickname'] == 'srv_' + a['nickname']
-        assert b['type'] == 'SERVER_ASTEROID' and b['LODranges'] == '0, 180, 6000'
+        assert b['type'] == 'SERVER_ASTEROID' and b['LODranges'] == f'0, {boundary}, 6000'
         assert b['destructible'] == 'true' and b['distance_render'] == '6000'
         for key in ('DA_archetype', 'material_library', 'mass', 'hit_pts', 'explosion_arch'):
             assert a[key] == b[key]
@@ -142,8 +163,63 @@ def check_models(files):
         assert len(m['resources']) == 2
         for lod, resource in enumerate(m['resources']):
             totals[lod] += resource['triangles']
-        assert 48 <= m['resources'][1]['triangles'] <= 128
+        if large:
+            assert m['length'] == (200 if (number - 145) // 6 % 2 == 0 else 100)
+            assert 0 < m['resources'][1]['triangles'] < m['resources'][0]['triangles']
+        else:
+            assert 48 <= m['resources'][1]['triangles'] <= 128
     return totals
+
+
+def check_installed(groups, files, report):
+    """Read back the models independently of the user's INI generation."""
+    data = GAME / 'DATA'
+    matched = 0
+    for path, content in files.items():
+        if path.endswith(('.sur', '.3db')):
+            assert (data / path).read_bytes() == content, path
+            matched += 1
+    print('PASS', matched, 'installed model files match Pythonlancer and the release')
+
+    catalogs = {}
+    for name, section in [('debris_dynamics', 'DynamicAsteroid'), ('debris_solars', 'Solar')]:
+        path = 'solar/' + name + '.ini'
+        actual = sections((data / path).read_text('utf-8-sig'), section)
+        expected = sections(files[path], section)
+        catalogs[name] = dict(entries=len(actual), matches=actual == expected)
+        if actual != expected and len(actual) == len(expected):
+            changes = Counter()
+            for old, new in zip(actual, expected):
+                for key in old.keys() | new.keys():
+                    if old.get(key) != new.get(key):
+                        changes[f'{key} {old.get(key)} -> {new.get(key)}'] += 1
+            catalogs[name]['changes'] = dict(changes)
+
+    active = {}
+    pending = []
+    for zone, expected in groups.items():
+        path = data / 'SOLAR/ASTEROIDS_MOD/GENERATED' / (zone.removeprefix('zone_') + '.ini')
+        field = path.read_text('utf-8-sig')
+        near = sections(field, 'DynamicAsteroids')
+        live = sections(field, 'ServerDynamicAsteroids')
+        local = tuple(item['asteroid'] for item in near)
+        server = tuple(item['asteroid'] for item in live)
+        active[zone] = dict(local=local, server=server)
+        if local != expected or server != tuple('srv_' + model for model in expected):
+            pending.append(zone)
+            continue
+        assert all(item['decoration_lod'] == '1' and item['count'] == '0' for item in near)
+        assert [int(item['seed']) for item in live] == [801, 802, 803, 804]
+        assert [int(item['count']) for item in live] == [20, 20, 20, 8]
+        far, = sections(field, 'FarRocks')
+        assert far['type'] == 'debris' and far['procedural_debris'] == '1'
+
+    ready = not pending and all(row['matches'] for row in catalogs.values())
+    state = dict(ready=ready, models=matched // 2, catalogs=catalogs, pending=pending, fields=active)
+    report.write_text(json.dumps(state, indent=2), encoding='utf-8')
+    print('Current DATA', catalogs, 'fields matching', len(groups) - len(pending), '/', len(groups))
+    if not ready:
+        raise SystemExit('Model files installed. Waiting for Pythonlancer generation by the user.')
 
 
 def main():
@@ -151,7 +227,10 @@ def main():
         raise SystemExit('Run python -I -B -S without -O')
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', type=Path, default=PL)
-    source = parser.parse_args().source.resolve()
+    parser.add_argument('--large', action='store_true')
+    parser.add_argument('--installed', action='store_true')
+    args = parser.parse_args()
+    source = args.source.resolve()
     module('settings')
     module('world')
     names = module('world.names')
@@ -166,13 +245,19 @@ def main():
     package.debris = debris
     fields = module('asteroid_definition', source / 'universe/content/asteroid_definition.py')
     folder = module('data_folder', source / 'tools/data_folder.py')
-    groups = check_fields(fields, debris)
-    totals = check_models(check_sync(debris, folder))
-    print('PASS 52 fields, 48 matching server and local meshes, four models per field')
-    print('PASS two static launch configs, 96 matching assets, LOD0/1 triangles', totals)
+    large = args.large or 'din_debris_d145' in debris.MODELS
+    groups = check_fields(fields, debris, large)
+    files = check_sync(debris, folder)
+    totals = check_models(files, large)
+    print('PASS 52 fields,', len(debris.MODELS), 'matching server and local meshes, four models per field')
+    print('PASS two static launch configs,', 2 * len(debris.MODELS), 'matching assets, LOD0/1 triangles', totals)
     report = WORK / 'integration' / 'fields.json'
+    if large:
+        report = WORK / 'integration/surface/fields.json'
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(dict(source=str(source), triangles=totals, groups=groups), indent=2))
+    if args.installed:
+        check_installed(groups, files, report.with_name('active_fields.json'))
 
 
 if __name__ == '__main__':

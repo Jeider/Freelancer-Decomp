@@ -678,7 +678,7 @@ float RockHeightAt(float2 Uv,float2 Gx,float2 Gy)
 // steps, explicit gradients, no discard and no depth output; the silhouette is untouched.
 float2 RockParallax(SurfacePixel In,float3 N,float3 V)
 {
-    if(RockStyle2.y>1.5) return In.Uv;
+    if(RockStyle2.y>0.5) return In.Uv;
     float Dist=length(In.ViewPosition);
     float3 Dx=ddx(In.ViewPosition),Dy=ddy(In.ViewPosition);
     float2 Ux=ddx(In.Uv),Uy=ddy(In.Uv);

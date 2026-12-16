@@ -1,5 +1,5 @@
 int main(int argc,char** argv) {
-    assert(argc==6);
+    assert(argc==9);
     INI_Reader ini;
     assert(ini.open(argv[1],false) && runtime.config.read(ini));
     auto const& port=runtime.config.ports[0];
@@ -24,7 +24,7 @@ int main(int argc,char** argv) {
     }
     auto centre=[](CLoot const& box) {return frame(box.pose).point((v(box.low)+v(box.high))*.5);};
     auto close=[](V a,V b) {return (a-b).length()<.02;};
-    for(int file : {1,3,4,5}) {
+    for(int file : {1,3,4,5,6,7,8}) {
         INI_Reader reader;
         CargoRoute::Config contract;
         assert(reader.open(argv[file],false) && contract.read(reader));
@@ -32,9 +32,9 @@ int main(int argc,char** argv) {
         assert(origin.berthHardpoint=="HpDockPointA02");
         State vehicle;
         auto hp=hardpoints.extract(origin.berthHardpoint);
-        assert(!routePrepareVehicle(vehicle,&player,contract));
+        assert(!routePrepareVehicle(vehicle,&player,origin,{CreateID(contract.vehicle.c_str())}));
         hardpoints.insert(std::move(hp));
-        assert(routePrepareVehicle(vehicle,&player,contract));
+        assert(routePrepareVehicle(vehicle,&player,origin,{CreateID(contract.vehicle.c_str())}));
         T local=frame(terminal.pose).inverse()*vehicle.pose;
         V dock=v(hardpoints.at("HpDockPointA02").Position);
         if(contract.trailer.empty())dock.y+=60;
@@ -42,7 +42,7 @@ int main(int argc,char** argv) {
         T objective;
         assert(routeFrame(origin,objective) && close(objective.p,frame(terminal.pose).p));
     }
-    std::puts("PASS: four contracts park broadside at A02; separate heights, unchanged objective and no spawn on missing HP.");
+    std::puts("PASS: seven contracts park broadside at A02; separate heights, unchanged objective and no spawn on missing HP.");
     routeAdvanceDispatches(&player,.1f);
     TerminalPath path;
     assert(routeTerminalPath(port,0,path));
@@ -368,4 +368,141 @@ int main(int argc,char** argv) {
         assert(state.advance() && state.remaining(CargoRoute::Operation::Pickup)==2);
     }
     std::puts("PASS: Eberbach, four internal intakes, passive exterior and floor, ceiling capture, vertical lift, save and consumption.");
+
+    for(int file:{6,7}) {
+        INI_Reader foundry;
+        runtime.config={};runtime.saved={};runtime.boxes.clear();
+        assert(foundry.open(argv[file],false) && runtime.config.read(foundry));
+        auto const& platform=runtime.config.ports[1];
+        assert(platform.terminalSlots.size()==2 && platform.sourceHardpoints.size()==2);
+        auto const& pos=platform.position;
+#ifdef TEST_PLATFORM_CARGO
+        float yaw=file==6?-7.f:-212.f;
+#else
+        float yaw=file==6?114.f:170.f;
+#endif
+        terminal.pose=native(T{routeRotation({0,yaw,0}),{pos[0],pos[1],pos[2]}});
+        root=frame(terminal.pose);
+        auto& delivery=runtime.saved;
+        assert(delivery.begin(runtime.config.route,52));
+        delivery.accepted=true;
+        for(int i=0;i<2;++i) {
+            auto& box=delivery.boxes[i];
+            box.location=CargoRoute::Location::Carrier;
+            box.carrier="train";box.hardpoint=i?"HpCargo02":"HpCargo01";box.system="rh_biz";
+        }
+        assert(delivery.advance() && delivery.openService(platform.nickname,"train"));
+        assert(delivery.grant(CargoRoute::Operation::Deliver));
+        V drum{-31.3375,21.6807,-111.4091};
+        removed=0;
+        TerminalPath ends[2];
+        for(unsigned i=0;i<2;++i) {
+            auto& box=delivery.boxes[i];
+            assert(delivery.release(box.id) && routeTerminalPath(platform,i,ends[i]));
+            auto& load=cargo[i];
+            runtime.boxes[box.id].watch(&load);
+            V target=drum+V{i?140.:-140.,0,0};
+            assert(close(root.inverse().point(ends[i].entry.p),target));
+            load.pose=native(T{M{},root.point(target+V{2,-3,4})-(v(load.low)+v(load.high))*.5});
+            load.installing=false;load.collision=true;TractorMagnet::held=&load;
+            packet.zoneCount=0;
+            assert(routeIntake(&player,packet) && !TractorMagnet::held && !load.collision);
+            assert(box.location==CargoRoute::Location::Intake && box.bay==i);
+        }
+        CargoRouteAnimate(platform.alignSeconds);
+        for(unsigned i=0;i<2;++i) {
+            assert(close(centre(cargo[i]),ends[i].entry.p));
+            assert(std::abs(root.inverse().r.mul(frame(cargo[i].pose).r.axes[2]).x)>.999);
+        }
+        CargoRouteAnimate(platform.liftSeconds);
+        for(unsigned i=0;i<2;++i)
+            assert(close(root.inverse().point(centre(cargo[i])),drum+V{i?95.:-95.,0,0}));
+        assert(!removed && CargoRoute::save(delivery,text) && CargoRoute::load(text,delivery));
+#ifdef TEST_PLATFORM_CARGO
+        // The entire 32 m load must pass the recessed plate before the
+        // server forgets it. Sample both lanes, including a mid-leg restore.
+        double previous[2]={95,95};
+        int concealed=0;
+        for(int tick=1;tick<=111;++tick) {
+            CargoRouteAnimate(.01f);
+            for(unsigned i=0;i<2;++i) {
+                V p=root.inverse().point(centre(cargo[i]))-drum;
+                double distance=i?p.x:-p.x;
+                assert(std::abs(p.y)<.02 && std::abs(p.z)<.02);
+                assert(distance<=previous[i]+.02 && previous[i]-distance<.92);
+                previous[i]=distance;
+                if(removed)assert(distance+16<55.9);
+            }
+            if(tick==66)assert(CargoRoute::save(delivery,text) && CargoRoute::load(text,delivery));
+            if(!removed && (std::max)(previous[0],previous[1])+16<55.9)++concealed;
+            if(tick<110)assert(!removed);
+        }
+        assert(concealed>=20);
+        for(unsigned i=0;i<2;++i)
+            assert(close(root.inverse().point(centre(cargo[i])),drum+V{i?32.:-32.,0,0}));
+        std::printf("PASS: %s, both loads fully behind plate for %d x 10 ms before removal.\n",
+                    platform.nickname.c_str(),concealed);
+#else
+        CargoRouteAnimate(platform.travelSeconds+.01f);
+        for(unsigned i=0;i<2;++i)
+            assert(close(root.inverse().point(centre(cargo[i])),drum+V{i?75.:-75.,0,0}));
+#endif
+        assert(removed==2 && delivery.advance() && delivery.remaining(CargoRoute::Operation::Pickup)==2);
+        std::printf("PASS: %s, both intakes in parallel, axial alignment, save and consumption inside the drum.\n",platform.nickname.c_str());
+    }
+    INI_Reader solar;
+    loadSolarHardpoints();
+    runtime.config={};runtime.saved={};runtime.boxes.clear();
+    assert(solar.open(argv[8],false) && runtime.config.read(solar));
+    auto const& plant=runtime.config.ports[1];
+    assert(plant.serviceStart=="Sc_solar_fold" && plant.serviceEnd=="Sc_solar_unfold");
+    assert(plant.terminalSlots.size()==1 && plant.sourceHardpoints.size()==3);
+    terminal.pose=native(T{routeRotation({0,-43,0}),{25000,0,-5000}});
+    root=frame(terminal.pose);
+    auto& run=runtime.saved;
+    assert(run.begin(runtime.config.route,77));
+    run.accepted=true;
+    for(unsigned i=0;i<3;++i) {
+        auto& box=run.boxes[i];
+        box.location=CargoRoute::Location::Carrier;
+        box.carrier="wagon";box.hardpoint=plant.sourceHardpoints[i];box.system="rh_stut";
+    }
+    assert(run.advance() && run.openService(plant.nickname,"train"));
+    assert(!runtime.config.animatedService(run));
+    assert(run.grant(CargoRoute::Operation::Deliver) && runtime.config.animatedService(run)==&plant);
+    TerminalPath lane;
+    assert(routeTerminalPath(plant,0,lane));
+    assert(close(root.inverse().point(lane.entry.p),{-.0171,-.268,125.65733}));
+    removed=0;
+    for(unsigned i=0;i<3;++i) {
+        unsigned id=run.boxes[i].id;
+        assert(run.release(id));
+        auto& load=cargo[i];
+        runtime.boxes[id].watch(&load);
+        load.pose=native(T{M{},lane.entry.p+V{2,-3,4}-(v(load.low)+v(load.high))*.5});
+        load.installing=false;load.collision=true;TractorMagnet::held=&load;
+        packet.zoneCount=0;
+        assert(routeIntake(&player,packet) && !TractorMagnet::held && !load.collision);
+        CargoRouteAnimate(plant.alignSeconds);
+        assert(close(centre(load),lane.entry.p));
+        assert(root.inverse().r.mul(frame(load.pose).r.axes[2]).z>.999);
+        CargoRouteAnimate(plant.liftSeconds);
+        assert(close(centre(load),lane.bottom.p));
+        assert(CargoRoute::save(run,text) && CargoRoute::load(text,run));
+        if(!i) {
+            run.closeService();
+            assert(runtime.config.animatedService(run)==&plant);
+        }
+        CargoRouteAnimate(plant.travelSeconds+.01f);
+        assert(close(centre(load),lane.hidden.p) && removed==i+1);
+        if(!i) {
+            assert(!runtime.config.animatedService(run));
+            assert(run.openService(plant.nickname,"train") && run.grant(CargoRoute::Operation::Deliver));
+        }
+    }
+    assert(run.advance() && runtime.config.animatedService(run)==&plant && !run.pickupGranted);
+    assert(run.grant(CargoRoute::Operation::Pickup));
+    run.closeService();
+    assert(!runtime.config.animatedService(run));
+    std::puts("PASS: Tuebingen, three serialized intakes, axial orientation, saves, fold across both operations.");
 }

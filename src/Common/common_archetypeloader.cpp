@@ -8,12 +8,14 @@
 // 0x062fa980 and the per-map teardowns up to 0x062fbe10) plus LoadExplosion 0x0630bd60 /
 // FreeExplosions 0x0630c080. Declared in common_archetype.h (namespace Archetype).
 #include "common_archetype.h"
+#include "common_collision_group_id.h"
 #ifdef FREELANCER_ADOXA
 #include "nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #endif
 #include "common_cliobj.h" // Archetype::ICliObjFactory
 #include "common_id.h"     // ID_String, CreateID
 #include "common_ini.h"    // INI_Reader
+#include "graphics_settings.h"
 #include "common_misc.h"   // SinglePlayer, SUBOBJ_ID_NONE
 #include "dacom.h"         // FDUMP
 
@@ -126,6 +128,28 @@ namespace
             if (!Record->read(Reader))
                 SinglePlayer();
         }
+    }
+
+    // Both inherit paths copy the donor's group list, including its IDs. New
+    // sections append to that list and must not restart at the first ID.
+    void ResetGroupIds(SubObjectID::CollGroupIdMaker& Ids, Archetype::EqObj const* Record)
+    {
+        Ids.Reset();
+        for (auto Group = Record->CollisionGroups; Group != nullptr; Group = Group->Next)
+            Ids.CreateGroupID();
+    }
+
+    void ReadNextCollisionGroup(INI_Reader& Reader, Archetype::EqObj* Record,
+                                SubObjectID::CollGroupIdMaker& Ids, char const* Type)
+    {
+        unsigned short const GroupId = Ids.CreateGroupID();
+        if (GroupId == SUBOBJ_ID_NONE)
+        {
+            FDUMP(0x100002, "%s(%d) : *** WARNING: [%s] nickname = %s: Exceeds maximum of %u collision groups",
+                  kArchetypeSource, __LINE__, Type, Record->Nickname.get_string(), SubObjectID::MaxCollisionGroups);
+            return;
+        }
+        Archetype::ReadCollisionGroup(Reader, Record, GroupId);
     }
 
     // Insert success tail shared by the loaders: a companion is bound through its slot 5
@@ -375,8 +399,22 @@ namespace
     // a hit whose value is null is skipped silently (062f379f).
     void ReadSolarValues(INI_Reader& Reader, Archetype::Solar* Record, Archetype::ICliObj* Companion)
     {
+        // Only opt-in solars have alternative meshes. Choose before binding the
+        // model and its matching SUR, using the value frozen at startup.
+        char* ringModel = nullptr;
         while (Reader.read_value())
         {
+            bool const vertical = Reader.is_value("tradelane_model_vertical");
+            if (vertical || Reader.is_value("tradelane_model_classic"))
+            {
+                int const shape = vertical ? GraphicsSettings::VerticalRing : GraphicsSettings::ClassicRing;
+                if (GraphicsSettings::Get(GraphicsSettings::TradeLaneShape) == shape)
+                {
+                    char const* path = Reader.get_value_string(0);
+                    if (path && *path) ringModel = StringAlloc(path, true);
+                }
+                continue;
+            }
             if (!Reader.is_value("inherit"))
             {
                 if (!Record->read(Reader))                         // 062f392e..062f3941
@@ -414,6 +452,7 @@ namespace
             Record->Nickname = SavedNickname;                      // 062f3920..062f3927
             Record->Companion = Companion;
         }
+        if (ringModel) Record->DaArchetype.Value = ringModel;
     }
 
     // 062fa2c0..062fa49b: LoadAsteroids' [Asteroid] / [AsteroidMine] value loop. Lookup and miss
@@ -551,8 +590,8 @@ int __cdecl Archetype::LoadSolar(char const* Path, bool bReload, ICliObjFactory*
                 Factory->Create(2, &Companion);                // 062f364d..062f3660
 
             Solar* Record = new Solar(Companion);              // 062f3662..062f36cd, inline ctor
-            GroupIds.Reset();                                  // 062f36e7
             ReadSolarValues(Reader, Record, Companion);
+            ResetGroupIds(GroupIds, Record);
             if (GSolarDb.Insert(Record, Record->Nickname, "Solar"))
             {
                 BindInsertedRecord(Record);
@@ -568,18 +607,13 @@ int __cdecl Archetype::LoadSolar(char const* Path, bool bReload, ICliObjFactory*
         }
         else if (Reader.is_header("CollisionGroup"))
         {
-            // 062f3af0..062f3b39: no current solar -> the ERROR at line 0x780; otherwise the next
-            // group id goes straight to FUN_062f9b10 (no SUBOBJ_ID_NONE test here, unlike Ships).
             if (Current == nullptr)
             {
                 FDUMP(0x100001, "%s(%d) : *** ERROR: %s", kArchetypeSource, 0x780,
                       "Attempt to load a solar group into a solar that wasn't loaded.\n");
             }
             else
-            {
-                unsigned short const GroupId = GroupIds.CreateGroupID();
-                ReadCollisionGroup(Reader, Current, GroupId);
-            }
+                ReadNextCollisionGroup(Reader, Current, GroupIds, "Solar");
         }
         else if (Reader.is_header("Explosion"))
         {
@@ -615,8 +649,8 @@ int __cdecl Archetype::LoadShips(char const* Path, bool bReload, ICliObjFactory*
                 Factory->Create(3, &Companion);                // 062f2a69..062f2a81
 
             Ship* Record = new Ship(Companion);                // 062f2a83..062f2aa7
-            GroupIds.Reset();                                  // 062f2ac2
             ReadShipValues(Reader, Record, Companion);
+            ResetGroupIds(GroupIds, Record);
             if (GShipDb.Insert(Record, Record->Nickname, "Ship"))
             {
                 BindInsertedRecord(Record);
@@ -637,20 +671,8 @@ int __cdecl Archetype::LoadShips(char const* Path, bool bReload, ICliObjFactory*
         }
         else if (Reader.is_header("CollisionGroup"))
         {
-            // 062f30a0..062f30fa: skipped without a current ship; an id equal to SUBOBJ_ID_NONE
-            // (the 16-bit counter wrapped) gets the warning at line 0x67d instead of a group.
             if (Current != nullptr)
-            {
-                unsigned short const GroupId = GroupIds.CreateGroupID();
-                if (GroupId == SUBOBJ_ID_NONE)
-                {
-                    FDUMP(0x100002,
-                          "%s(%d) : *** WARNING: [Ship] nickname = %s: Exceeds maximum collision group",
-                          kArchetypeSource, 0x67d, Current->Nickname.get_string());
-                }
-                else
-                    ReadCollisionGroup(Reader, Current, GroupId);
-            }
+                ReadNextCollisionGroup(Reader, Current, GroupIds, "Ship");
         }
         else if (Reader.is_header("LOD"))
         {

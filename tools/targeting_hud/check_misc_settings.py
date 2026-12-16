@@ -23,6 +23,7 @@ for fragment in ('case 7: EnterMiscPage(); return;', 'case 7: LeaveMiscPage(); b
                  'if (CurPage == 7) { RevertMisc(); return; }',
                  'if (CurPage == 7) { SetMiscHidden(bHide); return; }'):
     assert fragment in preferences
+assert preferences.index('!CommitMisc()') < preferences.index('SavePerfOptions(kPerfOptionsFile);')
 assert preferences.count('case 7: EnterMiscPage(); break;') == 2  # In-game and main-menu flip.
 scroll_source = (repo / 'src/freelancer/Client/ui_scroll.cpp').read_text(encoding='utf-8')
 def function(signature):
@@ -46,6 +47,8 @@ stub = r'''
 #include <map>
 #include "hud_tilt.h"
 #include "hud_interface_ids.h"
+#include "preferences_main_layout.h"
+#include "native_subtitles.h"
 #define FREELANCER_RP9
 #define FREELANCER_WIDESCREEN_SUPPORT
 #define FREELANCER_PLAYER_AUTO_TURRETS
@@ -57,6 +60,8 @@ struct Server { unsigned word=0,sends=0; void SetInterfaceState(unsigned,unsigne
 Server* G_Server=&server;
 unsigned GetPlayerConnectionId(){return 1;}
 constexpr int MAX_PATH=260;
+unsigned char G_HudChromeColorRgba[4]={0x87,0xc3,0xe0,0xc0};
+unsigned GetPrivateProfileIntA(char const*,char const*,int value,char const*){return unsigned(value);}
 bool GetUserDataPath(char* out){strcpy_s(out,MAX_PATH,"mock-user");return true;}
 std::map<std::string,std::string> navigationIni;
 std::string hudProfile;
@@ -136,11 +141,26 @@ namespace PlayerAutoTurrets {
 '''
 page = r'''
 FPrefOption BlankOption(){FPrefOption p={};p.Id=p.InfoIds=p.Default=p.Min=p.Max=-1;return p;}
+struct FFontString {};
+class ScaledFont {};
+struct Sample { bool hud; float y; NativeSubtitles::Style style; };
+std::vector<Sample> samples;
+void TextWinProjectPoint(float const* point,float* x,float* y){*x=point[0];*y=point[1];}
+void TextWinProjectExtent(float w,float h,float,float* width,float* height){*width=w*1000;*height=h*1000;}
+NativeSubtitles::Preview::Preview()=default;
+NativeSubtitles::Preview::~Preview()=default;
+void NativeSubtitles::Preview::Draw(float,float y,int width,int height,bool hud,Style const& style){
+    assert(width==520 && height==38);
+    assert(std::wstring(text)==(hud?L"IDS238313":L"IDS238312"));
+    samples.push_back({hud,y,style});
+}
 struct NnPreferences:WinControl {
     bool bSeedMode=false,bInGame=true,bFlipping=false,bDirty=false,bConfirmMode=false;
-    int CurPage=1,MiscTop=0;static constexpr int MiscVisibleRows=12;
+    int CurPage=1,MiscTop=0;static constexpr int MiscVisibleRows=12, MiscTabCount=3;
     int MiscTab=0;bool MiscSaveFailed=false;
-    WireButtonControl* MiscTabButtons[2]={};NnTextControl* MiscTabTexts[2]={};
+    WireButtonControl* MiscTabButtons[MiscTabCount]={};NnTextControl* MiscTabTexts[MiscTabCount]={};
+    float Position[3]={},Offset[3]={0,0,-1};
+    NativeSubtitles::Preview CutscenePreview, SpacePreview;
     NnTextControl* MiscSaveHint=nullptr;std::vector<int> MiscRowIndices;
     NnButtonControl* MiscButton=nullptr;NnTextControl* MiscText=nullptr;
     std::vector<FPrefOption> OptionsA,MiscOptions;std::vector<FPrefMiscRow> MiscRows;
@@ -177,7 +197,7 @@ struct NnPreferences:WinControl {
     bool CreateMiscPage(float,float,float);
     void EnterMiscPage();void LeaveMiscPage();void SetMiscHidden(bool);void RefreshMiscRows();
     void SnapshotMisc();bool CommitMisc();void RevertMisc();bool MiscProperty(int,Win3D*,uintptr_t);
-    void CloseMiscDropdown();void DrawMiscDropdown();
+    void CloseMiscDropdown();void DrawMiscDropdown();void DrawSubtitlePreviews();
     void MoveOptions();
 };
 NnDropdownPopup* CreateNnDropdownPopup(WinControl* owner){return static_cast<NnPreferences*>(owner)->Own(new NnDropdownPopup);}
@@ -189,10 +209,14 @@ void Globals(NnPreferences& p){
     for(int id:{1400,1401,1495,1555,1498})p.OptionsA.push_back(Option(id));
     p.OptionsA.push_back(Option(1898,true));p.OptionsA.push_back(Option(777));
     p.MoveOptions();
-    assert(p.MiscOptions.size()==5&&p.OptionsA.size()==15&&p.OptionsA[0].Id==1894&&p.OptionsA[1].Id==1334);
-    assert(p.OptionsA[2].Id==-1&&p.OptionsA[3].Id==1898&&p.OptionsA[4].Id==777);
+    assert(p.MiscOptions.size()==5&&p.OptionsA.size()==15&&p.OptionsA[0].Id==1334);
+    assert(p.OptionsA[1].Id==1898&&p.OptionsA[2].Id==777);
 }
 void Enter(NnPreferences& p){p.EnterMiscPage();assert(p.CurPage==7&&p.bFlipping);p.EnterMiscPage();p.bFlipping=false;}
+FPrefMiscRow const& SettingRow(NnPreferences const& p,int setting){
+    for(auto const& row:p.MiscRows)if(row.Setting==setting)return row;
+    std::abort();
+}
 void Toggle(NnPreferences& p,int slot){
     auto* c=p.MiscCells[slot].Toggle;
     auto const before=p.MiscRows[p.MiscRowIndices[p.MiscTop+slot]].Value;
@@ -209,21 +233,23 @@ void Select(NnPreferences& p,int slot,unsigned value){
     assert(!p.MiscDropdown->IsOpen());
 }
 int main(){
-    NnPreferences mainLayout;mainLayout.OptionsA.assign(8,BlankOption());
-    mainLayout.OptionsA[4]=Option(1896,true);mainLayout.OptionsA[5]=Option(1501,false);
-    mainLayout.OptionsA[7]=Option(1897,true);mainLayout.MoveOptions();
-    assert(mainLayout.OptionsA[8].Id==1896&&mainLayout.OptionsA[9].Id==1501);
-    for(int i=3;i<8;++i) assert(mainLayout.OptionsA[i].Id==-1);
+    NnPreferences mainLayout;
+    mainLayout.OptionsA={Option(1894,true),Option(1334),Option(1332),BlankOption(),
+                         Option(1896,true),Option(1501),BlankOption(),Option(1897,true)};
+    mainLayout.MoveOptions();
+    assert(mainLayout.OptionsA[0].Id==1334 && mainLayout.OptionsA[1].Id==1332);
+    assert(mainLayout.OptionsA[MainPreferences::MouseRow].Id==1501);
+    for(int i=2;i<MainPreferences::MouseRow;++i) assert(mainLayout.OptionsA[i].Id==-1);
     for(int id:{1400,1401,1495,1555,1498})perf.push_back({id,1,1,Applied});
     NnPreferences p;Globals(p);assert(p.CreateMiscPage(-.3f,.205f,.077f));
     AssignGameSessionFlags(3);SetSavedRadarAutoMode(2);SetSavedAutoTurretsEnabled(true);SetSavedAutoTurretReserve(35);
     auto const baseline=server.word,writes=server.sends;
-    Enter(p);assert(!p.bDirty&&p.MiscRows.size()==17&&p.MiscRowIndices.size()==12);
+    Enter(p);assert(!p.bDirty&&p.MiscRows.size()==27&&p.MiscRowIndices.size()==12);
     assert(p.Title->caption==L"IDS238227");
     assert(p.MiscCells[10].Label->caption==L"IDS238240");
     assert(p.MiscCells[0].Label->offset[1]>.145f); // Another half-row closer to the tabs.
     for(int slot=0;slot<12;++slot) assert(!p.MiscCells[slot].Label->mockHidden);
-    assert(p.MiscRowIndices[0]==2); // The two help options moved to Navigation.
+    assert(p.MiscRows[p.MiscRowIndices[0]].Option.Id==1495); // The two help options moved to Navigation.
     for(int i=0;i<8;++i){auto& c=p.MiscCells[i];assert(!c.Label->mockHidden&&!c.Value->mockHidden);
         assert(c.Label->offset[2]==0&&c.ValueRule->offset[2]==0&&c.Cycle->offset[2]==-1);
         assert(c.Label->offset[0]+c.Label->width<c.ValueRule->offset[0]-c.ValueRule->half[0]);
@@ -239,7 +265,7 @@ int main(){
     assert(!p.MiscCells[9].Choice->mockHidden&&p.MiscCells[9].Toggle->mockHidden);
     assert(!p.MiscCells[11].Toggle->mockHidden); // All twelve General rows fit without scrolling.
     // Tilt is a degree selector on General, not a navigation toggle or save flag.
-    assert(p.MiscRows[13].Setting==8 && p.MiscRows[13].Tab==0);
+    assert(SettingRow(p,8).Setting==8 && SettingRow(p,8).Tab==0);
     assert(!p.MiscCells[8].Cycle->mockHidden && p.MiscCells[8].Toggle->mockHidden);
     assert(HudTilt::ConfiguredAngle()==0);
     // One upper/lower arrow step must increase/decrease the numeric value.
@@ -254,21 +280,21 @@ int main(){
     for(bool up:{false,true}){
         auto* cycle=p.MiscCells[8].Cycle;
         for(int i=0;i<60;++i){cycle->WheelStep(up);p.MiscProperty(0x3e,cycle,cycle->SetProperty(0x3b,0,0));}
-        assert(p.MiscRows[13].Value==(up?50:0));
+        assert(SettingRow(p,8).Value==(up?50:0));
     }
     p.MiscProperty(0x3e,p.MiscCells[8].Cycle,12);
-    assert(p.MiscRows[13].Value==12 && HudTilt::ConfiguredAngle()==0);
+    assert(SettingRow(p,8).Value==12 && HudTilt::ConfiguredAngle()==0);
     p.MiscProperty(0x26,p.MiscTabButtons[1],0);
     p.MiscProperty(0x26,p.MiscTabButtons[0],0);
-    assert(p.MiscRows[13].Value==12);
-    p.RevertMisc();assert(p.MiscRows[13].Value==0);
+    assert(SettingRow(p,8).Value==12);
+    p.RevertMisc();assert(SettingRow(p,8).Value==0);
     p.MiscProperty(0x3e,p.MiscCells[8].Cycle,99);
-    assert(p.MiscRows[13].Value==50);
+    assert(SettingRow(p,8).Value==50);
     assert(p.CommitMisc());p.SnapshotMisc();p.RefreshMiscRows();
     assert(HudTilt::ConfiguredAngle()==50 && server.sends==writes && navigationWrites==0);
     p.MiscProperty(0x26,p.DefaultsButton,0);
-    assert(p.MiscRows[13].Value==0 && HudTilt::ConfiguredAngle()==50);
-    p.RevertMisc();assert(p.MiscRows[13].Value==50);
+    assert(SettingRow(p,8).Value==0 && HudTilt::ConfiguredAngle()==50);
+    p.RevertMisc();assert(SettingRow(p,8).Value==50);
     p.MiscProperty(0x3e,p.MiscCells[8].Cycle,0);
     assert(p.CommitMisc());p.SnapshotMisc();p.RefreshMiscRows();
     assert(HudTilt::ConfiguredAngle()==0);
@@ -277,7 +303,7 @@ int main(){
         auto* cycle=p.MiscCells[slot].Cycle;
         for(bool up:{false,true}){
             for(int i=0;i<30;++i){cycle->WheelStep(up);p.MiscProperty(0x3e,cycle,cycle->SetProperty(0x3b,0,0));}
-            assert(p.MiscRows[slot+2].Value==(up?90:0));
+            assert(p.MiscRows[p.MiscRowIndices[slot]].Value==(up?90:0));
         }
     }
     p.RevertMisc();assert(server.sends==writes);
@@ -285,7 +311,7 @@ int main(){
     Select(p,3,1);Toggle(p,4);Toggle(p,5);Toggle(p,6);
     p.MiscProperty(0x3e,p.MiscCells[7].Cycle,18);
     assert(p.bDirty&&server.word==baseline&&server.sends==writes);
-    p.EnterMiscPage();assert(p.MiscRows[5].Value==1); // Frame updates do not reset edits.
+    p.EnterMiscPage();assert(SettingRow(p,0).Value==1); // Frame updates do not reset edits.
     p.LeaveMiscPage();assert(p.bConfirmMode&&p.MiscCells[0].Label->mockHidden);
     p.RevertMisc();p.ShowConfirmDialog(false);p.LeaveMiscPage();
     assert(!p.bDirty&&perf[2].Applied==1&&callbacks==2&&server.sends==writes);
@@ -297,11 +323,11 @@ int main(){
     assert(!GetSavedAutoTurretsEnabled(true)&&GetSavedAutoTurretReserve(0)==90);
     auto const committed=server.word,acceptedWrites=server.sends;
     p.MiscProperty(0x26,p.DefaultsButton,0);assert(p.bDirty&&server.sends==acceptedWrites);
-    assert(p.MiscRows[5].Value==0&&p.MiscRows[7].Value==1&&p.MiscRows[9].Value==35);
+    assert(SettingRow(p,0).Value==0&&SettingRow(p,2).Value==1&&SettingRow(p,4).Value==35);
     p.MiscProperty(0x26,p.CancelButton,0);
     assert(!p.bDirty&&server.word==committed&&server.sends==acceptedWrites&&perf[2].Applied==0);
     p.LeaveMiscPage();AssignGameSessionFlags(3);p.CurPage=1;Enter(p);
-    assert(p.MiscRows[5].Value==1&&p.MiscRows[7].Value==0&&p.MiscRows[9].Value==90);
+    assert(SettingRow(p,0).Value==1&&SettingRow(p,2).Value==0&&SettingRow(p,4).Value==90);
     NnPreferences main;main.bInGame=false;Globals(main);assert(main.CreateMiscPage(-.33f,.21f,.085f));Enter(main);
     auto const mainWrites=server.sends;
     assert(!main.MiscCells[8].Cycle->mockHidden);
@@ -316,48 +342,122 @@ int main(){
     main.CommitMisc();main.SnapshotMisc();main.RefreshMiscRows();
     assert(!GetWingCruiseAnimationEnabled()&&server.sends==mainWrites);
     main.MiscProperty(0x26,main.DefaultsButton,0);assert(perf[2].Applied==1);main.RevertMisc();assert(perf[2].Applied==0);
-    // Navigation edits survive tab switches, remain staged until Apply, persist
-    // across a fresh settings load and are available in the main menu too.
+    p.MiscProperty(0x26,p.MiscTabButtons[2],0);
+    assert(p.MiscTab==2 && p.MiscRowIndices.size()==12 && p.MiscTabTexts[2]->caption==L"IDS238310");
+    for(int slot=0;slot<12;++slot){
+        auto const& cell=p.MiscCells[slot];
+        bool sample=slot==5 || slot==11;
+        assert(cell.Label->mockHidden==sample && cell.Value->mockHidden==sample);
+        if(sample)assert(cell.Cycle->mockHidden && cell.Toggle->mockHidden && cell.Choice->mockHidden);
+        assert(cell.Label->offset[0]+cell.Label->width<cell.ValueRule->offset[0]-cell.ValueRule->half[0]);
+        if(slot)assert(p.MiscCells[slot-1].Choice->offset[1]-cell.Choice->offset[1]>.034f);
+    }
+    assert(p.MiscCells[0].Label->caption==L"IDS238490" && !p.MiscCells[0].Toggle->mockHidden);
+    assert(p.MiscCells[6].Label->caption==L"IDS238491" && !p.MiscCells[6].Choice->mockHidden);
+    assert(p.MiscCells[6].Value->caption==L"IDS238492");
+    assert(p.MiscCells[2].Value->caption==L"IDS238304" && p.MiscCells[8].Value->caption==L"IDS238303");
+    assert(p.MiscCells[4].Value->caption==L"0%" && p.MiscCells[10].Value->caption==L"25%");
+    p.DrawSubtitlePreviews();assert(samples.size()==2 && !samples[0].hud && samples[1].hud);
+    assert(samples[0].y-.019f>p.MiscCells[6].Choice->offset[1]+.015f);
+    assert(samples[0].y+.019f<p.MiscCells[4].Choice->offset[1]-.015f);
+    assert(samples[1].y-.019f>p.MiscSaveHint->offset[1]);
+    samples.clear();
+    for(int slot:{1,7,4,10}){
+        bool size=slot==1 || slot==7;
+        auto* cycle=p.MiscCells[slot].Cycle;
+        assert(!cycle->mockHidden && cycle->Step_==-5);
+        assert(p.MiscCells[slot].Label->offset[0]>p.MiscCells[slot<6?0:6].Label->offset[0]);
+        for(bool up:{true,false}){
+            for(int i=0;i<32;++i){cycle->WheelStep(up);p.MiscProperty(0x3e,cycle,cycle->SetProperty(0x3b,0,0));}
+            assert(cycle->Value_==(size?(up?200:50):(up?100:0)));
+        }
+    }
+    Toggle(p,0);Select(p,6,0);assert(p.MiscCells[6].Value->caption==L"IDS238260");
+    p.DrawSubtitlePreviews();assert(samples.empty());
+    Select(p,6,2);Select(p,2,0);Select(p,8,1);Select(p,3,4);Select(p,9,2);
+    p.DrawSubtitlePreviews();assert(samples.size()==1 && samples[0].hud);
+    samples.clear();
+    assert(p.MiscCells[3].Value->TextColour==NativeSubtitles::ColorTint(NativeSubtitles::Pink));
+    assert(p.MiscCells[9].Value->TextColour==NativeSubtitles::ColorTint(NativeSubtitles::Yellow));
+    assert(p.bDirty && NativeSubtitles::CutsceneEnabled() && NativeSubtitles::GetSpaceMode()==1);
+    p.MiscProperty(0x26,p.CancelButton,0);
+    assert(!p.bDirty && p.MiscCells[1].Value->caption==L"100%" && p.MiscCells[7].Value->caption==L"100%");
+    Select(p,6,2);Select(p,2,0);Select(p,8,1);Select(p,3,4);Select(p,9,2);
+    p.MiscProperty(0x3e,p.MiscCells[1].Cycle,125);
+    p.MiscProperty(0x3e,p.MiscCells[7].Cycle,85);
+    p.MiscProperty(0x3e,p.MiscCells[4].Cycle,40);
+    p.MiscProperty(0x3e,p.MiscCells[10].Cycle,55);
+    p.DrawSubtitlePreviews();assert(samples.size()==2);
+    auto a=samples[0].style,b=samples[1].style;
+    assert(a.size==125 && a.face==0 && a.color==4 && a.transparency==40);
+    assert(b.size==85 && b.face==1 && b.color==2 && b.transparency==55);
+    samples.clear();
+    Toggle(p,0);
+    p.MiscProperty(0x26,p.MiscTabButtons[0],0);
+    p.DrawSubtitlePreviews();assert(samples.empty());
+    assert(!p.MiscCells[11].Label->mockHidden && p.MiscCells[3].Value->TextColour==G_NnPaletteArgb_679bb0);
+    p.MiscProperty(0x26,p.MiscTabButtons[2],0);
+    assert(p.MiscCells[6].Value->caption==L"IDS238493" && p.MiscCells[7].Value->caption==L"85%");
+    assert(p.CommitMisc());p.SnapshotMisc();p.RefreshMiscRows();
+    assert(!NativeSubtitles::CutsceneEnabled() && NativeSubtitles::GetSpaceMode()==2);
+    assert(NativeSubtitles::Get(NativeSubtitles::CutsceneSize)==125 && NativeSubtitles::Get(NativeSubtitles::SpaceSize)==85);
+    assert(NativeSubtitles::Get(NativeSubtitles::CutsceneTransparency)==40 && NativeSubtitles::Get(NativeSubtitles::SpaceTransparency)==55);
+    p.MiscProperty(0x26,p.DefaultsButton,0);
+    assert(p.MiscCells[2].Value->caption==L"IDS238304" && p.MiscCells[8].Value->caption==L"IDS238303");
+    assert(p.MiscCells[3].Value->caption==L"IDS238305" && p.MiscCells[9].Value->caption==L"IDS238306");
+    assert(p.MiscCells[4].Value->caption==L"0%" && p.MiscCells[10].Value->caption==L"25%");
+    p.RevertMisc();
+    assert(p.MiscCells[1].Value->caption==L"125%" && p.MiscCells[7].Value->caption==L"85%");
     p.MiscProperty(0x26,p.MiscTabButtons[1],0);
-    assert(p.MiscTab==1&&p.MiscRowIndices.size()==5&&p.MiscRowIndices[0]==0&&p.MiscRowIndices[1]==1);
-    assert(p.MiscRowIndices[2]==10&&p.MiscRows[10].Value==1);
-    assert(!p.MiscCells[2].Choice->mockHidden&&p.MiscCells[2].Cycle->mockHidden&&p.MiscCells[5].Label->mockHidden);
+    p.DrawSubtitlePreviews();assert(samples.empty());
+    assert(p.MiscTab==1 && p.MiscRowIndices.size()==5 && p.MiscTabTexts[1]->caption==L"IDS238229");
+    assert(p.MiscRows[p.MiscRowIndices[0]].Option.Id==1400 && p.MiscRows[p.MiscRowIndices[1]].Option.Id==1401);
+    assert(p.MiscRows[p.MiscRowIndices[2]].Setting==5 && SettingRow(p,5).Value==1);
+    assert(!p.MiscCells[2].Choice->mockHidden && !p.MiscCells[4].Toggle->mockHidden);
     for(bool up:{true,false}) {
         Select(p,2,up?0:1);
-        assert(p.MiscRows[10].Value==(up?0.f:1.f));
+        assert(SettingRow(p,5).Value==(up?0.f:1.f));
     }
     Toggle(p,0);Select(p,2,0);Toggle(p,3);Toggle(p,4);
     assert(navigationWrites==0&&NavigationSettings::Get(NavigationSettings::Autopilot)==1);
     p.MiscProperty(0x26,p.MiscTabButtons[0],0);assert(p.bDirty);
-    p.MiscProperty(0x26,p.MiscTabButtons[1],0);assert(p.MiscRows[10].Value==0);
+    p.MiscProperty(0x26,p.MiscTabButtons[1],0);assert(SettingRow(p,5).Value==0);
     p.RevertMisc();assert(navigationWrites==0&&perf[0].Applied==1);
     Select(p,2,0);Toggle(p,3);Toggle(p,4);
+    p.MiscProperty(0x26,p.MiscTabButtons[2],0);
+    Toggle(p,0);
+    p.MiscProperty(0x26,p.MiscTabButtons[1],0);
     failNavigationWrite=true;assert(!p.CommitMisc()&&p.MiscSaveFailed&&p.bDirty);
     assert(navigationWrites==0&&NavigationSettings::Get(NavigationSettings::Generator)==1);
+    assert(!NativeSubtitles::CutsceneEnabled());
     failNavigationWrite=false;assert(p.CommitMisc());p.SnapshotMisc();p.RefreshMiscRows();
+    assert(NativeSubtitles::CutsceneEnabled());
     assert(!p.bDirty&&navigationWrites==3&&navigationIni["route_generator"]=="retail");
     NavigationSettings::loaded=false;for(auto& value:NavigationSettings::values)value=-1;
     assert(!NavigationSettings::Get(NavigationSettings::Generator)&&!NavigationSettings::Get(NavigationSettings::Autopilot)&&!NavigationSettings::Get(NavigationSettings::AutoDock));
     main.MiscProperty(0x26,main.MiscTabButtons[1],0);
     for(int i=0;i<5;++i)assert(!main.MiscCells[i].Label->mockHidden);
     assert(!main.MiscCells[2].Choice->mockHidden&&!main.MiscCells[3].Toggle->mockHidden);
-    p.MiscProperty(0x26,p.DefaultsButton,0);assert(p.bDirty&&p.MiscRows[10].Value==1&&p.MiscRows[11].Value==1&&p.MiscRows[12].Value==1);
+    p.MiscProperty(0x26,p.DefaultsButton,0);assert(p.bDirty&&SettingRow(p,5).Value==1&&SettingRow(p,6).Value==1&&SettingRow(p,7).Value==1);
     assert(navigationWrites==3&&perf[2].Applied==0); // Defaults only affect the selected tab.
-    p.RevertMisc();assert(p.MiscRows[10].Value==0);
+    p.RevertMisc();assert(SettingRow(p,5).Value==0);
     // Opening/cancelling a list changes nothing; tab changes discard its owner
     // so a stale choice notification cannot edit the newly visible row.
     p.MiscProperty(0x26,p.MiscCells[2].Choice,0);assert(p.MiscDropdown->IsOpen());
     p.MiscProperty(0x26,p.MiscTabButtons[0],0);assert(!p.MiscDropdown->IsOpen());
-    float const generator=p.MiscRows[10].Value;
-    p.MiscProperty(0x3e,p.MiscDropdown,1);assert(p.MiscRows[10].Value==generator);
+    float const generator=SettingRow(p,5).Value;
+    p.MiscProperty(0x3e,p.MiscDropdown,1);assert(SettingRow(p,5).Value==generator);
     NnPreferences seed;seed.bSeedMode=true;seed.OptionsA={Option(1897,true),Option(1400)};seed.MoveOptions();
     assert(seed.OptionsA.size()==2&&seed.MiscOptions.empty());
-    puts("PASS: General/Navigation tabs; help migration; generator/F2/autodock persistence, Apply/Cancel/defaults and write failure; main-menu access; native widgets, HUD save isolation and page lifecycle");
+    puts("PASS: General, Navigation, Subtitles, transparency and two independent previews; help migration; generator/F2/autodock persistence, Apply/Cancel/defaults and write failure; main-menu access; native widgets, HUD save isolation and page lifecycle");
 }
 '''
+native = (repo / 'src/freelancer/Client/native_subtitles.cpp').read_text(encoding='ascii')
+subtitles = 'namespace NativeSubtitles {\n' + native[native.index('    struct Preference\n'):native.index('    bool SpaceArea(')]
+subtitles += native[native.index('int Default(Setting'):native.index('void WritePreferences(')] + '}\n'
 navigation = re.sub(r'^#include[^\n]*\n', '', (repo / 'src/freelancer/Client/navigation_settings.cpp').read_text(), flags=re.M)
 navigation_header = (repo / 'src/freelancer/Client/navigation_settings.h').read_text().replace('#pragma once','')
-(out / 'check.cpp').write_text(stub + options + controls + navigation_header + navigation + scroll_methods +
+(out / 'check.cpp').write_text(stub + options + controls + subtitles + navigation_header + navigation + scroll_methods +
     'intptr_t UiScroll::SetProperty(int Msg,uintptr_t A,uintptr_t B){switch(Msg){\n' + scroll_cases +
     'default:return WinControl::SetProperty(Msg,A,B);}}\n' + rows + page +
     'void NnPreferences::MoveOptions(){\n' + move + '}\n' + source + checks)

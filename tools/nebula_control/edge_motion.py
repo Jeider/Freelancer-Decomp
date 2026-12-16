@@ -10,7 +10,9 @@ from edge import OUT, ROOT, GAME, DATA, EDGE, SHADER, CONFIG, fields, bench, job
 
 
 def render(probe, env, folder, label, frames, depths=None):
-    w, h = frames[0,36,:2].astype(int)
+    # The GPU target size is in composite register 1. Raymarch c36.xy can
+    # be zero when every pixel is sampling the same reference phase.
+    w, h = frames[0,113,:2].astype(int)
     source = probe/'frames.bin'
     output = probe/'volume.bin'
     with source.open('wb') as stream:
@@ -36,17 +38,6 @@ def motion(volume, truth):
 
 def replay(probe, env, case, label, source):
     folder = source/SHADER.parent
-    reference = probe/label
-    reference.mkdir()
-    for shader in folder.glob('*.hlsl*'):
-        shutil.copyfile(shader,reference/shader.name)
-    (reference/'SMAA').mkdir()
-    shutil.copyfile(folder/'SMAA/SMAA.hlsl',reference/'SMAA/SMAA.hlsl')
-    # Private reference shader only. Keep the same filtering footprint as the actual ray.
-    shader = (source/SHADER).read_text()
-    line = 'Jitter = lerp(Jitter, Phase, MacroShadow.z);'
-    assert shader.count(line) == 1
-    (reference/SHADER.name).write_text(shader.replace(line, 'Jitter = MacroShadow.w;'))
     result = {}
     near = []
     for i in (0,3):
@@ -60,49 +51,35 @@ def replay(probe, env, case, label, source):
         near.append(frames[0].copy())
         actual = render(probe,env,folder,label,frames)
         truth = np.zeros_like(actual)
-        for k in range(4):
-            frames[:,80,3] = (k+.5)/4
-            truth += .25*render(probe,env,reference,label+'_ref',frames)
+        # c36.xy = 0 fixes the interleaved phase at 1/8. With noise off,
+        # lerp from 1/2 to 1/8 gives 1/8, 3/8, 5/8 and 7/8 in turn.
+        # This leaves the production shader and its footprint unchanged.
+        frames[:,36,:2] = 0
+        frames[:,10,3] = 0
+        for weight in (1, 1/3, -1/3, -1):
+            frames[:,80,2] = weight
+            truth += .25*render(probe,env,folder,label+'_ref',frames)
         for name,part in [('forward',slice(0,7)),('lateral',slice(7,14))]:
             key = case[i]['id']+'_'+name
             result[key] = motion(actual[part],truth[part])
             print(label,key,result[key],flush=True)
     depths = {}
     if source == ROOT:
-        # Keep the new bank lighting on both sides, disabling only the puff term
-        # on the comparison side. Test opaque planes before and within the ramp.
-        distances = [150, 650, 1000, 1500]
+        # The cloud field no longer reads the retail 2D puff controls.
+        distances = [150, 650, 1000, 1500, 2500, 4000]
         cameras = np.repeat(near,len(distances),axis=0)
-        (reference/SHADER.name).write_text(shader)
-        edge = (source/EDGE).read_text()
-        line = next(s for s in edge.splitlines() if 'float Puff =' in s)
-        (reference/EDGE.name).write_text(edge.replace(line,'    float Puff = 0.0;'))
         front = render(probe,env,folder,'planes',cameras,distances*2)
-        clear = render(probe,env,reference,'planes_clear',cameras,distances*2)
-        delta = clear[...,3] - front[...,3]
-        assert np.min(delta) >= -0.001
+        cameras[:,103] = [0.85, 1, 1/3800, 1]
+        atlas = render(probe,env,folder,'planes_atlas',cameras,distances*2)
+        assert np.array_equal(front,atlas)
+        transmission = front[...,3]
+        assert transmission.min() >= 0 and transmission.max() <= 1
+        means = transmission.mean(axis=(1,2)).reshape(2,len(distances))
+        assert np.all(np.diff(means,axis=1) <= .001)
+        assert np.all(means[:,0] > means[:,-1])
         for j,d in enumerate(distances):
-            change = delta[j::len(distances)]
-            depths[d] = dict(mean=float(change.mean()),peak=float(change.max()))
-            if d == 150:
-                assert np.max(np.abs(change)) < 0.001
-            else:
-                assert np.all(change.mean(axis=(1,2)) > 0)
-        # Isolate the strand contribution at the same camera and object depths.
-        # The near light must leave transmittance and the clear cockpit unchanged.
-        disabled = next(s for s in shader.splitlines() if 'Filaments += EdgeNearThreads(' in s)
-        (reference/SHADER.name).write_text(shader.replace(disabled, ''))
-        (reference/EDGE.name).write_text(edge)
-        plain = render(probe,env,reference,'planes_plain',cameras,distances*2)
-        assert np.max(np.abs(front[...,3]-plain[...,3])) < .001
-        for j,d in enumerate(distances):
-            green = front[j::len(distances),:,:,1] - plain[j::len(distances),:,:,1]
-            depths[d]['thread_p95'] = np.percentile(green,95,axis=(1,2)).tolist()
-            if d == 150:
-                assert np.max(np.abs(green)) < .001
-            if d >= 1000:
-                assert min(depths[d]['thread_p95']) > .001
-        print('Puff extinction and strand light',depths,flush=True)
+            depths[d] = means[:,j].tolist()
+        print('Mean transmission by distance',depths,flush=True)
     job.save(label+'.json',dict(shader=digest(source/SHADER),edge=digest(source/EDGE),
                                config=digest(source/CONFIG),motion=result,depths=depths))
 

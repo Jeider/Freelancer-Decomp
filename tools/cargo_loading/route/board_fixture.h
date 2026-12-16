@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <set>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -15,6 +16,8 @@ constexpr unsigned kWin3DActive=1, kWin3DVisible=2, kWin3DPickable=8;
 struct FWin3DMouseEvent {int Field0, Field1;};
 struct FmtStr {
     unsigned Id=0;
+    unsigned number=0;
+    void append_int(unsigned value){number=value;}
     void begin_mad_lib(unsigned Value) {Id=Value;}
     void end_mad_lib() {}
 };
@@ -83,6 +86,8 @@ struct WinControl : Win3D {
         }
         return 1;
     }
+    WinControl* CreateShipViewControl(char const*,float const*,float const*,float const*,float const*,
+                                      char const*,bool,bool,unsigned const*,unsigned const*);
     template<class T> T* Add(char const* Name,float const* Pos) {
         auto* C=new T;C->Create(this,nullptr);C->SetName(Name);
         memcpy(C->Offset,Pos,sizeof(C->Offset));return C;
@@ -103,11 +108,49 @@ struct WinControl : Win3D {
     RichTextWin* CreateRichTextWin(char const*,float,float,float const*,bool);
 };
 WinControl* Win3D::AsWinControl() {return static_cast<WinControl*>(this);}
+unsigned MouseButtons=0;
+unsigned GetClientMouseButtons(){return MouseButtons;}
+char const* NomadExeDirectory(){return ".\\";}
+struct ShipViewControl : WinControl {
+    float ViewOffset[3]{};
+    void SetViewSize(float const* size){memcpy(HalfExtents,size,sizeof(HalfExtents));}
+    bool LoadMesh(char const* path,char const* mat,bool fixed,bool dp){
+        assert(!fixed && !dp);
+        SetMesh(path,mat);++loads;return true;
+    }
+    unsigned ship=0,loads=0,starts=0,moves=0;
+    float Ypr[3]{}, FovY=25.f;
+    unsigned measured=0,centered=0;
+    void MeasureHull(){assert((ship || !MeshPath.empty()) && loads>measured);++measured;}
+    void CenterHullCamera(float margin){assert(measured==loads && margin==.08f);++centered;}
+    bool LoadShip(unsigned const* id,bool fixed,bool dp){
+        assert(!fixed && !dp);
+        ++loads;ship=*id;return true;
+    }
+    void SetObjectYpr(float const* angles){memcpy(Ypr,angles,sizeof(Ypr));}
+    void SetDragYpr(float const* angles){assert(!memcmp(Ypr,angles,sizeof(Ypr)));}
+    bool HitTest(float const* ray){
+        return std::abs(ray[0]*Offset[2]/ray[2]-Offset[0])<HalfExtents[0] &&
+               std::abs(ray[1]*Offset[2]/ray[2]-Offset[1])<-HalfExtents[1];
+    }
+    void DragRotate(bool start){if(start)++starts;else ++moves;}
+};
+WinControl* WinControl::CreateShipViewControl(char const* name,float const*,float const* pos,float const*,
+    float const* half,char const*,bool,bool,unsigned const*,unsigned const*) {
+    auto* view=Add<ShipViewControl>(name,pos);
+    memcpy(view->ViewOffset,pos,sizeof(view->ViewOffset));view->SetViewSize(half);return view;
+}
 struct NnTextControl : WinControl {
     void SetIds(unsigned Id) {TextIds=Id;}
     void SetText(wchar_t const* value) {Text=value;}
 };
-struct UiScroll : WinControl {};
+struct UiScroll : WinControl {
+    int last=0;
+    intptr_t SetProperty(int message,uintptr_t a,uintptr_t b) override {
+        if(message==0x37)last=static_cast<int>(b);
+        return WinControl::SetProperty(message,a,b);
+    }
+};
 struct RichTextWin : WinControl {};
 WinControl* WinControl::CreateTextControl(char const* Name,char const*,float const* Pos,char const*,
     float W,float H,float,unsigned Id,int,int,int) {
@@ -138,12 +181,56 @@ void HudRemoveCancelHandler(void*,int) {--CancelCount;}
 unsigned Revision=1;
 unsigned GetGameSessionLoadRevision() {return Revision;}
 CargoRoute::Packet Response;
-CargoRoute::Itinerary OfferTrip,SecondTrip,MinerTrip,GasTrip;
-CargoRoute::Packet Second,MinerOffer,GasOffer;
+CargoRoute::Itinerary OfferTrip,SecondTrip,MinerTrip,GasTrip,FoundryTrip;
+CargoRoute::Packet Second,MinerOffer,GasOffer,FoundryOffer,MarpingenOffer,SolarOffer;
 unsigned AcceptedOffer=0;
+unsigned ExtraCount=0;
+unsigned selectedShip=0;
+bool Exchanging=false;
 bool CargoRouteRequest(CargoRoute::Packet& P) {
+    if(P.command==CargoRoute::Command::Ships) {
+        auto& fleet=*reinterpret_cast<CargoRoute::ShipList*>(P.buffer);
+        fleet.count=12;fleet.selected=selectedShip;
+        fleet.preview={{105.f,-23.f,5.f},24.f,.08f};
+        fleet.ships[0]={1,0,0,2,9001};fleet.ships[1]={2,0,0,4,9002};
+        for(unsigned n=2;n<12;++n)fleet.ships[n]={3,100+n,(n-1)*2,(n-1)*4,9003};
+        P.result=CargoRoute::Result::Ready;return true;
+    }
+    if(P.command==CargoRoute::Command::SelectShip) {
+        if(Exchanging){P.result=CargoRoute::Result::Exchanging;return true;}
+        selectedShip=P.offer;P.result=CargoRoute::Result::Granted;return true;
+    }
+    if(P.buffer && P.bufferSize==sizeof(CargoRoute::TerminalActions)) {
+        auto& actions=*reinterpret_cast<CargoRoute::TerminalActions*>(P.buffer);
+        actions.ships=!Exchanging;
+        actions.exchanging=Exchanging;
+        actions.selectedShip=selectedShip;
+    }
     if(P.command==CargoRoute::Command::Accept) {++Accepts;AcceptedOffer=P.offer;P.result=CargoRoute::Result::Granted;}
     else {
+        if(P.offer>=1000 && P.offer<1000+ExtraCount) {
+            unsigned id=P.offer;
+            if(P.buffer && P.bufferSize==sizeof(OfferTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=OfferTrip;
+            P=Response;
+            P.offer=id;
+            P.alternative=id+1<1000+ExtraCount?id+1:0;
+            P.title=300000+id;
+            P.description=400000+id;
+            P.reward=id;
+            return true;
+        }
+        if(P.offer && P.offer==SolarOffer.offer) {
+            if(P.buffer && P.bufferSize==sizeof(SecondTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=SecondTrip;
+            P=SolarOffer;return true;
+        }
+        if(P.offer && P.offer==MarpingenOffer.offer) {
+            if(P.buffer && P.bufferSize==sizeof(FoundryTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=FoundryTrip;
+            P=MarpingenOffer;return true;
+        }
+        if(P.offer && P.offer==FoundryOffer.offer) {
+            if(P.buffer && P.bufferSize==sizeof(FoundryTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=FoundryTrip;
+            P=FoundryOffer;return true;
+        }
         if(P.offer && P.offer==GasOffer.offer) {
             if(P.buffer && P.bufferSize==sizeof(GasTrip))*reinterpret_cast<CargoRoute::Itinerary*>(P.buffer)=GasTrip;
             P=GasOffer;return true;
@@ -185,6 +272,8 @@ void GetIdsStringWWithRawFallback(unsigned id,wchar_t* out,int length) {
     swprintf_s(out,length,L"IDS%u",id);
 }
 namespace Archetype {
+    struct Ship {unsigned Nickname;};
+    Ship* GetShip(unsigned id) {static Ship hull;assert(id>=1 && id<=3);hull.Nickname=id;return &hull;}
     struct Commodity {unsigned IdsName;};
     Commodity* GetEquipment(unsigned id) {
         static Commodity good;

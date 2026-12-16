@@ -9,6 +9,7 @@
 #include "font.h"
 #include "font_imp.h"
 #include "font_string.h"
+#include "language_fonts.h"
 #include "pixel_format.h"
 
 #include "DALib.h"
@@ -409,6 +410,9 @@ unsigned char FontAtlasRasterize(FontStringChild* This, unsigned char bSkipSizeC
 
     // 00412a44..00412c6a: the raw extents walk the grid -- row count and column count follow
     // the extents alone (no null test on the page links).
+    // Shape the same complete logical line for every tile, including mixed-direction text.
+    UINT const Length = This->Text_ ? static_cast<UINT>(wcslen(This->Text_)) : 0u;
+    UINT const Options = ETO_OPAQUE | (LanguageFonts::RightToLeft(This->Text_) ? ETO_RTLREADING : 0);
     for (int LeftH = RawH; LeftH > 0; LeftH -= static_cast<int>(G_AtlasMaxH))
     {
         unsigned TileH = static_cast<unsigned>(LeftH); // [ESP+0x10]
@@ -435,11 +439,7 @@ unsigned char FontAtlasRasterize(FontStringChild* This, unsigned char bSkipSizeC
             Clip.right = static_cast<LONG>(TileW);
             Clip.bottom = static_cast<LONG>(TileH);
 
-            // 00412a98..00412ad4: ExtTextOutW (through the unicows thunk FUN_005b7420) at the
-            // negated offset, option 2 (ETO_OPAQUE), the text (+4) with its wcslen (0 for null).
-            UINT const Length =
-                This->Text_ != nullptr ? static_cast<UINT>(wcslen(This->Text_)) : 0u;
-            if (ExtTextOutW(G_AtlasDc, -SrcX, -SrcY, ETO_OPAQUE, &Clip, This->Text_, Length,
+            if (ExtTextOutW(G_AtlasDc, -SrcX, -SrcY, Options, &Clip, This->Text_, Length,
                             nullptr) == FALSE)
             {
                 // 00412ade..00412c2a

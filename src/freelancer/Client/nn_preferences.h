@@ -33,6 +33,7 @@
 
 #include "wincontrol_base.h"
 #include "graphics_settings.h"
+#include "native_subtitles.h"
 
 #include <stddef.h>
 #include <vector>
@@ -62,8 +63,8 @@ static_assert(sizeof(FPrefOption) == 0x18, "retail optlist row is 0x18 bytes");
 
 struct FPrefMiscRow
 {
-    int Setting = -1; // -1: original PerfOption; 0..4: per-save HUD; 5..7: navigation; 8: HUD tilt.
-    int Tab = 0; // General or Navigation.
+    int Setting = -1; // -1: original PerfOption; 0..4: per-save HUD; 5..7: navigation; 8..11: interface; 12+: subtitles.
+    int Tab = 0; // General, Navigation or Subtitles.
     FPrefOption Option = {};
     float Value = 0, Original = 0;
 };
@@ -247,17 +248,25 @@ public:
     std::vector<FPrefOption> MiscOptions;
     std::vector<FPrefMiscRow> MiscRows;
     std::vector<WinControl*> MiscWidgets;
-    static constexpr int MiscVisibleRows = 12;
+    static constexpr int MiscVisibleRows = NativeSubtitles::SettingCount + 2;
+    static constexpr int MiscTabCount = 3;
     FPrefMiscCell MiscCells[MiscVisibleRows];
     int MiscTop = 0;
     int MiscTab = 0;
     bool MiscSaveFailed = false;
-    WireButtonControl* MiscTabButtons[2] = {};
-    NnTextControl* MiscTabTexts[2] = {};
+    WireButtonControl* MiscTabButtons[MiscTabCount] = {};
+    NnTextControl* MiscTabTexts[MiscTabCount] = {};
+    int PreviewLanguage = -1;
+    NativeSubtitles::Preview CutscenePreview;
+    NativeSubtitles::Preview SpacePreview;
     NnTextControl* MiscSaveHint = nullptr;
     std::vector<int> MiscRowIndices;
     NnDropdownPopup* MiscDropdown = nullptr;
     int MiscDropdownRow = -1;
+    FPrefMiscCell TextLanguageCell;
+    NnDropdownPopup* TextLanguageDropdown = nullptr;
+    int TextLanguageValue = 0;
+    float TextLanguageTop = 0;
     Win3D* CustomizationWindow = nullptr;
     std::vector<WinControl*> CustomizationWidgets;
     WireButtonControl* CustomizationButtons[2] = {};
@@ -275,14 +284,12 @@ public:
     int GraphicsOriginal[GraphicsSettings::Count] = {};
     std::vector<WinControl*> GraphicsWidgets;
     NnTextControl* GraphicsHint = nullptr;
+    NnTextControl* TradeLaneRestartHint = nullptr;
     NnDropdownPopup* GraphicsDropdown = nullptr;
     int GraphicsDropdownRow = -1;
     UiScroll* GraphicsScroll = nullptr;
     WinControl* GraphicsInteriorSeparator = nullptr;
     int GraphicsFirstRow = 0;
-    FPrefMiscCell SubtitleCells[2];
-    bool SubtitlesValue=true,SubtitlesOriginal=true;
-    int SpaceSubtitlesValue=0,SpaceSubtitlesOriginal=0;
     FPrefMiscCell ColorGradeCell;
     int ColorGradeValue=0,ColorGradeOriginal=0;
 #ifdef FREELANCER_DLSS5
@@ -313,11 +320,16 @@ private:
     void DrawGraphicsDropdown();
     bool VideoModeProperty(int msg, Win3D* source, uintptr_t value);
     bool CreateMiscPage(float columnX, float columnY, float step);
+    bool CreateTextLanguageRow(float top);
+    void SetTextLanguageHidden(bool hidden);
+    void SetTextLanguageValue(int choice);
+    bool TextLanguageProperty(int msg, Win3D* source, uintptr_t value);
     void EnterMiscPage();
     void LeaveMiscPage();
     void SetMiscHidden(bool hidden);
     void RefreshMiscRows();
     void CloseMiscDropdown();
+    void DrawSubtitlePreviews();
     void DrawMiscDropdown();
     void SnapshotMisc();
     bool CommitMisc();

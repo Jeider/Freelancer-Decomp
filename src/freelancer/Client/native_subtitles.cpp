@@ -5,6 +5,8 @@
 #include "common_misc.h"
 #include "dacom.h"
 #include "font_imp.h"
+#include "language_fonts.h"
+#include "story_language.h"
 #include "font_string.h"
 #include "globals.h"
 #include "nn_ui_pulse.h"
@@ -15,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cwchar>
 #include <filesystem>
 #include <memory>
 #include <unordered_map>
@@ -24,12 +27,32 @@ namespace NativeSubtitles
 namespace
 {
     Database Entries;
-    std::unordered_map<void*, Playback> Playing;
+    Database Translation;
+
+    // Keep the lookup keys and clock while the preferences menu pauses a line.
+    struct ActiveLine
+    {
+        std::pair<unsigned, unsigned> voice = {};
+        std::wstring file;
+        Playback play = {};
+        bool translated = false;
+
+        void SelectText()
+        {
+            auto original = Entries.voices.find(voice);
+            auto localized = Translation.voices.find(voice);
+            auto const* base = original == Entries.voices.end() ? Entries.FindFile(file) : &original->second;
+            auto const* replacement = localized == Translation.voices.end() ? Translation.FindFile(file) : &localized->second;
+            translated = replacement && (!base || (base->area != L"News" && base->area != L"Debug"));
+            play.entry = translated ? replacement : base;
+        }
+    };
+    std::unordered_map<void*, ActiveLine> Playing;
     unsigned long long Order = 0;
     bool Loaded = false;
     std::unique_ptr<ScaledFont> SizedFont;
     std::vector<std::unique_ptr<FFontString>> Lines;
-    std::wstring LastText;
+    std::wstring LastText, LastLanguage;
     int LastWidth = 0, LastHeight = 0;
     IFont* LastBaseFont = nullptr;
     int LastSizePercent = 0, LastGeneration = 0;
@@ -44,11 +67,37 @@ namespace
         result.pop_back();
         return result;
     }
+    void LoadTranslation(int choice)
+    {
+        Database selected;
+        if (choice != StoryLanguage::GameLanguage)
+        {
+            char const* code = StoryLanguage::Code(choice);
+            std::string section = std::string("Language.") + code;
+            std::string name = std::string("subtitles_") + code + ".xml";
+            if (choice != StoryLanguage::Russian && choice != StoryLanguage::English)
+                name = "..\\DATA_EXTRA\\SUBTITLES\\" + name;
+            char configured[MAX_PATH] = {};
+            NomadConfigString(section.c_str(), "subtitles_xml", name.c_str(), configured, sizeof(configured));
+            auto path = std::filesystem::path(Wide(NomadExeDirectory())) / Wide(configured);
+            std::wstring error;
+            if (!ReadXml(path.c_str(), selected, error))
+                FDUMP(0x100002, "Native subtitles: %ls: %ls", path.c_str(), error.c_str());
+            else if (selected.language.empty())
+                selected.language = Wide(code);
+        }
+
+        Translation = std::move(selected);
+        for (auto& pair : Playing)
+            pair.second.SelectText();
+    }
+
     void Load()
     {
         if (Loaded) return;
         Loaded = true;
         if (!NomadConfigInt("Subtitles", "enabled", 1)) return;
+        LoadTranslation(StoryLanguage::Get());
         char path[MAX_PATH] = {};
         NomadLegacyLanguageString("subtitles_xml", "", path, sizeof(path));
         char configured[MAX_PATH] = {};
@@ -95,25 +144,48 @@ namespace
 
 namespace
 {
+    struct Preference
+    {
+        char const* key;
+        int initial, minimum, maximum;
+    };
+    constexpr Preference Options[] = {
+        {"cutscenes", 1, 0, 1},
+        {"cutscene_size_percent", 100, MinSize, MaxSize},
+        {"cutscene_font", Smooth, Square, Smooth},
+        {"cutscene_color", White, White, Pink},
+        {"cutscene_transparency", 0, 0, 100},
+        {"space", DefaultSpaceMode, SpaceOff, AboveRadar},
+        {"space_size_percent", 100, MinSize, MaxSize},
+        {"space_font", Square, Square, Smooth},
+        {"space_color", Blue, White, Pink},
+        {"space_transparency", 25, 0, 100}
+    };
+    static_assert(sizeof(Options) / sizeof(Options[0]) == SettingCount);
+
     struct Preferences
     {
-        bool cutscenes = true;
-        int space = DefaultSpaceMode;
+        int values[SettingCount];
+
+        Preferences()
+        {
+            char directory[MAX_PATH] = {}, path[MAX_PATH] = {};
+            if (GetUserDataPath(directory))
+                _snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\PerfOptions.ini", directory);
+            for (int i = 0; i < SettingCount; ++i)
+            {
+                auto const& option = Options[i];
+                int value = option.initial;
+                if (*path) value = int(GetPrivateProfileIntA("Subtitles", option.key, value, path));
+                values[i] = value >= option.minimum && value <= option.maximum ? value : option.initial;
+            }
+        }
     };
 
     Preferences& Settings()
     {
-        // Load both values before SavePerfOptions opens the file for writing.
-        static Preferences prefs = [] {
-            Preferences result;
-            char directory[MAX_PATH] = {}, path[MAX_PATH] = {};
-            if (!GetUserDataPath(directory)) return result;
-            _snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\PerfOptions.ini", directory);
-            result.cutscenes = GetPrivateProfileIntA("Subtitles", "cutscenes", 1, path) != 0;
-            unsigned mode = GetPrivateProfileIntA("Subtitles", "space", DefaultSpaceMode, path);
-            if (mode <= AboveRadar) result.space = int(mode);
-            return result;
-        }();
+        // Load the entire section before SavePerfOptions opens the file for writing.
+        static Preferences prefs;
         return prefs;
     }
 
@@ -122,50 +194,72 @@ namespace
         return area == L"Ingame" || area == L"Ingame_BG" || area == L"Ingame_NN";
     }
 
-    IFont* SubtitleFont(bool onHud)
+    IFont* BaseFont(int face)
     {
         char name[64] = "Normal";
-        if (!onHud) NomadConfigString("Subtitles", "font", "Normal", name, sizeof(name));
-        auto* base = FindMenuFontImp(name);
-        if (!base) return nullptr;
+        if (face == Smooth)
+            NomadConfigString("Subtitles", "font", "ConfirmPlayerText", name, sizeof(name));
+        return FindMenuFontImp(name);
+    }
 
-        int percent = NomadConfigInt("Subtitles", onHud ? "space_size_percent" : "cutscene_size_percent", 100);
-        if (percent < 50 || percent > 200) percent = 100;
-        if (base != LastBaseFont || percent != LastSizePercent || LastGeneration != G_FontLayoutGeneration)
+    IFont* SubtitleFont(bool onHud, std::wstring const& language)
+    {
+        int const face = Get(onHud ? SpaceFont : CutsceneFont);
+        auto* base = BaseFont(face);
+        if (!base) return nullptr;
+        int const percent = Get(onHud ? SpaceSize : CutsceneSize);
+        if (base != LastBaseFont || percent != LastSizePercent || LastGeneration != G_FontLayoutGeneration ||
+            language != LastLanguage)
         {
             Lines.clear();
             SizedFont.reset();
-            if (percent != 100) SizedFont = std::make_unique<ScaledFont>(*base, percent);
+            LastLanguage = language;
+            auto const* overrideFace = LanguageFonts::SubtitleFace(language.c_str(), face == Smooth);
+            if (percent != 100 || overrideFace)
+                SizedFont = std::make_unique<ScaledFont>(*base, percent, overrideFace);
             LastBaseFont = base;
             LastSizePercent = percent;
             LastGeneration = G_FontLayoutGeneration;
         }
         return SizedFont && SizedFont->IsValid() ? SizedFont.get() : base;
     }
-
-    unsigned SubtitleColor(bool onHud)
-    {
-        char name[32];
-        NomadConfigString("Subtitles", onHud ? "space_color" : "cutscene_color", "", name, sizeof(name));
-        bool blue = onHud;
-        if (_stricmp(name, "white") == 0) blue = false;
-        if (_stricmp(name, "blue") == 0) blue = true;
-        unsigned color = 0xffffffffu;
-        if (blue) std::memcpy(&color, G_HudChromeColorRgba, sizeof(color));
-        return color;
-    }
 }
-bool CutsceneEnabled() { return Settings().cutscenes; }
-void SetCutsceneEnabled(bool enabled) { Settings().cutscenes = enabled; }
-int GetSpaceMode() { return Settings().space; }
-void SetSpaceMode(int mode)
+int Default(Setting setting) { return Options[setting].initial; }
+int Get(Setting setting) { return Settings().values[setting]; }
+void Set(Setting setting, int value)
 {
-    if (mode >= SpaceOff && mode <= AboveRadar) Settings().space = mode;
+    auto const& option = Options[setting];
+    if (value < option.minimum || value > option.maximum || value == Get(setting)) return;
+    Settings().values[setting] = value;
 }
+void RefreshLanguage()
+{
+    if (Loaded && NomadConfigInt("Subtitles", "enabled", 1))
+        LoadTranslation(StoryLanguage::Get());
+}
+unsigned ColorTint(int color, int transparency)
+{
+    // Match the HUD's RGB, but let the player choose alpha for every color.
+    unsigned tint = 0xffffffffu;
+    switch (color)
+    {
+    case Blue: std::memcpy(&tint, G_HudChromeColorRgba, sizeof(tint)); break;
+    case Yellow: tint = 0xff80eaffu; break;
+    case Green: tint = 0xffa6ff95u; break;
+    case Pink: tint = 0xffe6a8ffu; break;
+    }
+    unsigned const alpha = 255 - 255 * std::clamp(transparency, 0, 100) / 100;
+    return (tint & 0xffffffu) | (alpha << 24);
+}
+bool CutsceneEnabled() { return Get(Cutscenes) != 0; }
+int GetSpaceMode() { return Get(SpacePosition); }
 void WritePreferences(FILE* file)
 {
-    if (file) std::fprintf(file, "\n[Subtitles]\ncutscenes = %d\nspace = %d\n",
-                           CutsceneEnabled() ? 1 : 0, GetSpaceMode());
+    if (!file) return;
+    std::fprintf(file, "\n[Subtitles]\n");
+    std::fprintf(file, "language = %d\n", StoryLanguage::Get());
+    for (int i = 0; i < SettingCount; ++i)
+        std::fprintf(file, "%s = %d\n", Options[i].key, Settings().values[i]);
 }
 bool AreaEnabled(std::wstring const& area)
 {
@@ -178,27 +272,24 @@ void Start(void* source, Archetype::ISound* arch)
     Load();
     Playing.erase(source);
     if (!arch) return;
+    if (Entries.voices.empty() && Entries.files.empty() && Translation.voices.empty() && Translation.files.empty())
+        return;
+
+    ActiveLine line;
     auto* voice = dynamic_cast<FVoiceMsg*>(arch);
     if (voice && voice->Owner)
-    {
-        auto found = Entries.voices.find({voice->Owner->GetId(), voice->Id.Id});
-        if (found != Entries.voices.end())
-        {
-            Playing.emplace(source, Playback{&found->second, 0, false, ++Order});
-            return;
-        }
-    }
-    if (Entries.files.empty()) return;
-    std::wstring key;
+        line.voice = {voice->Owner->GetId(), voice->Id.Id};
     if (voice && voice->Owner && !voice->Owner->UtfPath.empty())
     {
         wchar_t id[16];
         swprintf_s(id, L"|0x%08x", voice->Id.Id);
-        key = Wide(voice->Owner->UtfPath.c_str()) + id;
+        line.file = AudioKey(Wide(voice->Owner->UtfPath.c_str()) + id);
     }
-    else key = Wide(arch->GetFileName());
-    auto found = Entries.files.find(AudioKey(key));
-    if (found != Entries.files.end()) Playing.emplace(source, Playback{&found->second, 0, false, ++Order});
+    else line.file = AudioKey(Wide(arch->GetFileName()));
+    line.SelectText();
+    if (!line.play.entry) return;
+    line.play.order = ++Order;
+    Playing.emplace(source, std::move(line));
 }
 
 void Stop(void* source) { Playing.erase(source); }
@@ -207,7 +298,7 @@ void Sync(void* source, double seconds, bool started, bool paused, float dt)
 {
     auto found = Playing.find(source);
     if (found == Playing.end()) return;
-    found->second.Sync(seconds, started, paused, dt);
+    found->second.play.Sync(seconds, started, paused, dt);
 }
 
 namespace
@@ -235,6 +326,81 @@ void SetRadarPosition(float center, float top)
 
 void ReserveCruiseCaption() { Hud.cruise = true; }
 
+namespace
+{
+    int Outline(bool onHud)
+    {
+        return onHud ? 0 : std::clamp(NomadConfigInt("Subtitles", "outline", 1), 0, 3);
+    }
+
+    void DrawLine(FFontString* line, float left, float y, int width, int height,
+                  unsigned alignment, unsigned color, int outline)
+    {
+        auto draw = [&](int dx, int dy, unsigned tint) {
+            FFontStringDrawOrigin origin = {};
+            origin.X = left + dx;
+            origin.Y = y + dy;
+            origin.Scale = float(width);
+            origin.Height = float(height);
+            origin.Field10 = alignment;
+            FontAtlasSetDrawColor(tint);
+            FontStringDrawChildren(&origin, line, nullptr, nullptr);
+        };
+        if (outline) for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx)
+            if (dx || dy) draw(dx * outline, dy * outline, color & 0xff000000u);
+        draw(0, 0, color);
+    }
+}
+
+Preview::Preview() = default;
+Preview::~Preview() = default;
+
+void Preview::Draw(float left, float centerY, int width, int height, bool onHud, Style const& style)
+{
+    if (!text[0] || style.transparency >= 100) return;
+    auto* font = BaseFont(style.face);
+    if (!font) return;
+    int const outline = Outline(onHud);
+    int const padding = 2 * (outline + 1);
+    if (width <= padding || height <= padding) return;
+    if (!line || base != font || percent != style.size || language != style.language ||
+        generation != G_FontLayoutGeneration ||
+        maxWidth != width - padding || maxHeight != height - padding)
+    {
+        line.reset();
+        base = font;
+        percent = style.size;
+        language = style.language;
+        auto const* overrideFace = LanguageFonts::SubtitleFace(Wide(StoryLanguage::Code(language)).c_str(), style.face == Smooth);
+        generation = G_FontLayoutGeneration;
+        maxWidth = width - padding;
+        maxHeight = height - padding;
+
+        // Only the sample must fit a single row. Never resize a shared game font.
+        int const length = int(std::wcslen(text));
+        for (int size = percent; size > 0; size -= SizeStep)
+        {
+            scaled.reset();
+            if (size != 100 || overrideFace)
+                scaled = std::make_unique<ScaledFont>(*base, size, overrideFace);
+            font = scaled && scaled->IsValid() ? scaled.get() : base;
+            if (font->GetLineHeight() > maxHeight || font->ProbeString(maxWidth, text, length) < length)
+                continue;
+            line = std::make_unique<FFontString>();
+            FontStringSetFont(line.get(), font);
+            FontStringSetText(line.get(), text);
+            break;
+        }
+    }
+    if (!line) return;
+    font = scaled && scaled->IsValid() ? scaled.get() : base;
+    int const lineHeight = font->GetLineHeight();
+    unsigned const oldColor = FontAtlasDrawColor();
+    DrawLine(line.get(), left, centerY - lineHeight * .5f, width, lineHeight, 1,
+             ColorTint(style.color, style.transparency), outline);
+    FontAtlasSetDrawColor(oldColor);
+}
+
 void Draw()
 {
     SpaceHud const hud = Hud;
@@ -249,7 +415,7 @@ void Draw()
     static std::wstring const ingame = L"Ingame";
     bool const inScene = g_client.current_state != GetSpaceState() || IsSpaceCinematic();
     auto const& voiceArea = inScene ? cinematic : ingame;
-    Playback const* chosen = nullptr;
+    ActiveLine const* chosen = nullptr;
     int chosenPriority = -1;
     int mode = SpaceOff;
     std::wstring text;
@@ -257,16 +423,16 @@ void Draw()
     // Sources remain tracked independently, so stopping one cannot erase another.
     for (auto const& pair : Playing)
     {
-        auto const& play = pair.second;
-        if (!play.started) continue;
+        auto const& play = pair.second.play;
+        if (!play.started || !play.entry) continue;
         auto const& area = play.entry->followCamera ? voiceArea : play.entry->area;
         if (!AreaEnabled(area)) continue;
         auto current = play.entry->At(play.time);
         if (current.empty()) continue;
         int const priority = Priority(area);
-        if (!chosen || priority > chosenPriority || (priority == chosenPriority && play.order > chosen->order))
+        if (!chosen || priority > chosenPriority || (priority == chosenPriority && play.order > chosen->play.order))
         {
-            chosen = &play;
+            chosen = &pair.second;
             chosenPriority = priority;
             mode = SpaceArea(area) ? GetSpaceMode() : SpaceOff;
             text = std::move(current);
@@ -274,7 +440,7 @@ void Draw()
     }
     if (text.empty() || G_RenderSurfaceWidth < 64 || G_RenderSurfaceHeight < 64) return;
     bool const onHud = mode == BelowPortrait || mode == AboveRadar;
-    auto* font = SubtitleFont(onHud);
+    auto* font = SubtitleFont(onHud, chosen->translated ? Translation.language : Entries.language);
     if (!font) return;
     float const screenWidth = float(G_RenderSurfaceWidth);
     float const screenHeight = float(G_RenderSurfaceHeight);
@@ -283,7 +449,9 @@ void Draw()
     float left = (screenWidth - width) * .5f;
     float bottom = screenHeight * .75f;
     float top = 0;
-    unsigned const color = SubtitleColor(onHud);
+    unsigned const color = ColorTint(Get(onHud ? SpaceColor : CutsceneColor),
+                                     Get(onHud ? SpaceTransparency : CutsceneTransparency));
+    if (!(color >> 24)) return;
     if (mode == BelowPortrait)
     {
         // Leave the pilot name under the portrait. Outgoing lines may have no portrait.
@@ -339,20 +507,11 @@ void Draw()
     unsigned const oldColor = FontAtlasDrawColor();
     float y = mode == BelowPortrait ? top : bottom - float(Lines.size() * height);
     y = (std::max)(8.f, y);
-    int const outline = onHud ? 0 : std::clamp(NomadConfigInt("Subtitles", "outline", 1), 0, 3);
+    int const outline = Outline(onHud);
+    unsigned const alignment = mode == BelowPortrait ? (LanguageFonts::RightToLeft(text.c_str()) ? 2 : 0) : 1;
     for (auto const& line : Lines)
     {
-        auto draw = [&](int dx, int dy, unsigned tint) {
-            FFontStringDrawOrigin origin = {};
-            origin.X = left + dx;
-            origin.Y = y + dy; origin.Scale = float(width); origin.Height = float(height);
-            origin.Field10 = mode == BelowPortrait ? 0 : 1;
-            FontAtlasSetDrawColor(tint);
-            FontStringDrawChildren(&origin, line.get(), nullptr, nullptr);
-        };
-        if (outline) for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx)
-            if (dx || dy) draw(dx * outline, dy * outline, 0xff000000u);
-        draw(0, 0, color);
+        DrawLine(line.get(), left, y, width, height, alignment, color, outline);
         y += height;
     }
     FontAtlasSetDrawColor(oldColor);
@@ -365,6 +524,6 @@ void Shutdown()
     Hud = {};
     Lines.clear(); LastText.clear(); LastBaseFont = nullptr;
     SizedFont.reset();
-    Playing.clear(); Entries.files.clear(); Entries.voices.clear(); Loaded = false;
+    Playing.clear(); Entries = {}; Translation = {}; LastLanguage.clear(); Loaded = false;
 }
 }

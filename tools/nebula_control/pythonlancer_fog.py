@@ -83,7 +83,7 @@ def check():
     from check_gravity import function
     PROBE.mkdir(parents=True,exist_ok=True)
     data=json.loads((OUT/'audit.json').read_text())
-    stub=queue.STUB.replace('unsigned NebulaFogShapeScope(FNebulaEffect const* = nullptr){return trial?512:0;}','')
+    stub=queue.STUB.replace('unsigned NebulaFogShapeScope(FNebulaEffect const* n = nullptr){return trial&&n?512:0;}','')
     stub=stub.replace('unsigned DrawStateA=','unsigned get_id(){return 0;} unsigned DrawStateA=')
     stub+='''
 int quality=3;bool fogEnabled=true,paintEnabled=true,compositeEnabled=true;
@@ -102,8 +102,9 @@ namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);bool UsesPain
     code='#include <vector>\n#include <initializer_list>\n#include "nebula_source_policy.h"\n'+stub
     code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesMaterialFog(')
     code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesPaintedAsteroidFog(')
+    code+=function('src/freelancer/Client/nebula_volume.cpp','float NebulaVolume::SolarMaterialFogEnd(')
     code+=function(policy,'inline unsigned NebulaFogShapeScope(')+function(policy,'inline bool NebulaFogSolarHull(')
-    for signature in ('void GameobjUpdateDrawLighting(','void EnqueueObject(','bool NativeNebulaObject('):code+=function(target,signature)
+    for signature in ('void StarSysApplyObjectLighting(','void GameobjUpdateDrawLighting(','void EnqueueObject(','bool NativeNebulaObject('):code+=function(target,signature)
     fade=(ROOT/'tools/nebula_control/all_nebula_fade_cases.inl').read_text()
     stub,cases=fade.split('// PRODUCTION_BEGIN_OBJECT_FADE\n')
     code+=stub+function('src/freelancer/Client/nebula_volume.cpp','void NebulaVolume::BeginObjectFade(')+cases

@@ -12,10 +12,14 @@ from design_archive import ROOT, atomic_json, digest
 configure('ship_design')
 store = ROOT/'assets/design'
 registry = json.loads((store/'retained_models.json').read_text('utf8'))
-jobs = [(m, m['editable_scene'], m['model']) for m in registry['models']]
+jobs = [(m, m['editable_scene'], m['model'], 'main') for m in registry['models']]
 for model in registry['models']:
     for auxiliary in model.get('auxiliary_scenes', []):
-        jobs.append((model, auxiliary, model['model']+'_damage_lods'))
+        # A separate offline revision has its own CMP, controls and release evidence.
+        revision = auxiliary.get('provenance', model)
+        role = auxiliary.get('archive_role', 'damage_lods')
+        assert revision['model'] == model['model'] and role.isidentifier()
+        jobs.append((revision, auxiliary, model['model']+'_'+role, role))
 probe = '--only' in sys.argv
 if probe:
     names = set(sys.argv[sys.argv.index('--only')+1].split(','))
@@ -88,7 +92,7 @@ def image_pixels():
 
 
 results = []
-for model, source_record, name in jobs:
+for model, source_record, name, role in jobs:
     source = ROOT/source_record['path']
     before_sha = digest(source)
     assert before_sha == source_record['sha256'], 'Source changed; review before packing: '+str(source)
@@ -98,6 +102,11 @@ for model, source_record, name in jobs:
     images = image_hashes()
     pixels = image_pixels()
     actions = animation_signature()
+    # Blender drops unassigned source palettes on save, orphaning their images.
+    # Retain those editable materials only in the archive copy.
+    source_materials = [mat.name for mat in bpy.data.materials if not mat.users]
+    for material in source_materials:
+        bpy.data.materials[material].use_fake_user = True
     controls_path = ROOT/model['hardpoint_source']['path']
     assert digest(controls_path) == model['hardpoint_source']['sha256']
     controls = controls_path.read_text('utf8')
@@ -124,6 +133,7 @@ for model, source_record, name in jobs:
     bpy.ops.wm.open_mainfile(filepath=str(target), load_ui=False, use_scripts=False)
     configure('ship_design')
     assert geometry_signature() == before, name+' geometry changed'
+    assert all(bpy.data.materials[m].use_fake_user for m in source_materials)
     after_pixels = image_pixels()
     if after_pixels != pixels:
         atomic_json(store/'ship_pack_pixel_debug.json',dict(model=name,before=pixels,after=after_pixels))
@@ -134,13 +144,13 @@ for model, source_record, name in jobs:
     assert not bpy.data.libraries, name+' has linked Blender libraries'
     assert all(bpy.data.texts[title].as_string() == value for title,value in texts.items())
     assert digest(source) == before_sha
-    results.append(dict(model=model['model'],role='damage_lods' if name.endswith('_damage_lods') else 'main',
+    results.append(dict(model=model['model'],role=role,
         source=source_record['path'],source_sha256=before_sha,
         path=target.relative_to(ROOT).as_posix(),sha256=digest(target),bytes=target.stat().st_size,
         geometry_uv_normals_weights_rig_unchanged=True,animation_keys_unchanged=True,
         mesh_edges_unchanged=True,
         image_pixels_unchanged=True,image_file_bytes_unchanged=raw_image_bytes_unchanged,
-        packed_images=len(images),external_image_dependencies=0,
+        packed_images=len(images),retained_source_materials=source_materials,external_image_dependencies=0,
         controls_sha256=model['hardpoint_source']['sha256'],original_unchanged=True))
     results[-1]['scene_triangles'] = {
         scene.name: sum(len(face.vertices)-2 for ob in scene.objects if ob.type == 'MESH'

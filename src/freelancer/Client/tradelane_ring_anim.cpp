@@ -32,7 +32,7 @@ namespace
     {
         if (!Solar || Side > 1) return "";
         CObject* Object = Solar->GetObject();
-        if (!Object || !Object->Archetype) return "";
+        if (!Object || !Object->Archetype || Object->Archetype->get_script_index() == -1) return "";
         auto It = Config.find(Object->Archetype->Companion);
         return It == Config.end() ? "" : It->second[Side].c_str();
     }

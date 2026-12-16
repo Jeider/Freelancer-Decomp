@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "ids_strings.h"
+#include "story_language.h"
 #include "inventory_categories.h"
 #include "equipment_slot_text.h"
 #include "nomad_config.h"
@@ -92,6 +93,15 @@ HMODULE GetIdsResourceModule(unsigned int Ids)
 
 unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
 {
+    if (auto const* text = StoryLanguage::Find(Ids))
+    {
+        if (!Dest) return unsigned(text->size());
+        if (DestChars <= 0) return 0;
+        unsigned count = (std::min)(unsigned(text->size()), unsigned(DestChars - 1));
+        wmemcpy(Dest, text->data(), count);
+        Dest[count] = 0;
+        return count;
+    }
     if (Ids == InventoryCategories::BoostersName || Ids == InventoryCategories::KeysName)
     {
         bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
@@ -151,6 +161,11 @@ unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
         return Count;
     }
 #endif
+    return GetIdsResourceStringW(Ids, Dest, DestChars);
+}
+
+unsigned int GetIdsResourceStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
+{
     // FUN_00434720 (.text:00434720-004347d2), cdecl(unused, ids, dest, count); the first
     // argument is never read. FUN_0057d980 runs on the ids copy first, so the block and entry
     // below come from the low word only when the high word named a registered module; a null

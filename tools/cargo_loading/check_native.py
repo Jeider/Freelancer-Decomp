@@ -58,6 +58,8 @@ def main():
     for prefix in ('SHIPS/UTILITY/FREIGHT_TRAIN/train_wagons','SHIPS/UTILITY/FREIGHT_TRAIN/train_locomotive',
                    'SOLAR/asteroids_mod/ku_tgk/ku_tgk_xast_gen','Equipment/models/commodities/crates_old/pod_rawmats',
                    'SOLAR/DOCKABLE/gas_miner_b_lod','SHIPS/UTILITY/MINING/mining_with_panels',
+                   'SOLAR/DOCKABLE/manufacturing_platform_lod','Equipment/models/commodities/crates_old/pod_transparts',
+                   'Equipment/models/commodities/crates_old/pod_refinedmats',
                    'SOLAR/ASTEROIDS/MODELS/ast_beryl_30'):
         inputs.extend(data/(prefix+e) for e in ('.cmp','.3db','.sur') if (data/(prefix+e)).exists())
     (OUT/'native_checked.json').write_text(json.dumps(dict(status='passed',inputs={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}),indent=2)+'\n')

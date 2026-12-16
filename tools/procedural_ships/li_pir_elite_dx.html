@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конфедерация Дикси · Liberty Elite</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#090f19;--line:#25354b;--fg:#e4edf7;--faint:#9eafc5;--bright:#addbff;--gold:#edc792}
+body{margin:0;color:var(--fg);background:var(--bg);font:16px/1.45 "Segoe UI",sans-serif}
+main{width:min(95%,1700px);margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin:18px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.4vw,36px);font-weight:550;letter-spacing:-.03em;line-height:1.15;margin-top:3px}
+h2{font-size:18px;font-weight:600}
+small,footer,code,output{font:13px/1.5 Consolas,monospace;color:var(--faint)}
+small{letter-spacing:.14em;text-transform:uppercase}
+code,output{color:var(--gold);font-size:15px}
+button,input{font:inherit;cursor:pointer}
+button{color:inherit;border:1px solid var(--line);background:#101b2a;border-radius:6px;padding:8px 13px}
+button:hover{background:#1b2c40;border-color:#58708c}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bright)}
+button[aria-pressed=true]{color:var(--bright);background:#172d44;border-color:#6faad4}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(306px,24.5vw,392px);gap:22px;align-items:start}
+section{min-width:0;position:sticky;top:15px}
+#display{position:relative;background:#0d1e2f;overflow:hidden;border-radius:8px;aspect-ratio:3/2;max-height:calc(100vh - 219px);margin:auto}
+#photo,canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;display:block}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#info{margin-top:12px}
+#versions{position:absolute;top:10px;left:10px;display:flex;gap:4px;padding:3px;border-radius:8px;background:#0a101dda}
+#versions button{font:14px "Segoe UI",sans-serif;padding:5px 12px}
+@media(max-width:610px){#versions{top:3px;left:3px}#versions button{padding:3px 8px}}
+p{font-size:15px;color:#b1c3d7;margin-top:3px}
+#mode{display:flex;gap:7px;margin-bottom:19px}
+#mode button{flex:1}
+#mode #live{color:var(--gold)}
+#mode #uv{flex:0 0 54px}
+#mode button{padding-inline:6px;white-space:nowrap}
+#atlas{cursor:default}
+#atlasKeys{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0}
+#atlasPanel label{display:block;margin:10px 0}
+#atlasPanel input{display:inline;width:auto;margin:0 4px 0 0}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0 15px}
+nav button{display:flex;align-items:center;gap:7px;font-size:14px;padding:4px;text-align:left}
+nav img{border-radius:4px;width:42%;max-width:66px;aspect-ratio:1.5;object-fit:cover}
+aside p{margin:11px 0 17px}
+#angles{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0 19px}
+label{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+input{display:block;width:100%;accent-color:var(--bright);margin:12px 0}
+#wire,#zero{width:100%;margin-top:10px}
+footer{padding:14px 0 24px;border-top:1px solid var(--line);margin-top:20px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:980px){.layout{grid-template-columns:1fr}section{position:static}header{flex-wrap:wrap}#display{max-height:none}#mode{margin-bottom:12px}nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:610px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}header code{display:none}#info p{font-size:14px}.layout{gap:14px}}
+</style></head>
+<body><main>
+<header><div><small>Конфедерация Дикси · DX37 + DX38</small><h1>Liberty Elite</h1></div><code>li_pir_elite / {version}</code></header>
+<div class="layout">
+<section>
+<div id="display">
+<img id="photo" src="front.png" alt="Вид спереди">
+<canvas id="canvas" hidden aria-label="Вращаемая трёхмерная модель"></canvas>
+<canvas id="atlas" hidden width="1500" height="1000" aria-label="UV на текстуре elite_256"></canvas>
+<div id="versions" hidden role="group" aria-label="Сравнить в том же ракурсе">
+<button id="old" aria-pressed="false">Было · {prev}</button><button id="now" aria-pressed="true">Стало · {version}</button>
+</div>
+</div>
+<div id="info"><div class="row"><h2 id="title"></h2><code id="num"></code></div><p id="caption"></p></div>
+</section>
+<aside>
+<div id="mode"><button id="still" aria-pressed="true">Рендеры</button><button id="live" aria-pressed="false">Вращать в 3D</button><button id="uv" hidden aria-pressed="false">UV</button></div>
+<div id="atlasPanel" hidden><small>Карта Liberty</small><div id="atlasKeys"></div><label><input id="overlay" type="checkbox" checked> Контуры UV</label><label><input id="crop" type="checkbox" checked> Крупный план</label><p>Показана правая сторона на исходной текстуре без окраски материала. На левом борту раскладка зеркальная.</p></div>
+<div id="list"><small>Корпус и крыло</small><nav id="views"></nav>
+<small>Механика и детали</small><nav id="details"></nav>
+<p id="description">Стекло, рама и воротник Defender. Три продольных ребра, один киль и два двигателя под ступенчатым кожухом.</p></div>
+<div id="panel" hidden><small>Вид</small><div id="angles"></div>
+<label for="fold">Сложить крылья <output id="span"></output></label>
+<input id="fold" type="range" min="0" max="100" value="0">
+<label for="door">Открыть трюм <output id="angle"></output></label>
+<input id="door" type="range" min="0" max="86" value="0">
+<label for="zoom">Масштаб <output id="scale"></output></label>
+<input id="zoom" type="range" min="65" max="340" value="100">
+<button id="zero">Исходная поза</button>
+<p>Потяни мышью, чтобы повернуть корабль. Колесо меняет масштаб. В 3D используется упрощённое освещение.</p></div>
+</aside>
+</div>
+<footer><span>LOD0 · {triangles} треуг. · li_playerships</span><span>Длина {length} м · Размах {span} → {folded} м</span><span>Blender · Cycles / OptiX</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const model=/*MODEL*/null
+const compare=model.revision>=2
+const v6=model.revision===6
+const v5=model.revision>=5
+const v4=model.revision>=4
+const v3=model.revision>=3
+const views=[
+ ['front','С носа','Полётная поза','Боковые рёбра выходят из плеч корпуса. Центральное плавно нарастает от воротника до киля.'],
+ ['aft','С кормы','Уступы кожуха','Большой верхний двигатель выступает дальше малого. У обоих свой шестигранный срез.'],
+ ['side','Профиль','Контур киля','На каждом борту семь рельефных лучей, звезда и три пары горизонтальных планок.'],
+ ['plan','Сверху','Полный размах','На каждой стороне две подвижные секции и неподвижное основание.'],
+ ['under','Снизу','Брюшная панель','Между корнями крыла проходит продольная панель с охлаждающими пластинами.'],
+ ['rear','Сопла','Вид по оси','Оба двигателя расположены один над другим в плоскости симметрии.'],
+ ['nose','Анфас','Вид вдоль оси кабины','Родные стёкла, рама и три поперечных ребра воротника.'],
+ ['clay','Без цвета','Проверка формы','Однотонный материал показывает глубину рельефа и профиль рёбер.'],
+ ['fold','На базе','Крылья убраны','Подвижные секции входят в полые корни крыла.'],
+ ['half','Середина','Половина хода','Секции одновременно смещаются вбок, вверх и к носу.'],
+ ['fold_top','Сложено','Вид сверху на базе','Размах уменьшается на пять метров. Положение кабины и кормы сохраняется.'],
+ ['opening','Створки','Открытие трюма','Центральный клин разделяется по продольному стыку двух створок.'],
+ ['hold','Трюм','Полное открытие','Створки подняты на 86°. Боковые рёбра остаются неподвижными.'],
+ ['roof','Крыша','Три выступа','Среднее ребро переходит в киль. Боковые плавно сходят к обшивке перед кожухом.'],
+ ['frieze','Барельеф','Бортовой знак','Звезда, лучи и планки построены объёмно.'],
+ ['nozzles','Кожух','Посадка двигателей','Ступенчатые накладки и треугольные щёки продолжают боковую линию корпуса.']
+]
+if(compare){
+  views.push(
+    ['mantle','Кожух','Верхний кожух','Кромка повторяет ступени крыла из elite_256. Три рёбра продолжают рисунок на скосе к соплу.'],
+    ['other','Правый борт','Нижняя гондола','Второй орнамент из elite_256 обрамляет решётку под крылом.']
+  )
+}
+const updated={
+  front:['Полётная поза','За кабиной корпус сужается, затем расходится к крыльям и поднимается к килю.'],
+  aft:['Верхний и нижний двигатели','Кожух выступает над крылом. У каждого сопла один скос до внутренней кромки.'],
+  side:['Профиль','Кожух начинается у основания киля. Нижняя грань опускается к крылу и снова поднимается к соплу.'],
+  under:['Нижний обтекатель','Изгиб днища продолжается до нижнего двигателя.'],
+  nose:['Вид вдоль оси кабины','Стекло и рама Defender переходят в узкую шейку с двумя скошенными накладками.'],
+  fold:['Крылья убраны','Три сплошных секции перекрываются при складывании. Размах уменьшается на пять метров.'],
+  nozzles:['Кромки сопел','Шестигранные срезы обрамляют утопленные решётки двигателей.']
+}
+const current={
+  front:['Полётная поза','Рама кабины и борт собраны в одном цвете. Два угловатых уступа переходят в широкие плечи.'],
+  aft:['Вид с кормы','Длинные узкие двигатели выходят из-под тонких полок кожуха. На конце каждого сопла оставлен небольшой скос.'],
+  side:['Профиль','Киль поднимается из среднего ребра. За крылом грани кожуха сходятся в острый угол.'],
+  plan:['Развёртка в полёте','Рисунок проходит от корня до законцовки через все три секции крыла.'],
+  under:['Днище','У нижней стороны крыла своя непрерывная развёртка. Вдоль килевой линии корпуса идёт единая полоса обшивки.'],
+  nose:['Вид вдоль оси кабины','За рамой два уступа с общей линией излома. По бокам видны грани перехода к крылу.'],
+  clay:['Проверка формы','На однотонной модели видны складки кожуха и грани барельефа.'],
+  fold:updated.fold,
+  roof:['Продольные рёбра','Два низких выступа идут по крыше отдельно от наружной кромки. Центральный клин переходит в киль.'],
+  frieze:['Бортовой барельеф','Семь лучей, звезда и рёбра по бокам выстроены гранями сетки.'],
+  nozzles:['Кромки сопел','Каждый шестигранный корпус сужается до фаски шириной около шести сантиметров.'],
+  mantle:['Кожух','На изломе сходятся две плоские панели. Их верхняя полка оставляет открытым двигатель.'],
+  other:['Правый борт','Под крылом виден второй кожух с двумя рельефными рёбрами.']
+}
+if(v3){
+  views.push(
+    ['neck','Шея','От рамы к корпусу','Между рамой и плечом проходят две широкие ступени.'],
+    ['tail','С кормы ¾','Верх двигателя','Видны тонкие кромки, грани кожуха и вылет двигателей.'],
+    ['rake','У кабины','От кабины вдоль борта','Здесь можно сравнить переход к крылу и выступ верхней кромки.'],
+    ['deck','Стыки','Крыша и трюм','Развёртка закрытых створок продолжает обшивку крыши.']
+  )
+}
+const airframe={
+  ...current,
+  front:['Полётная поза','За кабиной борт расширяется к крылу. Над ним от трюма до сопла идёт цельный клин.'],
+  aft:['Основание киля','За килем грани кормы сходятся к верхней кромке двигателя.'],
+  side:['Силуэт','От основания киля ребро спускается к корню крыла и поднимается к задней кромке.'],
+  under:['Снизу','Нижняя грань крыла переходит в днище и подходит к малому двигателю.'],
+  clay:['Проверка формы','Без текстур видны переходы от борта к крылу, грани клина и высота рельефа.'],
+  frieze:['Бортовой знак','Семь гранёных лучей, звезда на щитке и по три планки с каждой стороны.'],
+  nozzles:['Сопла','Скосы сходятся к тонким кромкам обоих сопел. Решётки утоплены.'],
+  mantle:['Боковая грань','Три рельефные ступени следуют за наклоном клина.'],
+  other:['Правый борт','Под крылом обшивка переходит в грань нижнего двигателя.'],
+  tail:['Сверху с кормы','Плечи корпуса соединяют киль, двигатель и заднюю кромку крыла.']
+}
+if(v4){
+  const closeups=[
+    ['ridge','Над соплами','От киля к соплам','По оси за килем продолжается общая поверхность до верхнего двигателя.'],
+    ['square','Строго сзади','Сечение кормы','Верхняя и нижняя грани корня крыла сходятся к обоим двигателям.'],
+    ['keel','Под кормой','Стык снизу','Вид со стороны малого двигателя на переход от крыла к днищу.'],
+    ['crown','Контур клина','Профиль кормы','Нижнее ребро клина образует угол над крылом. Вдоль верхней кромки проходят три ступени.']
+  ]
+  views.splice(2,0,...closeups)
+  views.find(v=>v[0]==='mantle')[1]='Боковина'
+}
+const swept={
+  ...airframe,
+  front:['Полётная поза','За кабиной открываются боковые воздухозаборники. Линия борта поднимается к килю с вырезом.'],
+  aft:['Стрела над двигателем','Задняя кромка остаётся свободной. Под ней видны верхняя грань двигателя и скошенные края сопел.'],
+  side:['Профиль','Клин доходит до середины двигателя и вытягивается в тонкий спойлер.'],
+  square:['Строго сзади','Под стрелой над верхним соплом видна нижняя обшивка спойлера.'],
+  ridge:['Над соплами','Переход от широкого основания киля к свободному острию.'],
+  keel:['Под кормой','Боковые изломы двигателей между основанием и срезом сопла.'],
+  crown:['Контур клина','У каждого двигателя есть сужение, боковой выступ и косой срез.'],
+  plan:['Размах','Два поля elite_256 и синяя полоса продолжаются через все три секции крыла.'],
+  roof:['Палуба','Створки несут среднее ребро. Два боковых ребра идут вдоль рамки.'],
+  deck:['Створки трюма','Обе половины центрального ребра открываются со створками.'],
+  clay:['Проверка формы','Посадочные площадки крыльев, вырезы и стрела над двигателем без окраски.'],
+  frieze:['Орнамент и основание крыла','Веер набран из верхней части карты elite_256. Светлая полоса под ним размечена по входу крыла Liberty.'],
+  nozzles:['Косые срезы','Выступы боковых граней обрамляют утопленные решётки обоих двигателей.'],
+  mantle:['Клин под килем','Три выступа на боковой грани продолжают линию спойлера.'],
+  other:['Правый борт','Ступень у входа крыла и угловатый переход к двигателю.'],
+  neck:['За кабиной','По обе стороны от воротника вырезаны воздухозаборники с утопленной решёткой.'],
+  tail:['Сверху с кормы','За килем верхняя кромка сходится в стрелу.'],
+  rake:['Посадка крыла','Излом на elite_256 проходит по выступу между бортом и консолью.']
+}
+const mounts={
+  ...swept,
+  front:['Опоры в обшивке','На каждом борту клин поднимается в две ступени. Малые выступы у киля и на крыльях окрашены в цвет корпуса.'],
+  plan:['Вид сверху','На оси корпуса видны широкая площадка щита перед килем и небольшой выступ за ним.'],
+  side:['Профиль','Боковой выступ продолжает нижнюю диагональ клина. На его переднем скосе виден веер Liberty.'],
+  pads:['Боковые опоры','На каждом борту два скоса сходятся к грани 63 × 63 см. На крыше по сторонам киля ещё две площадки по 48 × 48 см.'],
+  shield:['Место под щит','Основание киля расширено до палубы. Сразу за створками ровный участок 1,16 × 1,16 м.'],
+  tip:['Край крыла','Горизонтальная грань 45 × 45 см движется вместе с третьей секцией. Синяя полоса огибает основание.'],
+  arrow:['Стрелка над двигателем','Низкая площадка 52 × 52 см лежит на оси стрелки между килем и остриём.'],
+  belly:['Плоскость на днище','Перед малым двигателем оставлено 1,10 м ровной обшивки. Минимальная ширина участка 1,06 м.'],
+  under:['Вид снизу','Кормовая часть днища выровнена до перехода в малый двигатель.'],
+  fold:['Сложенные крылья','Опоры на законцовках остаются снаружи соседних секций.'],
+  clay:['Форма без текстур','Ступени боковых опор, расширение у основания киля и наклонные переходы к плоским вершинам.']
+}
+const additions=[
+  ['pads','Опоры борта','Боковина','Перед тремя рёбрами была гладкая тёмная панель.'],
+  ['shield','Под щит','Основание киля','За трюмом продолжалось узкое центральное ребро.'],
+  ['tip','Край крыла','Третья секция','Синяя полоса шла по наклонной поверхности до законцовки.'],
+  ['arrow','Стрелка','Остриё','Гладкий переход от киля до острия спойлера.'],
+  ['belly','Днище','Днище','Киль снизу уходил под наклоном в основание малого двигателя.']
+]
+if(v6)views.splice(2,0,...additions)
+if(v5)views.find(v=>v[0]==='frieze')[1]='Орнамент'
+let index=0,live=false,previous=false
+$('old').onclick=()=>{previous=true;select(index)}
+$('now').onclick=()=>{previous=false;select(index)}
+function select(i){
+  index=(i+views.length)%views.length
+  const [name,label,original,caption]=views[index]
+  const copy=v6 ? (previous ? swept : mounts) : v5 ? (previous ? airframe : swept) : v4 ? (previous ? current : airframe) : v3&&!previous ? current : compare&&(!previous||v3) ? updated : {}
+  const [title,desc]=copy[name]||[original,caption]
+  const closeup=v6?additions.some(v=>v[0]===name):v5?false:v4?['square','ridge','keel','crown'].includes(name):v3?['neck','tail','rake','deck'].includes(name):['mantle','other'].includes(name)
+  const prefix=previous?(closeup?'{prev}_':'../dx37_dx38_{prev}/'):''
+  $('versions').hidden=!compare
+  $('old').setAttribute('aria-pressed',String(previous))
+  $('now').setAttribute('aria-pressed',String(!previous))
+  if(compare)$('description').textContent='Кнопки «Было» и «Стало» переключают версии в выбранном ракурсе. В 3D открывается версия {version}.'
+  $('photo').src=prefix+name+'.png'
+  $('photo').alt=title
+  $('title').textContent=previous?'{prev} · '+label:title
+  const oldCaption=v4?'В версии 03 по бокам киля стояли раздельные накладки.':v3?'Предыдущая версия с округлыми плечами и широкими двигателями.':'Первая версия с короткими боковыми накладками и выступающим ободом сопла.'
+  $('caption').textContent=previous&&closeup&&!v6?oldCaption:desc
+  $('num').textContent=String(index+1).padStart(2,'0')+' / '+views.length
+  document.querySelectorAll('nav button').forEach((el,k)=>el.setAttribute('aria-pressed',String(k===index)))
+}
+views.forEach(([file,label],i)=>{
+  const button=document.createElement('button')
+  button.innerHTML='<img src="'+file+'.png" alt="">'+(compare&&file==='nozzles'?'Срезы':label)
+  button.onclick=()=>select(i)
+  $(i<8?'views':'details').append(button)
+})
+document.addEventListener('keydown',e=>{
+  if(live||inspecting)return
+  if(e.key==='ArrowRight')select(index+1)
+  if(e.key==='ArrowLeft')select(index-1)
+})
+const initial=views.findIndex(v=>v[0]===location.hash.slice(1))
+select(initial<0?0:initial)
+
+const canvas=$('canvas')
+let gl,program,ready=false,yaw,pitch,wire=false
+const images={}
+for(const [name,encoded] of Object.entries(model.images)){
+  const image=new Image()
+  image.src='data:image/png;base64,'+encoded
+  images[name]=image
+}
+const presets=[['С носа',-1,.69,-1.23],['С кормы',1,.59,1.35],['Профиль',-1,.02,0],['Сверху',0,1,-.002],['Снизу',-.72,-1,-.5],['Сзади',0,.025,1]]
+function pose(i){
+  const [,x,y,z]=presets[i]
+  yaw=Math.atan2(x,z)
+  pitch=Math.atan2(y,Math.hypot(x,z))
+  draw()
+}
+presets.forEach(([name],i)=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>pose(i)
+  $('angles').append(b)
+})
+const maps=new Map()
+function uniform(name){return gl.getUniformLocation(program,name)}
+function shader(type,src){
+  const s=gl.createShader(type)
+  gl.shaderSource(s,src)
+  gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+  gl.attachShader(program,s)
+}
+async function initialize(){
+  if(ready)return
+  gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true})
+  if(!gl)throw Error('WebGL 2')
+  program=gl.createProgram()
+  shader(gl.VERTEX_SHADER,`#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec2 uv;
+    layout(location=2) in vec3 normal;
+    uniform vec3 right, up, eye, shift;
+    uniform vec2 scale, pivot;
+    uniform float turn;
+    out vec2 tex;
+    out vec3 N;
+    out vec3 bary;
+    void main(){
+      mat2 roll=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+      vec3 p=position;
+      p.xy=pivot+roll*(p.xy-pivot);
+      p+=shift-vec3(0.,.26,1.);
+      gl_Position=vec4(vec2(dot(p,right),dot(p,up))*scale,-dot(p,eye)*.041,1.);
+      tex=uv;
+      bary=vec3(0.);
+      bary[gl_VertexID%3]=1.;
+      N=vec3(roll*normal.xy,normal.z);
+    }`)
+  shader(gl.FRAGMENT_SHADER,`#version 300 es
+    precision highp float;
+    in vec3 N;
+    in vec3 bary;
+    uniform bool wire;
+    in vec2 tex;
+    uniform vec3 tint, eye;
+    uniform sampler2D skin;
+    uniform bool paint;
+    out vec4 colour;
+    void main(){
+      vec3 n=normalize(N);
+      if(dot(n,eye)<0.)n=-n;
+      vec3 light=normalize(vec3(-.72,1.25,-.68));
+      vec3 rim=normalize(vec3(.39,.91,1.));
+      vec3 a=paint?texture(skin,tex).rgb*tint:tint;
+      vec3 c=a*(.48+.46*max(dot(light,n),0.)+.31*max(dot(rim,n),0.)+.16*abs(dot(n,eye)));
+      c+=pow(max(dot(reflect(-light,n),eye),0.),26.)*(paint?.09:.44);
+      if(!paint)c+=vec3(.36,.52,.65)*pow(1.-abs(dot(n,eye)),2.);
+      if(wire){
+        vec3 edge=smoothstep(vec3(0.),fwidth(bary)*1.12,bary);
+        float fill=min(edge.x,min(edge.y,edge.z));
+        c=mix(vec3(.067,.135,.21),vec3(.60,.71,.79)*(.61+.39*abs(dot(n,eye))),fill);
+      }
+      colour=vec4(c,1.);
+    }`)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  gl.enable(gl.DEPTH_TEST)
+  if(v4)gl.enable(gl.CULL_FACE)
+  const data=Uint8Array.from(atob(model.vertices),v=>v.charCodeAt(0))
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+  for(const [i,n,off] of [[0,3,0],[1,2,12],[2,3,20]]){
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,off)
+  }
+  for(const [name,im] of Object.entries(images)){
+    if(!im.complete)await im.decode()
+    const texture=gl.createTexture()
+    maps.set(name,texture)
+    gl.bindTexture(gl.TEXTURE_2D,texture)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  }
+  ready=true
+}
+function draw(){
+  if(!live||!ready)return
+  const factor=Math.min(devicePixelRatio,2)
+  const w=Math.round(canvas.clientWidth*factor),h=Math.round(canvas.clientHeight*factor)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h)
+  gl.clearColor(.051,.105,.174,1)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch)
+  gl.uniform3f(uniform('eye'),a*d,c,b*d)
+  gl.uniform3f(uniform('right'),b,0,-a)
+  gl.uniform3f(uniform('up'),-a*c,d,-b*c)
+  gl.uniform1i(uniform('wire'),wire?1:0)
+  const zoom=Number($('zoom').value)/100
+  const scale=v4?Math.min(.102,.183*h/w)*zoom:.084*zoom
+  gl.uniform2f(uniform('scale'),scale,scale*w/h)
+  const fold=Number($('fold').value)/100,door=Number($('door').value)
+  $('span').value=(model.span-fold*5).toFixed(2).replace('.',',')+' м'
+  $('angle').value=door+'°'
+  $('scale').value=$('zoom').value+'%'
+  for(const [name,mat,first,count] of model.parts){
+    let x=0,y=0,z=0,sign=0
+    const s=name.startsWith('Li_port')?-1:1
+    if(name.includes('wing2')){x=-s*fold;y=.43*fold;z=-.30*fold}
+    if(name.includes('wing3')){x=-s*2.50*fold;y=1.07*fold;z=-.60*fold}
+    if(name.startsWith('baydoor'))sign=name.includes('01')?-1:1
+    gl.uniform2f(uniform('pivot'),sign*model.hinge,model.deck)
+    gl.uniform1f(uniform('turn'),-sign*door*Math.PI/180)
+    gl.uniform3f(uniform('shift'),x,y,z)
+    const m=model.materials[mat]
+    gl.uniform3fv(uniform('tint'),m.colour)
+    gl.uniform1i(uniform('paint'),m.image?1:0)
+    if(m.image)gl.bindTexture(gl.TEXTURE_2D,maps.get(m.image))
+    gl.drawArrays(gl.TRIANGLES,first,count)
+  }
+}
+function mode(enable){
+  inspecting=false
+  $('atlas').hidden=$('atlasPanel').hidden=true
+  $('uv').setAttribute('aria-pressed','false')
+  live=enable
+  $('canvas').hidden=$('panel').hidden=!live
+  $('photo').hidden=$('list').hidden=live
+  $('still').setAttribute('aria-pressed',String(!live))
+  $('live').setAttribute('aria-pressed',String(live))
+  if(live){
+    $('versions').hidden=true
+    previous=false
+    $('title').textContent='Осмотр модели'
+    $('caption').textContent='Крылья и створки трюма можно двигать отдельно.'
+    $('num').textContent='3D'
+    draw()
+  }else select(index)
+}
+$('still').onclick=()=>mode(false)
+$('live').onclick=async()=>{
+  $('live').disabled=true
+  try{
+    await initialize()
+    if(yaw===undefined)pose(0)
+    mode(true)
+  }catch(e){
+    mode(false)
+    $('caption').textContent='Для вращения нужен WebGL 2. Все рендеры доступны в галерее.'
+    console.error(e)
+  }finally{$('live').disabled=false}
+}
+if(v3){
+  const button=document.createElement('button')
+  button.textContent='Показать сетку'
+  button.id='wire'
+  button.setAttribute('aria-pressed','false')
+  button.onclick=()=>{
+    wire=!wire
+    button.textContent=wire?'Показать текстуры':'Показать сетку'
+    button.setAttribute('aria-pressed',String(wire))
+    draw()
+  }
+  $('panel').insertBefore(button,$('zero'))
+}
+let inspecting=false
+if(v5){
+  const atlas=$('atlas')
+  const ctx=atlas.getContext('2d')
+  const regions=[
+    ['joint','Вход крыла','Поднятая площадка между бортом и первой секцией. Контур по тёмной полосе идёт от кабины справа к двигателю слева.',[0,290,790,249]],
+    ['li_elite','Вход · li_elite','Исходная посадка правого крыла Liberty, в том числе вырез под задний узел.',[0,290,790,249]],
+    ['or_elite','Вход · or_elite','Координаты Anubis на том же листе Liberty. На самом Anubis используется другой материал.',[0,290,790,249]],
+    ['frieze','Борт','Две половины веера зеркальны. Изменения левой части рисунка будут видны на обоих бортах.',[0,0,430,245]],
+    ['crest','Киль','Верхняя часть киля над стреловидным вырезом.',[795,210,229,245]],
+    ['panels','Крыло сверху','Переднее и заднее поля крыла. Синяя полоса между ними использует liberty1_256.',[0,488,1024,536]],
+    ['underside','Крыло снизу','Общее поле нижней стороны и поднятого кончика.',[0,488,1024,536]]
+  ]
+  if(v6)regions.splice(4,0,['pad','Скос опоры','Короткий веер вписан в переднюю грань опоры. Нижний край следует за скосом крыла на карте Liberty.',[548,216,304,258]])
+  let selected=0
+  function redraw(){
+    const [key,name,detail,crop]=regions[selected]
+    const [x,y,w,h]=$('crop').checked?crop:[0,0,1024,1024]
+    const scale=Math.min(1460/w,960/h)
+    const ox=(1500-w*scale)/2-x*scale
+    const oy=(1000-h*scale)/2-y*scale
+    ctx.setTransform(1,0,0,1,0,0)
+    ctx.clearRect(0,0,1500,1000)
+    ctx.setTransform(scale,0,0,scale,ox,oy)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(x,y,w,h)
+    ctx.clip()
+    ctx.drawImage(images['elite_256.png'],0,0)
+    if($('overlay').checked){
+      for(const path of model.regions[key]){
+        ctx.beginPath()
+        for(const [u,v] of path)ctx.lineTo(u,v)
+        ctx.closePath()
+        ctx.fillStyle='rgba(53,195,253,.15)'
+        ctx.fill()
+        ctx.strokeStyle='#082239'
+        ctx.lineWidth=5/scale
+        ctx.stroke()
+        ctx.strokeStyle='#89ecff'
+        ctx.lineWidth=2.2/scale
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
+    $('title').textContent=name
+    $('caption').textContent=detail
+    $('num').textContent='elite_256 · 1024²'
+    Array.from($('atlasKeys').children).forEach((el,k)=>el.setAttribute('aria-pressed',String(k===selected)))
+  }
+  regions.forEach(([,name],k)=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>{selected=k;redraw()}
+    $('atlasKeys').append(button)
+  })
+  $('crop').onchange=$('overlay').onchange=redraw
+  $('uv').hidden=false
+  $('uv').onclick=async()=>{
+    mode(false)
+    inspecting=true
+    $('atlasPanel').hidden=atlas.hidden=false
+    $('photo').hidden=$('list').hidden=$('versions').hidden=true
+    $('still').setAttribute('aria-pressed','false')
+    $('uv').setAttribute('aria-pressed','true')
+    await images['elite_256.png'].decode()
+    if(inspecting)redraw()
+  }
+  if(location.hash==='#uv')$('uv').click()
+}
+let mouse
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);mouse=[e.clientX,e.clientY]}
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw-=(e.clientX-mouse[0])*.009
+  pitch=Math.max(-1.57,Math.min(1.57,pitch+(e.clientY-mouse[1])*.009))
+  mouse=[e.clientX,e.clientY]
+  draw()
+}
+canvas.onwheel=e=>{
+  e.preventDefault()
+  $('zoom').value=Number($('zoom').value)*Math.exp(-e.deltaY*.0012)
+  draw()
+}
+$('fold').oninput=$('door').oninput=$('zoom').oninput=draw
+$('zero').onclick=()=>{
+  if(wire)$('wire').click()
+  $('fold').value=$('door').value=0
+  $('zoom').value=100
+  pose(0)
+}
+window.addEventListener('resize',draw)
+</script></body></html>

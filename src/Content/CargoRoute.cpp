@@ -2,6 +2,7 @@
 #include "CargoRoute.h"
 #include "cargo_route_bridge.h"
 #include "cargo_route_ids.h"
+#include "cargo_route_dispatch.h"
 #include "MissionObject.h"
 #include "SpaceSupport.h"
 #include "SystemConnections.h"
@@ -74,8 +75,15 @@ extern "C" bool __cdecl CargoRoutePreview(unsigned systemId, CargoRoute::Itinera
 #include "ContentPlayerState.h"
 #include "BaseDB.h"
 #include "FactionProps.h"
+#include "Voices.h"
 #include "common_ini.h"
+#include "common_archetype.h"
+#include "common_misc.h"
 #include "common_id.h"
+#include "common_server.h"
+#include "nomad_config.h"
+#include <cstdio>
+#include <cstring>
 #include <windows.h>
 #include <vector>
 
@@ -94,16 +102,121 @@ void notice(unsigned player,unsigned ids) {
     FmtStr text;text.begin_mad_lib(ids);text.end_mad_lib();
     pub::Player::DisplayMissionMessage(player,text,static_cast<MissionMessageType>(2),false);
 }
+float dispatchMessage(unsigned player,unsigned ship,CargoRoute::Dispatcher& dispatcher,
+                      CargoRoute::Cue cue,CargoRoute::DispatchInfo const* info=nullptr) {
+    using CargoRoute::Cue;
+    auto const& line=CargoRoute::RadioTemplates[unsigned(cue)];
+    unsigned const variant=dispatcher.variant(cue,GetTickCount());
+    bool const destination=cue==Cue::Destination;
+    bool const travel=destination || cue==Cue::Collect || cue==Cue::Deliver;
+    unsigned hint=0;
+    if(cue==Cue::Load && dispatcher.stage==0 && !dispatcher.magnetExplained) {
+        hint=CargoRouteIds::MagnetHint;
+        dispatcher.magnetExplained=true;
+    }
+    unsigned name=0,site=0;
+    if(travel) {
+        name=destination?info->destinationName:info->manifest.items[0].name;
+        site=destination?info->destinationVoice:info->voiceName;
+    }
+
+    FmtStr lead;
+    lead.begin_mad_lib(line.first+variant-1);
+    if(travel)lead.append_string(name);
+    lead.end_mad_lib();
+
+    FmtStr text;
+    if(hint) {
+        text.begin_mad_lib(CargoRouteIds::RadioInstruction);
+        text.append_fmt_str(lead);
+        text.append_string(hint);
+        text.end_mad_lib();
+    } else text=lead;
+    pub::Player::DisplayMissionMessage(player,text,static_cast<MissionMessageType>(2),false);
+    if(!ship)return 5.f;
+
+    bool const russian=std::strcmp(NomadLegacyVoice(),"ru")==0;
+    unsigned voice=CreateID(russian?"dispatcher01":"atc_leg_m01_new");
+    unsigned ids[2]{};
+    char code[64];
+    sprintf_s(code,"%s_%02u%c",line.code,variant,travel?'+':'-');
+    ids[0]=CreateID(code);
+    unsigned count=1;
+    float duration=FindVoiceLineDuration(&voice,&ids[0]);
+    if(!(duration>0))return 5.f;
+    if(travel) {
+        if(!site) {
+            sprintf_s(code,"cr_site_%u-",name);
+            site=CreateID(code);
+        }
+        float seconds=FindVoiceLineDuration(&voice,&site);
+        if(!(seconds>0))return 5.f;
+        ids[count++]=site;
+        duration+=seconds;
+    } else if(hint) {
+        unsigned extra=CreateID("cr_magnet_hint-");
+        float seconds=FindVoiceLineDuration(&voice,&extra);
+        if(seconds>0) {
+            ids[count++]=extra;
+            duration+=seconds;
+        }
+    }
+    Costume costume{};
+    costume.PartIds[0]=CreateID("br_brighton_head");
+    costume.PartIds[1]=CreateID("rh_male_guard_body");
+    costume.PartIds[2]=CreateID("benchmark_male_hand_left");
+    costume.PartIds[3]=CreateID("benchmark_male_hand_right");
+    // The final flag broadcasts to every ship in the system.
+    int result=pub::SpaceObj::SendComm(0,ship,voice,&costume,CargoRouteIds::Dispatcher,ids,count,0,.5f,false);
+    return result==0 ? (std::max)(duration+.5f,5.f) : 5.f;
+}
 class RouteMission final:public FMissionScript {
-    unsigned lastStage=unsigned(-1), title=0;
+    unsigned lastStage=unsigned(-1);
+    unsigned objectiveObject=0;
+    CargoRoute::Dispatcher dispatcher;
     bool ready=false;
+    void updateBriefing(CargoRoute::Packet const& p) {
+        unsigned title=p.accepted?p.title:CargoRouteIds::Contract;
+        unsigned description=p.accepted?p.description:CargoRouteIds::ChooseContract;
+        if(Field_0x50.MadLibId==title && Field_0x68.MadLibId==description)return;
+        // The native NavMap reads mission_title and mission_offer together
+        // with the next set of objectives, including the first accepted offer.
+        Field_0x50.begin_mad_lib(title);
+        Field_0x50.end_mad_lib();
+        Field_0x68.begin_mad_lib(description);
+        Field_0x68.end_mad_lib();
+        lastStage=unsigned(-1);
+    }
 public:
+    bool BuildPathObjectives(FSystemInfo* system,std::list<FNnPathLeg>* legs,
+                             FMissionObjectiveList* list,int firstIds,int legIds,int targetIds,
+                             unsigned target,int firstType,int legType,int targetType,
+                             std::list<FMissionObjective*>::iterator const* where) override {
+        // Only the destination in its own system belongs to the terminal. The
+        // normal path builder resolves the gates and individual lane rings.
+        if(objectiveObject && system->SystemId==NnPath.SystemId && list==&NnPath.Objectives) {
+            unsigned liveSystem=0;
+            if(pub::SpaceObj::GetSystem(objectiveObject,liveSystem)==0 && liveSystem==system->SystemId)
+                target=objectiveObject;
+
+            // NNPath ends inside the arrival radius. Hail still needs a selectable
+            // destination there, including when a contract starts at this port.
+            if(legs->empty()) {
+                Vector from;
+                PlayerState->GetPosition(&from);
+                legs->push_back({1,from,NnPath.Position,0,0});
+            }
+        }
+        return FMissionScript::BuildPathObjectives(system,legs,list,firstIds,legIds,targetIds,
+                                                    target,firstType,legType,targetType,where);
+    }
+
     RouteMission(unsigned const* id,FStoryMissionCreateParms const* parms):FMissionScript(id,parms) {
         CargoRoute::Packet p;p.player=PlayerId;p.command=restoring?CargoRoute::Command::Query:CargoRoute::Command::Issue;
         ready=request(p) && p.active;
         if(ready) {routePlayer=PlayerId;mission=this;}
-        title=p.title?p.title:CargoRouteIds::Title;
-        Field_0x50.begin_mad_lib(title);Field_0x50.end_mad_lib();Reward=0;
+        updateBriefing(p);
+        Reward=0;
     }
     ~RouteMission() override {
         PlayerState=FindContentPlayerState(PlayerId);
@@ -116,7 +229,10 @@ public:
     }
     void OnMissionFail() override {
         if(bPendingDestroy)return;
-        NnPath.Reset();notice(PlayerId,CargoRouteIds::Failed);
+        NnPath.Reset();
+        unsigned ship=0;pub::Player::GetShip(PlayerId,ship);
+        if(ready && ship)dispatchMessage(PlayerId,ship,dispatcher,CargoRoute::Cue::Failed);
+        else notice(PlayerId,CargoRouteIds::Failed);
         if(auto* player=FindContentPlayerState(PlayerId)) {
             player->SetFlags(0);player->CountRandomMissionFailed(7);
         }
@@ -138,18 +254,16 @@ public:
         unsigned ship=0;pub::Player::GetShip(PlayerId,ship);
         FMissionScript::HandleMissionMessage(message,data);
         if(message!=M::Heartbeat || bPendingDestroy)return;
+        CargoRoute::DispatchInfo info;
         CargoRoute::Packet p;p.player=PlayerId;
+        p.buffer=reinterpret_cast<char*>(&info);
+        p.bufferSize=sizeof(info);
         if(!request(p))return;
-        if(p.title && p.title!=title) {
-            title=p.title;
-            Field_0x50.begin_mad_lib(title);
-            Field_0x50.end_mad_lib();
-            lastStage=unsigned(-1);
-        }
+        updateBriefing(p);
         if(p.outcome==1) {
             if(!p.paid && pub::Player::AdjustCash(PlayerId,p.reward)!=0)return;
             p.command=CargoRoute::Command::AcknowledgePayment;request(p);
-            notice(PlayerId,CargoRouteIds::Complete);
+            dispatchMessage(PlayerId,ship,dispatcher,CargoRoute::Cue::Paid);
             if(PlayerState)PlayerState->CountRandomMissionCompleted(7);
             FMissionObject::OnMissionSucceed();return;
         }
@@ -167,11 +281,19 @@ public:
             }
             OnMissionFail();return;
         }
-        if(p.objectiveSystem && lastStage!=p.stage && ship) {
+        if(ship) {
+            float dt=data?*static_cast<float const*>(data):0.f;
+            auto cue=dispatcher.next(p,info,dt);
+            if(cue!=CargoRoute::Cue::None)dispatcher.wait=dispatchMessage(PlayerId,ship,dispatcher,cue,&info);
+        }
+        if(p.objectiveSystem && ship && (lastStage!=p.stage || objectiveObject!=p.objective)) {
             ActNnPath path(this);path.SystemId=p.objectiveSystem;path.Position=p.objectivePosition;
             path.TravelIds=path.TargetIds=CargoRouteIds::Objective;
-            // Only resource text without location tokens: NNPath must not reveal systems.
-            if(path.Execute()) {lastStage=p.stage;GetOrCreatePlayer(PlayerId)->ClearObjectives();}
+            if(path.Execute()) {
+                objectiveObject=p.objective;
+                lastStage=p.stage;
+                GetOrCreatePlayer(PlayerId)->ClearObjectives();
+            }
         }
     }
 };

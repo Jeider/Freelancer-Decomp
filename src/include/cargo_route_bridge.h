@@ -4,11 +4,32 @@
 namespace CargoRoute {
 enum class Command : unsigned {
     Available, Issue, Query, Accept, Pickup, Deliver, Tick,
-    Save, Load, Reset, JumpBegin, JumpEnd, Abort, AcknowledgePayment, AcknowledgePenalty, RestoreControl
+    Save, Load, Reset, JumpBegin, JumpEnd, Abort, AcknowledgePayment, AcknowledgePenalty, RestoreControl,
+    Ships, SelectShip
 };
-enum class Result : unsigned { None, Ready, OutOfRange, Granted, Invalid, Complete };
+enum class Result : unsigned { None, Ready, OutOfRange, Granted, Invalid, Complete, Exchanging };
+constexpr unsigned MaxCargoSlots = 40;
+
+struct TerminalActions {
+    bool ships=false, contracts=false, pickup=false, deliver=false;
+    bool exchanging=false;
+    unsigned selectedShip=0;
+};
+struct ShipChoice {
+    unsigned ship=0, trailer=0, wagons=0, capacity=0;
+    unsigned title=0, trailerLoadout=0;
+    unsigned id() const { return trailer ? trailer : ship; }
+};
+struct ShipList {
+    unsigned count=0, selected=0;
+    struct Preview {
+        float ypr[3]{}, fov=0, margin=0;
+    } preview;
+    ShipChoice ships[128]{}; // Packet limit, independent of the number of offers.
+};
 // Query buffers are optional. The board requests an Itinerary for a selected
 // terminal. The flight HUD requests the outstanding tasks in route order.
+// The mission controller requests only the current radio instructions.
 struct Manifest {
     struct Item {
         unsigned stage=0, name=0, commodity=0, count=0;
@@ -19,7 +40,7 @@ struct Manifest {
     Item items[256]{}; // At most 128 boxes, each with a pickup and a delivery.
     unsigned unloadSource=0; // Zero means the player's carrier.
     unsigned unloadCount=0;
-    Unload unload[40]{}; // Mounted boxes to remove from the carrier or a pickup site.
+    Unload unload[MaxCargoSlots]{}; // Mounted boxes to remove from the carrier or a pickup site.
     bool rejected=false;
 
     bool needsUnload(unsigned hardpoint, unsigned commodity) const {
@@ -27,6 +48,12 @@ struct Manifest {
             if(unload[i].hardpoint==hardpoint && unload[i].commodity==commodity)return true;
         return false;
     }
+};
+struct DispatchInfo {
+    Manifest manifest;
+    unsigned voiceName=0, intakeHint=0;
+    unsigned destinationName=0, destinationVoice=0;
+    bool inSpace=false, nearby=false, aboard=false, granted=false;
 };
 struct Stop {
     unsigned system, name;

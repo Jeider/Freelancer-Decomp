@@ -7,6 +7,7 @@
 // FUN_0057da40 / FUN_0057db50 -- IDS resource and plain UTF-16 text into a RenderDisplayList.
 
 #include "ids_rdl.h"
+#include "story_language.h"
 #include "ids_strings.h"
 #include "equipment_slot_text.h"
 
@@ -293,6 +294,26 @@ namespace
 
 bool LoadIdsIntoRdl(unsigned int Ids, RenderDisplayList& Rdl)
 {
+    if (auto const* text = StoryLanguage::Find(Ids))
+    {
+        // The player can replace the dictionary while the display list lives.
+        AppendTextAsRdl(text->c_str(), unsigned(text->size()), Rdl, false);
+        return true;
+    }
+    if (auto const* card = StoryLanguage::FindInfocard(Ids))
+    {
+        // A failed SAX parse can leave partial nodes. Keep them out of the caller's list.
+        RenderDisplayList parsed;
+        XMLReader reader;
+        if (card->find(L"<!DOCTYPE") == card->npos &&
+            reader.read_buffer(parsed, reinterpret_cast<const char*>(card->data()),
+                               unsigned(card->size() * sizeof(wchar_t))) && parsed.Count)
+        {
+            for (auto* cell = parsed.NodeList->Next; cell != parsed.NodeList; cell = cell->Next)
+                RdlAppendNode(Rdl, cell->Node->Clone());
+            return true;
+        }
+    }
 #ifdef FREELANCER_EQUIPMENT_SLOTS
     std::wstring SlotText;
     if (EquipmentSlotText(Ids, SlotText))

@@ -8,6 +8,12 @@ float GObjectProjection[4]={};
 FNebulaEffect* GController=nullptr;
 struct FrameEntry {FNebulaEffect* Nebula;bool bInside,bDrawn;};
 FrameEntry GEntries[2]={};int GEntryCount=0;
+FrameEntry* FindEntry(FNebulaEffect* nebula){
+ for(int i=0;i<GEntryCount;++i)if(GEntries[i].Nebula==nebula)return GEntries+i;
+ return nullptr;
+}
+int rangeSource=0;
+void SetObjectFadeRange(){rangeSource=draws;}
 const int GR_OK=0,RPExPassClearColor=1;
 struct FRPExPassDesc {FRPExTexture* Target;int Flags;unsigned Color;};
 struct Pipeline {
@@ -23,7 +29,7 @@ struct Fade {
 } fade;
 Capture* GObjectCapture=&capture;Fade* GObjectFade=&fade;
 bool PrepareObjectFade(){return prepareOk;}
-bool DrawEntry(FrameEntry const&,ICamera*,float,float,bool){++draws;return drawOk;}
+bool DrawEntry(FrameEntry const&,ICamera*,float,float,bool,bool captureSky){assert(captureSky);++draws;return drawOk;}
 void StarSphereDrawNebulaHalo(ICamera*,float){assert(GEntryCount==0);++halos;}
 bool DrawObjectFade(FRPExTexture* p,bool composite){assert(p==&sky&&!composite);++restores;return true;}
 void Set4(float* p,float x,float y,float z,float w){p[0]=x;p[1]=y;p[2]=z;p[3]=w;}
@@ -31,21 +37,25 @@ void Set4(float* p,float x,float y,float z,float w){p[0]=x;p[1]=y;p[2]=z;p[3]=w;
 // PRODUCTION_BEGIN_OBJECT_FADE
 void CheckObjectFade(FNebulaEffect* generated,FNebulaEffect* other,FNebulaEffect* ring,ICamera* camera)
 {
- const bool enabled=fogEnabled&&paintEnabled&&compositeEnabled;
+ foreground=true;
  for(auto* source:{generated,other}) {
   GController=source;
   GEntries[0]={source,true,false};GEntryCount=1;
   for(quality=0;quality<=3;++quality) {
    captures=draws=halos=restores=bindings=0;
    NebulaVolume::BeginObjectFade(camera,10000,true);
-   bool active=enabled&&quality>=2;
-   assert(GObjectFadeActive==active);
-   assert(captures==(active?2:0)&&draws==(active?1:0));
-   assert(halos==(active?1:0)&&restores==(active?1:0)&&bindings==(active?1:0));
+   assert(GObjectFadeActive);
+   assert(captures==2&&draws==1&&rangeSource==1);
+   assert(halos==1&&restores==1&&bindings==1);
    assert(GEntryCount==1&&!GEntries[0].bDrawn);
-   if(active)assert(GObjectProjection[0]>1&&GObjectProjection[1]<0&&GObjectProjection[3]==1);
+   assert(GObjectProjection[0]>1&&GObjectProjection[1]<0&&GObjectProjection[2]==1);
   }
   quality=3;
+  GEntries[1]=GEntries[0];GEntries[0]={source==generated?other:generated,false,false};
+  GEntryCount=2;draws=rangeSource=0;
+  NebulaVolume::BeginObjectFade(camera,10000,false);
+  assert(GObjectFadeActive&&draws==2&&rangeSource==1);
+  GEntries[0]=GEntries[1];
   // Unsupported/disabled volume or an exterior entry keeps the existing fallback.
   GEntryCount=0;NebulaVolume::BeginObjectFade(camera,10000,true);assert(!GObjectFadeActive);
   GEntryCount=1;GEntries[0].bInside=false;
@@ -56,8 +66,9 @@ void CheckObjectFade(FNebulaEffect* generated,FNebulaEffect* other,FNebulaEffect
   NebulaVolume::BeginObjectFade(camera,10000,true);assert(!GObjectFadeActive);prepareOk=true;
   drawOk=false;captures=restores=bindings=0;
   NebulaVolume::BeginObjectFade(camera,10000,true);assert(!GObjectFadeActive);
-  assert(captures==(enabled?1:0)&&restores==(enabled?1:0)&&bindings==0);drawOk=true;
+  assert(captures==1&&restores==1&&bindings==0);drawOk=true;
  }
+ foreground=false;
  GController=ring;GEntries[0]={ring,true,false};
  NebulaVolume::BeginObjectFade(camera,10000,true);assert(!GObjectFadeActive);
  GController=nullptr;NebulaVolume::BeginObjectFade(camera,10000,true);assert(!GObjectFadeActive);

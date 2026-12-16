@@ -122,6 +122,13 @@ bool ReadDebrisArch(INI_Reader* Reader, bool bQuiet)
                     Arch.DeathMethod = 1;
             }
         }
+        else if (Reader->is_value("shader"))
+        {
+            char const* const Value = Reader->get_value_string();
+            if (!ReadDebrisShader(Value, Arch.Shader) && !bQuiet)
+                FDUMP(0x100002, "*** WARNING: Unknown [Debris] shader '%s' (auto, material, ship, debris, asteroid, ice).",
+                      Value ? Value : "");
+        }
         else if (Reader->is_value("linear_drag"))
         {
             Arch.LinearDrag = Reader->get_value_float(0);
@@ -310,7 +317,7 @@ void FClientDebrisGameobj::Slot1b0(Vector const* Pos)
     Actions.add(Action_Explode::Create(Explosion, this, &Copy));
 }
 
-void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
+void FClientDebrisGameobj::Init(FDebrisArch const* Arch, bool ShipPart)
 {
     // FUN_005301d0 (RET 4).
     // 0x005301db: GameObject's slot 92 FUN_00539740, called directly. It reads bWatchListed
@@ -320,6 +327,7 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
     // 0x005301e7..0x00530200: +0xa8 = the death method (the retail dword store overwrites the
     // bWatchListed byte too), +0xac = lifetime min, +0xb0 = lifetime max.
     DeathMethod = Arch->DeathMethod;
+    Shader = ResolveDebrisShader(Arch->Shader, ShipPart);
     bWatchListed = static_cast<unsigned char>(DeathMethod & 0xff);
     LifetimeMin = Arch->LifetimeMin;
     LifetimeMax = Arch->LifetimeMax;
@@ -428,13 +436,14 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
     DrawStateA = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Nebula));
 }
 
-FClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* Object, FDebrisArch const* Arch)
+FClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* Object, FDebrisArch const* Arch,
+                                                 FClientGameobj const* Source)
 {
     // FUN_00530620 (cdecl).
     FClientDebrisGameobj* const Debris = new FClientDebrisGameobj();
     Debris->Object = Object;                                               // +0x10
     Debris->advise(true);                                                  // CBase::advise
-    Debris->Init(Arch);                                                    // FUN_005301d0
+    Debris->Init(Arch, Source->ManagerKind == static_cast<int>(EClientGameobjKind::Ship));
     ClientObjDb_RegisterGameobj(Debris, false);                            // FUN_00540c30(, 0)
     return Debris;
 }

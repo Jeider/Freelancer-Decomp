@@ -31,6 +31,8 @@ int main(){
     CECloakingDevice device;CERepairDroid droid,key;key.arch.RepairRate=0;
     ship.EquipManager.items={&key};refresh(host,panel);assert(!shown(cloak)&&!shown(repair)&&!shown(menu));
     ship.EquipManager.items={&key,&droid};refresh(host,panel);
+    assert(shown(menu)&&!menu->selected&&!shown(cloak)&&!shown(repair));
+    menu->Activate();refresh(host,panel);assert(menu->selected);
     assert(!shown(cloak)&&shown(repair)&&shown(menu));assert(near(repair->Offset[0],HudSkills::Right-HudSkills::HalfWidth));
     assert(label(repair)==L"100%");assert(!child(repair,"SkillIcon")->tinted);
     assert(!(child(repair,"SkillIcon")->Flags&kWin3DPickable));
@@ -196,6 +198,8 @@ int main(){
     delete panel;assert(near(sharedTile.Scale,.02f));
     HUD_Status next;mockStatus=&next;assert(HudSkills::InitHostButton(&next));
     panel=dynamic_cast<WinControl*>(HudSkills::CreatePanel());assert(panel);
+    refresh(next,panel);
+    assert(!child(&next,"SkillsWindow")->selected&&!shown(child(panel,"HardwareCloak")));
     delete panel;HudSkills::UpdateHostButton(&next);assert(!shown(child(&next,"SkillsWindow")));
     next.Destroy();mockStatus=nullptr;
     puts("PASS: independent Skills root, menu discovery/toggle, status animation, hardware states/activation, captions/icon fit, stale clicks and both teardown orders");

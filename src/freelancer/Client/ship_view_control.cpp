@@ -45,6 +45,7 @@
 #include "common_flplusplus.h" // ship_preview_scrolling_speed / _inverse
 #endif
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
@@ -1080,6 +1081,90 @@ void ShipViewControl::SetInstance(long NewInstance, bool bFixedDistance)
     ScreenRect[2] = 0;
     ScreenRect[1] = 0;
     ScreenRect[0] = 0;
+}
+
+void ShipViewControl::MeasureHull()
+{
+    if (Instance == -1)
+        return;
+
+    // Root extents can cover just the spine, or include empty space reserved for a trailer.
+    // Read the visible parts in the root's local frame, including nested engine pods.
+    void* const Root = HandleOf(Instance);
+    FTransform RootPose;
+    memcpy(&RootPose, DALib::Engine->GetInstanceTransform(Root), sizeof(RootPose));
+    std::vector<FVector> Corners;
+    void* const End = HandleOf(-1);
+    for (void* Part = Root; Part != End;
+         Part = DALib::Engine->GetRelatedInstance(Root, 0, Part == Root ? End : Part))
+    {
+        void* const Arch = DALib::Engine->GetInstanceArchetype(Part);
+        if (!Arch || Arch == End)
+            continue;
+        float Box[6] = {};
+        bool const HasBounds = DALib::Renderer->GetBounds(Arch, 1.f, Box) > 0;
+        DALib::Engine->ReleaseHandle(Arch);
+        if (!HasBounds)
+            continue;
+        FTransform Pose;
+        memcpy(&Pose, DALib::Engine->GetInstanceTransform(Part), sizeof(Pose));
+        for (int I = 0; I < 8; ++I)
+        {
+            FVector Point, World, Local;
+            Point.X = Box[I & 1];
+            Point.Y = Box[2 + ((I >> 1) & 1)];
+            Point.Z = Box[4 + ((I >> 2) & 1)];
+            HudTransformPoint(&Pose, &World, &Point);
+            HudInverseTransformPoint(&RootPose, &Local, &World);
+            Corners.push_back(Local);
+        }
+    }
+    if (Corners.empty())
+        return;
+
+    FVector Low = Corners.front(), High = Low;
+    for (auto const& P : Corners)
+    {
+        Low.X = (std::min)(Low.X, P.X);
+        Low.Y = (std::min)(Low.Y, P.Y);
+        Low.Z = (std::min)(Low.Z, P.Z);
+        High.X = (std::max)(High.X, P.X);
+        High.Y = (std::max)(High.Y, P.Y);
+        High.Z = (std::max)(High.Z, P.Z);
+    }
+    Center[0] = (High.X + Low.X) * .5f;
+    Center[1] = (High.Y + Low.Y) * .5f;
+    Center[2] = (High.Z + Low.Z) * .5f;
+    float RadiusSquared = 0;
+    for (auto const& P : Corners)
+    {
+        float const X = P.X - Center[0], Y = P.Y - Center[1], Z = P.Z - Center[2];
+        RadiusSquared = (std::max)(RadiusSquared, X * X + Y * Y + Z * Z);
+    }
+    Distance = sqrtf(RadiusSquared);
+}
+
+void ShipViewControl::CenterHullCamera(float Margin)
+{
+    if (Instance == -1 || Distance <= 0 || Camera.Aspect <= 0)
+        return;
+
+    // Fit a sphere tangent to the smaller view angle, with the requested margin on each side.
+    // Only the focus moves during drag, so a long ship never zooms as it turns.
+    float const Width = 1.f - 2.f * Margin;
+    float const Slope = Width * tanf(FovY * kDegToRad) * (std::min)(Camera.Aspect, 1.f);
+    float const Reach = Distance * sqrtf(1.f + 1.f / (Slope * Slope));
+    FTransform Pose;
+    memcpy(&Pose, DALib::Engine->GetInstanceTransform(HandleOf(Instance)), sizeof(Pose));
+    FVector Local, Focus;
+    Local.X = Center[0];
+    Local.Y = Center[1];
+    Local.Z = Center[2];
+    HudTransformPoint(&Pose, &Focus, &Local);
+    Camera.WorldPos[0] = Focus.X + Camera.World[2] * Reach;
+    Camera.WorldPos[1] = Focus.Y + Camera.World[5] * Reach;
+    Camera.WorldPos[2] = Focus.Z + Camera.World[8] * Reach;
+    Camera.bViewDirty = 1;
 }
 
 void ShipViewControl::PlaceCamera(int PlaceMode)

@@ -4,6 +4,14 @@ int main() {
     personal.Id=1;parked.Id=2;driven.Id=3;restored.Id=4;
     current=&personal;stand.carrier.watch(&parked);stand.boarding.watch(&parked);
     stand.vehicle.ShipArchetype=99;
+    stand.vehicle.Equipment.Items={{1,10,"internal",1,1},{2,90,"HpRunningLight01",1,1},{3,91,"HpTurret01",1,1}};
+    parked.equipment={{2,90,"HpRunningLight01",1,1},{3,91,"HpTurret01",1,.44f}};
+    ShipCacheRecord inventory;
+    boardingTransport(stand,&parked,inventory);
+    assert(inventory.Equipment.Items.size()==3 && inventory.Equipment.Items[2].health==.44f);
+    parked.equipment.pop_back();
+    boardingTransport(stand,&parked,inventory);
+    assert(inventory.Equipment.Items.size()==2 && inventory.Equipment.Items[1].arch==90);
     stand.vehicle.Equipment.Items={{1,10,"internal",1,1},{2,11,"ServicePod",1,.5f},
                                   {3,12,"HpCargo01",1,.9f},{4,13,"HpCargo01",63,.72f}};
     // Old cargo was removed from the parked hull; a different loaded pod replaced it.

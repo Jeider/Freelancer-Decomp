@@ -18,29 +18,33 @@ float3 RheinlandWarp(float4 Field)
 float RheinlandRim(float Density, float Fold, float Detail)
 {
     float Lip = 4.0 * Density * (1.0 - Density);
-    float Light = 0.035 + 0.965 * smoothstep(0.34, 0.82, Fold);
-    return Lip * Light * (0.55 + 0.9 * smoothstep(0.25, 0.75, Detail));
+    float Sun = smoothstep(0.35, 0.79, Fold + 0.16 * (Detail - 0.5));
+    return Lip * Sun;
 }
 
-// Broad, dusty lobes across the golden folds. Keep the centre darker
-// and spread the light across the shoulder, as in clouds_rh.
+// The chestnut knots of clouds_rh have their own cores, away from the lip.
 float RheinlandDust(float4 Clumps, float Relief)
 {
-    float Lobe = smoothstep(0.14, 0.86, Clumps.r + (Clumps.g - 0.5) * 0.19 * Relief);
-    float Shoulder = 4.0 * Lobe * (1.0 - Lobe);
-    float Light = smoothstep(0.24, 0.76, Clumps.a);
-    return Shoulder * (0.37 + 2.44 * Light) - 1.0;
+    float Lobe = Clumps.r + 0.12 * (Clumps.g - 0.5) * Relief;
+    return smoothstep(0.42, 0.75, Lobe + 0.32 * (Clumps.a - 0.5));
 }
 
-// Shape the integrated gold once per ray. A smooth shoulder limits the
-// highlights. The warm mask leaves the cool gaps alone.
-float3 RheinlandGold(float3 Light, float Dust)
+// Keep the glint on a narrow, sunlit part of the column. On coarse rays
+// spread the same light over a wider shoulder to avoid a sparkling rim.
+float3 RheinlandGold(float3 Light, float Dust, float StepSize)
 {
-    float Warm = smoothstep(0.06, 0.24, Light.r - Light.b);
-    float Contrast = lerp(-0.32, 0.38, smoothstep(0.30, 0.90, Light.r));
-    float Relief = Dust / max(Light.r, 0.01);
-    float Gain = lerp(0.48, 1.62, smoothstep(-0.72, 0.82, Contrast + 1.78 * Relief));
-    return Light * lerp(1.0, Gain, Warm);
+    float Warm = max(Light.r - Light.b, 0.0);
+    float Core = smoothstep(0.245, 0.55, Dust);
+    float Copper = smoothstep(0.04, 0.29, Warm);
+    float3 Bank = Light * lerp(1.0, float3(0.78, 0.76, 0.66), Copper);
+    Bank *= 1.0 - Core * float3(0.55, 0.60, 0.62);
+
+    float Sharpness = lerp(0.52, 1.0, saturate(1.70 - 65.0 * StepSize));
+    float Edge = (Dust - 0.18) * 29.0 * Sharpness;
+    float Lip = Sharpness / (1.0 + Edge * Edge);
+    float Gold = smoothstep(0.145, 0.34, Warm) * Lip;
+    return Bank + float3(1.63, 0.88, 0.15) * Gold
+                + float3(0.12, 0.30, 0.36) * (Gold * Gold);
 }
 
 // The Koenigsberg pocket has pairs of curved green wisps in the gaps.

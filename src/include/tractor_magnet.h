@@ -38,6 +38,7 @@ struct Settings
     float cockpitBeamOffset[3] = {0, 0, 0}; // Independent beam origin for the cockpit camera, in ship axes.
     float turnTorque = 1000000; // Maximum torque; actual IVP inertia determines angular acceleration.
     float turnPower = .001f; // Ship energy per unit of rotational work, including braking.
+    unsigned operatingSound = 0;
 };
 enum class Result { Ready, Disabled, NoTarget, Self, Immovable, DifferentSystem,
                     OutOfRange, TooHeavy, Busy, NoPower, Traveling, Multiplayer };

@@ -34,7 +34,8 @@
 // Compiled only with FREELANCER_RP9 (src/Directory.Build.props).
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"
-#include "nebula_fog_shape.h"
+#include "nebula_preload.h"
+#include "runtime_hitch_log.h"
 #include "graphics_settings.h"
 #include "nomad_config.h"
 #include "globals.h" // GetClientElapsedTime (vein pulse)
@@ -147,8 +148,8 @@ namespace
     const int kRegExclusionSkip = 108; // the camera's clear exclusion sphere: centre, radius^2
     const int kRegAlienVeins = 109; // alien_vein_colour rgb, w alien_veins (strength)
     const int kRegAlienShape = 110; // x 1 / alien_vein_scale_m, y sharpness, z stretch, w pulse phase
-    const int kRegAlienMore = 111; // x alien_vein_density (fraction of space with veins)
-    const int kCompositeRegisterCount = 28; // c24/25 core haze, c26 object depth, c27 haze ramp
+    const int kRegCloudDetail = 111; // x alien_vein_density, yzw bank_rim_colour
+    const int kCompositeRegisterCount = 29; // c24/25 core haze, c26 depth, c27 ramp, c28 surface layer
     // Shadow steps grow by this ratio (short near the sample, long toward the light).
     const double kShadowStepGrowth = 1.6;
     // Nebulae drawn per frame at most ([Nebula] max_nebulae is clamped to this).
@@ -234,6 +235,8 @@ namespace
         float FacetedClouds; // walker-like layered clouds with piecewise-planar density
         float BadlandsClouds; // baked Lines density, shared by view/shadow/lightning samples
         float RheinlandClouds; // dust banks with a bright rim (nebula_rheinland.hlsl)
+        float BankClouds; // folded banks lit in the local palette (nebula_banks.hlsl)
+        float BankRimColour[3];
         float FibreClouds; // edge: cloud detail as fine fibres along the flow (nebula_edge_fibre.hlsl)
         float AlienVeins; // glowing vein filaments through the gas (nebula_alien.hlsl); strength, 0 = off
         float AlienVeinColour[3];
@@ -314,6 +317,7 @@ namespace
         float ExclusionDensityScale;
         float ExclusionDensity; // [Volumetric] fraction retained in the core, -1 uses fog_far
         float VolumeSaturation;
+        float ObjectFogScale; // rate of the two depth-based surface fades
         float DistantExclusionHaze; // fraction of normal haze restored in a distant pocket
         float HazeTail;
         float RealBackground;
@@ -439,6 +443,7 @@ namespace
         {"faceted_clouds", &FNebulaVolumeSettings::FacetedClouds},
         {"badlands_clouds", &FNebulaVolumeSettings::BadlandsClouds},
         {"rheinland_clouds", &FNebulaVolumeSettings::RheinlandClouds},
+        {"bank_clouds", &FNebulaVolumeSettings::BankClouds},
         {"fibre_clouds", &FNebulaVolumeSettings::FibreClouds},
         {"alien_veins", &FNebulaVolumeSettings::AlienVeins},
         {"alien_vein_scale_m", &FNebulaVolumeSettings::AlienVeinScale},
@@ -578,6 +583,7 @@ namespace
         {"key_light_colour", &FNebulaVolumeSettings::KeyLightColour},
         {"lightning_colour", &FNebulaVolumeSettings::LightningColour},
         {"alien_vein_colour", &FNebulaVolumeSettings::AlienVeinColour},
+        {"bank_rim_colour", &FNebulaVolumeSettings::BankRimColour},
     };
 
     // Tuned so that Badlands (li01_badlands_nebula: [Fog] distance 1000, near 0, dark purple;
@@ -614,6 +620,8 @@ namespace
         S.FacetedClouds = 0.0f;
         S.BadlandsClouds = 0.0f;
         S.RheinlandClouds = 0.0f;
+        S.BankClouds = 0.0f;
+        S.BankRimColour[0] = S.BankRimColour[1] = S.BankRimColour[2] = 1.0f;
         S.FibreClouds = 0.0f;
         S.AlienVeins = 0.0f;
         S.AlienVeinColour[0] = 0.3f;
@@ -697,6 +705,7 @@ namespace
         S.ExclusionDensityScale = 0.15f;
         S.ExclusionDensity = -1.0f;
         S.VolumeSaturation = 1.0f;
+        S.ObjectFogScale = 1.0f;
         S.DistantExclusionHaze = 0.0f;
         S.HazeTail = 1.0f;
         S.RealBackground = 1.0f;
@@ -783,7 +792,8 @@ namespace
     {
         FNebulaEffect* Nebula;
         char File[64];
-        char Style[32]; // crow / edge / walker from the source shapes; no retail ABI change
+        char Style[32] = {}; // explicit [Volumetric] style
+        char DetectedStyle[32] = {}; // fallback for older files
         void const* RingOwner; // null for ordinary nebulae; owned companion otherwise
         bool Volumetric; // authored permission in system INI [Nebula], not a visual override
         bool CameraExcluded; // refreshed before selection; also gates volume-dependent lighting
@@ -792,8 +802,18 @@ namespace
         bool FillSheets = false;
         float CloudColourA[3] = {-1.0f, -1.0f, -1.0f};
         float CloudColourB[3] = {-1.0f, -1.0f, -1.0f};
+        float FogColour[3] = {-1.0f, -1.0f, -1.0f};
         float ExclusionDensity = -1.0f;
         float VolumeSaturation = 1.0f;
+        float Brightness = 1.0f;
+        float Contrast = 1.0f;
+        float DensityScale = 1.0f;
+        float CloudScale = 1.0f;
+        float DetailScale = 1.0f;
+        float VeinEmission = -1.0f;
+        float VeinIntensity = 1.0f;
+        float VeinFrequency = 1.0f;
+        float ObjectFogScale = 1.0f;
         // Lightning scheduler (UpdateLightning): the time (SecondsNow) of the next strike, < 0 =
         // not armed yet; strikes left in the current burst and where the burst happens.
         double NextStrike;
@@ -841,6 +861,9 @@ namespace
     FRPExProgram* GRheinlandProgram = nullptr;
     bool GbRheinlandProgramCreated = false;
     bool GbRheinlandProgramFailed = false;
+    FRPExProgram* GBankProgram = nullptr;
+    bool GbBankProgramCreated = false;
+    bool GbBankProgramFailed = false;
     FRPExProgram* GFibreProgram = nullptr;
     bool GbFibreProgramCreated = false;
     bool GbFibreProgramFailed = false;
@@ -1074,6 +1097,15 @@ namespace
                        Patch.Settings.*(kSettingVectorKeys[Index].Member), sizeof(float) * 3);
     }
 
+    FNebulaOverride const* FindNebulaStyle(char const* Name)
+    {
+        if (Name[0] != '\0')
+            for (auto const& Style : GStyles)
+                if (_stricmp(Style.File, Name) == 0)
+                    return &Style;
+        return nullptr;
+    }
+
     void ApplyUserQuality(FNebulaVolumeSettings& settings)
     {
         settings.Enabled=PortGraphicsRenderValue("nebula_enabled",settings.Enabled);
@@ -1097,31 +1129,51 @@ namespace
                 Settings.Enabled = 0.0f;
                 return Settings;
             }
-            FNebulaOverride const* Override = nullptr;
-            for (size_t Index = 0; Index < GOverrides.size(); ++Index)
-                if (_stricmp(GOverrides[Index].File, Entry.File) == 0)
-                {
-                    Override = &GOverrides[Index];
-                    break;
-                }
-            const char* Style = Override != nullptr && Override->Style[0] != '\0'
-                                    ? Override->Style : Entry.Style;
-            for (size_t Index = 0; Index < GStyles.size(); ++Index)
-                if (_stricmp(GStyles[Index].File, Style) == 0)
-                {
-                    ApplyPatch(&Settings, GStyles[Index]);
-                    break;
-                }
-            if (Override != nullptr)
-                ApplyPatch(&Settings, *Override);
+            // A named local profile owns the whole look. In particular a stale
+            // file override must not tint a different style under the same name.
+            if (auto const* Style = FindNebulaStyle(Entry.Style))
+                ApplyPatch(&Settings, *Style);
+            else
+            {
+                FNebulaOverride const* Override = nullptr;
+                for (auto const& Patch : GOverrides)
+                    if (_stricmp(Patch.File, Entry.File) == 0)
+                    {
+                        Override = &Patch;
+                        break;
+                    }
+                char const* Name = Override && Override->Style[0] ? Override->Style : Entry.DetectedStyle;
+                if (auto const* Fallback = FindNebulaStyle(Name))
+                    ApplyPatch(&Settings, *Fallback);
+                if (Override)
+                    ApplyPatch(&Settings, *Override);
+            }
             // Explicit colours in the nebula file are independent of the sprite tints.
             if (Entry.CloudColourA[0] >= 0.0f)
                 memcpy(Settings.CloudColourA, Entry.CloudColourA, sizeof(Entry.CloudColourA));
             if (Entry.CloudColourB[0] >= 0.0f)
                 memcpy(Settings.CloudColourB, Entry.CloudColourB, sizeof(Entry.CloudColourB));
+            if (Entry.FogColour[0] >= 0.0f)
+                memcpy(Settings.FogColour, Entry.FogColour, sizeof(Entry.FogColour));
             if (Entry.ExclusionDensity >= 0.0f)
                 Settings.ExclusionDensity = Entry.ExclusionDensity;
             Settings.VolumeSaturation = Entry.VolumeSaturation;
+            // Local scales are relative to the selected profile, including
+            // profiles edited during hot reload. A value of one is neutral.
+            Settings.Exposure *= Entry.Brightness;
+            Settings.CloudSoftness /= Entry.Contrast;
+            Settings.DensityScale *= Entry.DensityScale;
+            Settings.CloudScaleM *= Entry.CloudScale;
+            Settings.CloudScaleFogDistances *= Entry.CloudScale;
+            Settings.DetailScale *= Entry.DetailScale;
+            if (Entry.VeinEmission >= 0.0f)
+                Settings.VeinEmission = Entry.VeinEmission;
+            Settings.VeinEmission = Clamp(Settings.VeinEmission, 0.0f, 20.0f) * Entry.VeinIntensity;
+            // Edge's threads follow the warp field. Adjust its world-space
+            // period here so cloud lighting and CPU lightning stay in sync.
+            if (Settings.FibreClouds > 0.5f)
+                Settings.WarpScale /= Entry.VeinFrequency;
+            Settings.ObjectFogScale = Entry.ObjectFogScale;
             // Resolve the opt-in after style/override patches, but before user
             // quality can re-enable an excluded instance. Density still follows
             // the authored exclusion geometry in the ray marcher.
@@ -1144,6 +1196,62 @@ namespace
                 Rgb[I] = Clamp(S.FogColour[I], 0.0f, 1.0f);
     }
 
+    void ReadVolumeLook(INI_Reader& Reader, FRegisteredNebula* Entry)
+    {
+        while (Reader.read_value())
+        {
+            if (Reader.get_num_parameters() == 3)
+            {
+                // All colours in a nebula INI use the same RGB 0..255 units.
+                float* Colour;
+                if (Reader.is_value("cloud_colour_a"))
+                    Colour = Entry->CloudColourA;
+                else if (Reader.is_value("cloud_colour_b"))
+                    Colour = Entry->CloudColourB;
+                else if (Reader.is_value("fog_colour"))
+                    Colour = Entry->FogColour;
+                else
+                    continue;
+                for (int I = 0; I < 3; ++I)
+                    Colour[I] = Clamp((float)Reader.get_value_float(I), 0.0f, 255.0f) / 255.0f;
+                continue;
+            }
+            if (Reader.get_num_parameters() != 1)
+                continue;
+            if (Reader.is_value("style"))
+            {
+                BaseName(Entry->Style, sizeof(Entry->Style), Reader.get_value_string(0));
+                continue;
+            }
+
+            const float Value = (float)Reader.get_value_float(0);
+            if (!std::isfinite(Value))
+                continue;
+            if (Reader.is_value("exclusion_density"))
+                Entry->ExclusionDensity = Clamp(Value, 0.0f, 1.0f);
+            else if (Reader.is_value("saturation"))
+                Entry->VolumeSaturation = Clamp(Value, 0.0f, 1.0f);
+            else if (Reader.is_value("brightness"))
+                Entry->Brightness = Clamp(Value, 0.0f, 4.0f);
+            else if (Reader.is_value("contrast"))
+                Entry->Contrast = Clamp(Value, 0.1f, 4.0f);
+            else if (Reader.is_value("density_scale"))
+                Entry->DensityScale = Clamp(Value, 0.0f, 4.0f);
+            else if (Reader.is_value("cloud_scale"))
+                Entry->CloudScale = Clamp(Value, 0.1f, 4.0f);
+            else if (Reader.is_value("detail_scale"))
+                Entry->DetailScale = Clamp(Value, 0.1f, 4.0f);
+            else if (Reader.is_value("vein_emission"))
+                Entry->VeinEmission = Clamp(Value, 0.0f, 20.0f);
+            else if (Reader.is_value("vein_intensity"))
+                Entry->VeinIntensity = Clamp(Value, 0.0f, 4.0f);
+            else if (Reader.is_value("vein_frequency"))
+                Entry->VeinFrequency = Clamp(Value, 0.25f, 4.0f);
+            else if (Reader.is_value("object_fog_scale"))
+                Entry->ObjectFogScale = Clamp(Value, 0.0f, 4.0f);
+        }
+    }
+
     void ReadNebulaParameters(char const* File, FRegisteredNebula* Entry)
     {
         char Path[MAX_PATH];
@@ -1151,9 +1259,12 @@ namespace
         INI_Reader Reader;
         if (!Reader.open(Path, false))
             return;
+        bool FoundPuff = false;
         while (Reader.read_header())
         {
-            if (Reader.is_header("Exterior"))
+            if (Reader.is_header("Volumetric"))
+                ReadVolumeLook(Reader, Entry);
+            else if (Reader.is_header("Exterior"))
             {
                 while (Reader.read_value())
                 {
@@ -1169,69 +1280,35 @@ namespace
                     if (Reader.is_value("shadows"))
                         Entry->Shadows = Reader.get_value_bool(0);
             }
-            else if (Reader.is_header("Volumetric"))
+            else if (!FoundPuff && (Reader.is_header("Clouds") || Reader.is_header("TexturePanels")))
             {
-                while (Reader.read_value())
+                // Preserve the first matching puff, then the first matching panel
+                // as a fallback. Collect both in the same read as [Volumetric].
+                const bool Clouds = Reader.is_header("Clouds");
+                while (!FoundPuff && Reader.read_value())
                 {
-                    if (Reader.is_value("exclusion_density") && Reader.get_num_parameters() == 1)
-                        Entry->ExclusionDensity = Clamp((float)Reader.get_value_float(0), 0.0f, 1.0f);
-                    else if (Reader.is_value("saturation") && Reader.get_num_parameters() == 1)
-                        Entry->VolumeSaturation = Clamp((float)Reader.get_value_float(0), 0.0f, 1.0f);
-                    else if (Reader.get_num_parameters() == 3)
-                    {
-                        // Nebula INIs use RGB 0..255, like the neighbouring [Clouds] section.
-                        float* Colour;
-                        if (Reader.is_value("cloud_colour_a"))
-                            Colour = Entry->CloudColourA;
-                        else if (Reader.is_value("cloud_colour_b"))
-                            Colour = Entry->CloudColourB;
-                        else
-                            continue;
-                        for (int I = 0; I < 3; ++I)
-                            Colour[I] = Clamp((float)Reader.get_value_float(I), 0.0f, 255.0f) / 255.0f;
-                    }
-                }
-            }
-        }
-    }
-
-    // Detect the asset family once at registration, never by per-frame disk reads.
-    // Match the actual puff shapes first, with the texture-panel file as a fallback.
-    void DetectNebulaStyle(char* Out, size_t Size, char const* File)
-    {
-        Out[0] = '\0';
-        char Path[MAX_PATH];
-        GetFileSysPath(Path, File, DALib::Data);
-        INI_Reader Reader;
-        if (!Reader.open(Path, false))
-            return;
-        while (Reader.read_header())
-        {
-            const bool Clouds = Reader.is_header("Clouds");
-            const bool Panels = Reader.is_header("TexturePanels");
-            if (!Clouds && !Panels)
-                continue;
-            while (Reader.read_value())
-            {
-                if ((Clouds && Reader.is_value("puff_shape")) ||
-                    (Panels && Reader.is_value("file") && Out[0] == '\0'))
-                {
+                    if (!Reader.is_value(Clouds ? "puff_shape" : "file"))
+                        continue;
+                    if (!Clouds && Entry->DetectedStyle[0])
+                        continue;
                     char Name[64];
-                    BaseName(Name, sizeof(Name), Reader.get_value_string());
-                    const char* Families[] = {"crow", "edge", "walker", "generic"};
-                    for (int Index = 0; Index < (int)(sizeof(Families) / sizeof(Families[0])); ++Index)
+                    BaseName(Name, sizeof(Name), Reader.get_value_string(0));
+                    for (char const* Family : {"crow", "edge", "walker", "generic"})
                     {
-                        const size_t Length = strlen(Families[Index]);
-                        if (_strnicmp(Name, Families[Index], Length) == 0 && Name[Length] == '_')
+                        const size_t Length = strlen(Family);
+                        if (_strnicmp(Name, Family, Length) == 0 && Name[Length] == '_')
                         {
-                            strcpy_s(Out, Size, Families[Index]);
-                            if (Clouds)
-                                return;
+                            strcpy_s(Entry->DetectedStyle, Family);
+                            FoundPuff = Clouds;
+                            break;
                         }
                     }
                 }
             }
         }
+        if (Entry->Style[0] && !GStyles.empty() && !FindNebulaStyle(Entry->Style))
+            FDUMP(0x100002, "%s : WARNING: unrecognised volumetric style '%s', using legacy selection",
+                  File, Entry->Style);
     }
 
     // ---- noise volume ---------------------------------------------------------------------
@@ -1617,10 +1694,22 @@ namespace
         return Clamp(Scale, 0.125f, 1.0f);
     }
 
-    // Lazily, the first frame the volume could be drawn: programs (once; a reload recompiles
-    // them behind the same handles), noise volume (once), render target (again when
-    // resolution_scale changes). A step that failed is not retried every frame.
-    bool EnsureResources(IRenderPipelineEx* Ex, FNebulaVolumeSettings const& Settings, FRPExTexture* SceneDepth)
+    FFourShadowProgram* FourShadowProgram(IRenderPipelineEx* Ex, bool Badlands)
+    {
+        FFourShadowProgram* Fast = Badlands ? &GBadlandsFourShadowProgram : &GFourShadowProgram;
+        if (!Fast->Created)
+        {
+            Fast->Created = true;
+            const char* Path = Badlands ? "SHADERS\\nebula_badlands_four.hlsl" :
+                                          "SHADERS\\nebula_volume_four.hlsl";
+            Fast->Failed = Ex->CreateExProgram(RenderEx::GetExtraData(), Path,
+                "VSMain", "PSRaymarch", &Fast->Program) != GR_OK;
+        }
+        return Fast;
+    }
+
+    // Shared by system loading and first use after a graphics setting changes.
+    bool EnsurePrograms(IRenderPipelineEx* Ex, FNebulaVolumeSettings const& Settings)
     {
         if (!GbProgramsCreated)
         {
@@ -1684,6 +1773,19 @@ namespace
                 return false;
         }
 
+        if (Settings.BankClouds > 0.5f)
+        {
+            if (!GbBankProgramCreated)
+            {
+                GbBankProgramCreated = true;
+                GbBankProgramFailed = Ex->CreateExProgram(RenderEx::GetExtraData(),
+                    "SHADERS\\nebula_banks.hlsl", "VSMain", "PSRaymarch",
+                    &GBankProgram) != GR_OK;
+            }
+            if (GbBankProgramFailed || GBankProgram == nullptr)
+                return false;
+        }
+
         if (Settings.FibreClouds > 0.5f)
         {
             if (!GbFibreProgramCreated)
@@ -1710,19 +1812,30 @@ namespace
                 return false;
         }
 
+        return true;
+    }
+
+    bool EnsureNoise(IRenderPipelineEx* Ex, bool Faceted, NebulaVolume::FNoiseData* Baked)
+    {
         if (GNoiseVolume == nullptr)
         {
             if (GbNoiseFailed)
                 return false;
-            const DWORD Start = GetTickCount();
-            GenerateNoise(&GNoiseTexels, GBaseHistogram);
+            RuntimeHitchScope Hitch("render_prepare", "nebula base noise upload");
+            if (Baked && !Baked->Base.empty())
+            {
+                GNoiseTexels.swap(Baked->Base);
+                memcpy(GBaseHistogram, Baked->Histogram, sizeof(GBaseHistogram));
+            }
+            else
+            {
+                RuntimeHitchScope Generate("render_prepare", "nebula base noise fallback");
+                GenerateNoise(&GNoiseTexels, GBaseHistogram);
+            }
             GbBaseHistogramValid = true;
             const GENRESULT VolumeResult =
                 Ex->CreateExVolumeTexture(kNoiseSize, kNoiseSize, kNoiseSize, RPExFormatA8R8G8B8,
                                           &GNoiseTexels[0], &GNoiseVolume);
-            FDUMP(0x100003, "%s(%d) : NOTICE:General:nebula noise volume %lu^3 generated in %lu ms",
-                  kNebulaVolumeSource, __LINE__, kNoiseSize,
-                  (unsigned long)(GetTickCount() - Start));
             if (VolumeResult != GR_OK || GNoiseVolume == nullptr)
             {
                 GbNoiseFailed = true;
@@ -1733,22 +1846,31 @@ namespace
             }
         }
 
-        if (Settings.FacetedClouds > 0.5f && GFacetedNoiseVolume == nullptr)
+        if (Faceted && GFacetedNoiseVolume == nullptr)
         {
             if (GbFacetedNoiseFailed) return false;
-            const DWORD Start = GetTickCount();
+            RuntimeHitchScope Hitch("render_prepare", "nebula faceted noise upload");
             std::vector<unsigned long> Texels;
-            NebulaFacetedNoise::Generate(GNoiseTexels, &Texels);
+            if (Baked && !Baked->Faceted.empty())
+                Texels.swap(Baked->Faceted);
+            else
+            {
+                RuntimeHitchScope Generate("render_prepare", "nebula faceted noise fallback");
+                NebulaFacetedNoise::Generate(GNoiseTexels, &Texels);
+            }
             memset(GFacetedBaseHistogram, 0, sizeof(GFacetedBaseHistogram));
             for (auto Texel : Texels) ++GFacetedBaseHistogram[(Texel >> 16) & 255];
             GbFacetedHistogramValid = true;
             const int Size = NebulaFacetedNoise::Size;
             GbFacetedNoiseFailed = Ex->CreateExVolumeTexture(Size, Size, Size, RPExFormatA8R8G8B8,
                 Texels.data(), &GFacetedNoiseVolume) != GR_OK;
-            FDUMP(0x100003, "%s(%d) : NOTICE:General:faceted nebula noise prepared in %lu ms",
-                  kNebulaVolumeSource, __LINE__, (unsigned long)(GetTickCount()-Start));
             if (GbFacetedNoiseFailed || GFacetedNoiseVolume == nullptr) return false;
         }
+        return true;
+    }
+
+    bool EnsureTarget(IRenderPipelineEx* Ex, FNebulaVolumeSettings const& Settings, FRPExTexture* SceneDepth)
+    {
         unsigned long Width = 0, Height = 0;
         if (Settings.MaxVolumeHeight > 0.0f && Ex->GetExTextureSize(SceneDepth, &Width, &Height) != GR_OK)
             Height = 0;
@@ -2132,24 +2254,27 @@ namespace
         return Clamp(InsideScale * S.ExclusionDensityScale, 0.0f, 1.0f);
     }
 
-    // The haze length that leaves asteroid_spawn_transmittance, with the haze around the camera:
-    // inside an exclusion zone (the nebula's current one, +0x24 / immersion +0x28) thinned as
-    // the shader thins it.
+    // Both the foreground layer and asteroid reach use the same local gas density.
+    float CameraGasDensity(FNebulaEffect const* Nebula, FNebulaVolumeSettings const& S,
+                           FMediumParams const& Medium)
+    {
+        if (!Nebula->Field24)
+            return 1.0f;
+        auto const* Excl = reinterpret_cast<Exclusion::NebulaExclusionZone const*>(
+            (uintptr_t)(Nebula->Field24));
+        float Immersion = 0.0f;
+        memcpy(&Immersion, &Nebula->Field28, sizeof(float));
+        const float Scale = ExclusionInsideScale(Excl, Medium, S);
+        return 1.0f + (Scale - 1.0f) * Clamp(Immersion, 0.0f, 1.0f);
+    }
+
+    // The haze length that leaves asteroid_spawn_transmittance.
     float AsteroidHazeReach(FNebulaEffect* Nebula, FNebulaVolumeSettings const& S,
                             FMediumParams const& Medium, bool bInside)
     {
         double Sigma = (double)(Medium.HazeSigma);
-        if (bInside && Nebula->Field24 != 0)
-        {
-            Exclusion::NebulaExclusionZone const* const Excl =
-                reinterpret_cast<Exclusion::NebulaExclusionZone const*>(
-                    (uintptr_t)(Nebula->Field24));
-            float Immersion = 0.0f;
-            memcpy(&Immersion, &Nebula->Field28, sizeof(float));
-            Immersion = Clamp(Immersion, 0.0f, 1.0f);
-            const float Scale = ExclusionInsideScale(Excl, Medium, S);
-            Sigma *= (double)(1.0f + (Scale - 1.0f) * Immersion);
-        }
+        if (bInside)
+            Sigma *= CameraGasDensity(Nebula, S, Medium);
         const double T = (double)(Clamp(S.AsteroidSpawnTransmittance, 1.0e-4f, 0.9999f));
         if (!(Sigma > 1.0e-9))
             return 1.0e9f;
@@ -2810,6 +2935,15 @@ namespace
         const float RampLength = HasRamp ? S.FogRampDistance : FogNear;
         Set4(&GCompositeConstants[27 * 4], HasRamp ? S.FogRampStart : 0.0f,
              RampLength, RampLength > 0.0f ? 1.0f / RampLength : 0.0f, 1.0f - S.VolumeSaturation);
+        // Only the gas around the camera can cover nearby surfaces. Distant zones
+        // still contribute their own integrated light along the ray.
+        if (Entry.bInside && !bIgnoreDepth && !bShaderView)
+        {
+            const float Immersion = Clamp(Nebula->GetFloat294(), 0.0f, 1.0f);
+            const float Density = CameraGasDensity(Nebula, S, Medium);
+            Set4(&GCompositeConstants[28 * 4], FogNear, S.ObjectFogScale / Medium.FogDistance,
+                 Immersion * Entry.VolumeMix * Density, Density);
+        }
         // Shorter distance alone would keep the same GPU sample count. Reduce both
         // to retain similar sample spacing while actually lowering the work.
         if (MarchScale < 1.0f)
@@ -2836,8 +2970,9 @@ namespace
         Set4(RaymarchRegister(kRegAlienShape), (float)(1.0 / (std::max)(10.0f, S.AlienVeinScale)),
              Clamp(S.AlienVeinSharpness, 1.0f, 40.0f), Clamp(S.AlienVeinStretch, 0.0f, 0.98f),
              (float)(GFramePulseTime * S.AlienVeinPulseRate));
-        Set4(RaymarchRegister(kRegAlienMore), Clamp(S.AlienVeinDensity, 0.0f, 1.0f), 0.0f, 0.0f, 0.0f);
-        Set4(RaymarchRegister(kRegVeins), Clamp(S.VeinEmission, 0.0f, 20.0f),
+        Set4(RaymarchRegister(kRegCloudDetail), Clamp(S.AlienVeinDensity, 0.0f, 1.0f),
+             S.BankRimColour[0], S.BankRimColour[1], S.BankRimColour[2]);
+        Set4(RaymarchRegister(kRegVeins), S.VeinEmission,
              Clamp(S.VeinPulse, 0.0f, 1.0f),
              (float)(GFramePulseTime * S.VeinPulseRate), 0.0f);
 
@@ -3164,7 +3299,7 @@ namespace
         const bool bMacroShadow = S.ExteriorShadowDensity > 0.0f;
         Set4(RaymarchRegister(kRegBudget),
              S.FacetedClouds > 0.5f ? 850.0f : S.IceCrystal > 0.5f ? 600.0f :
-                 (S.RheinlandClouds > 0.5f ? 340.0f : kExecutedPerStep) +
+                 (S.RheinlandClouds > 0.5f || S.BankClouds > 0.5f ? 340.0f : kExecutedPerStep) +
                  kExecutedPerLightStep * (float)(LightCount),
              kExecutedPerExclusionStep,
              GExecutedLimit - kExecutedReserve,
@@ -3460,8 +3595,8 @@ namespace
              S.IceCrystal > 0.5f ? 1.0f : 0.0f);
         // A sky ray without a haze tail contains only the marched interval.
         // Do not spread its optical depth over the whole zone when repairing a thin mesh.
-        Set4(&GCompositeConstants[26 * 4], !bIgnoreDepth && S.ReplaceObjectFog <= 0.5f &&
-             NebulaVolume::UsesVolumeForObjectSurfaces(Entry.Nebula) ? 1.0f : 0.0f,
+        Set4(&GCompositeConstants[26 * 4], !bIgnoreDepth &&
+             NebulaVolume::UsesForegroundObjectFog(Entry.Nebula) ? 1.0f : 0.0f,
              RaymarchRegister(kRegHalo)[3], S.HazeTail > 0.5f ? 0.0f : RaymarchRegister(10)[1], 0);
 
         FRPExSamplerState Point;
@@ -3485,27 +3620,19 @@ namespace
         const bool bBadlands = S.BadlandsClouds > 0.5f;
         const bool bFaceted = S.FacetedClouds > 0.5f;
         const bool bRheinland = S.RheinlandClouds > 0.5f;
+        const bool bBanks = S.BankClouds > 0.5f;
         const bool bFibre = S.FibreClouds > 0.5f && !bFaceted;
         const bool bAlien = S.AlienVeins > 0.0f && !bFaceted && !bFibre;
         FRPExProgram* Program = bBadlands ? GBadlandsProgram :
                                 bRheinland ? GRheinlandProgram :
+                                bBanks ? GBankProgram :
                                 bFaceted ? GFacetedProgram : bFibre ? GFibreProgram :
                                 bAlien ? GAlienProgram :
                                 bIce ? GIceRaymarchProgram : GRaymarchProgram;
         // The two programs sample different density fields. Keep their fallbacks separate.
         FFourShadowProgram* Fast = nullptr;
         if (bFourShadows && (bBadlands || Program == GRaymarchProgram))
-        {
-            Fast = bBadlands ? &GBadlandsFourShadowProgram : &GFourShadowProgram;
-            if (!Fast->Created)
-            {
-                Fast->Created = true;
-                const char* Path = bBadlands ? "SHADERS\\nebula_badlands_four.hlsl" :
-                                               "SHADERS\\nebula_volume_four.hlsl";
-                Fast->Failed = Ex->CreateExProgram(RenderEx::GetExtraData(), Path,
-                    "VSMain", "PSRaymarch", &Fast->Program) != GR_OK;
-            }
-        }
+            Fast = FourShadowProgram(Ex, bBadlands);
 
         // Pass 1: ray march into the low-resolution target (rgb in-scattered light, a
         // transmittance) over the zone's screen rectangle; no clear needed, the composite reads
@@ -3528,6 +3655,7 @@ namespace
         {
             if (bBadlands) GbBadlandsProgramFailed = true;
             else if (bRheinland) GbRheinlandProgramFailed = true;
+            else if (bBanks) GbBankProgramFailed = true;
             else if (bFaceted) GbFacetedProgramFailed = true;
             else if (bFibre) GbFibreProgramFailed = true;
             else if (bAlien) GbAlienProgramFailed = true;
@@ -4292,6 +4420,118 @@ namespace
     }
 }
 
+std::future<NebulaVolume::FNoiseData> NebulaVolume::PrepareSystem()
+{
+    if (GNebulae.empty() || !(GSettings.Enabled > 0.5f) || !RenderEx::IsAvailable() ||
+        GbProgramFailed || GbNoiseFailed || !QueryCaps())
+        return {};
+
+    IRenderPipelineEx* Ex = RenderEx::GetPipelineEx();
+    FRPExTexture* Depth = nullptr;
+    if (Ex->GetSceneDepth(&Depth) != GR_OK || !Depth)
+        return {};
+
+    RuntimeHitchScope Hitch("preload", "nebula system resources");
+    std::vector<FNebulaVolumeSettings> Fields;
+    bool Faceted = false;
+    bool ObjectFog = false;
+    bool SunRays = false;
+    for (auto const& Entry : GNebulae)
+    {
+        if (!Entry.Nebula || !Entry.Nebula->FlagLoaded || !Entry.Nebula->Zone || !Entry.Volumetric)
+            continue;
+        const FNebulaVolumeSettings S = SettingsFor(Entry.Nebula);
+        if (!(S.Enabled > 0.5f))
+            continue;
+        Fields.push_back(S);
+        if (S.FacetedClouds > 0.5f)
+            Faceted = true;
+        if (!Entry.RingOwner && S.BackdropRadius <= 1.0f)
+            ObjectFog = true;
+        if (S.SunShaftStrength > 0.001f)
+            SunRays = true;
+    }
+    if (Fields.empty())
+        return {};
+
+    // Generate the shared texels once per device. A later ice system only
+    // needs a private copy of the existing base to derive its faceted noise.
+    std::future<FNoiseData> Pending;
+    const bool BakeFaceted = Faceted && !GFacetedNoiseVolume && !GbFacetedNoiseFailed;
+    if (!GNoiseVolume || BakeFaceted)
+    {
+        try
+        {
+            Pending = std::async(std::launch::async, [Base = GNoiseTexels, BakeFaceted]() {
+                RuntimeHitchScope Bake("preload", "nebula CPU noise");
+                FNoiseData Data;
+                if (Base.empty())
+                    GenerateNoise(&Data.Base, Data.Histogram);
+                if (BakeFaceted)
+                    NebulaFacetedNoise::Generate(Base.empty() ? Data.Base : Base, &Data.Faceted);
+                return Data;
+            });
+        }
+        catch (std::exception const&)
+        {
+            // A worker is optional. Still prepare during loading on a busy machine.
+            EnsureNoise(Ex, Faceted, nullptr);
+        }
+    }
+
+    // Register the actual programs before RP9 submits the private warmup draws.
+    // The creation flags also deduplicate fields that use the same style.
+    for (auto const& S : Fields)
+    {
+        if (!EnsurePrograms(Ex, S))
+            continue;
+        const bool Badlands = S.BadlandsClouds > 0.5f;
+        if (Badlands)
+            EnsureBadlandsResources(Ex);
+        const bool Standard = S.RheinlandClouds <= 0.5f && S.BankClouds <= 0.5f &&
+            S.FacetedClouds <= 0.5f && S.FibreClouds <= 0.5f && S.AlienVeins <= 0.0f && S.IceCrystal <= 0.5f;
+        if ((Badlands || Standard) && S.ShadowSteps >= 3.5f && S.ShadowSteps < 4.5f)
+            FourShadowProgram(Ex, Badlands);
+    }
+
+    // There is one shared target. Do not resize it for every distant field.
+    // BeginFrame still selects the nearest field's scale once the camera is known.
+    bool SameScale = true;
+    for (auto const& S : Fields)
+        if (S.ResolutionScale != Fields.front().ResolutionScale ||
+            S.MaxVolumeHeight != Fields.front().MaxVolumeHeight)
+            SameScale = false;
+    if (!GVolumeTarget || SameScale)
+        EnsureTarget(Ex, Fields.front(), Depth);
+    if (ObjectFog)
+        PrepareObjectFade();
+    if (SunRays)
+        RenderEx::PrepareNebulaSunRays();
+    return Pending;
+}
+
+void NebulaVolume::FinishSystemPreparation(std::future<FNoiseData>& Pending)
+{
+    if (!Pending.valid())
+        return;
+    RuntimeHitchScope Hitch("preload", "nebula wait and upload");
+    FNoiseData Data;
+    try
+    {
+        Data = Pending.get();
+    }
+    catch (std::exception const&)
+    {
+        // Leave the normal lazy path available if the background bake failed.
+        FDUMP(0x100002, "%s(%d) : WARNING:General:nebula noise preload failed",
+              kNebulaVolumeSource, __LINE__);
+        return;
+    }
+    IRenderPipelineEx* Ex = RenderEx::GetPipelineEx();
+    if (Ex && RenderEx::IsAvailable())
+        EnsureNoise(Ex, !Data.Faceted.empty(), &Data);
+}
+
 void NebulaVolume::RegisterNebula(FNebulaEffect* Nebula, char const* File, bool Volumetric)
 {
     if (Nebula == nullptr)
@@ -4302,7 +4542,6 @@ void NebulaVolume::RegisterNebula(FNebulaEffect* Nebula, char const* File, bool 
     Entry.Volumetric = Volumetric;
     Entry.CameraExcluded = false;
     ReadNebulaParameters(File, &Entry);
-    DetectNebulaStyle(Entry.Style, sizeof(Entry.Style), File);
     BaseName(Entry.File, sizeof(Entry.File), File);
     Entry.NextStrike = -1.0;
     Entry.BurstLeft = 0;
@@ -4574,6 +4813,7 @@ void NebulaVolume::OnProgramsReloaded()
     GbBadlandsProgramFailed = false;
     GbBadlandsVolumeFailed = false;
     GbRheinlandProgramFailed = false;
+    GbBankProgramFailed = false;
     GbFibreProgramFailed = false;
     GbAlienProgramFailed = false;
 }
@@ -4600,6 +4840,8 @@ void NebulaVolume::Shutdown()
             Ex->DestroyExProgram(GBadlandsProgram);
         if (GRheinlandProgram != nullptr)
             Ex->DestroyExProgram(GRheinlandProgram);
+        if (GBankProgram != nullptr)
+            Ex->DestroyExProgram(GBankProgram);
         if (GFibreProgram != nullptr)
             Ex->DestroyExProgram(GFibreProgram);
         if (GAlienProgram != nullptr)
@@ -4633,6 +4875,9 @@ void NebulaVolume::Shutdown()
     GRheinlandProgram = nullptr;
     GbRheinlandProgramCreated = false;
     GbRheinlandProgramFailed = false;
+    GBankProgram = nullptr;
+    GbBankProgramCreated = false;
+    GbBankProgramFailed = false;
     GFibreProgram = nullptr;
     GbFibreProgramCreated = false;
     GbFibreProgramFailed = false;
@@ -4854,7 +5099,9 @@ namespace
         if (!QueryCaps()) { Failure=8; LogVolumeOnce(Failure,"GPU capabilities rejected (details above)"); }
         else if (Ex->GetSceneDepth(&SceneDepth) != GR_OK || !SceneDepth)
         { Failure=16; LogVolumeOnce(Failure,"sampleable scene depth unavailable"); }
-        else if (!EnsureResources(Ex, GEntries[0].Settings, SceneDepth))
+        else if (!EnsurePrograms(Ex, GEntries[0].Settings) ||
+                 !EnsureNoise(Ex, GEntries[0].Settings.FacetedClouds > 0.5f, nullptr) ||
+                 !EnsureTarget(Ex, GEntries[0].Settings, SceneDepth))
         { Failure=32; LogVolumeOnce(Failure,"shader, noise texture or render target preparation failed"); }
         else if (Ex->GetExTextureSize(GVolumeTarget, &Width, &Height) != GR_OK || !Width || !Height)
         { Failure=64; LogVolumeOnce(Failure,"volume target missing or zero-sized"); }
@@ -5111,7 +5358,7 @@ bool NebulaVolume::IsFrameActive()
     return GFrameLightingCount > 0;
 }
 
-float NebulaVolume::EffectVisibility(float const* From, float const* To)
+float NebulaVolume::EffectVisibility(float const* From, float const* To, float CloudWeight)
 {
     if (From == nullptr || To == nullptr)
         return 0.0f;
@@ -5164,6 +5411,12 @@ float NebulaVolume::EffectVisibility(float const* From, float const* To)
         double Sigma = Medium.HazeSigma;
         if (!Volume || (!(Sigma > 0.0) && Medium.CloudSigma > 0.0f))
             Sigma = -std::log(0.01) / Medium.FogDistance;
+        else if (CloudWeight > 0.0f)
+        {
+            // Coverage estimates occupied length. The occupied part of the ray
+            // contains soft edges and gaps, so use a fraction of peak density.
+            Sigma += Medium.CloudSigma * Clamp(Settings.Coverage, 0.0f, 1.0f) * CloudWeight;
+        }
         if (!Volume)
         {
             Settings.ExclusionDensity = -1.0f;
@@ -5383,9 +5636,7 @@ bool NebulaVolume::UsesForegroundObjectFog(FNebulaEffect const* Nebula)
     // SelectFrameEntries clears GEntryCount if depth/shader/target preparation fails.
     // A far-bucket background volume cannot fog geometry drawn after it.
     FVolumeEntry const* const Entry = FindEntry(Nebula);
-    static bool const Enabled = NomadConfigInt("Render", "nebula_object_volume_test", 1) != 0;
-    return Entry && !Entry->bBackground && !Entry->bRing && Entry->Settings.BackdropRadius <= 1.0f &&
-        Enabled && GraphicsSettings::Get(GraphicsSettings::Nebulae) >= 2;
+    return Entry && !Entry->bBackground && !Entry->bRing && Entry->Settings.BackdropRadius <= 1.0f;
 }
 
 bool NebulaVolume::ReplacesFogOverlay(FNebulaEffect const* Nebula)
@@ -5629,19 +5880,20 @@ void NebulaVolume::DrawBackdrop(ICamera* Camera)
 void NebulaVolume::BeginObjectFade(ICamera* Camera,float Far,bool SunHalo)
 {
     GObjectFadeActive=false;
-    if(!Camera || !NebulaFogShapeScope(GController) || !UsesPaintedAsteroidFog(GController) ||
-       NomadConfigInt("Render","nebula_object_composite_test",1)==0) return;
-    bool Local=false;
-    for(int I=0;I<GEntryCount;++I)
-        if(GEntries[I].Nebula==GController && GEntries[I].bInside && !GEntries[I].bDrawn) Local=true;
-    if(!Local || !PrepareObjectFade()) return;
+    if(!Camera || !UsesForegroundObjectFog(GController)) return;
+    auto* Local=FindEntry(GController);
+    if(!Local || !Local->bInside || Local->bDrawn || !PrepareObjectFade()) return;
     auto* Ex=RenderEx::GetPipelineEx();
     // Nothing temporary touches scene depth. The snapshot retains previously drawn
     // celestial geometry; only the following local opaque objects are absent.
     if(GObjectCapture->CaptureSceneColor(GObjectSky)!=GR_OK) return;
     bool Ok=true;
-    for(int I=GEntryCount-1;I>=0 && Ok;--I)
-        if(!GEntries[I].bDrawn) Ok=DrawEntry(GEntries[I],Camera,Camera->GetZNear(),Far,false,true);
+    for(int I=GEntryCount-1;I>=0 && Ok;--I) {
+        auto& Entry=GEntries[I];
+        if(Entry.bDrawn) continue;
+        Ok=DrawEntry(Entry,Camera,Camera->GetZNear(),Far,false,true);
+        if(Ok && Entry.Nebula==GController) SetObjectFadeRange();
+    }
     if(Ok && SunHalo) {
         // Match the late halo's frame state without registering its glow a second time.
         const int Count=GEntryCount;GEntryCount=0;
@@ -5655,7 +5907,7 @@ void NebulaVolume::BeginObjectFade(ICamera* Camera,float Far,bool SunHalo)
     if(Ex->BeginExPass(&Clear)!=GR_OK) return;
     if(Ex->EndExPass()!=GR_OK || GObjectFade->SetObjectFadeTarget(GObjectVisibility)!=GR_OK) return;
     const float Near=Camera->GetZNear();
-    Set4(GObjectProjection,Far/(Far-Near),-Far*Near/(Far-Near),0,1);
+    Set4(GObjectProjection,Far/(Far-Near),-Far*Near/(Far-Near),1,1);
     GObjectFadeActive=true;
 }
 

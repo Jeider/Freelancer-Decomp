@@ -101,8 +101,14 @@ for(float distance:{50.f,600.f,1200.f,1800.f,2700.f,3600.f,5000.f}){
     if(distance>=2700)Require(after>=before*.80,"distant silhouette remains");
 }
 repairDepth=true;
+objectLayer[0]=FixtureFogStart;
+objectLayer[1]=1.f/(FixtureFogEnd-FixtureFogStart);
+memcpy(objectColour,FixtureFogRgb,sizeof(FixtureFogRgb));
 #endif
 for(int exclusion=0;exclusion<2;++exclusion){
+#ifdef CHECK_FOREGROUND_FOG
+    objectLayer[2]=exclusion?FixtureExclusionScale:1.f;
+#endif
     float saved[112][4];memcpy(saved,c,sizeof(c));
     if(exclusion){
         // Controlled spherical exclusion; its interior haze multiplier comes from

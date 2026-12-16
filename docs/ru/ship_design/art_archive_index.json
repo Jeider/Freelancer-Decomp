@@ -5301,6 +5301,114 @@
         "out/ship_design/rh_freighter/concepts/round_10/rh_freighter_Q02_sheet.png"
       ],
       "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_bhc02/BHC01.png",
+      "sha256": "ecfffa2845adaa479602fb5000a8f7b7115c715e3d75cb4e833d4f35fbd646d4",
+      "bytes": 1708263,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_bhc02/BHC01.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_bhc02/BHC01_v2.png",
+      "sha256": "2dc844bfc9ea51c61b9481fa2ae00752f4bb9bfee7d473b1b1a90a7e63485726",
+      "bytes": 1863195,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_bhc02/BHC01_v2.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/F01.png",
+      "sha256": "9a9352a3d4bde9b7fbbc2289e00c4de88d7baf17a3c0cea7d5925f7bc8f66a7d",
+      "bytes": 1027837,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/F01.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/F02.png",
+      "sha256": "38ac7093154654cfdaa4ab699117506899098ea0ce01cd72cdf6fc5c9c4424e3",
+      "bytes": 1455444,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/F02.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/F02_v2.png",
+      "sha256": "a273c17f4814bf561dfc12b84c3145eaa37a57ae92d3e4eb538b83b0ef33cc5a",
+      "bytes": 1611238,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/F02_v2.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/E01.png",
+      "sha256": "e2fda1def28c67e330b3720e29bda013ace17d57e0a6912e04e0c5f27cfa1848",
+      "bytes": 1770590,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/E01.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/E02.png",
+      "sha256": "9a6c603127797defa693fe3071904a2aa23406bd320d657854ada67766a9653b",
+      "bytes": 1566025,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/E02.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/E02_v2.png",
+      "sha256": "a5efa124d2a2845139eed5a3a482d56a9dcde86596ff4bbdaed0e0c2a97a07ff",
+      "bytes": 1708352,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/E02_v2.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/H01.png",
+      "sha256": "010780ca17e62e09109cbd447423af8666ea076003bacbffdf6d97f1c8bc4fba",
+      "bytes": 1765784,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/H01.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/confederation/bhc01_full_01/H02.png",
+      "sha256": "523337c08da43c793b4c2b927daa80a4f2239c1dcb5e09c21e27da561ce925a4",
+      "bytes": 1688458,
+      "aliases": [
+        "out/ship_design/bh_family/confederation/bhc01_full_01/H02.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/freighter/confederation/concepts/bhcf21_bhcf22/BHCF21.png",
+      "sha256": "d26d9b6b45396c92fa511f100828bea7c23364d78b3a5010fc32e6c9672e7da1",
+      "bytes": 2510247,
+      "aliases": [
+        "out/ship_design/bh_family/freighter/confederation/concepts/bhcf21_bhcf22/BHCF21.png"
+      ],
+      "historical": false
+    },
+    {
+      "path": "out/ship_design/bh_family/freighter/confederation/concepts/bhcf21_bhcf22/BHCF22.png",
+      "sha256": "98e98b83614a4877c33c3fe9dd1730f64f9aec0dce168c16f60b8b08ee89f308",
+      "bytes": 2533023,
+      "aliases": [
+        "out/ship_design/bh_family/freighter/confederation/concepts/bhcf21_bhcf22/BHCF22.png"
+      ],
+      "historical": false
     }
   ]
 }

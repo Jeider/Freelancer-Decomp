@@ -6,7 +6,19 @@ using namespace CargoLoadingMath;
 struct Transform {V Translation;M Rotation;};
 Transform native(T p) {return {p.p,p.r};}
 struct CacheString {char const* Value=nullptr;};
+namespace Archetype {
+struct Equipment {virtual ~Equipment() = default;} standard;
+struct Light: Equipment {} lamp;
+struct Gun: Equipment {} turret;
+Equipment* GetEquipment(unsigned id) {
+    if(id==90)return &lamp;
+    if(id==91)return &turret;
+    return &standard;
+}
+}
 struct EquipDesc {
+    bool is_equipped() const {return true;}
+    unsigned get_arch_id() const {return id;}
     unsigned id=0;
     void set_id(unsigned n) {id=n;}
     CacheString get_hardpoint() const {return {"internal"};}
@@ -90,7 +102,7 @@ void SetAttitude(int,int,float){}
 namespace CargoLoadingIds {constexpr unsigned Wagons=238469;}
 bool seedDelivery(State&,SubObjectID::EquipIdMaker&) {return true;}
 CSimple wagon;
-CShip* spawnShip(StarSystem*,CShip*,unsigned,unsigned,T const&,unsigned) {
+CShip* spawnShip(StarSystem*,CShip*,unsigned,unsigned,T const&,unsigned,unsigned) {
     ++wagonCreates;if(failWagon)return nullptr;
     ++liveWagons;return &wagon;
 }

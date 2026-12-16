@@ -76,6 +76,8 @@
     <ClInclude Include="Client\globals.h" />
     <ClInclude Include="Client\native_subtitles.h" />
     <ClInclude Include="Client\subtitle_data.h" />
+    <ClInclude Include="Client\story_language.h" />
+    <ClCompile Include="Client\story_language.cpp" />
     <ClCompile Include="Client\native_subtitles.cpp" />
     <ClCompile Include="Client\subtitle_data.cpp" />
     <ClInclude Include="Client\fl_ime_input_box.h" />
@@ -161,6 +163,7 @@
     <ClInclude Include="Client\login_mgr.h" />
     <ClInclude Include="Client\cockpit_load.h" />
     <ClInclude Include="Client\menu_ui_init.h" />
+    <ClInclude Include="Client\language_fonts.h" />
     <ClInclude Include="Client\menu_fonts_load.h" />
     <ClInclude Include="Client\font_atlas.h" />
     <ClInclude Include="Client\font_imp.h" />
@@ -223,6 +226,7 @@
     <ClInclude Include="Client\space_scene_draw.h" />
     <ClInclude Include="Client\space_scene_obj_draw.h" />
     <ClInclude Include="Client\render_ex.h" />
+    <ClInclude Include="Client\nebula_preload.h" />
     <ClInclude Include="Client\nebula_volume.h" />
     <ClInclude Include="Client\space_scene_load.h" />
     <ClInclude Include="Client\scene_render_registry.h" />
@@ -293,6 +297,7 @@
     <ClInclude Include="Client\misc_util.h" />
     <ClInclude Include="Client\texture_shapes.h" />
     <ClInclude Include="Client\texture_panels.h" />
+    <ClInclude Include="Client\ring_crest.h" />
     <ClInclude Include="Client\vis_effect_arch.h" />
     <ClInclude Include="Client\hud_element_list.h" />
     <ClInclude Include="Client\hud_command_dispatch.h" />
@@ -651,6 +656,7 @@
     <ClCompile Include="Client\engine_init.cpp" />
     <ClCompile Include="Client\menu_ui_init.cpp" />
     <ClCompile Include="Client\dataconfig_progress.cpp" />
+    <ClCompile Include="Client\language_fonts.cpp" />
     <ClCompile Include="Client\menu_fonts_load.cpp" />
     <ClCompile Include="Client\ids_strings.cpp" />
     <ClCompile Include="Client\ids_rdl.cpp" />

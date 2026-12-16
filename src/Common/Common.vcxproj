@@ -60,6 +60,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\include\common_exports.h" />
+    <ClInclude Include="common_collision_group_id.h" />
     <ClInclude Include="..\include\equipment_class_rules.h" />
     <ClInclude Include="..\include\equipment_slots.h" />
     <ClInclude Include="..\include\common_tradeoffer.h" />

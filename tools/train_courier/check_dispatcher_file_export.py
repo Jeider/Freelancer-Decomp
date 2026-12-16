@@ -12,6 +12,7 @@ import sys
 from prepare_dispatcher_file_export import ROOT,PROJECT,OUT,PACKAGE,digest
 from install_evacuation import safe_file
 sys.path.insert(0,str(ROOT/'tools'))
+sys.path.insert(0,str(PROJECT))
 from generate_station_lods import read_tree,write_tree,Node
 
 

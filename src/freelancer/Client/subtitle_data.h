@@ -17,9 +17,11 @@ namespace NativeSubtitles
     };
     struct Database
     {
+        std::wstring language; // Optional BCP 47 tag for subtitle fonts.
         std::unordered_map<std::wstring, Entry> files;
         // Same IDs as FVoiceProfile and FVoiceMsg, independent of the selected WAV.
         std::map<std::pair<unsigned, unsigned>, Entry> voices;
+        Entry const* FindFile(std::wstring const& key) const;
     };
     struct Playback
     {

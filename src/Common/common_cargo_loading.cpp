@@ -1,5 +1,9 @@
 #include "cargo_loading.h"
 #include "cargo_loading_native.h"
+#include "cargo_avoidance.h"
+#include "common_cobjdb.h"
+#include "common_iface.h"
+#include "common_spatial.h"
 #include "common_train.h"
 #include "common_archetype.h"
 #include "common_cequip.h"
@@ -8,6 +12,9 @@
 #include "common_phyarch.h"
 #include "../IVP/ivp_physics/ivp_core.h"
 #include "../IVP/ivp_physics/ivp_real_object.h"
+#include "../IVP/ivp_physics/ivp_surman_polygon.h"
+#include "../IVP/ivp_collision/ivp_compact_surface.h"
+#include "../IVP/ivp_compact_builder/ivp_compact_ledge.h"
 #include <map>
 #include <memory>
 #include <cstdio>
@@ -155,6 +162,54 @@ bool Pose(CObject const* o,Transform& result) {
     result.Translation={float(p.vv.k[0]),float(p.vv.k[1]),float(p.vv.k[2])};
     return finite(v(result.Translation));
 }
+// FindSphereCollisions stops at depth four. A station's group sphere can span
+// the whole berth, so continue to the individual convex hulls for ship exits.
+static bool exitHullOverlaps(IVP_Compact_Ledgetree_Node const* node, V position, double radius)
+{
+    V delta = position - V{node->center[0], node->center[1], node->center[2]};
+    double reach = radius + node->radius;
+    if (delta.dot(delta) > reach * reach) return false;
+    if (node->offset_right_node) {
+        return exitHullOverlaps(node->left_son(), position, radius) ||
+               exitHullOverlaps(node->right_son(), position, radius);
+    }
+
+    auto* ledge = node->get_compact_ledge();
+    if (!ledge || !ledge->GetNTriangles()) return true;
+    auto* points = ledge->GetPointArray();
+    auto* triangles = ledge->GetFirstTriangle();
+    int count = ledge->GetNTriangles();
+    auto vertex = [&](int face, int corner) {
+        auto& p = points[triangles[face].GetEdge(corner)->GetStartPointIndex()];
+        return V{p.X, p.Y, p.Z};
+    };
+
+    // Orient each plane away from a point inside the hull, regardless of winding.
+    V inside{};
+    for (int i = 0; i < count; ++i)
+        inside = inside + vertex(i, 0) + vertex(i, 1) + vertex(i, 2);
+    inside = inside * (1.0 / (3 * count));
+    for (int i = 0; i < count; ++i) {
+        V a = vertex(i, 0);
+        V normal = (vertex(i, 1) - a).cross(vertex(i, 2) - a);
+        if (normal.dot(inside - a) > 0) normal = -normal;
+        if (normal.dot(position - a) > radius * normal.length()) return false;
+    }
+    return true;
+}
+
+bool BlocksExit(CObject const* object, Vector const& position, float radius)
+{
+    Transform pose;
+    if (!Pose(object, pose)) return true;
+    auto* manager = object->BodyPtr->surface_manager;
+    if (!manager || manager->get_type() != 0) return true;
+    auto* surface = static_cast<IVP_SurfaceManager_Polygon*>(manager)->compact_surface;
+    if (!surface) return true;
+    V local = frame(pose).inverse().point(v(position));
+    return exitHullOverlaps(surface->get_compact_ledge_tree_root(), local, radius);
+}
+
 bool ReadPod(CEqObj* source, unsigned short equipment, Pod& result)
 {
     if (!alive(source)) return false;
@@ -410,5 +465,69 @@ bool GetSlot(CShip* carrier,unsigned index,CLoot* cargo,float height,Slot& out) 
 }
 bool Mount(CShip* carrier,unsigned index,CLoot* cargo,unsigned short podId,unsigned short contentsId) {
     return Mount(static_cast<CEqObj*>(carrier),index,cargo,podId,contentsId);
+}
+}
+
+namespace CargoAvoidance {
+using namespace CargoLoadingMath;
+
+static bool isTerminal(unsigned archetype) {
+    static const unsigned terminals[] = {
+        CreateID("depot_terminal"), CreateID("depot_terminal_a"), CreateID("depot_terminal_b"),
+        CreateID("depot_terminal_c"), CreateID("depot_terminal_d")
+    };
+    for (unsigned id : terminals)
+        if (archetype == id) return true;
+    return false;
+}
+
+bool FindBypass(IObjRW* ship, IObjDB* db, unsigned target, Vector const& goal, Vector& point) {
+    auto* object = ship->cobject();
+    if (!object || object->ObjectClass != CObject::ClassShip || !db) return false;
+    auto* body = static_cast<CShip const*>(object);
+    if (body->is_using_tradelane() || body->is_jumping() || body->is_launching()) return false;
+
+    float radius = 0;
+    Vector center = ship->get_position();
+    ship->get_physical_radius(radius, center);
+    V origin = v(center);
+    V velocity = v(ship->get_velocity());
+    V destination = v(goal) - origin;
+    if (goal.x == 0 && goal.y == 0 && goal.z == 0)
+        destination = velocity * 15;
+    if (!finite(destination) || !finite(velocity) || destination.length() < 1) return false;
+    Course course(destination, velocity);
+
+    auto* solars = static_cast<ISpatialPartition*>(db->GetBucket(0xfdff));
+    if (solars) {
+        Geometry::Sphere query;
+        query.Center = center;
+        query.Radius = float(course.reach + TerminalRadius + radius);
+        FSpatialQueryResult nearby;
+        nearby.Capacity = 0x800;
+        nearby.Count = 0;
+        solars->QuerySphere(&query, &nearby);
+        for (unsigned i = 0; i < nearby.Count; ++i) {
+            auto* candidate = static_cast<IObjRW*>(nearby.Items[i]);
+            auto* solar = candidate->cobject();
+            if (!solar || solar->ObjectClass != CObject::ClassSolar || candidate->get_id() == target) continue;
+            if (isTerminal(solar->get_archetype()->get_id()))
+                course.addTerminal(v(candidate->get_position()) - origin, radius);
+        }
+    }
+
+    // Track loose cargo also outside the depot, including a pod under the magnet.
+    for (auto const& entry : CargoLoading::records()) {
+        auto const& record = *entry.second;
+        if (record.pending || record.committed) continue;
+        auto* cargo = record.object.get();
+        if (!cargo || !cargo->BodyPtr || cargo->PhysicsSystemId != object->PhysicsSystemId) continue;
+        course.addContainer(v(cargo->WorldPosition) - origin, v(cargo->get_velocity()), radius);
+    }
+
+    V heading;
+    if (!course.bypass(heading)) return false;
+    point = native(origin + heading * course.reach);
+    return true;
 }
 }

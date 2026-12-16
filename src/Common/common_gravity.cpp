@@ -200,6 +200,7 @@ void CmnGravity::Apply(CShip& ship, IVP_Event_Sim* event, IVP_U_Vector<IVP_Core>
     GravityField::Vector position{core->MWorldFCore.vv.k[0],core->MWorldFCore.vv.k[1],
                                   core->MWorldFCore.vv.k[2]};
     GravityField::Vector total;
+    bool appliedJumpHole=false;
     double compensation=0,suppression=0;
     auto accumulate=[&](GravityField::Settings const& field, GravityField::Vector centre) {
         auto a=GravityField::Sample(field,centre,position);
@@ -215,6 +216,20 @@ void CmnGravity::Apply(CShip& ship, IVP_Event_Sim* event, IVP_U_Vector<IVP_Core>
             continue;
         auto const* sourceSystem=source->ObjectDb->GetZoneDb();
         if (!sourceSystem || sourceSystem->GetId()!=system->GetId()) continue;
+        if (entry.field.jumpHole) {
+            // The same static hole can exist in both SP databases. Only one
+            // close pass should contribute, even with both copies present.
+            if (appliedJumpHole) continue;
+            auto const& p=source->WorldPosition;
+            double dx=position.x-p.x, dy=position.y-p.y, dz=position.z-p.z;
+            if (dx*dx+dy*dy+dz*dz>=entry.field.radius*entry.field.radius) continue;
+            // The behavior manager mirrors Dock (7) and Launch (8) on CEqObj.
+            if (ship.BehaviorIndex==7 || ship.BehaviorIndex==8 || ship.is_jumping() || ship.is_launching())
+                continue;
+            accumulate(entry.field,{p.x,p.y,p.z});
+            appliedJumpHole=true;
+            continue;
+        }
         accumulate(entry.field,SourcePosition(*source));
     }
     for (size_t i=0;i<Devices().size();++i) {

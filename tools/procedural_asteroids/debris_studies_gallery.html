@@ -37,11 +37,17 @@ details a{display:block;font-size:13px;margin:12px 0}
 .series .info span{font-size:14px}
 @media(min-width:1150px){.series main{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){main,.pair{grid-template-columns:1fr}nav{gap:4px}button{font-size:14px;padding:5px 9px}.info{padding:13px}}
+#scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:6px 0 24px}
+#scale button{padding:0 0 7px;font:15px Consolas,monospace}
+#scale img{margin-bottom:7px}
+@media(max-width:850px){#scale{display:flex;overflow-x:auto}#scale button{min-width:43%}}
+@media(min-width:851px){.series #scale{grid-template-columns:repeat(7,minmax(0,1fr))}}
 </style>
 <header><div><small>FREELANCER &nbsp; / &nbsp; ПРОБА 01</small><h1>Динамические обломки</h1></div>
 <p>Максимальный габарит 50 м · поле камеры 67 м<br>Нажмите на модель, чтобы сравнить её с эскизом.</p></header>
 <div id="filters" role="group" aria-label="Семейство" hidden></div>
 <nav aria-label="Ракурс"></nav>
+<section id="scale" aria-label="Общий масштаб" hidden></section>
 <main></main>
 <dialog>
 <div class="info"><h2></h2><div><button id="prev" aria-label="Предыдущий вид">←</button> <button id="next" aria-label="Следующий вид">→</button> <button id="close">Закрыть</button></div></div>
@@ -56,17 +62,38 @@ details a{display:block;font-size:13px;margin:12px 0}
 </template>
 <script>
 const rows=__MODELS__
-const labels={study:'Общий вид',angle:'Поворот',clay:'Без текстуры',distance:'LOD1',reverse:'Сзади снизу',
+const reference=rows[0].reference
+const labels=reference?{study:'Общий вид',distance:'LOD1',reverse:'Обратная сторона',clay:'Без текстуры',
+              scale:'В масштабе',front:'Вдоль Y',side:'Вдоль X',top:'Сверху',art:'Эскиз'}:
+             {study:'Общий вид',angle:'Поворот',clay:'Без текстуры',distance:'LOD1',reverse:'Сзади снизу',
               front:'Спереди',side:'Сбоку',top:'Сверху',bottom:'Снизу',back:'Сзади',art:'Эскиз'}
 const keys=Object.keys(labels)
+if(rows[0].images.beauty){
+  labels.beauty='Blender'
+  labels.study='3DB · LOD0'
+  keys.unshift('beauty')
+}
 const modal=document.querySelector('dialog')
 const nav=document.querySelector('nav')
 const list=document.querySelector('main')
 const filters=document.getElementById('filters')
+const scale=document.getElementById('scale')
+if(reference){
+  scale.hidden=false
+  for(const [index,row] of [reference,...rows].entries()){
+    const tile=document.createElement('button')
+    const image=document.createElement('img')
+    image.alt=row.title
+    tile.append(image,row.name+' · '+Math.round(Math.max(...row.stats.xyz))+' м')
+    if(index>6)tile.hidden=true
+    tile.onclick=()=>window.open(image.src,'_blank','noopener')
+    scale.append(tile)
+  }
+}
 if(rows[0].family){
   document.body.classList.add('series')
   filters.hidden=false
-  const families=['Все 48','A · Валы и ободы','B · Барабаны и опоры','C · Обшивка','D · Палубы и стойки']
+  const families=rows[0].families || ['Все 48','A · Валы и ободы','B · Барабаны и опоры','C · Обшивка','D · Палубы и стойки']
   families.forEach((name,id)=>{
     const button=document.createElement('button')
     button.textContent=name
@@ -74,6 +101,7 @@ if(rows[0].family){
     button.onclick=()=>{
       for(const b of filters.children)b.setAttribute('aria-pressed',String(b===button))
       rows.forEach((row,i)=>list.children[i].hidden=id!==0 && row.family!==id)
+      if(reference)rows.forEach((row,i)=>scale.children[i+1].hidden=row.family!==(id||1))
     }
     filters.append(button)
   })
@@ -96,6 +124,11 @@ function inspect(row,key){
 }
 function show(key){
   current=key
+  if(reference){
+    const view=reference.images[key]?key:'scale'
+    const comparison=[reference,...rows]
+    comparison.forEach((row,i)=>scale.children[i].firstChild.src=row.images[view])
+  }
   for(const button of nav.children)button.setAttribute('aria-pressed',String(button.value===key))
   rows.forEach((row,i)=>{
     const card=list.children[i]
@@ -158,6 +191,6 @@ document.onkeydown=e=>{
   if(e.key==='ArrowRight')step(1)
   if(e.key==='ArrowLeft')step(-1)
 }
-show('study')
+show(keys[0])
 </script>
 </html>

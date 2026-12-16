@@ -1,18 +1,14 @@
 """Build short listening samples from accepted clean RU source recordings."""
 import json
 import io
-import subprocess
-import sys
 from pydub import AudioSegment
-from generate_courier_ru import OUT, ROOT, ASSETS, sha, save
+from generate_courier_ru import OUT, ASSETS, sha, save
+from courier_ru_bank import audio_key, read_tree
 
 
 def base_clip(code):
-    sys.path.insert(0,str(ROOT/'tools'))
-    from generate_station_lods import read_tree
     game=ASSETS.parent
-    result=subprocess.run([str(game/'createid.exe'),'-h','-oc',code],cwd=game,capture_output=True,text=True)
-    key=result.stdout.split(',')[1].strip().lower()
+    key=audio_key(code).lower()
     _,roots=read_tree((game/'DATA/AUDIO/dispatcher01.utf').read_bytes())
     def walk(node):
         if node.name.lower()==key:

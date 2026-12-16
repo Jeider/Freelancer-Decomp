@@ -1311,12 +1311,6 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
                     return;
                 unsigned int ConsoleMsg25[3] = {ship_id, 0u, Sys->SystemInfo->NicknameId};
                 Server_ControllerDispatch(0, pub::Controller::EMessage::Msg0x25, ConsoleMsg25);
-                unsigned consist = 0, consistOwner = 0;
-                float consistHp = 0;
-                CShip* const loco = Obj->Object != nullptr && Obj->Object->ObjectClass == CObject::ClassShip
-                    ? static_cast<CShip*>(Obj->Object) : nullptr;
-                if (loco != nullptr)
-                    TrainConsistParkForSystemSwitch(loco, consist, consistOwner, consistHp);
                 PhySys::CreateParms ConsoleParms = {};
                 ConsoleParms.Mass = 1.0f;
                 ConsoleParms.LinearDamping = PhySys::DEFAULT_LINEAR_DAMPING;
@@ -1330,10 +1324,9 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
                 ConsoleDest->add_player(session_id);
                 ConsoleDest->add_ship(Obj, &ConsoleParms, ConsolePos, ConsoleOrient);
                 ConsoleDest->arrive_ship(Obj, nullptr, ConsolePos, ConsoleOrient);
-                if (consist != 0 && loco != nullptr)
-                    TrainConsistArriveAfterSystemSwitch(loco, consist, consistOwner, consistHp,
-                        ConsoleSystem, ConsolePos, ConsoleOrient);
                 p->system_id = ConsoleSystem;
+                // A console transfer has no gate and no JumpInComplete event.
+                TrainConsistEndSystemSwitch(session_id, ship_id, ConsoleSystem);
                 unsigned int ConsoleMsg3b[7];
                 ConsoleMsg3b[0] = ConsoleDest->SystemInfo->NicknameId;
                 ConsoleMsg3b[1] = Sys->SystemInfo->NicknameId;
@@ -3345,7 +3338,7 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int Flid, pub::Control
     RefreshLoadingProgress();
     if ((Flid & 0x3fffffff) == 0) {
         if(MsgId==pub::Controller::EMessage::LoadGame)ResetServerProceduralAsteroids();
-#ifdef FREELANCER_RPG_WORLD
+#if defined(FREELANCER_RPG_WORLD) || defined(FREELANCER_DBG_OPTIONS)
         if(MsgId==pub::Controller::EMessage::LoadGame)TrainCourierReset();
         else if(MsgId==pub::Controller::EMessage::PlayerLogout && MsgData)
             TrainCourierReset(*static_cast<unsigned const*>(MsgData));
@@ -4430,7 +4423,7 @@ static void Server_ControllerCleanup() {
 //   4. --DAT_06d8f764; at zero drain the deferred-create list (as _SendMessage does)
 // Port field names: HeartbeatTimer is retail +0x10 (period), HeartbeatAccum +0x14.
 static void Server_TimerTick(float dt) {
-#ifdef FREELANCER_RPG_WORLD
+#if defined(FREELANCER_RPG_WORLD) || defined(FREELANCER_DBG_OPTIONS)
     TrainCourierTick();
 #endif
     for (std::list<FControllerNode*>::iterator It = g_DestroyPending.begin();

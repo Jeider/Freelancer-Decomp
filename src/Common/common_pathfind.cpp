@@ -13,6 +13,7 @@
 // the bodies are unchanged.
 
 #include "common_pathfind.h"
+#include "cargo_avoidance.h"
 #include "common_asteroid_avoidance.h"
 #include "common_geometry_internal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine
 #include "common_aisteer.h"
@@ -410,11 +411,22 @@ void PathfindManager::RefreshAvoidance()
     if ((OwnerType & 0x130000) == 0 ||
         SelectObstacleDirection(&Direction, &Obstacle, static_cast<unsigned>(Field_064)) != 0)
     {
-        // Server rocks may take control only after BOTH native obstacle paths
-        // are clear. A nearby rock must not suppress a gate/station maneuver.
+        // Keep both native obstacle responses ahead of the extra clearance rules.
+        IObjRW* const Ship = PathfindOwnerObject(Owner);
+        if (Flag245 && Field_254 && Reaction.State == 3 && !Ship->is_player() &&
+            CargoAvoidance::FindBypass(Ship, Owner->ObjectDb, static_cast<unsigned>(Field_064),
+                                       CachedTargetPosition, Field_22C))
+        {
+            Field_214 = 2;
+            Field_238 = Avoidance.HasContact;
+            Field_23C = .85f;
+            Field_240 = CargoManeuver;
+            Field_25C = CargoManeuver;
+            return;
+        }
         bool BrakeCruise=false;
         if (Flag245 != 0 && Field_254 != 0 && Reaction.State == 3 &&
-            FindServerAsteroidAvoidance(this,PathfindOwnerObject(Owner),Avoidance.PhysSystemId,
+            FindServerAsteroidAvoidance(this,Ship,Avoidance.PhysSystemId,
                                        CachedTargetPosition,Field_22C,Field_23C,BrakeCruise))
         {
             Field_214=2;

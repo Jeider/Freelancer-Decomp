@@ -92,8 +92,7 @@ FTradeLaneRingRuntime* TradeLaneRingFindOrCreate(FClientGameobj* RingGameobj,
                                                   unsigned char Side,
                                                   bool bCreate);
 
-// FUN_00514110 (cdecl) -- HpRightLane (Side != 0) / HpLeftLane position of the ring, cached in
-// DAT_006751dc / DAT_006751d0 on the first call for the process (DAT_006751fc).
+// FUN_00514110 (cdecl) -- HpRightLane (Side != 0) / HpLeftLane position of this ring.
 void TradeLaneRingLaneHardpoint(FVector* Out, FClientGameobj* RingGameobj, unsigned char Side);
 
 // FUN_00514010 (thiscall on Out, RET 4) -- identity orientation, Translation as the position.

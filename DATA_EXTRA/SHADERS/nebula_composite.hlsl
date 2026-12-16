@@ -47,6 +47,7 @@ float4 ExclusionCoreHaze : register(c24); // rgb interior colour, w extinction /
 float4 ExclusionCoreSphere : register(c25); // camera-relative faded skip centre, radius squared
 float4 ObjectDepthRepair : register(c26); // x enable, y outer bound squared, z finite cap (0 with tail)
 float4 CoreRamp : register(c27); // x haze start, y length, z inverse length, w volume desaturation
+float4 ObjectLayer : register(c28); // clear radius, inverse fog distance, local gas weight, unused
 
 float4 ApplyExclusionCoreHaze(float4 Value, float Distance)
 {
@@ -93,8 +94,10 @@ float VolumeFootprintDepthDiff(float2 Uv, float Depth)
 
 float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
 {
-    // Only the foreground object-fog path supplies the surface depth repair flag.
+    // The full-resolution depth covers all opaque materials, including thin hulls
+    // that did not write a spawn visibility mask.
     bool Surface = ObjectDepthRepair.x > 0.5 && DeviceDepth < 1.0;
+    float LayerOpacity = 0.0;
     if ((Surface || StarWeight.w > 0.0 || VisibilityFade.y > 0.0 || ExclusionCoreHaze.w > 0.0) && Upsample.w < 0.5)
     {
         float2 ViewUv = (Uv - ViewRect.xy) / ViewRect.zw;
@@ -102,18 +105,6 @@ float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
         float3 Dir = normalize(ViewXY.x * CamRow[0].xyz + ViewXY.y * CamRow[1].xyz - CamRow[2].xyz);
         float SceneT = DeviceDepth < 1.0 ? RPExLinearDepth(DeviceDepth, ProjZ) /
             max(abs(dot(Dir, CamRow[2].xyz)), 1.0e-4) : 1.0e30;
-        if (Surface)
-        {
-            // Strengthen the gas already in front of this face. Scale its light
-            // and opacity together, leaving clear rays and distant silhouettes alone.
-            const float SurfaceStrength = 0.90;
-            float Range = saturate((SceneT - CoreRamp.x) * CoreRamp.z);
-            float Near = smoothstep(0.0, 0.10, Range) * (1.0 - smoothstep(0.40, 1.0, Range));
-            float Opacity = 1.0 - Value.a;
-            float Extra = SurfaceStrength * Near * Value.a * Value.a * saturate(10.0 * Opacity);
-            Value.rgb *= 1.0 + Extra;
-            Value.a -= Opacity * Extra;
-        }
         [unroll] for (int I = 0; I < 4; ++I)
         {
             float B = dot(Dir, FarSphere[I].xyz);
@@ -162,12 +153,30 @@ float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
             float D = B * B - dot(ExclusionCoreSphere.xyz, ExclusionCoreSphere.xyz) + ExclusionCoreSphere.w;
             Value = ApplyExclusionCoreHaze(Value, min(SceneT, B + sqrt(max(D, 0.0))));
         }
+        if (Surface)
+        {
+            // Include the gas in the exclusion core before weighting the foreground.
+            float Range = saturate((SceneT - CoreRamp.x) * CoreRamp.z);
+            float Near = smoothstep(0.0, 0.10, Range) * (1.0 - smoothstep(0.40, 1.0, Range));
+            float Opacity = 1.0 - Value.a;
+            float Extra = 0.90 * Near * Value.a * Value.a * saturate(10.0 * Opacity);
+            Value.rgb *= 1.0 + Extra;
+            Value.a -= Opacity * Extra;
+
+            // In thin gas keep a soft layer even on unlit faces. Let the volume
+            // take over smoothly as it thickens, preserving its local variations.
+            // ONE/SRCALPHA places this layer over the hull, beneath the lit volume.
+            float Distance = (SceneT - ObjectLayer.x) * ObjectLayer.y;
+            float Coverage = 0.48 * ObjectLayer.z * smoothstep(0.0, 0.65, Distance);
+            LayerOpacity = Coverage * smoothstep(0.25, 1.0, Value.a);
+        }
     }
     // Grade only the lit volume, before blending it with the scene. The same
     // display-space control applies to both FP16 and pre-tonemapped targets.
     float3 Colour = RPExTonemap(Value.rgb * Tonemap.x, Tonemap.y, Tonemap.z);
     float Luma = dot(Colour, float3(0.2126, 0.7152, 0.0722));
-    return float4(lerp(Colour, Luma.xxx, CoreRamp.w), Value.a);
+    Colour = lerp(Colour, Luma.xxx, CoreRamp.w);
+    return float4(Colour + SimpleFogColour.rgb * LayerOpacity, Value.a - LayerOpacity);
 }
 
 // Interleaved rays use four bilinear taps at +/- half a low-res texel.

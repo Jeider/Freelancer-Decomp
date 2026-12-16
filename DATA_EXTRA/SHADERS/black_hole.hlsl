@@ -13,7 +13,7 @@ Interp VSMain(Vertex In)
     return Out;
 }
 float4 State:register(c0);  // time, exposure, max steps, lens strength
-float4 Target:register(c1); // inverse width/height, bound radius, 0
+float4 Target:register(c1); // inverse march width/height, bound radius, distant colour available
 float4 Bounds:register(c2); // viewport uv min/max
 float4 Depth:register(c3);  // near, far, depth partition min/max
 float4 Eye:register(c4);    // local eye / Rh, Rh
@@ -32,7 +32,8 @@ sampler2D Scene:register(s0);
 sampler2D SceneDepth:register(s1);
 sampler3D Noise:register(s2);
 sampler2D Half:register(s4);   // PSComposite: the reduced-resolution march (alpha 0 = nothing drawn there)
-float4 Low:register(c18);      // PSComposite: that target's width, height, 1/width, 1/height
+sampler2D Background:register(s5); // colour captured before drawing the foreground
+float4 Low:register(c18);      // width, height and reciprocals of Scene in PSMain, Half in PSComposite
 float4 Slab:register(c19);     // volumetric gas near the eye on the disc: x strength, y half-height (Rh), z reach from the eye (Rh)
 sampler3D Ring:register(s3);   // the mod's disc picture (one slice): top-down, centre = the hole, edge = the outer rim
 float DistanceAt(float2 UV)
@@ -226,6 +227,8 @@ float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0
     float Th=Volume.x*smoothstep(.36,.12,abs(D.y));
     float Nl=(Th>.001 && Dbg.y<.5) ? 4 : 1;
     float ThFrac=Th/max(Volume.x,1e-6);
+    float FadeEnd=max(Beam.w,Dbg2.z); // both NearFade ramps have finished here
+    float LayerSlope=Nl>1 ? Th : 0;
     float CamIn=Slab.x>0 ? 1-smoothstep(Slab.y,Slab.y*3,abs(O.y)) : 0;
     [loop] for(int I=0;I<255;++I)
     {
@@ -235,7 +238,9 @@ float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0
         if(Status>0 || I>=MaxSteps || T<.003) break;
         Ds=min(Ds,max(TScene-S,.001));
         // Inside the gas slab near the eye the stride stays short enough to resolve its billows.
-        if(Slab.x>0 && abs(P.y)<Slab.y*2.5 && length(P-O)<Slab.z) Ds=min(Ds,max(.15,Slab.y*.5));
+        float ViewDistSq=dot(P-O,P-O);
+        bool InSlab=Slab.x>0 && abs(P.y)<Slab.y*2.5 && ViewDistSq<Slab.z*Slab.z;
+        if(InSlab) Ds=min(Ds,max(.15,Slab.y*.5));
         float3 Angular=cross(P,V);
         float H2=dot(Angular,Angular);
         float Fade=1-smoothstep(.55*Rb,Rb,R);
@@ -243,79 +248,91 @@ float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0
         float3 A=-1.5*H2*P/(R2*R2*SafeR)*State.w*Fade;
         float3 Vn=normalize(V+A*Ds);
         float3 Pn=P+Vn*Ds;
-        // Disc crossings. With a thickness the disc is a stack of layers flaring with radius
-        // (y = Off * Th * rho), each a little shifted in its pattern: bands get depth and parallax,
-        // the mid-plane is the brightest.
-        float RhoP=length(P.xz), RhoN=length(Pn.xz);
-        // The layers spread only when the disc is seen near edge-on, where that gives it a body;
-        // from higher up they close onto the mid-plane, or their shifted copies of the bands
-        // overlap into a brick pattern. Closed, one layer draws the same at a quarter of the cost.
-        [loop] for(int K=0;K<4;++K)
+        float Rho=length(P.xz);
+        // Along a step the cylindrical radius cannot exceed Rho + Ds.
+        // Skip all layers if both ends stay on the same side outside that
+        // envelope. With zero thickness only a plane crossing needs work.
+        [branch] if(P.y*Pn.y<0 || min(abs(P.y),abs(Pn.y))<LayerSlope*(Rho+Ds))
         {
-            if(K>=Nl) break;
-            float Off=Nl>1 ? (K-1.5)/1.5 : 0;
-            float F0=P.y-Off*Th*RhoP, F1=Pn.y-Off*Th*RhoN;
-            [branch] if(F0*F1<0)
+            // Disc crossings. With a thickness the disc is a stack of layers flaring with radius
+            // (y = Off * Th * rho), each a little shifted in its pattern: bands get depth and parallax,
+            // the mid-plane is the brightest.
+            float RhoN=length(Pn.xz);
+            // The layers spread only when the disc is seen near edge-on, where that gives it a body;
+            // from higher up they close onto the mid-plane, or their shifted copies of the bands
+            // overlap into a brick pattern. Closed, one layer draws the same at a quarter of the cost.
+            [loop] for(int K=0;K<4;++K)
             {
-                float Tx=F0/(F0-F1+1e-6);
-                // A layer is a cone (y = s k rho): its crossing with the step's segment, solved exactly
-                // (a quadratic) -- linear interpolation of F is off by an amount that jumps from one
-                // step to the next, which close up drew the layers as bricks.
-                float Kc=Off*Th;
-                [branch] if(abs(Kc)>1e-5)
+                if(K>=Nl) break;
+                float Off=Nl>1 ? (K-1.5)/1.5 : 0;
+                float F0=P.y-Off*Th*Rho, F1=Pn.y-Off*Th*RhoN;
+                [branch] if(F0*F1<0)
                 {
-                    float3 Dd=Pn-P;
-                    float K2=Kc*Kc;
-                    float Qa=Dd.y*Dd.y-K2*dot(Dd.xz,Dd.xz);
-                    float Qb=2*(P.y*Dd.y-K2*dot(P.xz,Dd.xz));
-                    float Qc=P.y*P.y-K2*dot(P.xz,P.xz);
-                    float Dq=sqrt(max(Qb*Qb-4*Qa*Qc,0));
-                    float Ia=abs(Qa)>1e-8 ? .5/Qa : 0;
-                    float T1=Ia!=0 ? (-Qb-Dq)*Ia : -Qc/Qb, T2=Ia!=0 ? (-Qb+Dq)*Ia : T1;
-                    // the root inside the segment on the cone's own side of the plane
-                    float Y1=(P.y+T1*Dd.y)*Kc, Y2=(P.y+T2*Dd.y)*Kc;
-                    bool G1=T1>=0 && T1<=1 && Y1>=0, G2=T2>=0 && T2<=1 && Y2>=0;
-                    Tx=G1 && (!G2 || abs(T1-Tx)<abs(T2-Tx)) ? T1 : (G2 ? T2 : Tx);
-                }
-                float3 X=lerp(P,Pn,Tx);
-                float Rc=length(X.xz);
-                [branch] if(Rc>=Disk.x*.85 && Rc<=Disk.y*1.1)
-                {
-                    float3 E;
-                    float Al=DiscEmission(X,Vn,Off*ThFrac,E)*NearFade(X);
-                    // With the eye inside the gas slab, the sheet seen at a grazing angle would draw a
-                    // hard horizon wall: there it gives way to the slab's own soft volume.
-                    Al*=lerp(1,smoothstep(.03,.35,abs(Vn.y)),CamIn);
-                    Al=1-pow(1-Al,1/Nl);
-                    L+=T*Al*E*(Nl>1 ? lerp(1,(1-.45*abs(Off))/.7,ThFrac) : 1); // the four layers average to the one
-                    T*=1-Al;
+                    float Tx=F0/(F0-F1+1e-6);
+                    // A layer is a cone (y = s k rho): its crossing with the step's segment, solved exactly
+                    // (a quadratic) -- linear interpolation of F is off by an amount that jumps from one
+                    // step to the next, which close up drew the layers as bricks.
+                    float Kc=Off*Th;
+                    [branch] if(abs(Kc)>1e-5)
+                    {
+                        float3 Dd=Pn-P;
+                        float K2=Kc*Kc;
+                        float Qa=Dd.y*Dd.y-K2*dot(Dd.xz,Dd.xz);
+                        float Qb=2*(P.y*Dd.y-K2*dot(P.xz,Dd.xz));
+                        float Qc=P.y*P.y-K2*dot(P.xz,P.xz);
+                        float Dq=sqrt(max(Qb*Qb-4*Qa*Qc,0));
+                        float Ia=abs(Qa)>1e-8 ? .5/Qa : 0;
+                        float T1=Ia!=0 ? (-Qb-Dq)*Ia : -Qc/Qb, T2=Ia!=0 ? (-Qb+Dq)*Ia : T1;
+                        // the root inside the segment on the cone's own side of the plane
+                        float Y1=(P.y+T1*Dd.y)*Kc, Y2=(P.y+T2*Dd.y)*Kc;
+                        bool G1=T1>=0 && T1<=1 && Y1>=0, G2=T2>=0 && T2<=1 && Y2>=0;
+                        Tx=G1 && (!G2 || abs(T1-Tx)<abs(T2-Tx)) ? T1 : (G2 ? T2 : Tx);
+                    }
+                    float3 X=lerp(P,Pn,Tx);
+                    float Rc=length(X.xz);
+                    [branch] if(Rc>=Disk.x*.85 && Rc<=Disk.y*1.1)
+                    {
+                        float3 E;
+                        float Al=DiscEmission(X,Vn,Off*ThFrac,E)*NearFade(X);
+                        // With the eye inside the gas slab, the sheet seen at a grazing angle would draw a
+                        // hard horizon wall: there it gives way to the slab's own soft volume.
+                        Al*=lerp(1,smoothstep(.03,.35,abs(Vn.y)),CamIn);
+                        Al=1-pow(1-Al,1/Nl);
+                        L+=T*Al*E*(Nl>1 ? lerp(1,(1-.45*abs(Off))/.7,ThFrac) : 1); // the four layers average to the one
+                        T*=1-Al;
+                    }
                 }
             }
         }
-        float Rho=RhoP;
+
+        // Share the fade at this sample. On the far side the local gas has
+        // already faded out. Keep the march and the full distant disc intact.
+        float Hh=Volume.x*Rho*1.6+.25;
+        bool InHaze=Volume.y>0 && Dbg.w<.5 && Rho>Disk.x*.8 && Rho<Disk.y*1.1 && abs(P.y)<Hh*2.2;
+        bool InGas=InSlab && Rho>Disk.x*.8 && Rho<Disk.y;
+        float SheetFade=1;
+        [branch] if((InGas || InHaze) && ViewDistSq<FadeEnd*FadeEnd) SheetFade=NearFade(P);
         // The disc as a volume close to the eye: where the sheet fades out near the eye (NearFade),
         // a slab of gas takes its place -- billows of two noise octaves riding the disc's Keplerian
         // orbit, coloured like the disc at that radius, lit from the hot centre (brighter looking
         // inwards: forward scattering) and dimming what lies behind them.
-        [branch] if(Slab.x>0 && abs(P.y)<Slab.y*2.5 && Rho>Disk.x*.8 && Rho<Disk.y && length(P-O)<Slab.z)
+        [branch] if(InGas && SheetFade<1)
         {
-            float Near=1-NearFade(P);
-            [branch] if(Near>0)
-            {
+            float Near=1-SheetFade;
             float Prof=exp(-pow(P.y/Slab.y,2));
-            float Ak=atan2(P.z,P.x)-Disk.w*.9*pow(max(Rho,.5),-1.5)*State.x;
-            float2 Ck=float2(cos(Ak),sin(Ak));
-            float G1=Noise3(float3(Ck*Rho*.45,P.y*1.6/Slab.y+Rho*.3));
-            float G2=Noise3(float3(Ck*Rho*1.1+5.3,P.y*3.5/Slab.y+Rho*.9));
+            // Rotate the point itself instead of converting to polar coordinates and back.
+            float Ak=-Disk.w*.9*pow(max(Rho,.5),-1.5)*State.x;
+            float2 Ck=P.xz*cos(Ak)+float2(-P.z,P.x)*sin(Ak);
+            float G1=Noise3(float3(Ck*.45,P.y*1.6/Slab.y+Rho*.3));
+            float G2=Noise3(float3(Ck*1.1+5.3,P.y*3.5/Slab.y+Rho*.9));
             float Gas=pow(saturate(G1*.95+G2*.6-.6),1.5); // sparse billows with clear gaps
-            float Reach=1-smoothstep(Slab.z*.6,Slab.z,length(P-O));
+            float Reach=1-smoothstep(Slab.z*.6,Slab.z,sqrt(ViewDistSq));
             float Dn=Prof*Gas*Near/max(1-Dbg2.y,.05)*Reach*smoothstep(Disk.x*.8,Disk.x*1.1,Rho)*(1-smoothstep(Disk.y*.7,Disk.y,Rho))*Slab.x;
             float Ur=saturate((Rho-Disk.x)/max(Disk.y-Disk.x,.001));
             float3 Gc=lerp(float3(1.7,1.3,.85),float3(1.25,.22,.06),smoothstep(0,.55,Ur))*pow(Disk.x/Rho,1.1);
-            float Phase=.35+1.4*pow(saturate(dot(V,-P/max(length(P),.001))),4);
+            float Phase=.35+1.4*pow(saturate(dot(V,-P/R)),4);
             L+=T*Gc*Phase*Dn*Tint.w*Ds*.6;
             T*=exp(-Dn*Ds*.9);
-            }
         }
         // Polar inflow: smoke streams above and below the hole, on a cone wide at the hole that
         // narrows away from it, wound with spiral streaks that turn and pour in towards the hole; it melts into the disc's
@@ -325,36 +342,36 @@ float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0
         {
             float Ay=abs(P.y), Lv=Disk.y*.9;
             float Rf=Misc.w*.6*(.35+.3*max(Lv-Ay,0))+Disk.x*2.5*exp(-Ay/2.2); // wide at the hole, narrowing away; at the disc it spreads out over it (and the lens bends that sheet round with the arc)
-            // The cheap envelope first; the noise and the streaks only where it matters.
-            float Env=exp(-pow(Rho/(Rf*1.1),2))*smoothstep(.3,2.2,Ay)*(1-smoothstep(Lv*.55,Lv,Ay))*(.6+1.3*exp(-Ay/(Lv*.25)))*lerp(1,.15,D.y*D.y);
-            [branch] if(Ay>.5 && Ay<Lv && Rho<Rf*1.8 && Env*Look.z>.01)
+            // Outside the funnel even its envelope can be skipped.
+            [branch] if(Rho<Rf*1.8)
             {
-                // Smoke pouring into the hole: no lanes and no turning (blades read as a propeller),
-                // just billows on the funnel's walls, stretched along the flow and sliding down it;
-                // a slow third octave breaks the funnel into patches.
-                float Ang=atan2(P.z,P.x);
-                float2 CA=float2(cos(Ang),sin(Ang));
-                float Sm1=Noise3(float3(CA*Rho*.7,Ay*.22+State.x*.9));
-                float Sm2=Noise3(float3(CA*Rho*1.6+3.1,Ay*.55+State.x*1.6));
-                float Patch=Noise3(float3(CA*Rho*.25+7.7,Ay*.08+State.x*.3));
-                float Smoke=saturate(Sm1*.75+Sm2*.45-.25)*smoothstep(.25,.65,Patch);
-                float Shell=.35+.65*exp(-pow((Rho-Rf*.6)/(Rf*.45),2));
-                float Dn=Env*Shell*(.15+1.5*Smoke)*1.3;
-                // Disc colours at the base, so the funnel pours into the disc's glow; warm white higher up.
-                float Uh=saturate(Ay/(Lv*.7));
-                float3 Ct=lerp(float3(1.7,.85,.32),float3(1.55,1.38,1.15),smoothstep(0,.35,Uh));
-                Ct=lerp(Ct,float3(1.2,1.0,.85),smoothstep(.35,1,Uh));
-                LTor+=T*Ct*Dn*Look.z*Tint.w*Ds*.5; // in front of what lies behind it (the arc), behind what lies before it
+                float Env=exp(-pow(Rho/(Rf*1.1),2))*smoothstep(.3,2.2,Ay)*(1-smoothstep(Lv*.55,Lv,Ay))*(.6+1.3*exp(-Ay/(Lv*.25)))*lerp(1,.15,D.y*D.y);
+                [branch] if(Env*Look.z>.01)
+                {
+                    // Smoke pouring into the hole: no lanes and no turning (blades read as a propeller),
+                    // just billows on the funnel's walls, stretched along the flow and sliding down it;
+                    // a slow third octave breaks the funnel into patches.
+                    float Sm1=Noise3(float3(P.xz*.7,Ay*.22+State.x*.9));
+                    float Sm2=Noise3(float3(P.xz*1.6+3.1,Ay*.55+State.x*1.6));
+                    float Patch=Noise3(float3(P.xz*.25+7.7,Ay*.08+State.x*.3));
+                    float Smoke=saturate(Sm1*.75+Sm2*.45-.25)*smoothstep(.25,.65,Patch);
+                    float Shell=.35+.65*exp(-pow((Rho-Rf*.6)/(Rf*.45),2));
+                    float Dn=Env*Shell*(.15+1.5*Smoke)*1.3;
+                    // Disc colours at the base, so the funnel pours into the disc's glow; warm white higher up.
+                    float Uh=saturate(Ay/(Lv*.7));
+                    float3 Ct=lerp(float3(1.7,.85,.32),float3(1.55,1.38,1.15),smoothstep(0,.35,Uh));
+                    Ct=lerp(Ct,float3(1.2,1.0,.85),smoothstep(.35,1,Uh));
+                    LTor+=T*Ct*Dn*Look.z*Tint.w*Ds*.5; // in front of what lies behind it (the arc), behind what lies before it
+                }
             }
         }
         // Haze: thin glowing gas round the disc, hot near the hole and red at the rim, so the
         // slits between the bands glow softly instead of being empty.
-        [branch] if(Volume.y>0 && Dbg.w<.5 && Rho>Disk.x*.8 && Rho<Disk.y*1.1 && abs(P.y)<(Volume.x*Rho*1.6+.25)*2.2) // within 2.2 scale heights of the disc
+        [branch] if(InHaze && SheetFade>0)
         {
-            float Hh=Volume.x*Rho*1.6+.25;
             float Ur=saturate((Rho-Disk.x)/max(Disk.y-Disk.x,.001));
             float Hz=exp(-pow(P.y/Hh,2))*smoothstep(Disk.x*.8,Disk.x*1.3,Rho)*(1-smoothstep(Disk.y*.5,Disk.y*1.1,Rho));
-            Hz*=NearFade(P);
+            Hz*=SheetFade;
             Hz*=.55+.9*Noise3(float3(P.x*.1,P.z*.1,Rho*1.4+P.y*.8)+State.x*.02); // stretched along the orbit, no square cells
             float3 Hc=lerp(float3(1.6,1.2,.8),float3(1.2,.12,.04),smoothstep(0,.5,Ur))*pow(Disk.x/Rho,1.2);
             L+=T*Hc*Hz*Volume.y*Tint.w*Ds*.35;
@@ -370,11 +387,38 @@ float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0
     HitScene=Status==2;
     float3 Bg;
     if(Captured) Bg=0;
-    else if(HitScene) Bg=Base.rgb;
+    else if(HitScene || Dbg2.x>.5) Bg=Base.rgb;
     else
     {
         float3 Vc=V.x*LocalRow[0].xyz+V.y*LocalRow[1].xyz+V.z*LocalRow[2].xyz;
-        if(Vc.z>.02)
+        [branch] if(Target.w>.5)
+        {
+            // A ray leaving the screen has no source texel. Ease its displacement
+            // into the available space instead of switching to the unbent pixel.
+            // Work in homogeneous coordinates so a grazing ray cannot divide by zero.
+            float2 Shift=float2(Vc.x/Camera.x,-Vc.y/Camera.y)-Screen*Vc.z;
+            float2 Room=max(1-sign(Shift)*Screen,.0001);
+            float2 Fraction=Shift/Room;
+            // Preserve small deflections. The fourth powers only matter near
+            // the edges, including rays that wrap behind the observer.
+            float2 F2=Fraction*Fraction;
+            float Z2=Vc.z*Vc.z;
+            float Scale=rsqrt(max(sqrt(Z2*Z2+1.35*dot(F2,F2)),1e-6));
+            float2 Sc=Screen+Shift*Scale;
+            float2 Uc=clamp(Bounds.xy+(Sc*.5+.5)*(Bounds.zw-Bounds.xy),Bounds.xy,Bounds.zw);
+            // A bilinear tap can touch four different depths. If a ship or the
+            // core covers it, recover the distant image at the SAME bent UV.
+            float2 Step=Low.zw;
+            float2 P0=(floor(Uc*Low.xy-.5)+.5)*Step;
+            float Z0=min(DistanceAt(P0),DistanceAt(P0+float2(Step.x,0)));
+            float Z1=min(DistanceAt(P0+float2(0,Step.y)),DistanceAt(P0+Step));
+            [branch] if(min(Z0,Z1)<=max(Camera.w,0)+Misc.x*Eye.w*1.3)
+                Bg=tex2Dlod(Background,float4(Uc,0,0)).rgb;
+            else
+                Bg=tex2Dlod(Scene,float4(Uc,0,0)).rgb;
+        }
+        // Preserve the original room projection and the single-copy fallback.
+        else if(Vc.z>.02)
         {
             float2 Sc=float2(Vc.x/Vc.z/Camera.x,-Vc.y/Vc.z/Camera.y);
             float2 UvB=Bounds.xy+(Sc*.5+.5)*(Bounds.zw-Bounds.xy);
@@ -384,7 +428,7 @@ float4 PSMain(Interp In,float2 Pixel:VPOS):COLOR0
             float Zs=DistanceAt(Uc);
             // Not a foreground object, and not the old horizon sphere model (never shown).
             bool Far=Zs>Camera.w-Rb*Eye.w*.5 && abs(Zs-Camera.w)>Misc.x*Eye.w*1.3;
-            Bg=(Inside && Far && Dbg2.x<.5) ? Sample : Base.rgb;
+            Bg=(Inside && Far) ? Sample : Base.rgb;
         }
         else Bg=Base.rgb;
     }

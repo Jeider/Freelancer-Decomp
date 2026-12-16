@@ -120,7 +120,7 @@ def check(quick, compare):
                      if 'sky_ms' in line]
             if not quick:
                 assert len(times) == len(images)
-                assert base[10,0] == {1:32, 2:64, 3:104}[quality]
+                assert base[10,0] == {1:32, 2:64, 3:int(config[1]['edge']['step_count'])}[quality]
                 assert base[36,1] <= 352
             results[label] = dict(target=base[36,:2].astype(int).tolist(),steps=int(base[10,0]),
                 sky_ms=times, rgb=stats, shift_mean=float(delta.mean()),shift_p99=float(np.percentile(delta,99)))

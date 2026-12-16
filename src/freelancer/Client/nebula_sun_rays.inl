@@ -1,13 +1,8 @@
 // Local fog shafts. The existing wide sun halo and open-space rays keep their paths.
-void RenderEx::DrawNebulaSunRays(float U,float V,float Radius,float Strength,const float* Colour,
-                                float Aspect,float SunDepth,float WorldDepthMax)
+void RenderEx::PrepareNebulaSunRays()
 {
     const int Quality = GraphicsSettings::Get(GraphicsSettings::Nebulae);
-    if (!IsAvailable() || Quality < 2 || !(Strength > 0.001f) ||
-        U < -0.2f || U > 1.2f || V < -0.2f || V > 1.2f)
-        return;
-    FRPExTexture* Depth = nullptr;
-    if (GPipelineEx->GetSceneDepth(&Depth) != GR_OK)
+    if (!IsAvailable() || Quality < 2)
         return;
     if (!GbNebulaRaysTried)
     {
@@ -31,7 +26,21 @@ void RenderEx::DrawNebulaSunRays(float U,float V,float Radius,float Strength,con
         Desc.BackBufferScale = 0.125f;
         GPipelineEx->CreateExRenderTarget(&Desc,&GNebulaRaysMask);
     }
-    if (!GNebulaRaysTarget || !GNebulaRaysMask)
+}
+
+void RenderEx::DrawNebulaSunRays(float U,float V,float Radius,float Strength,const float* Colour,
+                                float Aspect,float SunDepth,float WorldDepthMax)
+{
+    const int Quality = GraphicsSettings::Get(GraphicsSettings::Nebulae);
+    if (!IsAvailable() || Quality < 2 || !(Strength > 0.001f) ||
+        U < -0.2f || U > 1.2f || V < -0.2f || V > 1.2f)
+        return;
+    FRPExTexture* Depth = nullptr;
+    if (GPipelineEx->GetSceneDepth(&Depth) != GR_OK)
+        return;
+    PrepareNebulaSunRays();
+    if (!GNebulaRaysTarget || !GNebulaRaysMask || !GNebulaRaysProgram ||
+        !GNebulaRaysComposite || !GNebulaRaysMaskProgram)
         return;
     unsigned long Width = 0, Height = 0;
     if (GPipelineEx->GetExTextureSize(Depth,&Width,&Height) != GR_OK || !Width || !Height)

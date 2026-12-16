@@ -148,6 +148,9 @@ public:
     // FUN_00585630 (RET 4) -- place the camera on the framed instance (mode 1 from the side,
     // mode 0 along its own z axis); other modes do nothing.
     void PlaceCamera(int PlaceMode);
+    // Optional full-hull framing. Measure on model change, then follow the pivot after each turn.
+    void MeasureHull();
+    void CenterHullCamera(float Margin);
     // FUN_00585890 (RET 0x10) -- load Path into the ship holder, frame it and centre it.
     // MaterialPath is handed to FUN_0059ec80 as its material-library path (may be null).
     bool LoadMesh(char const* Path, char const* MaterialPath, bool bFixedDistance,

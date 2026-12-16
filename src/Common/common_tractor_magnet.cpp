@@ -1,5 +1,6 @@
 #include "tractor_magnet.h"
 #include "cargo_loading.h"
+#include "solar_animation.h"
 #include "tractor_magnet_math.h"
 #include "common_archetype.h"
 #include "common_cequip.h"
@@ -98,6 +99,15 @@ Result Validate(CETractor const& t,CSimple const* target,bool holding)
     V delta = point - V{targetPose.vv.k[0], targetPose.vv.k[1], targetPose.vv.k[2]};
     double distance = Length(delta);
     if (!(Range(t)>0) || !Finite(delta) || distance>Range(t)) return Result::OutOfRange;
+    // Pickup uses the generator centre. Once held, the ordinary tractor
+    // break range applies to its physical bounds at either model size.
+    if (!holding && target->ObjectClass==CObject::ClassLoot)
+    {
+        SolarAnimation::StarterConfig config;
+        auto* source = CargoLoading::SourceArchetype(target);
+        if (source && SolarAnimation::GetStarterConfig(source,config))
+            return distance <= config.CaptureRadius ? Result::Ready : Result::OutOfRange;
+    }
     Vector minimum, maximum;
     if (target->get_surface_extents(minimum, maximum))
     {
@@ -111,7 +121,7 @@ Result Validate(CETractor const& t,CSimple const* target,bool holding)
             return Result::Immovable;
         distance = DistanceToBox(local, v(minimum), v(maximum));
     }
-    double limit = holding ? (s.breakRange>0 ? s.breakRange : (std::max)(30.f, s.captureRadius)) : s.captureRadius;
+    double limit = holding ? (s.breakRange>0 ? s.breakRange : (std::max)(30.f,s.captureRadius)) : s.captureRadius;
     if (distance > limit) return Result::OutOfRange;
     return Result::Ready;
 }
@@ -274,10 +284,12 @@ bool Read(Archetype::Tractor const& arch,INI_Reader& reader)
         else if (!_stricmp(mode,"repel")) value.mode=Mode::Repel;
         else value.force=0;
     }
-    else if (reader.is_value("magnet_effect"))
+    else if (reader.is_value("magnet_effect") || reader.is_value("magnet_operating_sound"))
     {
-        char const* effect=reader.get_value_string(0);
-        value.effect=(!effect[0] || !_stricmp(effect,"none")) ? 0 : CreateID(effect);
+        char const* name=reader.get_value_string(0);
+        unsigned id=(!name || !name[0] || !_stricmp(name,"none")) ? 0 : CreateID(name);
+        if (reader.is_value("magnet_effect")) value.effect=id;
+        else value.operatingSound=id;
     }
     else return false;
     Definitions()[&arch]=value;

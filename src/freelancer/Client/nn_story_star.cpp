@@ -16,6 +16,7 @@
 #include "hud_target.h"           // HudIsMousePickBlocked (FUN_0045a740)
 #include "ids_rdl.h"              // RdlAppendNode, AppendTextMaybeXmlRdl, LoadIdsIntoRdl
 #include "ids_strings.h"          // FormatFmtStrMadLib, GetIdsStringWWithRawFallback
+#include "story_language.h"
 #include "input_manager.h"        // Get/SetClientMouseCursorDrawFlag, MouseSetCursor
 #include "knowledge_map.h"        // KnowledgeMapRevealFmtStr (FUN_00459950)
 #include "login_mgr.h"            // G_LoginMgr (DAT_0067e7b8), G_Server (DAT_0067ecd0)
@@ -787,7 +788,7 @@ void MissionObjectiveWindow::ShowFrontObjective()
 // NeuroNetStoryStar
 
 NeuroNetStoryStar::NeuroNetStoryStar()
-    : Field_0x32c(0)
+    : HistoryLanguage(StoryLanguage::Get())
     , CloseButton(nullptr)
     , HistoryText(nullptr)
     , HistoryShownCount(0)
@@ -1137,6 +1138,7 @@ void NeuroNetStoryStar::RebuildHistoryText()
     // 0x004bc35b..0x004bc37c: the count shown is remembered; an empty history reads ids 0x40f
     // (FUN_0057da40, nothing stripped).
     HistoryShownCount = static_cast<int>(G_StoryStarHistory.size());
+    HistoryLanguage = StoryLanguage::Get();
     if (G_StoryStarHistory.size() == 0)
     {
         LoadIdsIntoRdl(0x40f, Rdl);
@@ -1223,7 +1225,7 @@ void NeuroNetStoryStar::RebuildHistoryText()
 
             // 0x004bc6a7..0x004bc78f: a text without ':' gets a prefix -- objectives ids 0x626
             // (0x3db for the first one while the log is forced), log lines ids 0x63c.
-            if (wcschr(G_NnTextScratchB, L':') == nullptr && !bHeading)
+            if (wcspbrk(G_NnTextScratchB, L":\uff1a") == nullptr && !bHeading)
             {
                 unsigned Prefix = 0x63c;
                 if (bMissionMode != 0)
@@ -1314,7 +1316,8 @@ void NeuroNetStoryStar::Update()
     // FUN_004bc970: the base update (FUN_005a17b0), then a rebuild when the history changed
     // size (tail JMP FUN_004bc2a0).
     Win3D::Update();
-    if (HistoryShownCount != static_cast<int>(G_StoryStarHistory.size()))
+    if (HistoryShownCount != static_cast<int>(G_StoryStarHistory.size()) ||
+        HistoryLanguage != StoryLanguage::Get())
         RebuildHistoryText();
 }
 

@@ -10,6 +10,8 @@ int main(int argc,char** argv) {
     CargoRoute::Config config;
     assert(config.read(definition));
     assert(config.route.capacity==8 && config.route.lots.size()==7 && config.ports.size()==5);
+    assert(config.ports.front().voiceName=="gcs_refer_base_rh_biz_01_base-");
+    assert(config.ports.front().intakeHint==239450);
     CargoRoute::State original;
     assert(original.begin(config.route,37));
     original.accepted=true;original.flightControls=9;

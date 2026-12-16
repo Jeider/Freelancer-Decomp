@@ -5,6 +5,9 @@
 #include <cstring>
 #include <limits>
 #include <initializer_list>
+#include "../../src/Common/train_joint_math.h"
+#include "../../src/IVP/ivp_collision/ivp_compact_surface.h"
+using TrainJoint::V;
 struct Vector {float x=0,y=0,z=0;};
 struct Matrix {float E[3][3]={{1,0,0},{0,1,0},{0,0,1}};};
 struct CObject {
@@ -39,6 +42,8 @@ struct GameObject {CObject* Object=nullptr;} boardingObject;
 GameObject* Server_LookupLiveObject(unsigned id){return id==3?&boardingObject:nullptr;}
 namespace CmnTrain {bool IsLocomotive(CObject const* o){return o->locomotive;}}
 namespace CargoLoading {
+IVP_Compact_Ledgetree_Node* stationHull=nullptr;
+bool BlocksExit(CObject const*,Vector const&,float);
 struct SettingsData {unsigned boardingSolar=0;} settings;
 SettingsData const& Settings(unsigned){return settings;}
 bool IsTransport(CObject const*);

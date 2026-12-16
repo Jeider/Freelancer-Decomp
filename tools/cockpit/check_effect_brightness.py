@@ -90,6 +90,24 @@ struct LightData {
 struct FEngineLight {
     unsigned char Flags=8|4|0x20;int Type=1;LightData D3d;float Orient[9]={};Graph* AmbientCurve=nullptr;
 };
+struct ID_String {unsigned Id=1;bool IsEmpty() const{return Id==0;}};
+using Transform=FTransform;
+struct FClientProjectileGameobj {
+    int ManagerKind;
+    void* OneShotCompanion[4]={};
+};
+FParticleEffect trail;
+FEngineLight trailLight;
+unsigned FindEffectArch(unsigned const* id){return *id;}
+bool CliCreateEffectOneShot(unsigned id,FClientProjectileGameobj* owner,int index,
+                            FTransform const*,void** out){
+    if(id!=1)return false;
+    trail.owner=owner;trail.EngineIndex=index;
+    out[2]=particles?&trail:nullptr;out[3]=&trailLight;
+    CockpitEffectBrightness::Register(out[2]);
+    CockpitEffectBrightness::Register(out[3]);
+    return true;
+}
 LightData uploaded;unsigned uploads=0;
 int G_PipelineLightState=1;
 std::map<FEngineLight*,float> G_NebulaSunUploads;
@@ -126,6 +144,21 @@ int main(){
     Register(&token);assert(KindOf(&token)==Kind::None); // Reused pool address.
     Forget(&other);assert(Scale(&other,&cockpit)==1);
     Register(nullptr);Forget(nullptr);assert(Scale(nullptr,&cockpit)==1);
+    // Both immediate and delayed const_effect starts use this production function.
+    for(auto kind:{EClientGameobjKind::Beam,EClientGameobjKind::Guided,
+                   EClientGameobjKind::Mine,EClientGameobjKind::CounterMeasure}){
+        FClientProjectileGameobj shot{static_cast<int>(kind)};
+        ID_String effect;
+        ProjectileStartConstEffect(&shot,&effect,42,Transform{});
+        float const expected=kind==EClientGameobjKind::Guided?1.f:.33f;
+        assert(Scale(&trailLight,&cockpit)==.33f);
+        trail.BuildGeometry(&cockpit);assert(near(drawOpacity,expected));
+        trail.BuildGeometry(&external);assert(drawOpacity==1);
+        trail.owner=nullptr;trail.EngineIndex=-1;
+        trail.BuildGeometry(&cockpit);assert(near(drawOpacity,expected));
+        Forget(&trail);Forget(&trailLight);
+    }
+    puts("PASS: missile and torpedo particles 100%, including detached trails; other projectiles and lights 33%");
     for(Kind kind:{Kind::None,Kind::Weapon,Kind::Shield}){
         FParticleEffect particle;FBeamEffect beam;FBeamEffectArch arch;beam.Arch=&arch;FEngineLight light;
         {CreationScope creation(kind);Register(&particle);Register(&beam);Register(&light);}
@@ -177,14 +210,14 @@ int main(){
         assert(Scale(&light,&cockpit)==1);
     }
     // The existing ALE colour path must dim additive ONE/ONE RGB exactly once.
-    for(float scale:{.33f,.20f}){
+    for(float scale:{1.f,.33f,.20f}){
         G_AppearanceOpacity=scale;
         unsigned long colour=AlApplyRenderOpacity(0xfff0a050ul,D3DBLEND_ONE);
         assert(std::fabs(float((colour>>16)&255)-240*scale)<=.5f&&std::fabs(float((colour>>8)&255)-160*scale)<=.5f&&std::fabs(float(colour&255)-80*scale)<=.5f);
         colour=AlApplyRenderOpacity(0xfff0a050ul,5); // SRCALPHA: RGB retained, alpha dims contribution.
         assert((colour&0xffffff)==0xf0a050&&((colour>>24)&255)==(unsigned)(255*scale+.5f));
     }
-    puts("PASS: 33% weapons / 20% shields, nested shield splash, object reuse and camera switching");
+    puts("PASS: 33% guns / 20% shields, nested shield splash, object reuse and camera switching");
     puts("PASS: production particle opacity/reset, both beam paths/animated colours and both light upload paths; no cumulative dimming or radius changes");
 }
 '''
@@ -192,6 +225,8 @@ int main(){
 registry = (CLIENT / 'cockpit_effect_brightness.cpp').read_text()
 registry = '\n'.join(line for line in registry.splitlines() if not line.startswith('#include'))
 code = stub + registry
+code += function('client_gameobj.h', 'enum class EClientGameobjKind') + ';\n'
+code += function('client_gameobj.cpp', 'void ProjectileStartConstEffect(')
 code += function('particle_effect.cpp', 'unsigned char FParticleEffect::BuildGeometry(')
 code += function('beam_effect.cpp', 'unsigned char FBeamEffect::BuildGeometry(')
 code += function('engine_light.cpp', 'bool EngineLightApplyNearby(')

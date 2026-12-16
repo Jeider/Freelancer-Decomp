@@ -19,6 +19,7 @@
 // innards).
 
 #include "client_gameobj.h"
+#include "debris_shader.h"
 #include "common_archetype.h"
 #include "common_id.h"
 
@@ -36,7 +37,9 @@ struct FDebrisArch
 
     float LifetimeMin;    // +0x00  lifetime = min[, max]; default 0
     float LifetimeMax;     // +0x04  default FLT_MAX (0x7f7fffff); max < min -> min
-    int DeathMethod;       // +0x08  death_method: "exploding" 0, "vanishing" 1; default 1
+    unsigned char DeathMethod; // +0x08  exploding 0, vanishing 1. Only the low byte is needed.
+    EDebrisShader Shader = EDebrisShader::Auto;
+    unsigned char Reserved[2] = {};
     ID_String Explosion;   // +0x0c  explosion = nickname (CreateID)
     ID_String Trail;       // +0x10  trail = effect nickname (CreateID)
     float LinearDrag;      // +0x14  linear_drag
@@ -88,7 +91,7 @@ public:
 
     // FUN_005301d0 (RET 4): bind the piece to its [Debris] record -- GameObject's slot 92, the
     // record's lifetime / death method / explosion, the trail effect, the drag, the nebula.
-    void Init(FDebrisArch const* Arch);
+    void Init(FDebrisArch const* Arch, bool ShipPart = false);
 
     // Retail keeps the death method as the dword at +0xa8, over GameObject's bWatchListed
     // byte; the port's GameObject owns that byte, so the dword moves to +0xac and Init also
@@ -100,13 +103,15 @@ public:
     float Remaining;                     // retail +0xb8  rand between min and max, counts down
     unsigned char Field_0xbc;            // retail +0xbc  ctor 1; FUN_005300f0 clears it. TODO:
                                          //  meaning (the LOD's low word < 3 or high word >= 2)
-    unsigned char Padbd[3];
+    EDebrisShader Shader = EDebrisShader::Material;
+    unsigned char Padbe[2];
 };
 
 // FUN_00530620 (cdecl) -- a Debris gameobj around an existing object: new Debris, +0x10 =
 // Object, CBase::advise(true), Init(Arch), FUN_00540c30(Debris, 0). Callers: the explosion
 // shatter FUN_00536800 (0x00536995) and EquippedObj FUN_00533d10 (0x00533d77).
-FClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* Object, FDebrisArch const* Arch);
+FClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* Object, FDebrisArch const* Arch,
+                                                 FClientGameobj const* Source);
 // FUN_005306e0 (cdecl) -- a Debris gameobj built from a simple archetype at Pos: Arch->load,
 // the companion's Load(1), create(Arch), Arch->Release, the position, PhySys::BuildIVP_Real,
 // Init(DebrisArch), FUN_00540c30(Debris, 0). Caller: the explosion innards FUN_00536fb0.

@@ -86,10 +86,14 @@ tools/_*
 !/assets/design/
 /assets/design/**
 !/assets/design/**/
+!/assets/design/files/out/ship_design/source_preservation/blender/bh_freighter.blend
+!/assets/design/files/out/ship_design/source_preservation/blender/bh_pir_freighter.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/bw_pir_elite.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/bw_pir_elite2.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/bw_pir_fighter.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/bw_pir_freighter.blend
+!/assets/design/files/out/ship_design/source_preservation/blender/li_pir_elite.blend
+!/assets/design/files/out/ship_design/source_preservation/blender/li_pir_freighter.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/rh_pir_elite.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/rh_pir_fighter.blend
 !/assets/design/files/out/ship_design/source_preservation/blender/rh_pir_freighter.blend

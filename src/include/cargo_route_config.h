@@ -17,6 +17,9 @@ struct Port {
     float sourceSpacing = 35, berthRange = 80, berthAngle = 20, berthSpeed = 5;
     float alignSeconds = 1.2f, travelSeconds = 5, liftSeconds = 1.5f;
     float intakeYaw = 90, baySpacing = 36;
+    std::string voiceName;
+    std::string serviceStart, serviceEnd;
+    unsigned intakeHint = 0;
 };
 struct Config {
     Route route;
@@ -25,6 +28,20 @@ struct Config {
     std::vector<Port> ports;
     Port const* port(std::string const& nickname) const {
         for(auto const& p:ports) if(p.nickname==nickname) return &p;
+        return nullptr;
+    }
+    Port const* animatedService(State const& state) const {
+        auto* step=state.current();
+        if(!state.licensed() || !state.accepted || !step || state.fleet.inTransit)return nullptr;
+        auto* site=port(step->terminal);
+        if(!site || site->serviceStart.empty())return nullptr;
+        // A captured box finishes its trip even if the player leaves Hail range.
+        for(auto const& box:state.boxes)
+            if(box.location==Location::Intake && box.destination==site->nickname)return site;
+        if(!state.serviceActive || state.terminal!=site->nickname)return nullptr;
+        if(state.pickupGranted || state.deliveryGranted)return site;
+        // Keep the array folded between delivery and pickup at the same plant.
+        if(state.stage && state.stages[state.stage-1].terminal==site->nickname)return site;
         return nullptr;
     }
     bool read(INI_Reader& in) {
@@ -66,6 +83,14 @@ struct Config {
                     else if(in.is_value("hardpoint")) p.hardpoint=in.get_value_string();
                     else if(in.is_value("berth_hardpoint")) p.berthHardpoint=in.get_value_string();
                     else if(in.is_value("name")) p.name=in.get_value_int(0);
+                    else if(in.is_value("voice_name")) p.voiceName=in.get_value_string();
+                    else if(in.is_value("intake_hint")) p.intakeHint=in.get_value_int(0);
+                    else if(in.is_value("service_animation")) {
+                        p.serviceStart=in.get_value_string(0);
+                        p.serviceEnd=in.get_value_string(1);
+                        if(p.serviceStart.empty() || p.serviceEnd.empty() || p.serviceStart==p.serviceEnd ||
+                           p.serviceStart.size()>=96 || p.serviceEnd.size()>=96)return false;
+                    }
                     else if(in.is_value("position")) vector(p.position);
                     else if(in.is_value("berth")) vector(p.berth);
                     else if(in.is_value("berth_rotation")) vector(p.berthRotation);

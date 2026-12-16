@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конфедерация Дикси · Liberty Elite</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#090f19;--line:#25354b;--fg:#e4edf7;--faint:#9eafc5;--bright:#addbff;--gold:#edc792}
+body{margin:0;color:var(--fg);background:var(--bg);font:16px/1.45 "Segoe UI",sans-serif}
+main{width:min(95%,1700px);margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin:18px 0}
+#paint{display:flex;gap:6px;flex-wrap:wrap}
+#paint button{font:15px/1.35 Consolas,monospace}
+#pir[aria-pressed=true]{color:#ffe0ac;background:#372819;border-color:#c69158}
+@media(max-width:1100px){header:has(#paint:not([hidden])) code{display:none}}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.4vw,36px);font-weight:550;letter-spacing:-.03em;line-height:1.15;margin-top:3px}
+h2{font-size:18px;font-weight:600}
+small,footer,code,output{font:13px/1.5 Consolas,monospace;color:var(--faint)}
+small{letter-spacing:.14em;text-transform:uppercase}
+code,output{color:var(--gold);font-size:15px}
+button,input{font:inherit;cursor:pointer}
+button{color:inherit;border:1px solid var(--line);background:#101b2a;border-radius:6px;padding:8px 13px}
+button:hover{background:#1b2c40;border-color:#58708c}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bright)}
+button[aria-pressed=true]{color:var(--bright);background:#172d44;border-color:#6faad4}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(306px,24.5vw,392px);gap:22px;align-items:start}
+section{min-width:0;position:sticky;top:15px}
+#display{position:relative;background:#0d1e2f;overflow:hidden;border-radius:8px;aspect-ratio:3/2;max-height:calc(100vh - 219px);margin:auto}
+#photo,canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;display:block}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#info{margin-top:12px}
+#versions{position:absolute;top:10px;left:10px;display:flex;gap:4px;padding:3px;border-radius:8px;background:#0a101dda}
+#versions button{font:14px "Segoe UI",sans-serif;padding:5px 12px}
+@media(max-width:610px){#versions{top:3px;left:3px}#versions button{padding:3px 8px}}
+p{font-size:15px;color:#b1c3d7;margin-top:3px}
+#mode{display:flex;gap:7px;margin-bottom:19px}
+#mode button{flex:1}
+#mode #live{color:var(--gold)}
+#mode button{padding-inline:6px;white-space:nowrap}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0 15px}
+nav button{display:flex;align-items:center;gap:7px;font-size:14px;padding:4px;text-align:left}
+nav img{border-radius:4px;width:42%;max-width:66px;aspect-ratio:1.5;object-fit:cover}
+aside p{margin:11px 0 17px}
+#angles{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0 19px}
+label{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+input{display:block;width:100%;accent-color:var(--bright);margin:12px 0}
+#wire,#zero{width:100%;margin-top:10px}
+footer{padding:14px 0 24px;border-top:1px solid var(--line);margin-top:20px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:980px){.layout{grid-template-columns:1fr}section{position:static}header{flex-wrap:wrap}#display{max-height:none}#mode{margin-bottom:12px}nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:610px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}header code{display:none}#info p{font-size:14px}.layout{gap:14px}}
+
+#loss button{width:100%;margin-top:5px;text-align:left}
+#loss button[aria-pressed=true]{color:#ffcb98;border-color:#a7683a;background:#38271e}
+#loss button::before{content:'＋ ';color:#9ac8de}
+#loss button[aria-pressed=true]::before{content:'− ';color:#ffcb98}
+#levels,#tools{display:flex;gap:6px;margin:9px 0 16px}
+#levels button,#tools button{flex:1;padding:7px 3px}
+#panel label{margin-top:8px}#panel input{margin:7px 0 12px}
+#panel #angles{grid-template-columns:repeat(3,1fr)}
+#panel #angles button{font-size:14px;padding:7px 2px}
+#loss button:nth-child(3){order:-1}
+#loss{display:flex;flex-direction:column;margin-bottom:12px}
+</style></head>
+<body><main>
+<header><div><small>Конфедерация Дикси · DX37 + DX38</small><h1>Liberty Elite</h1></div><div id="paint" hidden role="group" aria-label="Библиотека материалов"><button id="pir">li_pir_playerships</button><button id="lib">li_playerships</button></div><code>li_pir_elite / 06 · 03</code></header>
+<div class="layout"><section>
+<div id="display">
+<img id="photo" alt="Вид с кормы">
+<canvas id="canvas" hidden aria-label="Вращаемая модель"></canvas>
+<div id="versions"><button id="whole">Целиком</button><button id="tail">Снять верхнее крыло</button></div>
+</div>
+<div id="info"><div class="row"><h2 id="title"></h2><code id="num"></code></div><p id="caption"></p></div>
+</section>
+<aside>
+<div id="mode"><button id="still" aria-pressed="true">Рендеры</button><button id="live" aria-pressed="false">Разобрать в 3D</button></div>
+<div id="list"><small>Корпус и повреждения</small><nav id="views"></nav><small>Сравнение LOD</small><nav id="lods"></nav>
+<p>В режиме 3D можно снять любую комбинацию деталей, переключить LOD и посмотреть каркас HUD.</p></div>
+<div id="panel" hidden><small>Снять детали</small><div id="loss"></div>
+<div id="levels"></div><div id="tools"><button id="hud">Каркас HUD</button><button id="wire">Сетка</button></div>
+<div id="angles"></div><label for="fold">Сложить крылья <output id="span"></output></label>
+<input id="fold" type="range" min="0" max="100" value="0">
+<label for="door">Открыть трюм <output id="angle"></output></label>
+<input id="door" type="range" min="0" max="86" value="0">
+<label for="zoom">Масштаб <output id="scale"></output></label>
+<input id="zoom" type="range" min="65" max="340" value="100">
+<button id="zero">Исходная поза</button>
+<p>Потяни мышью, чтобы повернуть корабль. Колесо меняет масштаб. В 3D используется упрощённое освещение.</p></div>
+</aside>
+</div>
+<footer><span>LOD 0 / 1 / 2 · 2083 / 1170 / 874</span><span>5 зон · 178 линий HUD</span><span>Blender · Cycles / OptiX</span></footer>
+</main><script>
+const $=id=>document.getElementById(id)
+const model=/*MODEL*/null
+const canvas=$('canvas')
+const views=[
+ ['aft0','Корма','Верхнее крыло и стрела над двигателем составляют одну деталь.'],
+ ['lost0','Без крыла','На корпусе остаются площадка щита, передняя часть кожуха и оба двигателя.'],
+ ['upper0','Верхний','Снят только верхний двигатель. Нижняя сторона кожуха видна над местом отрыва.'],
+ ['both0','Оба узла','Сняты верхний двигатель и верхнее крыло вместе с задней частью кожуха.'],
+ ['lower0','Нижний','Снят нижний двигатель. Верхний двигатель и крыло на месте.'],
+ ['wing0','Левое','Левая консоль и её выдвижные секции сняты вместе.'],
+ ['star0','Правое','Сохранившийся корень правой консоли.'],
+ ['below0','Снизу','Потеря всех пяти деталей, вид на днище и оба разлома двигателей.'],
+ ['folded0','На базе','Исходная поза со сложенными консолями.'],
+ ['hold0','Трюм','Створки раскрыты на 86°.']
+]
+const uv=Boolean(model.previous)
+let pirate=Boolean(model.pirate)||uv
+if(uv){
+  document.title='LI PIR Elite · UV 03'
+  document.querySelector('header code').textContent='li_pir_elite / UV 03'
+  $('paint').hidden=false
+  $('paint').setAttribute('aria-label','Версия модели')
+  $('pir').textContent='UV 03 · новая'
+  $('lib').textContent='UV 02 · прежняя'
+  $('tail').textContent='Повреждения'
+  $('list').querySelector('small').textContent='Корпус и повреждения'
+  $('list').querySelector('p').textContent='B переключает версии в том же ракурсе. D показывает целый корабль и все пять разломов. В 3D можно снять каждую деталь отдельно.'
+  views.length=0
+  views.push(
+    ['wreck0','Все разломы','Оба крыла, киль с кожухом и два двигателя. Нажми D, чтобы сравнить с целой обшивкой.'],
+    ['whole0','Целый корпус','Тот же ракурс перед отрывом. Нажми D, чтобы увидеть остатки деталей.'],
+    ['pad0','Левый пилон','Задний скос пилона рядом с бортовой вставкой. Клавиша B переключает версии.'],
+    ['other0','Правый пилон','Та же площадка на противоположном борту.'],
+    ['wing0','Левое крыло','Корневая секция со стороны верхних панелей.'],
+    ['star0','Правое крыло','Обратный борт и полоса у края разрыва.'],
+    ['lost0','Киль и кожух','Общий излом верхнего крыла и кожуха при целых двигателях.'],
+    ['upper0','Верхний','Верхний двигатель и обратная сторона спойлера.'],
+    ['lower0','Нижний','Нижний двигатель и переход к днищу.'],
+    ['below0','Снизу','Все пять разломов со стороны днища.'],
+    ['stern0','С кормы','Сечения двигателей и внутренняя сторона крыльев.'],
+    ['flight0','Полёт','Общий вид целого корабля.'])
+}else if(pirate){
+  document.title='LI PIR Elite · Сравнение материалов'
+  document.querySelector('header code').textContent='li_pir_elite / 03 · примерка 01'
+  $('paint').hidden=false
+  views.splice(2,0,
+    ['detail0','Орнамент','Бортовая вставка, основание крыла и крепление у кожуха.'],
+    ['side0','Профиль','Переход от кабины к корпусу и вынос стрелы над двигателем.'],
+    ['plan0','Сверху','Рисунок панелей на полностью раскрытых крыльях.'])
+}
+const mainCount=views.length
+function photoPath(id){
+  if(uv)return (pirate?'':'before/')+id+'.png'
+  if(!model.pirate||pirate)return id+'.png'
+  if(['detail0','side0','plan0'].includes(id))return 'li_'+id+'.png'
+  return '../'+model.baseline+'/'+id+'.png'
+}
+function paint(usePirate){
+  pirate=usePirate
+  press($('pir'),pirate)
+  press($('lib'),!pirate)
+  document.querySelectorAll('nav img').forEach((img,i)=>img.src=photoPath(views[i][0]))
+  if(live)draw()
+  else select(index)
+}
+if(uv){
+  for(const [id,title] of [['wreck','Разломы'],['wing','Крыло'],['lost','Киль']]){
+    for(const n of [1,2])views.push([id+n,title+' · '+n,'LOD '+n+' · '+(n===1?'от 180 до 550 м':'от 550 до 10 000 м')])
+  }
+}else for(const [id,title] of [['flight','Полёт'],['front','Нос'],['lost','Разлом'],['all','Все сняты']]){
+  for(let n=0;n<3;n++){
+    if(id==='lost'&&!n)continue
+    views.push([id+n,title+' · '+n,'LOD '+n+' · '+['до 180 м','от 180 до 550 м','от 550 до 10 000 м'][n]+'. Одинаковый масштаб для сравнения.'])
+  }
+}
+let live=false,index=0,level=0,hud=false
+const lost=new Set()
+function press(b,on){b.setAttribute('aria-pressed',String(on))}
+function select(i){
+  index=(i+views.length)%views.length
+  const [id,title,caption]=views[index]
+  $('photo').src=photoPath(id)
+  $('photo').alt=title
+  $('title').textContent=title
+  $('num').textContent=(index+1)+' / '+views.length
+  $('caption').textContent=caption
+  document.querySelectorAll('nav button').forEach((el,k)=>press(el,k===index))
+  press($('whole'),index===(uv?1:0))
+  press($('tail'),index===(uv?0:1))
+}
+views.forEach(([file,label],i)=>{
+  const b=document.createElement('button')
+  b.innerHTML='<img src="'+photoPath(file)+'" alt="">'+label
+  b.onclick=()=>select(i)
+  $(i<mainCount?'views':'lods').append(b)
+})
+$('whole').onclick=()=>select(uv?1:0)
+$('tail').onclick=()=>select(uv?0:1)
+const requested=views.findIndex(v=>v[0]===location.hash.slice(1))
+const startView=uv?'wreck0':model.pirate?'flight0':'aft0'
+index=requested>=0?requested:views.findIndex(v=>v[0]===startView)
+if(pirate){
+  $('pir').onclick=()=>paint(true)
+  $('lib').onclick=()=>paint(false)
+  paint(true)
+}else select(index)
+document.addEventListener('keydown',e=>{
+  if(uv&&e.code==='KeyB'&&!e.repeat)paint(!pirate)
+  if(uv&&e.code==='KeyD'&&!e.repeat){
+    if(!live)select(index===0?1:0)
+    else{
+      if(lost.size===model.damage.length)lost.clear()
+      else model.damage.forEach(part=>lost.add(part))
+      hud=false
+      refresh()
+    }
+  }
+  if(!live&&e.key==='ArrowRight')select(index+1)
+  if(!live&&e.key==='ArrowLeft')select(index-1)
+})
+let gl,program,ready=false,yaw,pitch,wire=false
+const images={}
+for(const [name,encoded] of Object.entries(model.images)){
+  const image=new Image()
+  image.src='data:image/png;base64,'+encoded
+  images[name]=image
+}
+const presets=[['С носа',-1,.69,-1.23],['С кормы',1,.59,1.35],['Профиль',-1,.02,0],['Сверху',0,1,-.002],['Снизу',-.72,-1,-.5],['Сзади',0,.025,1]]
+function pose(i){
+  const [,x,y,z]=presets[i]
+  yaw=Math.atan2(x,z)
+  pitch=Math.atan2(y,Math.hypot(x,z))
+  draw()
+}
+presets.forEach(([name],i)=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>pose(i)
+  $('angles').append(b)
+})
+const maps=new Map()
+function uniform(name){return gl.getUniformLocation(program,name)}
+function shader(type,src){
+  const s=gl.createShader(type)
+  gl.shaderSource(s,src)
+  gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+  gl.attachShader(program,s)
+}
+async function initialize(){
+  if(ready)return
+  gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true})
+  if(!gl)throw Error('WebGL 2')
+  program=gl.createProgram()
+  shader(gl.VERTEX_SHADER,`#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec2 uv;
+    layout(location=2) in vec3 normal;
+    uniform vec3 right, up, eye, shift;
+    uniform vec2 scale, pivot;
+    uniform float turn;
+    out vec2 tex;
+    out vec3 N;
+    out vec3 bary;
+    void main(){
+      mat2 roll=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+      vec3 p=position;
+      p.xy=pivot+roll*(p.xy-pivot);
+      p+=shift-vec3(0.,.26,1.);
+      gl_Position=vec4(vec2(dot(p,right),dot(p,up))*scale,-dot(p,eye)*.041,1.);
+      tex=uv;
+      bary=vec3(0.);
+      bary[gl_VertexID%3]=1.;
+      N=vec3(roll*normal.xy,normal.z);
+    }`)
+  shader(gl.FRAGMENT_SHADER,`#version 300 es
+    precision highp float;
+    in vec3 N;
+    in vec3 bary;
+    uniform bool wire, hud;
+    in vec2 tex;
+    uniform vec3 tint, eye;
+    uniform sampler2D skin;
+    uniform bool paint;
+    out vec4 colour;
+    void main(){
+      if(hud){colour=vec4(.47,.878,1.,1.);return;}
+      vec3 n=normalize(N);
+      if(dot(n,eye)<0.)n=-n;
+      vec3 light=normalize(vec3(-.72,1.25,-.68));
+      vec3 rim=normalize(vec3(.39,.91,1.));
+      vec3 a=paint?texture(skin,tex).rgb*tint:tint;
+      vec3 c=a*(.48+.46*max(dot(light,n),0.)+.31*max(dot(rim,n),0.)+.16*abs(dot(n,eye)));
+      c+=pow(max(dot(reflect(-light,n),eye),0.),26.)*(paint?.09:.44);
+      if(!paint)c+=vec3(.36,.52,.65)*pow(1.-abs(dot(n,eye)),2.);
+      if(wire){
+        vec3 edge=smoothstep(vec3(0.),fwidth(bary)*1.12,bary);
+        float fill=min(edge.x,min(edge.y,edge.z));
+        c=mix(vec3(.067,.135,.21),vec3(.60,.71,.79)*(.61+.39*abs(dot(n,eye))),fill);
+      }
+      colour=vec4(c,1.);
+    }`)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  gl.enable(gl.DEPTH_TEST)
+  gl.enable(gl.CULL_FACE)
+  const data=Uint8Array.from(atob(model.vertices),v=>v.charCodeAt(0))
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+  for(const [i,n,off] of [[0,3,0],[1,2,12],[2,3,20]]){
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,off)
+  }
+  for(const [name,im] of Object.entries(images)){
+    if(!im.complete)await im.decode()
+    const texture=gl.createTexture()
+    maps.set(name,texture)
+    gl.bindTexture(gl.TEXTURE_2D,texture)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  }
+  ready=true
+}
+function draw(){
+  if(!live||!ready)return
+  const factor=Math.min(devicePixelRatio,2)
+  const w=Math.round(canvas.clientWidth*factor),h=Math.round(canvas.clientHeight*factor)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h)
+  gl.clearColor(.051,.105,.174,1)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch)
+  gl.uniform3f(uniform('eye'),a*d,c,b*d)
+  gl.uniform3f(uniform('right'),b,0,-a)
+  gl.uniform3f(uniform('up'),-a*c,d,-b*c)
+  gl.uniform1i(uniform('wire'),wire?1:0)
+  const zoom=Number($('zoom').value)/100
+  const scale=Math.min(.101,.176*h/w)*zoom
+  gl.uniform2f(uniform('scale'),scale,scale*w/h)
+  const fold=Number($('fold').value)/100,door=Number($('door').value)
+  $('span').value=(model.span-fold*5).toFixed(2).replace('.',',')+' м'
+  $('angle').value=door+'°'
+  $('scale').value=$('zoom').value+'%'
+  gl.uniform1i(uniform('hud'),hud?1:0)
+  let total=0
+  const parts=uv&&!pirate?model.previous:model.parts
+  for(const [name,mat,first,count,i,group,cap] of parts){
+    if(i!==(hud?-1:level)||cap!==lost.has(group))continue
+    total+=count
+    let x=0,y=0,z=0,sign=0
+    const s=name.startsWith('Li_port')?-1:1
+    if(name.includes('wing2')){x=-s*fold;y=.43*fold;z=-.30*fold}
+    if(name.includes('wing3')){x=-s*2.50*fold;y=1.07*fold;z=-.60*fold}
+    if(name.startsWith('baydoor'))sign=name.includes('01')?-1:1
+    gl.uniform2f(uniform('pivot'),sign*model.hinge,model.deck)
+    gl.uniform1f(uniform('turn'),-sign*door*Math.PI/180)
+    gl.uniform3f(uniform('shift'),x,y,z)
+    if(hud){gl.drawArrays(gl.LINES,first,count);continue}
+    const m=model.pirate&&pirate?model.pirate[mat]:model.materials[mat]
+    gl.uniform3fv(uniform('tint'),m.colour)
+    gl.uniform1i(uniform('paint'),m.image?1:0)
+    if(m.image)gl.bindTexture(gl.TEXTURE_2D,maps.get(m.image))
+    gl.drawArrays(gl.TRIANGLES,first,count)
+  }
+  $("num").textContent=hud?total/2+" линий":total/3+" треуг."
+}
+
+function refresh(){
+  Array.from($('loss').children).forEach((b,i)=>press(b,lost.has(model.damage[i])))
+  Array.from($('levels').children).forEach((b,i)=>press(b,i===level))
+  press($('hud'),hud)
+  press($('wire'),wire)
+  $('title').textContent=hud?'Каркас HUD':'LOD '+level
+  $('caption').textContent=lost.size?'Снято деталей из пяти — '+lost.size+'.':'Все детали на месте.'
+  draw()
+}
+model.damage.forEach((name,i)=>{
+  const b=document.createElement('button')
+  b.textContent=['Левая консоль','Правая консоль','Верхнее крыло и зад кожуха','Верхний двигатель','Нижний двигатель'][i]
+  b.onclick=()=>{if(lost.has(name))lost.delete(name);else lost.add(name);refresh()}
+  $('loss').append(b)
+})
+for(let i=0;i<3;i++){
+  const b=document.createElement('button')
+  b.textContent='LOD '+i
+  b.onclick=()=>{level=i;hud=false;refresh()}
+  $('levels').append(b)
+}
+$('hud').onclick=()=>{hud=!hud;wire=false;refresh()}
+$('wire').onclick=()=>{wire=!wire;hud=false;refresh()}
+function mode(enable){
+  live=enable
+  $('canvas').hidden=$('panel').hidden=!live
+  $('versions').hidden=live
+  $('photo').hidden=$('list').hidden=live
+  press($('still'),!live)
+  press($('live'),live)
+  if(live)refresh()
+  else select(index)
+}
+$('still').onclick=()=>mode(false)
+$('live').onclick=async()=>{
+  try{
+    await initialize()
+    if(yaw===undefined){yaw=-.71;pitch=.412}
+    mode(true)
+  }catch(e){mode(false);$('caption').textContent='Для вращения нужен WebGL 2.';console.error(e)}
+}
+let mouse
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);mouse=[e.clientX,e.clientY]}
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw-=(e.clientX-mouse[0])*.009
+  pitch=Math.max(-1.57,Math.min(1.57,pitch+(e.clientY-mouse[1])*.009))
+  mouse=[e.clientX,e.clientY]
+  draw()
+}
+canvas.onwheel=e=>{
+  e.preventDefault()
+  $('zoom').value=Number($('zoom').value)*Math.exp(-e.deltaY*.0012)
+  draw()
+}
+$('fold').oninput=$('door').oninput=$('zoom').oninput=draw
+$('zero').onclick=()=>{
+  wire=hud=false
+  lost.clear()
+  level=0
+  $('fold').value=$('door').value=0
+  $('zoom').value=100
+  yaw=-.71
+  pitch=.412
+  refresh()
+}
+if(location.hash==='#live')$('live').click()
+window.addEventListener('resize',draw)
+</script></body></html>

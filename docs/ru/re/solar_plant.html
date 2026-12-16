@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Plant • Штутгарт — торговля</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e3b;--rule:#bccbd0;--blue:#00687b;--gold:#a85108;--paper:#fcfcf8;--lilac:#845687}
+body{margin:0;background:#dfe6e7;color:var(--ink);font:16px/1.45 "Segoe UI",sans-serif}
+main{width:min(1200px,100%);margin:22px auto;background:var(--paper);padding:26px 30px 18px;box-shadow:0 12px 40px #173a4a17}
+header,.row,footer,nav,label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,36px);line-height:1.16;font-weight:650;letter-spacing:-.03em}
+h2{font-weight:640;font-size:20px;line-height:1.18}
+.tag,.stamp,output,code{font:600 14px/1.4 Consolas,monospace}
+.tag{color:var(--blue);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.stamp{text-align:right;font-size:13px;font-weight:400}
+header{margin-bottom:20px;align-items:flex-end}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1.5px solid var(--ink)}
+figure{margin:0;padding:14px 18px 12px;display:flex;flex-direction:column;gap:9px}
+figure+figure{border-left:1px solid var(--rule)}
+figure>.row{align-items:baseline}
+.top{background:#f2f6f5}
+svg{display:block;width:100%;height:auto}
+svg text{font:600 14px "Segoe UI",sans-serif;fill:var(--ink)}
+svg .micro{font:13px Consolas,monospace;fill:#37515c}
+svg .dim{stroke:#748a95;stroke-width:1;fill:none}
+p{font-size:15px;line-height:1.42}
+nav{padding:14px 0;flex-wrap:wrap}
+button,select{border:1px solid #93aab3;border-radius:4px;padding:6px 11px;background:var(--paper);color:var(--ink);font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+button:hover,select:hover{background:#e2edef}
+button:disabled{opacity:.55;cursor:default}
+button:not(:disabled).action{background:var(--ink);color:white}
+#phase{color:var(--blue)}#status{min-width:108px;font-size:14px}
+#elapsed{margin:0 0 0 4px;font-size:13px}
+input{width:100%;min-width:50px;margin:0;accent-color:var(--blue);cursor:pointer}
+output{color:var(--blue);white-space:nowrap}#now{min-width:60px;text-align:right}
+label{font-size:14px;font-weight:600;margin-top:auto;padding-top:5px;white-space:nowrap}
+#time{flex:1;min-width:200px}
+#referenceAngle{color:#744677}
+footer{padding-top:14px;color:#36505b;font-size:13px}
+.print{display:none}
+@media screen and (max-width:820px){
+ main{margin:0 auto;padding:16px}.grid{display:block}
+ figure{padding:16px 7px}figure+figure{border-left:none;border-top:1px solid var(--rule)}
+ header,footer{align-items:flex-start;flex-direction:column}.stamp{display:none}
+ h2{font-size:17px}p{font-size:14px}nav{gap:7px}#time{min-width:64%}nav button{flex:1;padding:7px 4px}#status{flex-basis:100%}
+ .row{flex-wrap:wrap;gap:4px}
+}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{background:white}main{margin:0;width:1140px;padding:0;zoom:.9;box-shadow:none}
+ .screen,nav,label{display:none!important}.print{display:block}
+ header{margin-bottom:14px}h1{font-size:32px}
+ .grid+.grid{border-top:none}figure{padding:11px 16px;gap:6px}
+ .top svg{height:222px}.bottom svg{height:194px}
+ footer{padding-top:8px}p{font-size:14px}
+}
+</style></head>
+<body><main>
+<header><div><div class="tag">Solar Plant &nbsp; / &nbsp; Штутгарт &nbsp; / &nbsp; ×1,5</div>
+<h1>Веер при торговле</h1></div>
+<div class="stamp">РЕДАКЦИЯ 3 &nbsp; · &nbsp; ПОЛНОЕ СКЛАДЫВАНИЕ<br>14.12.2026 &nbsp; · &nbsp; размеры в метрах</div></header>
+<div class="grid top">
+<figure><div class="row"><h2 id="phase" aria-live="polite">В покое</h2><output id="liveAngle"></output></div>
+<svg viewBox="0 0 510 280" id="live" role="img" aria-label="Станция и движение панелей при торговле"></svg>
+<p>По умолчанию пять полотен раскрыты. Веер неподвижен до разрешения на приём или выдачу груза.</p></figure>
+<figure><div class="row"><h2>Полное складывание</h2><output id="referenceAngle"></output></div>
+<svg viewBox="0 0 510 280" id="reference" role="img" aria-label="Конечная поза для работы с грузом"></svg>
+<p>При торговле виден один сектор шириной 40°. На разрезе справа расстояния между слоями показаны в увеличенном масштабе.</p></figure>
+</div>
+<nav aria-label="Управление веером">
+<button type="button" class="action" id="start">Начать торговлю</button>
+<button type="button" class="action" id="finish" disabled>Завершить торговлю</button>
+<span id="status" role="status">Нет разрешения</span>
+<span id="elapsed">Ход</span>
+<input type="range" id="time" min="0" max="6" value="0" step=".01" aria-label="Положение на кривой складывания">
+<output id="now">0 %</output><button type="button" id="reset">Сброс</button></nav>
+<div class="print" style="padding:8px 0;font:14px Consolas,monospace">Слева исходная поза, справа торговая · по 6 с на каждый переход · обе позы сохраняются без повтора клипа</div>
+<div class="screen" style="margin:0 0 12px;font-size:14px">На первой схеме можно проверить оба хода по 6 с. После завершения торговли и освобождения устья веер раскрывается. Ползунок позволяет остановиться на любой позе. Схемы груза и двери ниже управляются отдельно.</div>
+<div class="grid bottom">
+<figure><div class="row"><h2>Контейнер · выход к +Z</h2><output id="loadZ"></output></div>
+<svg id="load" viewBox="0 0 520 227" role="img" aria-label="Прямой грузовой тоннель в продольном разрезе">
+<defs>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" fill="none" stroke="#69808d" stroke-width="1"/></pattern>
+<linearGradient id="cell" x2="0" y2="1"><stop stop-color="#177585"/><stop offset=".35" stop-color="#83ddd6"/><stop offset="1" stop-color="#288991"/></linearGradient>
+</defs>
+<g class="dim"><path d="M62 43V26H278V43M278 26V192M62 32V192M62 192H278"/><path d="M38 61V157M32 61H46M32 157H46"/></g>
+<text x="170" y="18" text-anchor="middle" class="micro">36 м</text><text x="29" y="109" transform="rotate(-90 29 109)" text-anchor="middle" class="micro">Ø16 м</text>
+<g fill="#c2d1d6" stroke="#243f4c" stroke-width="1.5">
+<path id="liner" d="M48 43H263V38H278V61H62V157H278V180H263V175H48Z"/>
+<use href="#liner" fill="url(#hatch)"/></g>
+<path d="M62 109H505" stroke="#647f8c" stroke-dasharray="6 4"/>
+<path d="M505 109L496 104V114Z" fill="#647f8c"/>
+<text x="298" y="43">Устье</text><text x="298" y="60" class="micro">Z 79,243</text>
+<g id="container" stroke="#113e49" stroke-width="1.35">
+<path d="M-91 -24L-85 -30H85L91 -24V24L85 30H-85L-91 24Z" fill="url(#cell)"/>
+<path d="M-81 -31H-72V31H-81ZM72 -31H81V31H72ZM-5 -32H5V32H-5Z" fill="#e2eced"/>
+<path d="M-63 -16H-13M-63 16H-13M13 -16H63M13 16H63" stroke="#12616b"/>
+<circle r="4" fill="white"/>
+</g>
+<text x="62" y="210" class="micro">Задник</text><text x="278" y="210" text-anchor="middle" class="micro">Z 79,243</text>
+<text x="486" y="210" class="micro" text-anchor="end">Наружу →</text>
+</svg>
+<p>По оси барабана, без наклона. При выдаче снаружи 21,2 м блока, ещё 9,2 м остаются в пазу.</p>
+<label>Ход блока<input type="range" min="-18" max="20" value="6" step=".1" id="reach"><button type="button" id="ready">Выдача</button></label>
+</figure>
+<figure><div class="row"><h2>Ангар · вход со стороны −Z</h2><output id="doorState"></output></div>
+<svg viewBox="0 0 520 227" id="dock" role="img" aria-label="Лицевая проекция телескопической диафрагмы">
+<g transform="translate(135 114)">
+<circle r="109" fill="#dae4e6" stroke="#264953" stroke-width="2"/>
+<circle r="100" fill="#718794" stroke="#264953"/>
+<circle r="65" fill="#1d3641"/>
+<g id="leaves"></g>
+<path id="cowl" fill="#cedbde" stroke="#1b3746" stroke-width="1.3" fill-rule="evenodd"/>
+<g id="bolts"></g>
+<circle r="61.1" stroke="#faac43" stroke-dasharray="4 4" stroke-width="1.8" fill="none"/>
+</g>
+<path d="M184 78L272 20H489M232 158H288" class="dim"/>
+<text x="292" y="43">Чистый проход Ø26</text>
+<text x="292" y="64" class="micro">Глубина 42 м</text>
+<text x="292" y="97">8 пар секторов</text>
+<rect x="292" y="113" width="12" height="12" fill="#71c3bf" stroke="#294d56"/>
+<text x="312" y="124" class="micro">Ход 14,5 м</text>
+<rect x="292" y="134" width="12" height="12" fill="#aabdc8" stroke="#294d56"/>
+<text x="312" y="145" class="micro">Ход 7,5 м</text>
+<text x="292" y="178">Наружный кожух</text>
+<text x="292" y="198" class="micro">Радиус около 23 м</text>
+</svg>
+<p>Два ряда на разной глубине. Лепестки уходят в кожух. Открытие занимает 4 секунды, закрытие идёт в обратном порядке.</p>
+<label>Ход двери<input type="range" min="0" max="4" value="1.75" step=".01" id="open"><button type="button" id="toggleCowl">Снять кожух</button></label>
+</figure>
+</div>
+<footer><span>Схема движения. Силуэты упрощены. Грузовое устье и ангар находятся на разных высотах.</span><span class="stamp">ROOT &nbsp; / &nbsp; SOLAR_PLANT_STUTTGART</span></footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+function ease(t,start,end) {
+  const x = Math.max(0, Math.min(1, (t-start)/(end-start)));
+  return x*x*x*(10+x*(6*x-15));
+}
+function angles(t) {
+  return [40*ease(t,1.2,6),40*ease(t,0,5.6)];
+}
+function point(a,r) {
+  const t=a*Math.PI/180;
+  return [r*Math.sin(t),-r*Math.cos(t)].map(v=>v.toFixed(3)).join(' ');
+}
+function sector(a,b,r,R) {
+  return 'M'+point(a,R)+' A'+R+' '+R+' 0 0 1 '+point(b,R)+' L'+point(b,r)+
+    (r>0?' A'+r+' '+r+' 0 0 0 '+point(a,r):'')+' Z';
+}
+function fan(id){
+  const blades=[
+    {axis:0,inner:51,outer:131,fill:'#794d7f'},
+    {axis:40,inner:28.5,outer:109,fill:'#97659c'},
+    {axis:80,inner:28.5,outer:81,fill:'#b47caf'},
+    {axis:-40,inner:28.5,outer:109,fill:'#97659c'},
+    {axis:-80,inner:28.5,outer:81,fill:'#b47caf'}
+  ];
+  const order=[0,1,3,2,4];
+  const scale=1.53;
+  const front=id==='live'?255:142;
+  let s='<g transform="translate('+front+' 218)">';
+  if (id==='live'){
+    for (const r of [51,81,109,131]) s+='<circle r="'+r*scale+'" fill="none" stroke="#bfd3d6" stroke-dasharray="3 5"/>';
+    s+='<path d="M-224 0H224M0 -216V56" stroke="#839da8" stroke-dasharray="5 6"/>';
+  }
+  s+='<path d="M-17 58L-17 20L-12 -41L-26 -80H26L12 -41L17 20V58" fill="#9fb4bb" stroke="#3b5560"/>';
+  for (const i of order){
+    const blade=blades[i];
+    const a=blade.axis-20,b=blade.axis+20;
+    const r=blade.inner*scale,R=blade.outer*scale;
+    s+='<g id="'+id+i+'"><path d="'+sector(a,b,r,R)+'" fill="'+blade.fill+'" stroke="#2b4856" stroke-width="1.7"/>';
+    for(let k=1;k<7;k++){
+      const d=a+(b-a)*k/7;
+      s+='<path d="M'+point(d,r)+'L'+point(d,R)+'" stroke="#342943" opacity=".42"/>';
+    }
+    for (let k=r+10;k<R;k+=10) s+='<path d="M'+point(a,k)+' A'+k+' '+k+' 0 0 1 '+point(b,k)+'" fill="none" stroke="#342943" opacity=".34"/>';
+    for(const k of [51,81,109]){
+      const d=k*scale;
+      if(d<=r || d>=R) continue;
+      const arc='M'+point(a,d)+' A'+d+' '+d+' 0 0 1 '+point(b,d);
+      s+='<path d="'+arc+'" fill="none" stroke="#304755" stroke-width="4"/><path d="'+arc+'" fill="none" stroke="#e1edef" stroke-width="2"/>';
+    }
+    s+='<path d="'+sector(a+.6,b-.6,r+3,R-3)+'" fill="none" stroke="#e9f4ed" stroke-width="1.7" opacity=".8"/></g>';
+  }
+  s+='<circle r="35" fill="#d2dee1" stroke="#4f6975" stroke-width="2"/><circle r="25" fill="#879ca5" stroke="#25434f"/>';
+  s+='<circle r="19" fill="#112d3a" stroke="#4db8b2" stroke-width="2"/><circle r="14" fill="none" stroke="#51777d"/></g>';
+  if (id==='reference'){
+    s+='<path d="M37 68H88L98 97" class="dim"/><text x="36" y="61" class="micro">40°</text>';
+    s+='<g transform="translate(306 218)"><path d="M-44 -210V52" stroke="#beccd1"/>';
+    order.forEach((i,j)=>{
+      const x=j*25,blade=blades[i];
+      s+='<rect x="'+x+'" y="'+(-blade.outer*scale)+'" width="19" height="'+((blade.outer-blade.inner)*scale)+'" fill="'+blade.fill+'" stroke="#2b4856"/>';
+      s+='<text x="'+(x+9.5)+'" y="-25" text-anchor="middle" class="micro">'+(i+1)+'</text>';
+    });
+    s+='<path d="M0 -13V0M119 -13V0M0 -6H119" class="dim"/>';
+    s+='<text x="59.5" y="18" text-anchor="middle">5 слоёв · 10 м</text><text x="59.5" y="40" text-anchor="middle" class="micro">Зазор 0,5 м</text></g>';
+  }
+  byId(id).innerHTML=s;
+}
+function drawFan(id,t) {
+  const [p,q]=angles(t);
+  [0,-p,-(p+q),p,p+q].forEach((a,i)=>byId(id+i).setAttribute('transform','rotate('+a+')'));
+  byId(id+'Angle').value=p.toFixed(1)+'° + '+q.toFixed(1)+'° = '+(p+q).toFixed(1)+'°';
+}
+function setTime(t) {
+  clock=t;
+  drawFan('live',clock);
+  byId('time').value=clock;
+  byId('now').value=Math.round(clock*100/6)+' %';
+}
+function door(){
+  const t=Number(byId('open').value);
+  let rows='',bolts='';
+  for(const [r,R,d,c] of [[0,6.5,14.5*ease(t,0,3.6),'#71c3bf'],[6.5,13.4,7.5*ease(t,.35,4),'#aabdc8']]){
+    for (let i=0;i<8;i++){
+      rows+='<path transform="rotate('+45*i+') translate(0 '+(-4.7*d)+')" d="'+sector(-22.5,22.5,r*4.7,R*4.7)+'" fill="'+c+'" stroke="#294d56"/>';
+      if(r===0)bolts+='<g transform="rotate('+45*i+')"><circle cy="-96" r="3" fill="#607984"/><path d="M-3 -74H3" stroke="#455d62" stroke-width="2"/></g>';
+    }
+  }
+  byId('cowl').setAttribute('d','M-108 0a108 108 0 1 0 216 0a108 108 0 1 0 -216 0M-61.1 0a61.1 61.1 0 1 0 122.2 0a61.1 61.1 0 1 0 -122.2 0');
+  byId('leaves').innerHTML=rows;
+  byId('bolts').innerHTML=bolts;
+  byId('doorState').value=t.toFixed(2)+' с';
+}
+function cargo(){
+  const z=Number(byId('reach').value);
+  byId('container').setAttribute('transform','translate('+(278+6*z)+' 109)');
+  byId('loadZ').value='Z '+(79.243+z).toFixed(3);
+}
+function cover(show) {
+  for(const id of ['cowl','bolts'])byId(id).style.display=show?'':'none';
+  byId('toggleCowl').textContent=show?'Снять кожух':'Вернуть кожух';
+}
+let clock=0, direction=0, trading=false, frame=0, previous=0;
+function describe(){
+  const moving=direction===1?'Складывание':'Раскрытие';
+  const still=clock===0?'В покое':clock===6?'Торговая поза':'Ручная проверка';
+  byId('phase').textContent=direction?moving:still;
+  byId('status').textContent=trading?'Торговля идёт':'Нет разрешения';
+  const manual=!direction && clock>0 && clock<6;
+  byId('start').disabled=trading && !manual;
+  byId('finish').disabled=!trading && !manual;
+}
+function tick(now){
+  const dt=Math.max(0,now-previous)/1000;
+  previous=now;
+  setTime(Math.max(0,Math.min(6,clock+direction*dt)));
+  if (clock===(direction===1?6:0)){
+    direction=0;
+    requestTrade(trading);
+    return;
+  }
+  frame=requestAnimationFrame(tick);
+}
+function requestTrade(active){
+  trading=active;
+  if (!direction && clock!==(active?6:0)) {
+    direction=active?1:-1;
+    previous=performance.now();
+    frame=requestAnimationFrame(tick);
+  }
+  describe();
+}
+function inspectTime(t){
+  cancelAnimationFrame(frame);
+  direction=0;
+  trading=t===6;
+  setTime(t);
+  describe();
+}
+byId('start').onclick=()=>requestTrade(true);
+byId('finish').onclick=()=>requestTrade(false);
+byId('time').oninput=e=>inspectTime(+e.target.value);
+byId('reset').onclick=()=>inspectTime(0);
+byId('reach').oninput=cargo;
+byId('ready').onclick=()=>{byId('reach').value=6;cargo()};
+byId('open').oninput=door;
+byId('toggleCowl').onclick=()=>cover(byId('cowl').style.display==='none');
+function pose(time=0,reach=6,open=1.75,covered=true) {
+  byId('reach').value=reach;
+  byId('open').value=open;
+  inspectTime(time);cargo();door();cover(covered);
+}
+let saved;
+window.addEventListener('beforeprint',()=>{
+  saved={clock,trading,direction,reach:byId('reach').value,open:byId('open').value,covered:byId('cowl').style.display!=='none'};
+  pose();
+});
+window.addEventListener('afterprint',()=>{
+  if (!saved) return;
+  pose(saved.clock,saved.reach,saved.open,saved.covered);
+  if (saved.direction) {
+    requestTrade(saved.direction===1);
+    requestTrade(saved.trading);
+  }
+  saved=null;
+});
+fan('live');fan('reference');drawFan('reference',6);pose();
+</script>
+</body></html>

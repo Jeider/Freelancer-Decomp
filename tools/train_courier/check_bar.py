@@ -72,7 +72,30 @@ def bindings(data):
     return owners, inputs, errors
 
 
-def main(data=DEFAULT_DATA, report=None):
+def bismarck_speech(data, dialog):
+    """Verify the localized files required by FDialog::StartLine in a live installation."""
+    rows = sections(dialog)
+    group = one(rows[0][1], 'scene_group')
+    if group != 'rm0216':
+        raise RuntimeError(f'{dialog}: expected Bismarck scene group rm0216')
+    files = {data / f'AUDIO/RPG/{group}_sounds.ini'}
+    for kind, row in rows:
+        if kind not in ('dialognode', 'dialogchoice'):
+            continue
+        role = 'vendor' if kind == 'dialognode' else 'player'
+        if not one(row, 'fragment'):
+            raise RuntimeError(f'{dialog}: missing {role} speech. Regenerate rm0216 with Pythonlancer.')
+        for fragment in row['fragment']:
+            for language, bank in [('ru', 'MOD'), ('en', 'MOD_ENG')]:
+                files.add(data / f'SCRIPTS/RPG/{group}/{language}/{fragment}.thn')
+                files.add(data / f'AUDIO/{bank}/RPG/{group}/{fragment}_l001_{role}.wav')
+    for path in sorted(files):
+        if not path.is_file() or not path.stat().st_size:
+            raise RuntimeError(f'Missing Bismarck speech file: {path}')
+    return files
+
+
+def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
     data = Path(data).resolve()
     report = Path(report or ROOT / 'out/train_courier/checks/vendor.json')
     report.parent.mkdir(parents=True, exist_ok=True)
@@ -82,6 +105,8 @@ def main(data=DEFAULT_DATA, report=None):
         owners, inputs, errors = bindings(data)
         if errors:
             raise RuntimeError('\n'.join(errors))
+        if bismarck_dialog is None:
+            inputs.update(bismarck_speech(data, dict(owners)['rh_biz_01_base']))
         inputs.update(data / p for p in ('UNIVERSE/universe.ini', 'InitialWorld.ini',
                       'MISSIONS/CargoRoute/route.ini', 'EQUIPMENT/comm_equip.ini',
                       'EQUIPMENT/GENERATED/comm_equip.ini',
@@ -96,7 +121,8 @@ def main(data=DEFAULT_DATA, report=None):
         route = ROOT / 'src/Content/CargoRoute.cpp'
         inputs.update((runtime, route, data.parent / 'bin/Common.dll'))
         inputs.update(ROOT / 'src/include' / name for name in
-                      ('cargo_route_config.h', 'cargo_route_bridge.h', 'cargo_route_state.h'))
+                      ('cargo_route_config.h', 'cargo_route_bridge.h', 'cargo_route_state.h',
+                       'rpg_fragment_rotation.h'))
         inputs.update(ROOT / p for p in ('tools/train_courier/check_orders.py',
                       'tools/train_courier/export.py', 'tools/nebula_control/build_asf_hq.py'))
         before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
@@ -119,6 +145,10 @@ def main(data=DEFAULT_DATA, report=None):
             'bool ValidGroup(', 'bool ValidFragment(', 'std::wstring Widen(',
             'Dialog* FindDialog(', 'Node* FindNode(', 'void ReadNode(', 'void ReadChoice(',
             'void ReadDialogHeader(', 'bool StartScript(', 'unsigned RpgDialogLoadFile(',
+            'extern "C" unsigned __cdecl RpgDialogStart(',
+            'extern "C" unsigned __cdecl RpgDialogBeginSession(',
+            'extern "C" char const* __cdecl RpgDialogFragment(',
+            'extern "C" unsigned __cdecl RpgDialogEscape(',
             'extern "C" unsigned __cdecl RpgDialogChoose('))
         out = ROOT / 'src/obj/train_courier/vendor'
         out.mkdir(parents=True, exist_ok=True)
@@ -147,11 +177,16 @@ def main(data=DEFAULT_DATA, report=None):
                             str(sources[-1]), '/Fo' + str(temp / 'check.obj'), '/Fe' + str(exe),
                             '/link', '/LIBPATH:' + str(ROOT / 'bin'), 'Common.lib', 'dacom.lib'],
                            env=env, cwd=temp, check=True)
-            subprocess.run([str(exe), str(data)], cwd=temp, env=env, check=True)
+            command = [str(exe), str(data)]
+            if bismarck_dialog is not None:
+                command.append('--planned-bismarck')
+                evidence['planned_bismarck_sha256'] = hashlib.sha256(bismarck_dialog).hexdigest()
+            subprocess.run(command, input=bismarck_dialog, cwd=temp, env=env, check=True)
         after = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
         if before != after:
             raise RuntimeError('Inputs changed during checks; rerun against a stable DATA/source set')
-        evidence.update(status='passed', owners=len(owners), wagon_options=[2, 5, 10, 20],
+        evidence.update(status='passed', owners=1 if bismarck_dialog is not None else len(owners),
+                        wagon_options=[] if bismarck_dialog is not None else [2, 5, 10, 20],
                         bismarck=dict(controller='CargoRoute', route='rh_bremen_delivery',
                                       vehicle='ge_transport_player', containers=2), inputs=before)
     except Exception as exc:

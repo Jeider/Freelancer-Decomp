@@ -9,6 +9,7 @@ enum class Mode { Attract, Repel, Suppress };
 struct Settings
 {
     Mode mode=Mode::Attract;
+    bool jumpHole=false;
     double suppression=1;
     double radius=20000;
     double referenceRadius=5000;
@@ -17,6 +18,20 @@ struct Settings
     double maxAcceleration=300;
     double edgeFraction=.2;
 };
+
+inline Settings JumpHoleRepulsion()
+{
+    Settings field;
+    field.mode=Mode::Repel;
+    field.jumpHole=true;
+    field.radius=50;
+    field.referenceRadius=15;
+    field.softening=21;
+    field.acceleration=.25;
+    field.maxAcceleration=.25;
+    field.edgeFraction=.6;
+    return field;
+}
 
 inline bool Finite(Vector v)
 {

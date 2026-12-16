@@ -90,7 +90,7 @@ struct State {
     struct {void read() {}} rules;
     T pose;
 };
-bool prepareTransport(State& vehicle,CShip*,T const& pose,unsigned,bool) {
+bool prepareTransport(State& vehicle,CShip*,T const& pose,unsigned,bool,unsigned) {
     vehicle.pose=pose;
     return true;
 }

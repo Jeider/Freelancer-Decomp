@@ -101,7 +101,8 @@ namespace NebulaVolume
     float SegmentNebulaLength(float const* From, float const* To, float MaxLength);
     // CPU haze transmission to a late world effect, independent of the current volume pass.
     // Includes zone edges and exclusion fog ranges; not a reconstruction of cloud noise.
-    float EffectVisibility(float const* From, float const* To);
+    // CloudWeight scales only the additional extinction in cloud banks (0..1).
+    float EffectVisibility(float const* From, float const* To, float CloudWeight = 0.0f);
     // The camera is inside a drawn nebula: its fog colour (0..1), immersion (0..1) and the
     // style's ship_haze_aura / ship_haze_aura_size (nomad_legacy_engine.ini defaults when the style has none).
     bool ShipAuraInfo(float* OutFogRgb, float* OutImmersion, float* OutStrength, float* OutSize,
@@ -135,8 +136,8 @@ namespace NebulaVolume
     // (Gameobj +0x38) and asteroid fields with contains_fog_zone (CliAsteroidAmbientPass hands
     // it the field controller), so asteroids inside the volume lose their D3D fog too.
     bool ReplacesObjectFog(FNebulaEffect const* Nebula);
-    // Depth fog for ordinary nebulae on medium/high. The object-only switch
-    // leaves background, culling, planets and cloud replacement independent.
+    // Every active foreground volume covers opaque surfaces using scene depth.
+    // Background visibility and culling remain independent.
     bool UsesVolumeForObjectSurfaces(FNebulaEffect const* Nebula);
     bool UsesForegroundObjectFog(FNebulaEffect const* Nebula);
     bool ReplacesFogOverlay(FNebulaEffect const* Nebula);

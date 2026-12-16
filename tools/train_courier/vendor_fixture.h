@@ -17,6 +17,7 @@
 #include "cargo_route_ids.h"
 #include "train_courier_state.h"
 #include "ship_parking.h"
+#include "rpg_fragment_rotation.h"
 using namespace TrainCourier;
 struct BeamFixture:Archetype::Munition {static void DisableMesh(){BEAM_ARCH_INDEX=0;}};
 void __cdecl Dump(int,char const*,...) {}
@@ -127,6 +128,7 @@ void _SendMessage(unsigned,EMessage,void const*);
 // BEGIN DIALOG BOUNDARIES
 std::unordered_map<unsigned,Dialog> G_Dialogs;
 std::unordered_map<unsigned,SpokenConversation> G_Spoken;
+std::unordered_map<std::string,RpgFragmentRotation> G_Rotation;
 std::unordered_map<unsigned,ParkingConversation> G_ParkingConversations;
 void RpgDialogEndSession(unsigned id){G_Spoken.erase(id);}
 int ParkingStatus(unsigned,Dialog const&,ShipParkingStatus&){assert(false);return ParkingInvalid;}

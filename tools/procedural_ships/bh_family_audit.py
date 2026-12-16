@@ -74,7 +74,7 @@ article,section{background:#222b34;padding:18px;margin:20px 0;border-radius:8px}
 неизменные остекление и рама, угловатые плоскости и механические сопряжения. Компоновка нового грузовика развивается от li_freighter.</p>
 <p><a href="README.md">Полный разбор</a> · <a href="freighter/BRIEF.md">Предложение для грузовика</a> · <a href="manifest.json">Источники и проверка</a></p>
 <p><a href="concepts/round_03/index.html">20 рыбных компоновок — BHF11–BHF30</a> · <a href="concepts/round_03/prompts.json">Точные промпты</a> · <a href="concepts/round_01/index.html">Первая серия: слишком жёсткая привязка к кабине</a></p>
-<p><strong>BHF20 — первоначальный выбор; BHF29 — альтернатива. Распределение обычной/пиратской версии не выбрано.</strong> <a href="freighter/SELECTED_CONCEPT.md">Выбранный арт и условия передачи</a></p>
+<p><strong>BHF20 «Скат» — обычный bh_freighter.</strong> <a href="freighter/confederation/concepts/bhcf21_bhcf22/index.html">bh_pir_freighter · BHCF21 + BHCF22</a> · <a href="freighter/confederation/SELECTED_CONCEPT.md">Моделлеру</a> · <a href="freighter/confederation/BHCF21_BHCF22.zip">Комплект ZIP</a> · <a href="freighter/SELECTED_CONCEPT.md">Обычный «Скат»</a></p>
 <section><h2>Семейство в одинаковом масштабе</h2><p>Общий узкий корпус почти не растёт от fighter к vheavy;
 основное различие создают крылья, нижний двигатель и окончания плавников. Грузовику нужен дополнительный объём самого корпуса.</p>
 <a href="references/family_comparison.jpg"><img class="wide" src="references/family_comparison.jpg" alt="BH fighter, elite и vheavy в одном масштабе"></a>

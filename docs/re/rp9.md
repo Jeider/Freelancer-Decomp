@@ -1465,6 +1465,22 @@ zone's size z / 2, min 10), `cell_size` (default 2.5 x the mean puff size, min 2
 `orbit_speed` (degrees per second at the inner edge, 0; Keplerian, `(inner / r)^1.5` outwards,
 sign = direction; the cells' angular origins rotate with `GetClientElapsedTime`).
 
+The hand-authored Omega-13 active ring uses `orbit_stretch = 2.45, 0.57`.
+These multipliers set half-length along the orbit and cross-section scale
+relative to the puff radius. Omitting the key retains ordinary billboards.
+In the RP9 particle path, `ring_crest.h` builds a curved 12 by 3 patch grid
+in the orbital frame. The cell key fixes the height, lean and skew. The
+eye affects vertex opacity near the camera and at grazing angles. It never
+sets the orientation of a crest. The cloud batch sorts the patches by depth
+and locks space for the actual vertex count. For oriented streams the
+angular search includes differential rotation from the middle to the inner
+edge of each cell, so a long flight cannot shear the nearest puffs out of
+the candidate set. The eight plasma shapes share one dedicated texture.
+Sources are under `assets/graphics/black_hole`. Bake the TXM with
+`python -I -B tools/graphics_settings/black_hole_plasma.py`. The loader accepts
+single-digit TGA mip names only. Six levels keep neighbouring tiles separate.
+The shared lava texture and the passive wisp layer retain their usual assets.
+
 Puff heights: within +-`thickness` of the plane, denser toward it (triangular: the sum of two hashes).
 Mixed puff textures: retail binds the first puff shape's texture for all puffs, so shapes from another
 texture (e.g. `rock_wisp*` with `ice_wisp*`) drew as pieces of the first. `TexturePanelDrawClouds` now

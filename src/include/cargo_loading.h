@@ -62,6 +62,7 @@ COMMON_API void UpdateReturnBlocks(float height, float clearance);
 COMMON_API void Forget(unsigned id);
 COMMON_API void Clear();
 COMMON_API bool Pose(CObject const* object, Transform& result);
+COMMON_API bool BlocksExit(CObject const* object, Vector const& position, float radius);
 COMMON_API bool GetSlot(CShip* carrier, unsigned index, CLoot* cargo, float height, Slot& result);
 COMMON_API bool GetSlot(CEqObj* carrier, unsigned index, CLoot* cargo, float height, Slot& result);
 // Commits the shell AND contents, verifies the native connection and rolls back

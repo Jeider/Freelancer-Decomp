@@ -45,7 +45,7 @@ def main():
     transport=(ROOT/'src/Server/cargo_transport.inl').read_text()
     server=(ROOT/'src/Server/server_cargo_loading.cpp').read_text()
     source='#include "'+str(ROOT/'tools/cargo_loading/transport_fixture.h').replace('\\','/')+'"\n'
-    for name in ('transportCargo','snapshotTransport','boardingTransport','vehicleEquipmentId','canLeaveTransport','leaveTransport'):
+    for name in ('transportCargo','parkedEquipment','snapshotTransport','boardingTransport','vehicleEquipmentId','canLeaveTransport','leaveTransport'):
         source+=function(transport,name)
     source+=function(server,'transferVehicle')
     source+=function(server,'CargoLoadingTrailer')
@@ -75,7 +75,7 @@ def main():
         source+=function(transfer,'SpaceTransferBoardRange')
         source+=function(transfer,'PlaceCargoExit')
         common=(ROOT/'src/Common/common_cargo_loading.cpp').read_text()
-        source+='namespace CargoLoading {\n'+function(common,'IsTransport')+'}\n'
+        source+='namespace CargoLoading {\n'+function(common,'IsTransport')+function(common,'exitHullOverlaps')+'}\n'
         behavior=(ROOT/'src/Common/common_behaviormanager.cpp').read_text()
         source+=function(behavior,'IsRestrictedTransportManeuver')
         source+=function(behavior,'IsTransportPassage')
@@ -89,6 +89,7 @@ def main():
             if result.returncode:print((result.stdout+result.stderr).decode(errors='replace'));result.check_returncode()
         source='#include "'+str(ROOT/'tools/cargo_loading/spawn_fixture.h').replace('\\','/')+'"\n'
         source+=function(transport,'transportCargo')
+        source+=function(transport,'parkedEquipment')
         source+=function(transport,'parkTransport')
         source+=function(transport,'prepareTransport')
         source+=(ROOT/'tools/cargo_loading/test_spawn.cpp').read_text()

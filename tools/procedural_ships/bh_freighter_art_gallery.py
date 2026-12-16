@@ -109,7 +109,7 @@ img{width:100%;height:auto;display:block}.note{color:#b4c2cb;font-size:15px}nav{
     if selected_id:
         page+=f'<p><strong>Выбран {html.escape(selected_id)} — БЕРЁМ В РАБОТУ.</strong> <a href="../../freighter/SELECTED_CONCEPT.md">Карточка передачи</a></p>'
     if alternative_ids:
-        page+=f'<p><strong>Альтернатива: {html.escape(", ".join(alternative_ids))}.</strong> Распределение между обычным и пиратским грузовиками пока не выбрано.</p>'
+        page+=f'<p><strong>Альтернатива: {html.escape(", ".join(alternative_ids))}.</strong> <a href="../../freighter/SELECTED_CONCEPT.md">Текущее распределение ролей</a>.</p>'
     page+=f'<p>Готово {len(ready)} из {pack["requested_count"]}.</p>'
     if pack['requested_count']>5:
         page+='<div class="overview">'+''.join(overview)+'</div>'

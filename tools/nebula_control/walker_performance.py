@@ -22,12 +22,16 @@ TEMPLATE = PYTHONLANCER / 'templates/nebula/om15_orange_nebula.py'
 job.OUT = job.hidden.OUT = OUT
 
 
-def build_probe(flight=False, compare=False, badlands=False, flight_shader='nebula_volume.hlsl'):
+def build_probe(flight=False, compare=False, badlands=False, flight_shader='nebula_volume.hlsl',
+                composite_registers=28):
     # Keep the device, noise, rendering and timestamp tests shared with the object-fog probe.
+    # Older flight recordings end at c27. Explicitly zero the surface layer for those
+    # recordings so a previous raymarch's c28 cannot become a coverage parameter.
+    assert composite_registers in (28, 29)
     code = (TOOLS / 'check_omega15_volume.cpp').read_text()
     code = code[:code.index(' double previous=1;')]
     code = code[:code.index(' const unsigned W=')] + '''
-    float c[112][4],p[28][4];
+    float c[112][4],p[29][4]={};
     FILE* file=fopen(argv[1],"rb");
     Require(file && fread(c,sizeof(c),1,file)==1 && fread(p,sizeof(p),1,file)==1,"captured constants");
     fclose(file);
@@ -62,6 +66,10 @@ def build_probe(flight=False, compare=False, badlands=False, flight_shader='nebu
     if flight:
         code = code[:code.index('    auto renderPair=')] + (TOOLS / 'walker_flight.inl').read_text()
         code = code.replace('"nebula_volume.hlsl"', '"' + flight_shader + '"')
+        if flight_shader == 'nebula_walker_ice.hlsl':
+            header = ROOT / 'src/freelancer/Client/nebula_faceted_noise.h'
+            code = f'#include "{header.as_posix()}"\n' + code
+            code = code.replace('    FILE* frames =', (TOOLS / 'tau37_noise.inl').read_text() + '\n    FILE* frames =')
     elif compare:
         code = code[:code.index('    for(unsigned percent:')] + (TOOLS / 'walker_integrator.inl').read_text()
         if badlands:
@@ -70,6 +78,8 @@ def build_probe(flight=False, compare=False, badlands=False, flight_shader='nebu
             code = code.replace('"nebula_volume_four.hlsl"', '"nebula_badlands_four.hlsl"')
             code = code.replace('    auto renderPair=', (TOOLS / 'lines_volume.inl').read_text() + '\n    auto renderPair=')
             code = '#define MEASURE_LINES_SHADOWS\n' + code
+    code = code.replace('sizeof(p)', f'{composite_registers} * sizeof(p[0])')
+    code = code.replace('&p[0][0],28)', '&p[0][0],29)')
     (PROBE / 'gpu.cpp').write_text(code)
     prod = (ROOT / 'src/freelancer/Client/nebula_volume.cpp').read_text(encoding='utf-8-sig')
     noise = prod[prod.index('    unsigned int Hash(unsigned int X)'):prod.index('    // Coverage (the fraction')]
@@ -89,7 +99,9 @@ def build_probe(flight=False, compare=False, badlands=False, flight_shader='nebu
 def replay(camera, scale, steps, width, height, env, palette=None, *, quality=None):
     data = json.loads(camera.read_text())
     c = list(struct.unpack('<448f', bytes.fromhex(data['GRaymarchConstants'])))
-    p = list(struct.unpack('<112f', bytes.fromhex(data['GCompositeConstants'])))
+    packed = bytes.fromhex(data['GCompositeConstants'])
+    assert len(packed) in (28 * 16, 29 * 16)
+    p = list(struct.unpack('<116f', packed.ljust(29 * 16, b'\0')))
     assert c[40:42] == [64, 10000] and c[68] == 1328 and c[415] == 0
     c[27] = 0  # renderPair sets the sky reuse flag only on its second pass
     w, h = int(width * scale), int(height * scale)
@@ -121,7 +133,7 @@ def replay(camera, scale, steps, width, height, env, palette=None, *, quality=No
             c[i*4 + 1] *= ratio
         key += f'_{jitter:g}_{blur:g}_{density:g}'
     path = PROBE / 'input.bin'
-    path.write_bytes(struct.pack('<560f', *c, *p))
+    path.write_bytes(struct.pack('<564f', *c, *p))
     image = OUT / (key + '.png')
     job.run(key, [PROBE / 'gpu.exe', path, str(ROOT / SHADER.parent) + '/', PROBE / 'cache', image, '3'], env)
     log = (OUT / (key + '.log')).read_text()
@@ -133,7 +145,7 @@ def replay(camera, scale, steps, width, height, env, palette=None, *, quality=No
 
 def measure():
     (PROBE / 'cache').mkdir(parents=True, exist_ok=True)
-    env = build_probe()
+    env = build_probe(composite_registers=29)
     cases = []
     for camera in sorted(OUT.glob('camera_*.json')):
         for width, height in ((1360, 768), (2560, 1440)):
@@ -209,7 +221,7 @@ def check():
     fog = next(d for name, d in walker.reference.sections(text) if name == 'fog')
     fog_rgb = [float(x) / 255 for x in fog['color'].split(',')]
     constants = struct.unpack('<452f', (PROBE / 'objects/inputs/omega15.bin').read_bytes())
-    env = build_probe()
+    env = build_probe(composite_registers=29)
     if OUT != CAPTURES:
         assert template == digest(TEMPLATE)
         motion(settings, constants, fog_rgb, env)

@@ -1,10 +1,12 @@
-// World-space turbulent cloud. Box faces are only integration boundaries.
+// The box provides screen coverage. The exterior field fades inside it.
 float4 ViewRow[3]:register(c0);
 float4 ProjectionRow[4]:register(c3);
 float4 Remap:register(c7);
 float4 WorldRow[3]:register(c8);
 float4 VertexDepth:register(c11);
 float4 VertexState:register(c12);
+float4 GrainScreen:register(c13); // pixel size, focal length in pixels, near LOD
+float4 GrainEye:register(c14);
 struct Vertex { float3 Position:POSITION0; float4 Color:COLOR0; float2 UV:TEXCOORD0; };
 struct Interp { float4 Position:POSITION0; float3 Local:TEXCOORD0; float4 Bounds:TEXCOORD1; float3 View:TEXCOORD2; float3 Normal:TEXCOORD3; };
 Interp VSMain(Vertex In)
@@ -28,7 +30,8 @@ float4 CameraBounds:register(c2);
 float4 Depth:register(c3);
 float4 Eye:register(c4);
 float4 Phases:register(c5); // activation envelope/age01, entry strength/age01
-float4 Palette:register(c7); // linear RGB multiplier, neutral=(1,1,1,0)
+float4 Palette:register(c7); // body colour in space, original multiplier during ingress
+float4 VortexColour:register(c8);
 float4 IngressCamera:register(c6); // xy: ingress tan half FOV, zw: world cloud blend, lens fade
 sampler2D SceneColor:register(s0);
 sampler2D SceneDepth:register(s1);
@@ -41,24 +44,16 @@ float SceneDistance(float2 UV)
     float Z=saturate((D-Depth.z)/max(Depth.w-Depth.z,.000001));
     return Depth.x*Depth.y/max(Depth.y-Z*(Depth.y-Depth.x),.001);
 }
-float2 Interval(Interp In,float2 UV,out float3 Ray,out float ViewCos)
+float SceneLimit(Interp In,float2 UV,out float3 Ray,out float ViewCos)
 {
     clip(In.Bounds);
     // Exit faces give unique coverage outside and inside the proxy.
     clip(-dot(In.Normal,Eye.xyz-In.Local));
     float3 Delta=In.Local-Eye.xyz;float Length=max(length(Delta),.001);
     Ray=Delta/Length;ViewCos=max(In.View.z/Length,.0001);
-    float3 SafeRay=(step(0,Ray)*2-1)*max(abs(Ray),.00001);
-    float3 A=(-float3(560,500,500)-Eye.xyz)/SafeRay;
-    float3 B=(float3(560,500,500)-Eye.xyz)/SafeRay;
-    float3 Near=min(A,B),Far=max(A,B);
-    float Start=max(max(Near.x,Near.y),max(Near.z,0));
-    float Finish=min(min(Far.x,Far.y),Far.z);
     float Scene=SceneDistance(UV);
     // Nearby hull/cockpit pixels remain untouched, including inside the cloud.
-    if(Scene<200) Finish=Start;
-    Finish=min(Finish,max(0,Scene-2)/ViewCos);
-    return float2(Start,max(Start,Finish));
+    return Scene<200 ? 0 : (Scene-2)/ViewCos;
 }
 float4 Cloud(float3 P)
 {
@@ -121,19 +116,18 @@ float4 Vortex(float3 P,float4 CloudField)
 float4 PSLens(Interp In,float2 Pixel:VPOS):COLOR0
 {
     float2 UV=(Pixel+.5)*Target.xy;
-    float3 Ray;float ViewCos;float2 Range=Interval(In,UV,Ray,ViewCos);
+    float3 Ray;float ViewCos;float Limit=SceneLimit(In,UV,Ray,ViewCos);
     float4 Base=tex2Dlod(SceneColor,float4(UV,0,0));
-    if(Range.y<=Range.x || State.w<=0) return Base;
+    if(Limit<=0 || State.w<=0) return Base;
     // Refraction shares the optics entrance cap; the side/back cloud is light only.
-    float3 MouthEye=Eye.xyz-float3(0,0,-240);
-    float Front=smoothstep(.18,.60,-MouthEye.z/max(length(MouthEye),.001));
-    float Hit=(-240-Eye.z)/max(Ray.z,.00001);
-    if(Front<=0 || Ray.z<=0 || Hit<=0 || Hit<Range.x || Hit>Range.y) return Base;
+    float3 MouthEye=Eye.xyz-float3(0,0,136);
+    float Front=smoothstep(.22,.91,-MouthEye.z/max(length(MouthEye),.001));
+    float Hit=(136-Eye.z)/max(Ray.z,.00001);
+    if(Front<=0 || Ray.z<=0 || Hit<=0 || Hit>Limit) return Base;
     float3 P=Eye.xyz+Ray*Hit;
     float3 Liquid=tex3Dlod(Noise,float4(P/180+State.x/32*float3(1,-2,1),0)).rgb-.5;
-    float Aperture=1-smoothstep(.72,1.06,length(P.xy)/145+Liquid.r*.10);
+    float Aperture=1-smoothstep(.41,1.34,length(P.xy)/73+Liquid.r*.16);
     if(Aperture<=0) return Base;
-    float4 F=Cloud(P);
     float4 N=tex3Dlod(Noise,float4(P/600+State.x/32*float3(1,-1,2),0));
     float Edge=min(min(UV.x-CameraBounds.x,CameraBounds.z-UV.x),min(UV.y-CameraBounds.y,CameraBounds.w-UV.y));
     float2 Offset=(N.gb-.5)*Target.z*(.6+State.y*.5)*State.w*Front*Aperture*smoothstep(0,.025,Edge);
@@ -146,8 +140,8 @@ float4 PSLens(Interp In,float2 Pixel:VPOS):COLOR0
     Source=min(Source,SceneDistance(Candidate+float2(-Target.x,Target.y)));
     if(Source<ProtectedFront) return Base;
     float4 Result=tex2Dlod(SceneColor,float4(Candidate,0,0));
-    Result.rgb*=1-F.w*State.y*.20*State.w*Front*Aperture;
-    return lerp(Base,Result,Front*Aperture);
+    Result.rgb=Result.rgb*(.22+State.y*.18)+Palette.rgb*.015;
+    return lerp(Base,Result,Front*Aperture*State.w);
 }
 float4 IntegrateCloud(float3 Ray,float2 Range,uniform bool Ingress)
 {
@@ -212,44 +206,270 @@ float4 IntegrateCloud(float3 Ray,float2 Range,uniform bool Ingress)
     }
     return float4(Light*(State.w*Palette.rgb),(1-Transmission)*State.w);
 }
-// At long range only the large billows and the axis of the passage are resolved.
-// Integrate the same local volume up to the nearest surface, including side views.
-float4 DistantCloud(float3 Ray,float2 Range)
+// Exterior only. U runs from the closed tip (+Z) to the flared mouth (-Z).
+// Both the dust trajectories and the volume use the same local coordinates.
+float Bell(float X) { return exp(-X*X); }
+float WallRadius(float U,float Opening)
 {
-    float Step=(Range.y-Range.x)/8;
-    float T=State.x/32;
-    float Density=0;
-    [loop] for(int I=0;I<8;++I)
-    {
-        float3 P=Eye.xyz+Ray*(Range.x+(I+.5)*Step);
-        float3 Broad=tex3Dlod(Noise,float4(P/1100+T*float3(1,-1,1),0)).rgb;
-        float3 Q=P+(Broad.gbr-.5)*220;
-        float Fold=tex3Dlod(Noise,float4(Q/500+T*float3(-2,1,2),0)).r;
-        float Boundary=1-smoothstep(.55,1,length(P/float3(550,490,490)));
-        float Mouth=smoothstep(45,180,length(Q.xy));
-        float Mass=exp2(-dot(Q,Q)/94000);
-        Density+=Mass*Boundary*(.40+Fold)*(.55+.45*Mouth);
-    }
-    float Alpha=(1-exp2(-Density*Step*.005))*State.w;
-    float Light=.60+State.y*.18+State.z*.12+Phases.x*.85;
-    return float4(float3(.55,.78,.96)*Palette.rgb*(Alpha*Light),Alpha*.42);
+    float F=max(0,U);
+    return (.181+.071*Opening)*(.58+.42*smoothstep(-.05,.32,U))+.12*F+.812*F*F*F;
+}
+float WallWidth(float U) { return .039+.098*U*U; }
+float Whirl(float U,float T) { return 6.55*U-1.68*U*U+12.5663706*T; }
+float VortexAngle(float U,float T) { return 7.47*U-1.02*U*U+18.8495559*T-1.6; }
+float VortexGap(float U) { return 3.14159265*smoothstep(.285,.55,U); }
+float2 Axis(float Angle)
+{
+    float S,C;
+    sincos(Angle,S,C);
+    return float2(C,S);
+}
+float2 Wind(float3 Q)
+{
+    return (tex3Dlod(Noise,float4(Q,0)).rg-.5)*1.45;
 }
 
 float4 PSGlow(Interp In,float2 Pixel:VPOS):COLOR0
 {
     float2 UV=(Pixel+.5)*Target.xy;
-    float3 Ray;float ViewCos;float2 Range=Interval(In,UV,Ray,ViewCos);
-    if(Range.y<=Range.x || State.w<=0) return 0;
-    float Distant=IngressCamera.z;
-    float4 Glow=0;
-    [branch] if(Distant>0) Glow=DistantCloud(Ray,Range);
-    [branch] if(Distant>=1) return Glow;
+    float3 Ray;float ViewCos;float Limit=SceneLimit(In,UV,Ray,ViewCos);
+    if(Limit<=0 || State.w<=0) return 0;
 
-    float4 Funnel=IntegrateCloud(Ray,Range,false);
-    // Let bright backgrounds through the neck until the reflective mouth resolves.
-    Funnel.rgb*=1-.22*IngressCamera.w;
-    Funnel.a*=1-.48*IngressCamera.w;
-    return lerp(Funnel,Glow,Distant);
+    // Anchor the samples to the closest point on the ray. Grazing a flat
+    // end cap used to slide the entire sample grid across the spiral.
+    float Centre=-dot(Eye.xyz,Ray);
+    float3 Closest=(Eye.xyz+Ray*Centre)/320;
+    float SpanSq=1.67*1.67-dot(Closest,Closest);
+    if(SpanSq<=0) return 0;
+    float HalfSpan=sqrt(SpanSq);
+    float2 Visible=float2(-Centre,Limit-Centre)/320;
+    float Distant=IngressCamera.z;
+    float Steps=Target.w>0 ? clamp(Target.w,8,64) : 64;
+    Steps=lerp(Steps,min(Steps,16),Distant);
+    float Stride=2/Steps;
+    float Face=smoothstep(.22,.91,Ray.z);
+    float Rear=smoothstep(-.26,.94,-Ray.z);
+    float T=State.x/96;
+    float Flash=pow(saturate(cos(131.946891*T+.35)),56);
+    float3 Base=Palette.rgb;
+    float3 Pulse=lerp(Base,1,.78)*(.16*Flash);
+    float3 Light=0;
+    float Transmission=1;
+    float End=-HalfSpan;
+    [loop] for(int I=0;I<64;++I)
+    {
+        if(I>=Steps || Transmission<.005 || End>=Visible.y) break;
+        // Denser samples through the narrow throat. A foreground surface
+        // truncates just its last cell without shifting the preceding ones.
+        float X=min(1,(I+1)*Stride-1);
+        float Begin=max(Visible.x,End);
+        End=HalfSpan*X*(.50+.50*X*X);
+        float Stop=min(Visible.y,End);
+        if(Stop<=Begin) continue;
+        float StepSize=Stop-Begin;
+        float3 P=Closest+Ray*((Begin+Stop)*.5);
+        float U=(.78-P.z)/1.48;
+        if(U<=-.14 || U>=1.092) continue;
+        float R=length(P.xy);
+        float Delta=R-WallRadius(U,State.y);
+        float Width=WallWidth(U);
+        // Keep the integrated wall mass when a distant sample spans a thin fold.
+        float Footprint=StepSize*(.35+U*U*.57);
+        float Filter=sqrt(Width*Width+Footprint*Footprint);
+        if(R>1.43 || (abs(Delta)>4*Filter && (U>.54 || R>.48))) continue;
+
+        float2 Unit=P.xy/max(.06,R);
+        float2 A=Axis(Whirl(U,T));
+        float2 Dir=float2(dot(A,Unit),dot(float2(-A.y,A.x),Unit));
+        // All advected coordinates wrap by whole cycles at the 96 second boundary.
+        float3 Q=float3(Dir*(.278+.088*R),.64*U);
+        float2 Broad=Wind(Q+float3(0,0,4*T));
+        float2 Fine=Wind(Q*2.39+float3(Broad*.122,Delta*.35+9*T));
+        float2 Mist=Wind(float3(Dir*(.082+.84*R)+Broad*.18,P.z*.85+7*T));
+        float Field=.88*Broad.y+.38*Fine.x+.42*Mist.y;
+        float H=(Delta-Width*(.69*Broad.x+.16*Fine.y+.44*Mist.x))/Filter;
+        float Density=saturate(.49+Field);
+        float Channel=saturate(.48+.48*dot(float2(Dir.x*Dir.x-Dir.y*Dir.y,2*Dir.x*Dir.y),float2(.73,.68)));
+        float Rim=smoothstep(.43,.85,U);
+        float Veins=pow(saturate(.47+.505*sin(14*Dir.x+8*Dir.y+4*Field+2.9*U)),4);
+        Veins*=(Density+.14)*(Density+.14);
+        float Plume=Bell(H*.88)*(.13+1.35*Density*Density);
+        float Veil=Bell((H-.58)*.57)*(.24+.47*Density);
+        float Lanes=Bell((H+.22)*1.6)*(.11+.58*Channel+Veins)*(.21+Density);
+        float Outer=(Plume*1.92+Veil*.96)*.44*(.68+.54*Rim);
+        float Powder=Lanes*1.56*(1.17-.99*Rim);
+        float Axial=smoothstep(-.14,.11,U)*(1-smoothstep(.836,1.092,U));
+        float Span=.105+.104*smoothstep(-.05,.32,U)+.044*Mist.y;
+        float Knot=Bell(R/Span)*Bell((U-.066)/.182)*(.81+.47*Field)*(1-.96*Face)*Axial;
+        float Reach=.075+.925*smoothstep(.17,.91,U);
+        float Shade=(1.19-.38*smoothstep(-1.7,.45,H))*(.55+.45*saturate(.56+P.y*.63-P.x*.32));
+        float Contour=Bell((U-.79)/.093)*(.11+.43*Channel);
+        float3 Smoke=lerp(Base*Base,Base,.32+.68*Density*Density);
+        float3 Colour=Smoke*(.27+1.18*Density*Density+Contour)*(1.18+.65*Rim);
+        float3 Glitter=lerp(Base*Base,Base,.64)*(.94+.47*Channel);
+        Glitter*=.28+1.07*Density*Density+.36*Channel+.47*Veins;
+        Colour=lerp(Colour,Glitter,Powder/(Outer+Powder+.0001))*Shade*Reach;
+        Colour+=lerp(Base,Smoke,Rim)*(.108+.22*State.y)*Bell((U-.54)/.24)*(.38+Density+Veins);
+        Colour+=Base*(.29*Rear+.08*(1-Face))*Bell((U-.27)/.32)*(.35+.69*Density+.25*Channel);
+        Colour=lerp(Colour,Base*(.065+.194*Rear)*(.67+.66*Density),saturate(Knot*1.25));
+
+        // The extra pair meets at one crease. It never cuts holes in the base.
+        float Bend=.22*Broad.x+.12*Fine.y+.08*Mist.x;
+        float Angle=VortexAngle(U,T)-Bend;
+        float Alignment=max(dot(Unit,Axis(Angle)),dot(Unit,Axis(Angle+VortexGap(U))));
+        float Strand=exp(-max(0,1-Alignment)*21)*Bell((H+.62)*1.32);
+        float Fade=smoothstep(.17,.43,U)*(1-smoothstep(.88,1.065,U));
+        float Accent=Strand*Fade*1.766*(.88+2.35*Density);
+        float Envelope=(1-smoothstep(1,1.43,R))*Width/Filter;
+        float Mass=(Outer+Powder)*Axial*Envelope+3.1*Knot;
+        Accent*=Envelope;
+        Mass+=Accent;
+        float3 Tint=lerp(VortexColour.rgb,1,.085*Veins)*(.73+.91*Density+.38*Veins);
+        Colour=lerp(Colour,Tint,Accent/max(Mass,.00001));
+        float Activation=Phases.x*Bell((length(P)-.11-Phases.y*1.875)/.30);
+        // Pulse the filtered wall itself. A separate narrow shell resolves
+        // into one bright stripe per ray step at the peak of the pulse.
+        Colour+=Pulse*Bell((U-.79)/.15)+Base*(Activation+State.z*.26);
+        float Alpha=1-exp(-Mass*StepSize*3.4);
+        Light+=Transmission*Alpha*Colour;
+        Transmission*=1-Alpha;
+    }
+    return float4(Light/(.98+.30*Light),1-Transmission)*State.w;
+}
+
+struct Grain
+{
+    float4 Position:POSITION0;
+    float2 UV:TEXCOORD0;
+    float4 Light:TEXCOORD1; // gain, accent, white glint, view depth
+};
+Grain OrbitFlare(Vertex In)
+{
+    float Open=VertexState.y;
+    float Arm=In.Color.a;
+    // Sample the same path a little earlier for each particle in the wake.
+    // Both clocks make whole turns over the 96 second animation cycle.
+    float Phase=VertexState.x*(6.2831853/96)*36-In.Position.y;
+    float Swing=Phase*(15.0/36.0)+Arm*2.35;
+    float Angle=Phase+Arm*3.14159265+.31*sin(Swing)+Open*.85;
+    float U=.30+Open*(.34+.115*cos(Phase+Arm*2.68)+.037*sin(Swing));
+    float2 Spread=(In.Color.gb-128.0/255.0)*.058;
+    float Radius=WallRadius(U,Open)-WallWidth(U)*.82+Spread.x;
+    float2 Radial=Axis(Angle);
+    float Size=-In.Position.x;
+    float Power=In.Position.z;
+    In.Position=float3(Radial*Radius,.78-1.48*U+Spread.y)*320;
+    Interp Centre=VSMain(In);
+    float Pixels=Size*GrainScreen.z/max(1,Centre.View.z);
+    float Coverage=saturate(Pixels/1.5);
+    // Let the near wall veil the opposite arc when seen from the side.
+    float3 EyeDir=GrainEye.xyz/max(length(GrainEye.xyz),1);
+    float Clear=smoothstep(-.84,.26,dot(EyeDir.xy,Radial)-EyeDir.z*.58);
+    Power*=Open*GrainScreen.w*(.18+.82*Clear)*Coverage*Coverage;
+    Power*=smoothstep(10,95,Centre.View.z);
+    Grain Out;
+    Out.Position=Centre.Position;
+    Out.Position.xy+=In.UV*2*GrainScreen.xy*max(1.5,Pixels)*Centre.Position.w;
+    Out.UV=In.UV*1.2;
+    Out.Light=float4(Power,Arm,In.Color.r,Centre.View.z);
+    return Out;
+}
+Grain VSGrains(Vertex In)
+{
+    [branch] if(In.Position.x<0) return OrbitFlare(In);
+    float T=VertexState.x/96;
+    float Speed=In.Position.y;
+    float Age=frac(In.Position.x-floor(5+6*Speed)*T-.2*VertexState.y);
+    float U=Age*1.155-.065;
+    float Z=.78-1.48*U;
+    float K=In.Color.r;
+    float Seed=In.Color.g;
+    float Rare=pow(saturate(In.Color.b),12);
+    float Accent=step(.25,In.Color.a);
+    float Radius=WallRadius(U,VertexState.y);
+    float Turn,Wave,Winding;
+    if(Accent>0)
+    {
+        float Spread=In.Position.z+Seed-1;
+        float Arm=step(.75,In.Color.a);
+        Turn=VortexAngle(U,T)+Arm*VortexGap(U)+Spread*.54+.063*sin(U*8+Seed*21);
+        float Join=saturate((U-.285)/.265);
+        Winding=7.47-2.04*U+Arm*(6*3.14159265/.265)*Join*(1-Join);
+        Radius+=WallWidth(U)*(-.64+1.04*(K-.5));
+        Wave=Bell(Spread/.45);
+    }
+    else
+    {
+        float Azimuth=In.Position.z*6.2831853;
+        Turn=Whirl(U,T)+Azimuth+.071*sin(Azimuth*4+Age*8)+.082*sin(U*8+Seed*21);
+        Winding=6.55-3.36*U;
+        Wave=saturate(.48+.51*cos(3*Azimuth+.85*sin(5*Azimuth)-.43));
+        Wave*=Wave;
+        Radius+=(.054+.172*U*U)*(K-.42)*lerp(1,.51,Wave);
+        Radius*=.05+.95*smoothstep(-.04,.245,U);
+        if(Seed<.25)
+        {
+            Radius+=.38*K*Age;
+            Z+=.13*In.Color.b*Age;
+        }
+    }
+    float2 Radial=Axis(Turn);
+    In.Position=float3(Radius*Radial,Z)*320;
+    Interp Centre=VSMain(In);
+    float3 ToEye=GrainEye.xyz-In.Position;
+    float Face=smoothstep(.24,.89,-ToEye.z/max(1,length(ToEye)));
+    float Fade=smoothstep(-.055,.265,U)*(1-smoothstep(.844,1.081,U));
+    Fade*=1-Face*(1-smoothstep(.115,.36,U));
+    Fade*=1-smoothstep(1.07,1.48,Radius);
+    // Approximate intervening dust on the far wall per grain, without
+    // fetching another colour or depth target for the particle pass.
+    float EyeDistance=max(1,length(ToEye));
+    float3 Ray=ToEye/EyeDistance;
+    float Cover=0;
+    [loop] for(int I=0;I<5;++I)
+    {
+        float Distance=.12+.31*I;
+        if(Distance*320>EyeDistance) break;
+        float3 Q=In.Position/320+Ray*Distance;
+        float Along=(.78-Q.z)/1.48;
+        if(Along<-.11 || Along>1.10) break;
+        float Gap=(length(Q.xy)-WallRadius(Along,VertexState.y))/(.051+.138*Along*Along);
+        float Envelope=smoothstep(-.11,.16,Along)*(1-smoothstep(.88,1.10,Along));
+        Cover+=Bell(Gap)*Envelope;
+    }
+    Fade*=exp(-.90*Cover);
+    float Peak=Bell((.67-Age)/.108);
+    float Power=Fade*1.56*(.11+.26*Wave)*(.13+.21*K+.92*Rare);
+    Power*=Accent>0 ? smoothstep(.20,.48,U)*1.23 : 1.85-.86*smoothstep(.59,.87,U);
+    float Pixels=GrainScreen.z*3.1/max(1,Centre.View.z);
+    float Size=clamp(Pixels*(.91+1.12*Rare),1.25,5.5);
+    float Stretch=1+1.45*Speed*Speed*Speed+1.6*Rare;
+    float2 Offset=In.UV;
+    Offset.x*=Stretch;
+    // Project the helix tangent so that streaks follow the wall on side views too.
+    float2 Tangent=Radial*(.12+2.436*U*U)+float2(-Radial.y,Radial.x)*(Winding*Radius);
+    In.Position+=float3(Tangent,-1.48)*16;
+    float3 Direction=VSMain(In).View-Centre.View;
+    float2 Screen=Direction.xy-Centre.View.xy*(Direction.z/max(1,Centre.View.z));
+    Screen*=rsqrt(max(.000001,dot(Screen,Screen)));
+    float2 Shift=Offset.x*Screen+Offset.y*float2(-Screen.y,Screen.x);
+    Grain Out;
+    Out.Position=Centre.Position;
+    Out.Position.xy+=Shift*2*GrainScreen.xy*Size*Centre.Position.w;
+    Out.UV=In.UV;
+    float Coverage=saturate(Pixels/1.25);
+    Out.Light=float4(Power*GrainScreen.w*Coverage*Coverage*rsqrt(Stretch),Accent,
+                     Peak*.22+Rare*.39,Centre.View.z);
+    return Out;
+}
+float4 PSGrains(Grain In,float2 Pixel:VPOS):COLOR0
+{
+    float2 UV=(Pixel+.5)*Target.xy;
+    clip(float4(UV-CameraBounds.xy,CameraBounds.zw-UV));
+    clip(SceneDistance(UV)-max(200,In.Light.w+2));
+    float3 Colour=lerp(Palette.rgb,VortexColour.rgb,In.Light.y);
+    Colour=lerp(Colour,1,In.Light.z);
+    return float4(Colour*(In.Light.x*State.w*exp(-dot(In.UV,In.UV)*14)),0);
 }
 
 // A brief transition through the actual volumetric passage, composited over the already

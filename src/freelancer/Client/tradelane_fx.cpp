@@ -65,13 +65,6 @@ namespace
     FTlRingList G_TlLiveRings = {nullptr, nullptr, 0}; // DAT_006751c0
     FTlRingList G_TlFreeRings = {nullptr, nullptr, 0}; // DAT_006751b4
 
-    // FUN_00514110's statics: DAT_006751fc (cached once), DAT_006751dc/e0/e4 (HpRightLane) and
-    // DAT_006751d0/d4/d8 (HpLeftLane). DAT_006751e8 only guards the atexit registration of the two
-    // vectors' (empty) destructors, LAB_00514250 / LAB_00514240 -- nothing to register here.
-    bool G_TlHpCached = false;
-    FVector G_TlHpRight = {};
-    FVector G_TlHpLeft = {};
-
     // DAT_00675200 -- .bss, read by FUN_00513b40 / FUN_005163e0 and never written anywhere in the
     // listing, so the travel effect is only ever started by FUN_005142e0 / FUN_00515890.
     unsigned char G_TlStartTravelOnEnter = 0;
@@ -1072,26 +1065,13 @@ void TradeLaneRingMakeTranslationXform(FTransform* Out, FVector const* Translati
 
 void TradeLaneRingLaneHardpoint(FVector* Out, FClientGameobj* RingGameobj, unsigned char Side)
 {
-    // FUN_00514110 -- listing 00514110..00514234. The hardpoints are looked up once for the
-    // process, on the ring's engine index (vt+0x1c); FindHardpoint_PS's result is not tested.
-    if (!G_TlHpCached)
-    {
-        G_TlHpCached = true;
-        long HpHandle = 0;
-        HardpointInfo HpInfo = {};
-        FindHardpoint_PS(RingGameobj->get_index(), "HpRightLane", HpHandle, HpInfo);
-        G_TlHpRight.X = HpInfo.Position.x;
-        G_TlHpRight.Y = HpInfo.Position.y;
-        G_TlHpRight.Z = HpInfo.Position.z;
-        FindHardpoint_PS(RingGameobj->get_index(), "HpLeftLane", HpHandle, HpInfo);
-        G_TlHpLeft.X = HpInfo.Position.x;
-        G_TlHpLeft.Y = HpInfo.Position.y;
-        G_TlHpLeft.Z = HpInfo.Position.z;
-    }
-    if (Side != 0)
-        *Out = G_TlHpRight;
-    else
-        *Out = G_TlHpLeft;
+    // Different ring models may coexist. Resolve the lane on this ring.
+    long HpHandle = 0;
+    HardpointInfo HpInfo = {};
+    FindHardpoint_PS(RingGameobj->get_index(), Side ? "HpRightLane" : "HpLeftLane", HpHandle, HpInfo);
+    Out->X = HpInfo.Position.x;
+    Out->Y = HpInfo.Position.y;
+    Out->Z = HpInfo.Position.z;
 }
 
 FTradeLaneRingRuntime* TradeLaneRingFindOrCreate(FClientGameobj* RingGameobj,
@@ -1141,16 +1121,6 @@ FTradeLaneRingRuntime* TradeLaneRingFindOrCreate(FClientGameobj* RingGameobj,
     Ring->SideKey = Side;
 
     Archetype::ICliObj* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
-
-    // 0x005153e2..0x0051542d: the lane hardpoint in world space made into a transform nothing
-    // reads (FUN_00514110 fills its cache as a side effect).
-    FVector HpLocal;
-    TradeLaneRingLaneHardpoint(&HpLocal, TlWatchedGameobj(Ring), Ring->SideKey);
-    FVector HpWorld;
-    HudTransformPoint(reinterpret_cast<FTransform const*>(&TlWatchedGameobj(Ring)->get_transform()),
-                      &HpWorld, &HpLocal);
-    FTransform Unused;
-    TradeLaneRingMakeTranslationXform(&Unused, &HpWorld);
 
     Ring->GlowScale = 0.0f;
     TlGlowSetRange(Ring, 0.0f, TlCompanionFloat(Companion, kTlActivationEnd),

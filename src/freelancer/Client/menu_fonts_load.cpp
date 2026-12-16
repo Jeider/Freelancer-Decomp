@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "menu_fonts_load.h"
+#include "language_fonts.h"
 
 #include "common_ini.h"
 #include "common_misc.h" // GetFileSysPath
@@ -13,10 +14,20 @@
 #include "ids_rdl.h"                   // RdlAppendNode
 
 #include <string.h>
+#include <string>
 #include <windows.h>
 
 namespace
 {
+    // Keep the configured faces so switching back never depends on the
+    // previous translation, and does not reload the style collection.
+    struct RichFont
+    {
+        std::string name;
+        unsigned long size = 0;
+    };
+    RichFont RichFonts[32];
+
     // 0x0057e511..0x0057e55f: the style id is a CRC-16/CCITT of the "name" value, seeded 0xffff,
     // byte-wise, with no final xor. EAX carries the running value and only AX is replaced by the
     // byte (MOVZX AX), so the upper half accumulates bits pushed up by the SHL 12 -- they never
@@ -47,6 +58,20 @@ namespace
         JustifyNode Node(Mode);
         RdlAppendNode(StyleList, Node.Clone());
     }
+}
+
+void RefreshRichFontLanguage()
+{
+    for (int i = 0; i < 32; ++i)
+    {
+        auto const& font = RichFonts[i];
+        if (font.name.empty()) continue;
+        TextRenderContext::FontDesc desc = {};
+        desc.Name = LanguageFonts::StoryFace(font.name.c_str());
+        desc.Size = font.size;
+        SetStandardFont(i, desc);
+    }
+    ReinitializeRichTextFonts();
 }
 
 void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
@@ -100,13 +125,16 @@ void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
                 // 0x0057e444..0x0057e46b: {name, size, bold, italic, underline} on the stack --
                 // the name is always the local buffer, the three style bytes always 0.
                 TextRenderContext::FontDesc Desc = {};
-                Desc.Name = FaceName;
+                Desc.Name = LanguageFonts::StoryFace(FaceName);
                 Desc.Size = static_cast<unsigned long>(Reader.get_value_int(2));
                 Desc.bBold = 0;
                 Desc.bItalic = 0;
                 Desc.bUnderline = 0;
                 if (Index < 0x20)                                // CMP ESI,0x20 / JNC
+                {
+                    RichFonts[Index] = {FaceName, Desc.Size};
                     SetStandardFont(static_cast<int>(Index), Desc);
+                }
             } while (Reader.read_value());                       // 0x0057e485
             (void)FaceLength;
         }

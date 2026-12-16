@@ -1,21 +1,23 @@
 // Exercise the real RP9 route with the exact one-stage DcDt layout used by
-// ast_icecrystal2; shader-only tests cannot catch an eligibility fallback.
+// ast_icecrystal2 and the two-stage DcDtBt used by crystal explosion innards.
 #include "RP9Ex.h"
 #include <d3dx9.h>
 #include <cstdio>
+#include <cstdarg>
 #include <cstdlib>
 #include <new>
 static void Require(bool ok,const char* message){if(!ok){printf("FAIL: %s\n",message);exit(3);}}
 static void Check(HRESULT hr){if(FAILED(hr)){printf("HRESULT %08lx\n",hr);exit(2);}}
+static void __cdecl Dump(int,const char* fmt,...){va_list args;va_start(args,fmt);vprintf(fmt,args);va_end(args);puts("");}
 struct TextureHandle{IDirect3DTexture9* Texture;unsigned long Extra;};
 int main(){
- setvbuf(stdout,nullptr,_IONBF,0);SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX|SEM_NOOPENFILEERRORBOX);
+ setvbuf(stdout,nullptr,_IONBF,0);FDUMP=&Dump;SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX|SEM_NOOPENFILEERRORBOX);
  HWND window=CreateWindowA("STATIC","ice route",WS_POPUP,0,0,64,64,nullptr,nullptr,GetModuleHandle(nullptr),nullptr);
  auto* api=Direct3DCreate9(D3D_SDK_VERSION);Require(api!=nullptr,"D3D9");
  D3DPRESENT_PARAMETERS pp={};pp.Windowed=TRUE;pp.SwapEffect=D3DSWAPEFFECT_DISCARD;
  pp.BackBufferWidth=pp.BackBufferHeight=64;pp.BackBufferFormat=D3DFMT_A8R8G8B8;
  IDirect3DDevice9* d=nullptr;Check(api->CreateDevice(0,D3DDEVTYPE_HAL,window,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,&d));
- auto* pipe=new FDirectX9();pipe->Device_=d;pipe->DeviceReady_=1;auto* e=pipe->Ex_;
+ auto* pipe=new FDirectX9();pipe->Outer_=&pipe->Inner_;pipe->Device_=d;pipe->DeviceReady_=1;auto* e=pipe->Ex_;
  e->bSurfaceConfigRead=e->bSurfaceEnabled=e->bSurfaceLogged=e->bQualityConfigRead=true;
  e->bShadowConfigRead=e->bWeaponGlintConfigRead=true;e->ShadowResolution[0]=e->ShadowResolution[1]=4096;
  D3DMATERIAL9 material={};material.Diffuse=material.Ambient={1,1,1,1};Check(pipe->SetMaterial(&material));
@@ -44,6 +46,30 @@ int main(){
  rs(D3DRS_ALPHABLENDENABLE,1);Require(!pipe->ExSurfaceBegin(),"transparent draw excluded");rs(D3DRS_ALPHABLENDENABLE,0);
  Check(pipe->SetSurfaceShader(RPSurfaceAuto,0,-1));Require(!pipe->ExSurfaceBegin(),"scope reset cannot affect following material");
  puts("PASS: real RP9 DcDt eligibility, c96/s13, no-env, far tier, feature-off, transparent exclusion, scope reset");
+ // Same two UV sets and stage operations as the three simple_ast_icecr meshes.
+ pipe->StreamCache_.Fvf=D3DFVF_XYZ|D3DFVF_NORMAL|D3DFVF_TEX2;Check(d->SetFVF(pipe->StreamCache_.Fvf));
+ tss(1,D3DTSS_COLOROP,D3DTOP_MODULATE2X);tss(1,D3DTSS_COLORARG1,D3DTA_TEXTURE);tss(1,D3DTSS_COLORARG2,D3DTA_CURRENT);
+ tss(1,D3DTSS_ALPHAOP,D3DTOP_MODULATE);tss(1,D3DTSS_ALPHAARG1,D3DTA_TEXTURE);tss(1,D3DTSS_ALPHAARG2,D3DTA_CURRENT);
+ tss(1,D3DTSS_TEXCOORDINDEX,1);tss(1,D3DTSS_TEXTURETRANSFORMFLAGS,D3DTTFF_DISABLE);
+ tss(2,D3DTSS_COLOROP,D3DTOP_DISABLE);
+ pipe->DeviceStates_.TextureBindings[1]={&base,1,{}};Check(d->SetTexture(1,base.Texture));
+ Require(!pipe->ExSurfaceBegin(),"shared crystal material stays native outside the debris scope");
+ e->bRockEnabled=false;
+ Check(pipe->SetRockNormalScope(RPRockIce,0));
+ Require(pipe->ExSurfaceBegin(),"ice debris accepts DcDtBt independently of rock normals");
+ Check(d->GetPixelShaderConstantF(96,style,1));
+ Check(d->GetTexture(13,&layers));
+ Require(style[0]==1 && layers==e->IceLayers,"ice debris uses the crystal shader and packed layers");
+ layers->Release();pipe->ExSurfaceEnd();
+ tss(1,D3DTSS_COLOROP,D3DTOP_ADD);
+ Require(!pipe->ExSurfaceBegin(),"unrelated additive material excluded");
+ tss(1,D3DTSS_COLOROP,D3DTOP_MODULATE2X);
+ rs(D3DRS_ALPHABLENDENABLE,1);Require(!pipe->ExSurfaceBegin(),"transparent debris excluded");rs(D3DRS_ALPHABLENDENABLE,0);
+ e->bIceShader=false;Require(!pipe->ExSurfaceBegin(),"disabled ice keeps native two-stage fragment");
+ e->bIceShader=true;Check(pipe->SetRockNormalScope(RPRockOff,0));
+ Require(!pipe->ExSurfaceBegin(),"next crystal mesh does not inherit the explosion shader");
+ Check(d->SetTexture(1,nullptr));
+ puts("PASS: DcDtBt ice innards, s13/c96, rock off, ice off, unsupported layout, blend, reset");
  pipe->ExReleaseAllGpu();Require(!e->IceLayers && !e->bIceTextureTried,"ice resources released and retry reset");
  pipe->Device_=nullptr;pipe->DeviceReady_=0;delete pipe;
  d->SetTexture(0,nullptr);d->SetTexture(13,nullptr);base.Texture->Release();d->Release();api->Release();DestroyWindow(window);

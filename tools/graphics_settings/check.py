@@ -19,6 +19,7 @@ grade = (root/'src/freelancer/Client/color_grade_preferences.cpp').read_text().r
 ui = (root/'src/freelancer/Client/nn_preferences_graphics.cpp').read_text()
 ui = ui[ui.index('namespace\n{'):]
 assert 'Russian()' not in ui and 'NomadLegacyLanguage' not in ui
+assert 'Subtitle' not in ui
 perf = (root/'src/freelancer/Client/perf_options.cpp').read_text()
 save = perf[perf.index('void SavePerfOptions('):]
 room_scope = 'float G_Slots[8]={};bool G_PerfRoomScope=false;\n'+perf[perf.index('float GetPerfOptionSlot('):perf.index('void ApplyChangedPerfOptions(')]
@@ -36,6 +37,7 @@ stub = r'''
 #include "graphics_policy.h"
 #include "travel_quality.h"
 #include "hud_interface_ids.h"
+#include "preferences_main_layout.h"
 #include "color_grade_preferences.h"
 int __cdecl NomadConfigInt(char const* section,char const*,int fallback){return !strcmp(section,"ColorGrade")?3:fallback;}
 bool GetUserDataPath(char* p){return GetCurrentDirectoryA(MAX_PATH,p)!=0;}
@@ -45,12 +47,23 @@ void GetIdsStringWWithRawFallback(unsigned id,wchar_t* text,int count){
 }
 #include "native_subtitles.h"
 namespace NativeSubtitles {
- bool enabled=true;int space=DefaultSpaceMode;
- bool CutsceneEnabled(){return enabled;}void SetCutsceneEnabled(bool value){enabled=value;}
- int GetSpaceMode(){return space;}void SetSpaceMode(int mode){space=mode;}
- void WritePreferences(FILE* f){fprintf(f,"\n[Subtitles]\ncutscenes = %d\nspace = %d\n",enabled?1:0,space);}
+ bool CutsceneEnabled(){return true;}
+ void WritePreferences(FILE* f){fprintf(f,"\n[Subtitles]\ncutscenes = 1\nspace = 1\n");}
 }
 namespace HudTilt {float ConfiguredAngle(){return 24.f;}}
+#ifdef FREELANCER_DLSS5
+namespace BaseNeural {
+ bool ConfiguredEnabled(){return false;}
+ int ConfiguredStrengthPercent(){return 50;}
+ int DefaultStrengthPercent(){return 50;}
+ void CancelStrengthPreview(){}
+ void PreviewEnabled(bool){}
+ void PreviewStrength(int){}
+ void CommitEnabled(bool){}
+ void CommitStrength(int){}
+ void WritePreferences(FILE*){}
+}
+#endif
 namespace GraphicsAdapter {
  enum Kind {Unknown,Integrated,Discrete};
  struct Info {Kind Type=Unknown;char Key[96]={};char Name[512]={};};
@@ -101,14 +114,20 @@ struct NnDropdownPopup:WinControl {
 void DrawNnDropdownCaret(WireButtonControl*){}
 struct NnPreferences:WinControl {
  bool HitTest(float const*)override;
- FPrefMiscCell SubtitleCells[2];bool SubtitlesValue=true,SubtitlesOriginal=true;
- int SpaceSubtitlesValue=0,SpaceSubtitlesOriginal=0;
+
  FPrefMiscCell ColorGradeCell;
+#ifdef FREELANCER_DLSS5
+ NnTextControl *NeuralStrengthLabel=nullptr,*NeuralStrengthValue=nullptr;
+ NnButtonControl* NeuralEnableToggle=nullptr;
+ UiScroll* NeuralStrengthSlider=nullptr;
+ int NeuralStrength=0,NeuralStrengthOriginal=0;
+ bool NeuralEnabled=false,NeuralEnabledOriginal=false;
+#endif
  int ColorGradeValue=0,ColorGradeOriginal=0;
  FPrefMiscCell GraphicsCells[GraphicsSettings::Count];
  int GraphicsValues[GraphicsSettings::Count]={},GraphicsOriginal[GraphicsSettings::Count]={};
  std::vector<WinControl*> GraphicsWidgets,owned;
- NnTextControl* GraphicsHint=nullptr;NnDropdownPopup* GraphicsDropdown=nullptr;
+ NnTextControl* GraphicsHint=nullptr;NnTextControl* TradeLaneRestartHint=nullptr;NnDropdownPopup* GraphicsDropdown=nullptr;
  NnDropdownPopup video;NnDropdownPopup* VideoModeDropdown=&video;
   int GraphicsDropdownRow=-1,CurPage=2,GraphicsTab=0;float Anim=1;
   WireButtonControl* GraphicsTabButtons[2]={};NnTextControl* GraphicsTabTexts[2]={};
@@ -167,12 +186,13 @@ int main(int argc,char** argv){
   bool const discrete=!strcmp(argv[1],"gpu_discrete");
   bool const unknown=!strcmp(argv[1],"gpu_unknown");
   SetEnvironmentVariableA("TEST_GPU_TYPE",unknown?"unknown":discrete?"discrete":"integrated");
-  if(first)Write("PerfOptions.ini","[Graphics]\nanomalies=3\nweapon_lights=1\nfps_limit=2\nvsync=0\n");
+  if(first)Write("PerfOptions.ini","[Graphics]\nanomalies=3\nweapon_lights=1\nfps_limit=2\nvsync=0\ntradelane_shape=1\n");
   if(!strcmp(argv[1],"gpu_manual"))WritePrivateProfileStringA("Graphics","anomalies","2",path);
   int expected=discrete?3:first?0:2;
   assert(Get(Anomalies)==expected);
   assert(Get(WeaponLights)==(discrete?1:0));
   assert(Get(FpsLimit)==2 && Get(VSync)==0);
+  assert(Get(TradeLaneShape)==VerticalRing);
   if(first)assert(GetFileAttributesA("PerfOptions.ini.before_gpu_profile.bak")!=INVALID_FILE_ATTRIBUTES);
   SavePerfOptions("PerfOptions.ini");
   assert(GetPrivateProfileIntA("Graphics","auto_profile_version",0,path)==1);
@@ -284,11 +304,12 @@ int main(int argc,char** argv){
  p.GraphicsTab=1;assert(!hit(.12f,.10f));p.GraphicsTab=0;
  p.CurPage=1;assert(!hit(.12f,.10f));p.CurPage=2;
  p.SetGraphicsHidden(true);assert(!hit(.12f,.10f));p.SetGraphicsHidden(false);
- for(int i=0;i<Count;++i){auto& c=p.GraphicsCells[i];assert(c.Label->mockHidden==(i==VSync || i==FpsLimit || i==Interiors || i==Hair || i==CharacterGeometry));
+ for(int i=0;i<Count;++i){auto& c=p.GraphicsCells[i];assert(c.Label->mockHidden==(i==VSync || i==FpsLimit || i==TradeLaneShape || i==Interiors || i==Hair || i==CharacterGeometry));
   unsigned id=i==TradeLane?PreferenceIds::GraphicsTradeLane:i==Hyperspace?PreferenceIds::GraphicsHyperspace:i==WeaponLights?PreferenceIds::GraphicsWeaponLights:i==Anomalies?PreferenceIds::GraphicsAnomalies:i==Interiors?PreferenceIds::GraphicsInteriors:238251+i;
+  if(i==TradeLaneShape)id=PreferenceIds::TradeLaneShape;
   wchar_t expected[32];swprintf_s(expected,L"IDS%u",id);assert(i==Hair ? c.Label->text==L"\u0412\u041e\u041b\u041e\u0421\u042b \u041f\u0415\u0420\u0421\u041e\u041d\u0410\u0416\u0415\u0419" : i==CharacterGeometry ? c.Label->text==L"\u0414\u0415\u0422\u0410\u041b\u0418 \u041f\u0415\u0420\u0421\u041e\u041d\u0410\u0416\u0415\u0419" : c.Label->text==expected);
    if(!c.Label->mockHidden)assert(c.Label->position[1]>-.20f && c.Label->position[1]<.18f);
-  assert(c.Label->position[0]+c.Label->width<(i==VSync || i==FpsLimit?.181f:.151f));
+  assert(c.Label->position[0]+c.Label->width<(i==VSync || i==FpsLimit || i==TradeLaneShape?.181f:.151f));
   assert((c.Toggle!=nullptr)==Toggle(i));assert((c.Choice!=nullptr)!=Toggle(i));
  }
  assert(!p.GraphicsScroll->mockHidden);
@@ -331,39 +352,41 @@ int main(int argc,char** argv){
  assert(!strcmp(TravelQuality::TradeLaneEntry(3),"PSMain"));
  assert(TravelQuality::HyperspaceScale(0)==0 && TravelQuality::HyperspaceScale(1)==.25f);
  assert(TravelQuality::HyperspaceScale(2)==1.f/3 && TravelQuality::HyperspaceScale(3)==.5f);
- // Independent cutscene switch and three-way space dropdown on the main page.
- assert(p.SubtitleCells[0].Label->mockHidden && p.SubtitleCells[1].Label->mockHidden);
- assert(p.SubtitleCells[1].Value->mockHidden && p.SubtitleCells[1].Choice->mockHidden);
  p.CurPage=1;p.SetGraphicsHidden(false);
- assert(!p.SubtitleCells[0].Label->mockHidden && !p.SubtitleCells[1].Label->mockHidden);
- assert(!p.SubtitleCells[1].Choice->mockHidden && !p.SubtitleCells[1].Value->mockHidden);
- assert(p.SpaceSubtitlesValue==NativeSubtitles::DefaultSpaceMode);
- assert(p.SubtitlesValue && NativeSubtitles::CutsceneEnabled());
- p.GraphicsProperty(0x30,p.SubtitleCells[0].Toggle,1);
- assert(!p.SubtitlesValue && p.GraphicsDirty() && NativeSubtitles::CutsceneEnabled());
- p.RevertGraphics();assert(p.SubtitlesValue && !p.GraphicsDirty());
- p.GraphicsProperty(0x30,p.SubtitleCells[0].Toggle,1);p.CommitGraphics();p.SnapshotGraphics();
- assert(!NativeSubtitles::CutsceneEnabled() && !p.SubtitlesValue && !p.GraphicsDirty());
- auto selectSpace=[&](unsigned mode){
-  p.GraphicsProperty(0x26,p.SubtitleCells[1].Choice,0);
-  assert(p.GraphicsDropdown->open && p.GraphicsDropdown->choices.size()==3);
-  assert(p.GraphicsDropdown->choices[0]==L"IDS238260");
-  assert(p.GraphicsDropdown->choices[1]==L"IDS238492");
-  assert(p.GraphicsDropdown->choices[2]==L"IDS238493");
-  p.GraphicsProperty(0x3e,p.GraphicsDropdown,mode);
-  assert(!p.GraphicsDropdown->open && !p.SubtitlesValue);
- };
- selectSpace(2);assert(p.GraphicsDirty() && p.SpaceSubtitlesValue==2);
- assert(NativeSubtitles::GetSpaceMode()==NativeSubtitles::DefaultSpaceMode);
- p.RevertGraphics();assert(!p.GraphicsDirty() && p.SpaceSubtitlesValue==NativeSubtitles::DefaultSpaceMode);
- selectSpace(0);p.CommitGraphics();p.SnapshotGraphics();
- assert(NativeSubtitles::GetSpaceMode()==0 && !p.GraphicsDirty());
- selectSpace(1);selectSpace(2);selectSpace(99);assert(p.SpaceSubtitlesValue==2);
- assert(p.SubtitleCells[1].Value->text==L"IDS238493");
- p.GraphicsProperty(0x26,p.DefaultsButton,0);assert(p.SubtitlesValue);
- assert(p.SpaceSubtitlesValue==NativeSubtitles::DefaultSpaceMode);
- p.CommitGraphics();p.SnapshotGraphics();p.CurPage=2;p.SetGraphicsHidden(false);
+ assert(!p.ColorGradeCell.Label->mockHidden);
+ auto& ring=p.GraphicsCells[TradeLaneShape];
+ assert(!ring.Choice->mockHidden && !p.TradeLaneRestartHint->mockHidden);
+ assert(Get(TradeLaneShape)==HorizontalRing && ring.Value->text==L"IDS238495");
  NnPreferences flight;flight.bInGame=true;assert(flight.CreateGraphicsRows());
+ for(bool inGame:{false,true}){
+  float const mouse=MainPreferences::RowY(MainPreferences::MouseRow,inGame);
+  float const language=MainPreferences::LanguageTop(inGame);
+  float const character=language-MainPreferences::CharacterOffset;
+  float const helmet=language-MainPreferences::HelmetOffset;
+  auto const& choice=inGame?flight.GraphicsCells[TradeLaneShape]:ring;
+  auto const* hint=inGame?flight.TradeLaneRestartHint:p.TradeLaneRestartHint;
+  auto const& menu=inGame?flight:p;
+#ifdef FREELANCER_DLSS5
+  assert(menu.NeuralEnableToggle->position[1]-.030f>mouse);
+  assert(menu.ColorGradeCell.Choice->position[1]-.030f>menu.NeuralEnableToggle->position[1]);
+#else
+  assert(menu.ColorGradeCell.Choice->position[1]-.030f>mouse);
+#endif
+  assert(mouse-.030f>language && language-.039f>choice.Label->position[1]);
+  assert(std::fabs(choice.Choice->position[1]+.0145f-choice.Label->position[1])<.0001f);
+  assert(choice.Label->position[1]-.035f>hint->position[1]);
+  assert(hint->position[1]-.026f>character && character-.039f>helmet);
+  assert(helmet-.030f>-.25f);
+ }
+ Select(p,TradeLaneShape,VerticalRing);
+ assert(p.GraphicsDropdown->choices.size()==3 && ring.Value->text==L"IDS238496");
+ assert(p.TradeLaneRestartHint->TextColour==G_NnPaletteArgb_679ba4);
+ p.RevertGraphics();
+ assert(p.GraphicsValues[TradeLaneShape]==HorizontalRing && !RestartRequired());
+ Select(p,TradeLaneShape,ClassicRing);
+ assert(ring.Value->text==L"IDS238497" && Get(TradeLaneShape,true)==HorizontalRing);
+ p.CurPage=2;p.SetGraphicsHidden(false);
+ assert(ring.Choice->mockHidden && p.TradeLaneRestartHint->mockHidden);
   assert(std::fabs(flight.GraphicsCells[0].Label->position[1]-p.GraphicsCells[0].Label->position[1]+.009765625f)<.0001f);
  for(int q=0;q<=3;++q){Select(p,Relief,q);Select(p,Highlights,q);
   assert(p.GraphicsValues[Relief]==q && p.GraphicsValues[Highlights]==q);}
@@ -373,6 +396,7 @@ int main(int argc,char** argv){
   assert(!p.GraphicsPresetButtons[preset]->mockHidden);
   assert(p.GraphicsProperty(0x26,p.GraphicsPresetButtons[preset],0));
   assert(p.GraphicsValues[VSync]==vsync && p.GraphicsValues[FpsLimit]==fps && p.ColorGradeValue==grade);
+  assert(p.GraphicsValues[TradeLaneShape]==ClassicRing);
   assert(p.GraphicsValues[Anomalies]==preset && p.GraphicsValues[Interiors]==preset);
   assert(p.GraphicsValues[TradeLane]==preset && p.GraphicsValues[Hyperspace]==preset);
   assert(p.GraphicsValues[Shadows]==preset && p.GraphicsValues[Relief]==preset && p.GraphicsValues[Highlights]==preset);
@@ -382,7 +406,7 @@ int main(int argc,char** argv){
  }
  p.CurPage=1;p.ApplyGraphicsTab();
  assert(std::fabs(p.GraphicsCells[VSync].Label->position[0]+.11f)<.0001f);
- assert(std::fabs(p.GraphicsCells[VSync].Label->position[1]-(.205f-3*.035f+.0135f))<.0001f);
+ assert(std::fabs(p.GraphicsCells[VSync].Label->position[1]-(.205f-2*.035f+.0135f))<.0001f);
  assert(std::fabs(p.GraphicsCells[FpsLimit].Choice->position[0]-.302f)<.0001f);
  assert(!p.GraphicsCells[VSync].Label->mockHidden && !p.GraphicsCells[FpsLimit].Label->mockHidden);
  assert(p.GraphicsCells[Relief].Label->mockHidden && p.GraphicsPresetButtons[0]->mockHidden);
@@ -400,7 +424,7 @@ int main(int argc,char** argv){
  p.GraphicsProperty(0x26,p.GraphicsCells[Interiors].Choice,0);
  assert(p.GraphicsDropdown->choices.size()==4);
  p.GraphicsProperty(0x3e,p.GraphicsDropdown,0);assert(p.GraphicsValues[Interiors]==0);
- assert(std::fabs(p.ColorGradeCell.Label->position[1]-(.205f-5*.035f))<.0001f);
+ assert(std::fabs(p.ColorGradeCell.Label->position[1]-(.205f-4*.035f))<.0001f);
  p.RevertGraphics();assert(!p.GraphicsDirty()&&Get(Shadows,true)==active);
  Select(p,Shadows,1);p.CommitGraphics();assert(Get(Shadows)==active&&Get(Shadows,true)==1&&RestartRequired());
  p.SnapshotGraphics();assert(!p.GraphicsDirty());Select(p,Shadows,2);p.RevertGraphics();assert(p.GraphicsValues[Shadows]==1);
@@ -426,6 +450,7 @@ checks = checks.replace('p.bConfirmMode=true;Select(p,FpsLimit,0); // blocked me
  p.GraphicsProperty(0x26,p.DefaultsButton,0);assert(p.GraphicsValues[Shadows]==1);
  p.CurPage=1;p.ApplyGraphicsTab();p.GraphicsProperty(0x26,p.DefaultsButton,0);
  assert(p.GraphicsValues[VSync]==Default(VSync) && p.GraphicsValues[FpsLimit]==Default(FpsLimit));
+ assert(p.GraphicsValues[TradeLaneShape]==HorizontalRing);
  assert(p.GraphicsValues[Shadows]==1);
  assert(ColorGrade::Preset()==0);
  p.bInGame=true;p.Anim=-2;p.CurPage=1;
@@ -441,6 +466,7 @@ checks = checks.replace('p.bConfirmMode=true;Select(p,FpsLimit,0); // blocked me
  assert(GetPrivateProfileIntA("PerfCount","count",0,path)==36);
  assert(GetPrivateProfileIntA("HUD","hud_tilt_degrees",0,path)==24);
  assert(GetPrivateProfileIntA("Display","color_bpp",0,path)==32);
+ assert(GetPrivateProfileIntA("Graphics","tradelane_shape",-1,path)==ClassicRing && Get(TradeLaneShape)==HorizontalRing);
  puts("PASS: migration, invalid input, render gates, quality caps, UI staging/cancel/apply/defaults, persistence");
 ''')
 (out/'check.cpp').write_text(stub+common+grade+save+room_scope+ui+checks)

@@ -1,8 +1,12 @@
 #include "player_magnet.h"
+#include "player_cargo_loading.h"
 #include "player_magnet_controls.h"
 #include "common_cobject.h"
 #include "common_cequip.h"
 #include "common_iface.h"
+#include "common_id.h"
+#include "menu_sound_arch.h"
+#include "soundmanager.h"
 #include "particle_effect.h"
 #include "player_behavior.h"
 #include "space_letterbox.h"
@@ -27,6 +31,38 @@ unsigned short heldEquipment=0;
 FParticleEffect* effect=nullptr;
 float effectTime=0;
 bool suspended = false;
+ISoundSource* operating = nullptr;
+unsigned operatingId = 0;
+
+void StopOperatingSound()
+{
+    if (operating)
+    {
+        operating->Stop();
+        operating->Release();
+        operating = nullptr;
+    }
+    operatingId = 0;
+}
+
+void UpdateOperatingSound(CETractor const& tractor)
+{
+    unsigned id = TractorMagnet::GetSettings(*tractor.TractorArch()).operatingSound;
+    if (id == operatingId) return;
+    StopOperatingSound();
+    if (!id) return;
+    operatingId = id;
+    ID_String cue{id};
+    auto* arch = LookupClientSoundArch(&cue);
+    if (!arch) return;
+    operating = static_cast<ISoundSource*>(CreateClientEquipSoundEmitter(arch));
+    if (!operating) return;
+    auto pose = tractor.GetSourceTransform(false);
+    operating->SetPose(tractor.GetOwner()->EngineInstanceId,reinterpret_cast<float const*>(&pose));
+    operating->SetLooping(1);
+    operating->Start(GetClientEquipSoundEmitterArch(operating),0);
+}
+
 IObjRW* Player() { return static_cast<IObjRW*>(GetPlayerObjRW()); }
 CSimple* Simple(IObjRW* obj)
 {
@@ -131,6 +167,7 @@ public:
         if (companion)
             for (int i = 0; i < 3; ++i) color[i] = companion[0x54 + i] / 255.f;
         Vector point = TractorMagnet::GetPoint(*tractor, true).Translation;
+        PlayerCargoLoading::StarterContact(point);
         auto* line = G_EffectShapeDB.Find("line");
         DrawTractorBeamSegment(camera, TractorMagnet::GetBeamSource(*tractor,true,IsFirstPersonCameraCurrent()), point, point,
                               1.f, color, line);
@@ -196,6 +233,7 @@ bool IsActive(CETractor const& tractor)
 }
 void Cancel()
 {
+    StopOperatingSound();
     PlayerMagnetControls::Reset();
     if (auto* tractor=Held()) TractorMagnet::Stop(*tractor);
     heldOwner.watch(nullptr);
@@ -256,11 +294,18 @@ void Tick(float dt,bool docking)
     {
         TractorMagnet::Stop(*tractor);
         PlayerMagnetControls::Cancel();
+        StopOperatingSound();
         StopEffect();
         return;
     }
+    UpdateOperatingSound(*tractor);
     PlayerMagnetControls::Tick();
     if (!(dt>0) || !std::isfinite(dt)) return;
+    Vector attached;
+    if (PlayerCargoLoading::StarterContact(attached)) {
+        StopEffect();
+        return;
+    }
     if (!TractorMagnet::GetTarget(*tractor))
     {
         auto* object = NearbyObject(*tractor);

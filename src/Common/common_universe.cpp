@@ -709,6 +709,7 @@ namespace
     void ReadSystemFileObject(INI_Reader& Reader, SYSTEM& System, FUniverseLoadCarry& Carry)
     {
         CmnGravity::ObjectSettings Gravity;
+        bool HasGravitySettings = false;
         unsigned NicknameId = 0;                   // [ESP+0x2c] (ID_String::clear 06337f2b)
         unsigned BaseId = 0;                       // [ESP+0x10]
         int IdsName = 0;                           // [ESP+0x30]
@@ -759,8 +760,8 @@ namespace
             }
             else if (CmnGravity::ReadObjectValue(Reader, Gravity))
             {
-                // Per-object settings are stored after nickname has been read;
-                // key order in a section does not affect gravity registration.
+                // An explicit gravity = false also overrides the jump hole default.
+                HasGravitySettings = true;
             }
             else if (Reader.is_value("goto"))
             {
@@ -795,6 +796,10 @@ namespace
             Archetype::Solar* SolarArch = Archetype::GetSolarByName(ArchName);
             if (SolarArch != nullptr)
                 GateType = SolarGateTypeFromObjectType(SolarArch->ObjectType);
+
+            // Some scenery uses JUMP_HOLE without a system connection.
+            if (!HasGravitySettings && GateType == Universe::SolarGateJumpHole && NicknameId && GotoId)
+                System.GravityObjects[NicknameId] = GravityField::JumpHoleRepulsion();
 
             Universe::FSystemConnection Connection;
             Connection.GotoSystemId = GotoId;

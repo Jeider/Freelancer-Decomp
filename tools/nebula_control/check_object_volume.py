@@ -94,19 +94,21 @@ for(int legacy=0;legacy<2;++legacy)for(int background=0;background<2;++backgroun
  GEntryCount=available;quality=q;GEntries[0].bBackground=background;GEntries[0].bRing=ring;
  GEntries[0].Settings.BackdropRadius=backdrop?10000.f:0.f;
  GEntries[0].Settings.ReplaceObjectFog=float(legacy);GEntries[0].Settings.ReplaceFogOverlay=0;
- bool expected=available&&(legacy||(enabled&&q>=2&&!ring&&!backdrop&&!background));
- if(NebulaVolume::UsesForegroundObjectFog(&nebula)!=bool(available&&enabled&&q>=2&&!ring&&!backdrop&&!background))return 6;
+ bool foreground=available&&!ring&&!backdrop&&!background;
+ bool expected=foreground||(available&&legacy);
+ if(NebulaVolume::UsesForegroundObjectFog(&nebula)!=foreground)return 6;
  if(NebulaVolume::UsesVolumeForObjectSurfaces(&nebula)!=expected)return 2;
  if(NebulaVolume::UsesVolumeForObjectSurfaces(nullptr)||NebulaVolume::UsesVolumeForObjectSurfaces(&other))return 3;
  if(NebulaVolume::ReplacesObjectFog(&nebula)!=(available&&legacy))return 4;
  if(NebulaVolume::ReplacesFogOverlay(&nebula))return 5;
-}puts("PASS real production routing: quality, rings, backdrops, opt-out, unavailable GPU/resources, background volume, legacy policies");}
+}puts("PASS active foreground volumes always cover objects regardless of quality or the old trial flag; no volume on resource failure");}
 '''
     route = '#include <initializer_list>\n' + route
     (PROBE / 'route.cpp').write_text(route)
     draw = (ROOT / source_paths[2]).read_text()
     rocks = (ROOT / source_paths[3]).read_text()
     assert draw.count('NebulaVolume::UsesVolumeForObjectSurfaces(Nebula)') == 1
+    assert 'if (!NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))' in draw
     assert rocks.count('NebulaVolume::UsesVolumeForObjectSurfaces(Nebula)') == 1
     assert 'KeepDistantScene = NebulaVolume::ReplacesObjectFog(G_FieldController)' in draw
     assert 'VolumeFog = NebulaVolume::ReplacesObjectFog(G_FieldController)' in draw

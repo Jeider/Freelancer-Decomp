@@ -64,6 +64,7 @@ bool ReadPod(CEqObj*, unsigned short, Pod&) { return false; }
 }
 CargoRoute::Manifest manifest;
 struct { unsigned carrier; } status;
+struct { unsigned station; } satellite;
 std::vector<CargoLoading::Pod> unloadBoxes;
 
 #include "pod_visuals.inl"

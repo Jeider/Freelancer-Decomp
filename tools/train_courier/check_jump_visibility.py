@@ -6,6 +6,7 @@ Only transport, physics and the client wrapper's disposal are stubbed here.
 """
 from pathlib import Path
 import subprocess
+import tempfile
 from check_orders import function, compiler_env
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +15,7 @@ PREFIX = r'''
 #include <cstdio>
 #include <cstring>
 #include <cmath>
+#include <map>
 #define FDUMP(...) ((void)0)
 struct Vector{};struct Matrix{};
 struct CSimple {
@@ -76,7 +78,17 @@ struct Courier {
     bool inTransit=false;int transitStatus=0;
 };
 CShip* coupled=&cargo;
-CShip* ship(unsigned id){return id==cargo.Id?&cargo:nullptr;}
+CShip* ship(unsigned id){return id==loco.Id?&loco:id==cargo.Id?&cargo:nullptr;}
+std::map<unsigned,Courier> couriers;
+bool SysDB_LookupSystem(unsigned id){return id==1 || id==2;}
+bool CargoRouteSystemSwitch(unsigned,unsigned,bool){return true;} // Unmanaged train.
+namespace pub {namespace Player {
+int GetShip(unsigned player,unsigned& id){assert(player==1);id=loco.Id;return 0;}
+int GetSystem(unsigned player,unsigned& id){assert(player==1);id=loco.PhysicsSystemId;return 0;}
+}}
+enum {kPlayer=1,kPortConsoleSystem=2,kPortConsoleOk=3,kPortConsoleFailed=4};
+struct FPortConsoleSystem {unsigned System; } G_PendingSystem;
+bool G_bPendingSystem=false;
 namespace CmnTrain {
 CShip* Trailer(CShip*){return coupled;}
 bool Uncouple(CShip*){coupled=nullptr;return true;}
@@ -133,13 +145,60 @@ int main(){
         assert(cargo.hitpoints==expectedHull && cargo.pods==20 && cargo.goods==1000);
         assert(resumeCourierCargo(state,&loco,destination)==1 && creates==jump+1);
     }
+    // Console switches must park the wagon BEFORE the client deletes the
+    // locomotive's body. A second switch must not steal a pending arrival.
+    FPortConsoleSystem invalid{42};
+    assert(switchSystem(&invalid)==kPortConsoleFailed && coupled==&cargo);
+    for(unsigned dest:{2u,1u}){
+        FPortConsoleSystem request{dest};
+        const float hull=cargo.hitpoints;
+        const unsigned before=creates;
+        assert(switchSystem(&request)==kPortConsoleOk);
+        assert(G_bPendingSystem && G_PendingSystem.System==dest);
+        assert(!coupled && !clientVisible && !cargoSystem);
+        assert(switchSystem(&request)==kPortConsoleFailed);
+        loco.BodyPtr=nullptr;
+        loco.PhysicsSystemId=dest;
+        G_bPendingSystem=false;
+        TrainConsistEndSystemSwitch(1,99,dest);
+        TrainConsistEndSystemSwitch(1,loco.Id,3-dest);
+        loco.BodyPtr=&loco;
+        resumeConsoleTrain();
+        assert(!coupled && !clientVisible);
+        TrainConsistEndSystemSwitch(1,loco.Id,dest);
+        loco.BodyPtr=nullptr;
+        resumeConsoleTrain();
+        assert(!coupled && !clientVisible && switchSystem(&request)==kPortConsoleFailed);
+        loco.BodyPtr=&loco;
+        resumeConsoleTrain();
+        resumeConsoleTrain();
+        assert(coupled==&cargo && clientVisible && creates==before+1 && cargoSystem==dest);
+        assert(cargo.OwnerPlayer==0 && cargo.hitpoints==hull && cargo.ObjectDb==&serverDb);
+        assert(cargo.goods==1000 && cargo.pods==20 && couriers.empty());
+    }
+    coupled=nullptr;
+    FPortConsoleSystem solo{2};
+    assert(switchSystem(&solo)==kPortConsoleOk);
+    G_bPendingSystem=false;
+    loco.PhysicsSystemId=2;
+    TrainConsistEndSystemSwitch(1,loco.Id,2);
+    resumeConsoleTrain();
+    assert(!coupled && cargoSystem==1 && creates==6);
+    coupled=&cargo;
     cargo.hitpoints=0;assert(!suspendCourierCargo(state,&loco,2) && !state.inTransit);
+    assert(switchSystem(&solo)==kPortConsoleFailed && !G_bPendingSystem);
+    puts("PASS: console system round trip, late physics, damaged hull, detached and dead wagons");
     puts("PASS: real DESTROYOBJECT, virtual Slot19c and CREATESHIP reproduce zero HP and invisible cargo; four jumps preserve exact damaged hull and restore client visibility; dead cargo cannot be revived");
 }
 '''
 
 def main():
     server = (ROOT/'src/Server/server_train_yard.cpp').read_text()
+    console = (ROOT/'src/Server/server_port_console.cpp').read_text()
+    arrival = (ROOT/'src/Server/IServerImpl.cpp').read_text()
+    switch = function(arrival, 'if (PortConsoleTakeSystemSwitch(')
+    assert switch.index('ConsoleDest->arrive_ship(') < switch.index('p->system_id = ConsoleSystem') < switch.index('TrainConsistEndSystemSwitch(')
+    assert 'resumeConsoleTrain();' in function(server, 'void TrainCourierTick()')
     observer = (ROOT/'src/Server/server_classes.cpp').read_text()
     client = (ROOT/'src/freelancer/Client/client_iclient_space.cpp').read_text()
     gameobj = (ROOT/'src/freelancer/Client/client_gameobj.cpp').read_text()
@@ -147,14 +206,22 @@ def main():
     code += function(client, 'void IClientImpl::SendServerDestroyObject(')
     code += function(observer, 'void SystemPlayerView_CreateShipForPlayer(') + WORLD
     code += function(server, 'bool suspendCourierCargo(')
-    code += function(server, 'int resumeCourierCargo(') + MAIN
-    out = ROOT/'src/obj/train_courier/jump_visibility'
-    out.mkdir(parents=True, exist_ok=True)
-    cpp = out/'visibility.cpp';cpp.write_text(code)
-    compiler, env = compiler_env();exe = out/'visibility.exe'
-    subprocess.run([str(compiler/'cl.exe'),'/nologo','/std:c++17','/EHsc','/O2',
-        str(cpp),'/Fo'+str(out/'visibility.obj'),'/Fe'+str(exe)],cwd=out,env=env,check=True)
-    subprocess.run([str(exe)],cwd=out,check=True)
+    code += function(server, 'int resumeCourierCargo(')
+    code += function(server, 'struct ConsoleTrain {') + '; ConsoleTrain consoleTrain;'
+    code += function(server, 'bool TrainConsistBeginSystemSwitch(')
+    code += function(server, 'void TrainConsistEndSystemSwitch(')
+    code += function(server, 'static void resumeConsoleTrain(')
+    code += 'int switchSystem(void* In){switch(kPortConsoleSystem){'
+    code += function(console, 'case kPortConsoleSystem:') + '}return 0;}' + MAIN
+    compiler, env = compiler_env()
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder)
+        cpp = out/'visibility.cpp'
+        cpp.write_text(code)
+        exe = out/'visibility.exe'
+        subprocess.run([str(compiler/'cl.exe'),'/nologo','/std:c++17','/EHsc','/O2',
+            str(cpp),'/Fo'+str(out/'visibility.obj'),'/Fe'+str(exe)],cwd=out,env=env,check=True)
+        subprocess.run([str(exe)],cwd=out,check=True)
 
 if __name__ == '__main__':
     main()

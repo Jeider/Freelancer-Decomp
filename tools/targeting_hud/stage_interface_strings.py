@@ -23,6 +23,72 @@ ROWS = [
     ('SpaceSubtitles', 'Субтитры в космосе', 'Space subtitles'),
     ('SubtitlesBelowPortrait', 'Под портретом', 'Below portrait'),
     ('SubtitlesAboveRadar', 'Над радаром', 'Above radar'),
+    ('SubtitleSize', 'Размер шрифта', 'Font size'),
+    ('SubtitleFont', 'Начертание', 'Font style'),
+    ('SubtitleColor', 'Цвет шрифта', 'Font color'),
+    ('SubtitleSquare', 'Квадратное', 'Square'),
+    ('SubtitleSmooth', 'Гладкое', 'Smooth'),
+    ('SubtitleWhite', 'Белый', 'White'),
+    ('SubtitleBlue', 'Голубой', 'Light blue'),
+    ('SubtitleYellow', 'Жёлтый', 'Yellow'),
+    ('SubtitleGreen', 'Зелёный', 'Green'),
+    ('SubtitlePink', 'Розовый', 'Pink'),
+    ('SubtitlesTab', 'Субтитры', 'Subtitles'),
+    ('SubtitleTransparency', 'Прозрачность', 'Transparency'),
+    ('CutscenePreview', 'Пример субтитров в катсцене', 'Sample cutscene subtitles'),
+    ('SpacePreview', 'Пример субтитров в космосе', 'Sample subtitles in space'),
+    ('TextLanguage', 'Язык', 'Language'),
+    ('SubtitleGameLanguage', 'Язык игры / Game language', 'Язык игры / Game language'),
+    ('SubtitleRussian', 'Русский / Russian', 'Russian / Русский'),
+    ('SubtitleEnglish', 'Английский / English', 'English / Английский'),
+    ('SubtitleGerman', 'Немецкий / Deutsch', 'German / Deutsch'),
+    ('SubtitleFrench', 'Французский / Français', 'French / Français'),
+    ('SubtitleChinese', 'Китайский / 简体中文', 'Chinese / 简体中文'),
+    ('SubtitleBulgarian', 'Болгарский / Български', 'Bulgarian / Български'),
+    ('CutscenePreviewRussian', 'Пример субтитров в катсцене', 'Пример субтитров в катсцене'),
+    ('SpacePreviewRussian', 'Пример субтитров в космосе', 'Пример субтитров в космосе'),
+    ('CutscenePreviewEnglish', 'Sample cutscene subtitles', 'Sample cutscene subtitles'),
+    ('SpacePreviewEnglish', 'Sample subtitles in space', 'Sample subtitles in space'),
+    ('CutscenePreviewGerman', 'Beispiel für Untertitel in Zwischensequenzen', 'Beispiel für Untertitel in Zwischensequenzen'),
+    ('SpacePreviewGerman', 'Beispiel für Untertitel im All', 'Beispiel für Untertitel im All'),
+    ('CutscenePreviewFrench', 'Exemple de sous-titres de cinématique', 'Exemple de sous-titres de cinématique'),
+    ('SpacePreviewFrench', 'Exemple de sous-titres dans l’espace', 'Exemple de sous-titres dans l’espace'),
+    ('CutscenePreviewChinese', '过场动画字幕示例', '过场动画字幕示例'),
+    ('SpacePreviewChinese', '太空对话字幕示例', '太空对话字幕示例'),
+    ('CutscenePreviewBulgarian', 'Примерни субтитри в кинематична сцена', 'Примерни субтитри в кинематична сцена'),
+    ('SpacePreviewBulgarian', 'Примерни субтитри в космоса', 'Примерни субтитри в космоса'),
+    ('SubtitlePolish', 'Польский / Polski', 'Polish / Polski'),
+    ('SubtitleCzech', 'Чешский / Čeština', 'Czech / Čeština'),
+    ('SubtitleSpanishSpain', 'Испанский / Español (España)', 'Spanish / Español (España)'),
+    ('CutscenePreviewPolish', 'Przykładowe napisy w przerywniku filmowym', 'Przykładowe napisy w przerywniku filmowym'),
+    ('SpacePreviewPolish', 'Przykładowe napisy w kosmosie', 'Przykładowe napisy w kosmosie'),
+    ('CutscenePreviewCzech', 'Ukázka titulků ve filmové scéně', 'Ukázka titulků ve filmové scéně'),
+    ('SpacePreviewCzech', 'Ukázka titulků ve vesmíru', 'Ukázka titulků ve vesmíru'),
+    ('CutscenePreviewSpanishSpain', 'Ejemplo de subtítulos en una cinemática', 'Ejemplo de subtítulos en una cinemática'),
+    ('SpacePreviewSpanishSpain', 'Ejemplo de subtítulos en el espacio', 'Ejemplo de subtítulos en el espacio'),
+    ('BaseEmoteDance', 'Танцевать', 'Dance'),
+    ('BaseEmoteSalute', 'Отдать честь', 'Salute'),
+    ('BaseEmoteStagger', 'Пьяная походка', 'Drunken walk'),
+    ('BaseEmoteCrossArms', 'Скрестить руки', 'Cross arms'),
+    ('BaseEmoteRaiseHands', 'Поднять руки', 'Raise hands'),
+    ('SubtitleJapanese', 'Японский / 日本語', 'Japanese / 日本語'),
+    ('SubtitleKorean', 'Корейский / 한국어', 'Korean / 한국어'),
+    ('SubtitlePortugueseBrazil', 'Португальский / Português (Brasil)', 'Portuguese / Português (Brasil)'),
+    ('SubtitlePersian', '\u200eПерсидский / فارسی', '\u200ePersian / فارسی'),
+    ('SubtitleArabic', '\u200eАрабский / العربية', '\u200eArabic / العربية'),
+    ('CutscenePreviewJapanese', 'ムービーの字幕例', 'ムービーの字幕例'),
+    ('SpacePreviewJapanese', '宇宙での字幕例', '宇宙での字幕例'),
+    ('CutscenePreviewKorean', '컷신 자막 예시', '컷신 자막 예시'),
+    ('SpacePreviewKorean', '우주 대화 자막 예시', '우주 대화 자막 예시'),
+    ('CutscenePreviewPortugueseBrazil', 'Exemplo de legenda em cena', 'Exemplo de legenda em cena'),
+    ('SpacePreviewPortugueseBrazil', 'Exemplo de legenda no espaço', 'Exemplo de legenda no espaço'),
+    ('CutscenePreviewPersian', 'نمونهٔ زیرنویس میان‌پرده', 'نمونهٔ زیرنویس میان‌پرده'),
+    ('SpacePreviewPersian', 'نمونهٔ زیرنویس در فضا', 'نمونهٔ زیرنویس در فضا'),
+    ('CutscenePreviewArabic', 'مثال لترجمة مشهد سينمائي', 'مثال لترجمة مشهد سينمائي'),
+    ('SpacePreviewArabic', 'مثال للترجمة في الفضاء', 'مثال للترجمة في الفضاء'),
+    ('SubtitleHungarian', 'Венгерский / Magyar', 'Hungarian / Magyar'),
+    ('CutscenePreviewHungarian', 'Példafelirat az átvezető jelenetben', 'Példafelirat az átvezető jelenetben'),
+    ('SpacePreviewHungarian', 'Példafelirat az űrben', 'Példafelirat az űrben'),
     ('GraphicsAllOff', 'Выкл всё', 'All off'),
     ('GraphicsStandard', 'Стандартное', 'Standard'),
     ('GraphicsAdditional', 'Дополнительно', 'Additional'),
@@ -108,7 +174,29 @@ ROWS = [
     ('NeuralEnabled', 'Включить DLSS 5', 'Enable DLSS 5'),
 ]
 
+LANGUAGE_MENU_PREVIOUS = {
+    'TextLanguage': ('Язык текстов', 'Text language'),
+    'SubtitleGameLanguage': ('Язык игры', 'Game language'),
+    'SubtitleRussian': ('Русский', 'Russian'),
+    'SubtitleEnglish': ('Английский', 'English'),
+    'SubtitleGerman': ('Немецкий', 'German'),
+    'SubtitleFrench': ('Французский', 'French'),
+    'SubtitleChinese': ('Китайский (упр.)', 'Chinese (Simplified)'),
+    'SubtitleBulgarian': ('Болгарский', 'Bulgarian'),
+    'SubtitlePolish': ('Польский', 'Polish'),
+    'SubtitleCzech': ('Чешский', 'Czech'),
+    'SubtitleSpanishSpain': ('Испанский (Испания)', 'Spanish (Spain)'),
+    'SubtitleJapanese': ('Японский', 'Japanese'),
+    'SubtitleKorean': ('Корейский', 'Korean'),
+    'SubtitlePortugueseBrazil': ('Португальский (Бразилия)', 'Portuguese (Brazil)'),
+    'SubtitlePersian': ('Персидский', 'Persian'),
+    'SubtitleArabic': ('Арабский', 'Arabic'),
+    'SubtitleHungarian': ('Венгерский', 'Hungarian'),
+}
+
 PREVIOUS = {
+    'TextLanguage': ('Язык субтитров', 'Subtitle language'),
+    'NavigationTab': ('Навигация и тексты', 'Navigation and text'),
     'GraphicsSurfaceRelief': ('Рельеф поверхностей', 'Surface relief'),
     'GraphicsHighlights': ('Блики', 'Highlights'),
     'GraphicsReflections': ('Отражения', 'Reflections'),
@@ -196,6 +284,17 @@ def row_ids():
     return [int(ids[name]) for name, _, _ in ROWS]
 
 
+def previous_values(name):
+    values = []
+    if name in PREVIOUS:
+        values.append(PREVIOUS[name])
+    if name in LANGUAGE_MENU_PREVIOUS:
+        values.append(LANGUAGE_MENU_PREVIOUS[name])
+    if name == 'TextLanguage':
+        values.append(('Язык / Language', 'Язык / Language'))
+    return values
+
+
 def stage_dll(relative, column):
     original = GAME / relative
     output = STAGE / relative
@@ -209,8 +308,8 @@ def stage_dll(relative, column):
         keys = [key for key in before if key[0] == 6 and key[1] == block] or [(6, block, 1033)]
         for key in keys:
             strings = blocks.setdefault(key, decode_block(before.get(key, b'\0' * 32)))
-            previous = PREVIOUS.get(row[0], ('', ''))[column-1]
-            assert strings[slot] in ('', row[column], previous), f'IDS collision: {i} {strings[slot]!r}'
+            previous = [pair[column-1] for pair in previous_values(row[0])]
+            assert strings[slot] in ('', row[column], *previous), f'IDS collision: {i} {strings[slot]!r}'
             strings[slot] = row[column]
     shutil.copy2(original, output)
     handle = check(begin(str(output), False))
@@ -255,7 +354,7 @@ def main():
             value = ids[i].args[1]
             assert (isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and
                     value.func.id == 'MS' and len(value.args) == 2 and
-                    tuple(arg.value for arg in value.args) in ((ru, en), PREVIOUS.get(name))), f'Pythonlancer text mismatch: {i}'
+                    tuple(arg.value for arg in value.args) in ((ru, en), *previous_values(name))), f'Pythonlancer text mismatch: {i}'
             old = ast.get_source_segment(source, value)
             if tuple(arg.value for arg in value.args) != (ru, en):
                 original = original.replace(old, f'MS({ru!r}, {en!r})', 1)

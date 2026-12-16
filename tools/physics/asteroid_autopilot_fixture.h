@@ -77,6 +77,7 @@ struct SystemManager {
     struct {Vector direction{};void SetNudgeDirection(Vector p){direction=p;}} Thrust;
 };
 struct IBehaviorManager {
+    void* ObjectDb=nullptr;
     int CurrentBehaviorIndex=2,BehaviorDirty=0;
     Behavior* BehaviorDispatchTable[20]={};
     SystemManager system;
@@ -89,6 +90,15 @@ IObjRW* ObjRwFromWatchable(IObjRW* ship){return ship;}
 IObjRW* ObjRwFromWatchable(Watchable* ship){return static_cast<IObjRW*>(ship);}
 IObjRW* PathfindOwnerObject(IBehaviorManager* owner){return owner->Sys->SelfTarget.Iface;}
 double EstimateTurnCircleApproachCost(IObjRW*,Vector,float,float){return .75;}
+
+namespace CargoAvoidance {
+bool blocked=false;
+bool FindBypass(IObjRW*,void*,unsigned,Vector const&,Vector& point) {
+    if (!blocked) return false;
+    point={500,0,-700};
+    return true;
+}
+}
 
 // Exercise the real priority dispatcher. Native obstacle detectors supply
 // their existing point/nudge results; the asteroid controller runs in full.
@@ -116,6 +126,7 @@ struct PathfindManager {
         ++nudgeQueries;*p={1,0,0};*object=nudge;return nudge?0:2;
     }
     static constexpr int ServerAsteroidManeuver=5,ServerAsteroidStrafe=6;
+    static constexpr int CargoManeuver=7;
     int SelectAvoidancePoint(Vector*,float*,int*);
     void RefreshAvoidance();
 };
@@ -234,6 +245,16 @@ inline void CheckNativePriority() {
     path.exit=false;path.Reaction.State=1;path.RefreshAvoidance();assert(path.Field_240==3);
     path.Reaction.State=3;path.Flag245=false;path.RefreshAvoidance();assert(path.Field_214==0);
     path.Flag245=true;ship.player=false;path.RefreshAvoidance();assert(path.Field_214==0);
+    CargoAvoidance::blocked=true;
+    path.RefreshAvoidance();
+    assert(path.Field_214==2 && path.Field_240==PathfindManager::CargoManeuver);
+    assert(path.Field_22C.x==500 && path.Field_23C<1);
+    path.nudge=&gate;path.RefreshAvoidance();assert(path.Field_240==4);
+    path.nudge=nullptr;path.Field_064=0;path.RefreshAvoidance();assert(path.Field_240==1);
+    path.Avoidance.available=false;path.Field_254=0;path.RefreshAvoidance();assert(path.Field_214==0);
+    path.Field_254=1;ship.player=true;PhySys::objects.clear();path.RefreshAvoidance();
+    assert(path.Field_214==0);
+    CargoAvoidance::blocked=false;
     ResetServerAsteroidAvoidance(&path,&ship);PhySys::objects.clear();
     puts("PASS native priority: gate point and nudge override active asteroid strafe; empty fields, dock exclusion, reaction, zone, NPC and disabled steering retained");
 }

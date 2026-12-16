@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бисмарк · Торговое управление</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e1b;color:#eff8ff;font:17px/1.48 system-ui,sans-serif}
+main{width:min(720px,94%);margin:7vh auto}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(20px,4vw,27px);margin:6px 0 15px}small,footer,nav{color:#a1b9cc;font-size:14px}
+article{margin:20px 0;padding:24px;border:1px solid #405978;border-top:3px solid #4bd8e9;background:linear-gradient(130deg,#142740,#141930)}
+strong{color:#73e5f5;font-weight:600;font-size:15px}p{min-height:4.7em;margin:10px 0 22px}
+select,button{font:inherit;background:#182641;color:inherit;border:1px solid #455b79;padding:7px 12px;border-radius:4px;cursor:pointer}
+section button{width:100%;margin:4px 0;text-align:left;padding:10px 14px}button:hover,button:focus-visible{border-color:#9aeaff;background:#1a3e57;outline:none}
+button.accent{color:#ffdc86;border-color:#a28b52}button:disabled{opacity:.42;cursor:default}
+kbd{color:#7edce9;padding-right:13px;font:inherit}output{color:#ffdc86}footer{margin-top:20px}#play{font-size:14px}#playing{color:#ffdc86;font-size:15px}
+</style>
+<main><header><div><small id="where"></small><h1 id="title"></h1></div>
+<select id="lang" aria-label="Язык"><option value="ru">Русский</option><option value="en">English</option></select></header>
+<nav><select id="state" aria-label="Сценарий"></select><output id="license"></output></nav>
+<article><header><strong id="actor"></strong><button id="play"></button></header><div id="playing" aria-live="polite"></div><p id="reply" aria-live="polite"></p><section id="options"></section></article>
+<footer><button id="restart"></button><span id="hint"></span></footer></main>
+<script>
+const nodes=/*GRAPH*/;
+const el=id=>document.getElementById(id);
+let current='greeting', issued=false;
+let audio=null;
+function stop(){
+ if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}
+ el('playing').textContent='';
+}
+function play(choice) {
+ stop();
+ const lang=el('lang').value;
+ const node=nodes[current];
+ const parts=choice?[choice,node]:[node];
+ function next(){
+   if(!parts.length){stop();return}
+   const part=parts.shift();
+   el('playing').textContent=part===node?'':(lang==='ru'?'Трент — ':'Trent — ')+part[lang];
+   const sound=new Audio('audio/AUDIO_CUTSCENE_'+lang.toUpperCase()+'/rm0216/'+part.clip+'.wav');
+   audio=sound;
+   sound.onended=next;
+   sound.play().catch(()=>{if(audio===sound)el('playing').textContent=lang==='ru'?'Запись недоступна':'Recording unavailable'});
+ }
+ next();
+}
+el('play').onclick=()=>audio?stop():play();
+function reset(){current='greeting';issued=false;draw()}
+function draw(){
+ stop();
+ const lang=el('lang').value, say=(ru,en)=>lang==='ru'?ru:en;
+ document.documentElement.lang=lang;
+ el('where').textContent=say('БИСМАРК  /  БАР','BISMARCK  /  BAR');
+ el('title').textContent=say('Торговое управление','Trade authority');
+ el('actor').textContent=say('Торговец','Trader');
+ el('play').textContent=say('▶ Слушать / стоп','▶ Listen / stop');
+ el('restart').textContent=say('Начать заново','Restart');
+ el('hint').textContent=say('Просмотр диалога · Ответы 1–4 · Выход по Esc','Dialogue preview · Choices 1–4 · Esc to leave');
+ const state=el('state'), selected=state.value||'ok';
+ state.replaceChildren();
+ for(const [key,text] of [['ok',say('Обычный разговор','Normal conversation')],['busy',say('Есть задание','Active assignment')],['bad_reputation',say('Недостаточная репутация','Low reputation')],['failed',say('Ошибка оформления','Issue failed')]])state.add(new Option(text,key));
+ state.value=selected;
+ el('license').textContent=issued?say('Транспорт выдан · Выбор рейса у терминала А','Transport assigned · Choose a job at terminal A'):'';
+ const node=nodes[current], options=el('options');
+ el('reply').textContent=node[lang];options.replaceChildren();
+ node.choices.forEach((c,i)=>{
+   const b=document.createElement('button'), k=document.createElement('kbd');k.textContent=String(i+1);
+   b.append(k,c[lang]); if(c.action==='start_train_courier') b.className='accent';
+   b.onclick=()=>{
+     current=c.target;
+     if(c.action && (issued || state.value!=='ok'))current=issued?'busy':state.value;
+     if(current==='issued')issued=true;
+     draw();play(c);
+   };
+   options.append(b);
+ });
+}
+el('lang').onchange=draw;el('state').onchange=reset;el('restart').onclick=reset;
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.target.tagName==='SELECT')return;
+ if(e.key==='Escape'){current=nodes[current].escape||'farewell';draw()}
+ if(/^[1-4]$/.test(e.key))el('options').children[Number(e.key)-1]?.click();
+});
+draw();
+</script></html>

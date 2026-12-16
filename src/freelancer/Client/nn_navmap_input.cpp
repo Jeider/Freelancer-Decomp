@@ -261,7 +261,7 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // 0x004939e8..0x00493aa3: nothing while the best path shows its text; else a
         // waypoint at the clicked item (not a waypoint marker) or point.
-        if (BestPathHasText()) // FUN_004c58e0
+        if (BestPathLocksWaypoints())
             return 1;
 #ifdef FREELANCER_FLSHARP
         // Port-only (FLSharp waypoint_fixes, GetHighlightedObject_Hook at 0x00493a00): the
@@ -993,7 +993,7 @@ void NeuroNetNavMap::ShowObjectTools()
     // 0x0049efc7..0x0049efef: a best path with text blocks a new one; a zone is neither
     // selectable nor a waypoint target.
     unsigned char bBestPathLocked = 0;
-    if (BestPathGetWaypointCount() > 0 && BestPathHasText()) // FUN_004c4fb0 / FUN_004c58e0
+    if (BestPathLocksWaypoints())
         bBestPathLocked = 1;
     if (bZoneHit != 0)
     {

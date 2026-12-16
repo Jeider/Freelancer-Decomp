@@ -3,7 +3,6 @@
 #include "cargo_bar_control.h" // ToolTipHoverInit / ToolTipHoverSetCaption
 #include "DALib.h"
 #include "client_environment.h"
-#include "common_iface.h"
 #include "engine/engbase.h"
 #include "game_options.h"
 #include "globals.h"
@@ -46,8 +45,7 @@ namespace
 
     bool InputAvailable()
     {
-        // Hide only the cursor drawing, not the game's control-availability
-        // flag: that flag also gates keyboard steering and throttle commands.
+        // The global cursor flag also gates keyboard steering and throttle.
         return CameraAvailable() && ClientInputIsActive() && GetForegroundWindow() == g_client.window &&
             !G_bNnScreenUp && G_ModalCaptureCount == 0 && HudGetInputFocus() == nullptr &&
             !Win3DAnyCaptured() && !IsClientServerTickPaused() && !IsClientLocationInTransition() &&
@@ -57,15 +55,15 @@ namespace
     void ReleaseCursor()
     {
         if (!Captured) return;
-        SetClientSoftwareCursor(SavedX, SavedY);
+        if (!LockedCapture) SetClientSoftwareCursor(SavedX, SavedY);
         Captured = false;
     }
 
     void EndDrag()
     {
+        ReleaseCursor();
         LockedCapture = false;
         Look.Release();
-        ReleaseCursor();
     }
 
     bool CanBeginAtCursor()
@@ -82,11 +80,14 @@ namespace
     void BeginDrag(bool locked = false)
     {
         if (!Look.Begin()) return;
-        int z = 0;
-        GetClientSoftwareCursor(&SavedX, &SavedY, &z);
         Captured = true;
         LockedCapture = locked;
-        if (!locked) OwnLeftButton = true;
+        if (!locked)
+        {
+            int z = 0;
+            GetClientSoftwareCursor(&SavedX, &SavedY, &z);
+            OwnLeftButton = true;
+        }
     }
 
     class LookButton;
@@ -169,7 +170,8 @@ namespace
 
 bool Enabled() { return Look.enabled; }
 bool BlocksMouseFlight() { return Look.enabled; }
-bool HidesCursor() { return Captured; }
+bool HidesCursor() { return Captured && !LockedCapture; }
+bool HandsFree() { return LockedCapture; }
 
 void Toggle()
 {
@@ -212,7 +214,7 @@ void Suspend()
 
 bool MouseFrame(bool read, int dx, int dy)
 {
-    EatMoveFrame = Captured;
+    EatMoveFrame = HidesCursor();
     EatReleaseFrame = false;
     if (!CameraAvailable())
     {
@@ -224,7 +226,11 @@ bool MouseFrame(bool read, int dx, int dy)
     }
     bool const left = read && (GetClientMouseButtons() & 1u) != 0;
     bool const locked = IsMouseFlightLockRequested();
-    if (Look.dragging && locked) LockedCapture = true;
+    if (Look.dragging && locked)
+    {
+        LockedCapture = true;
+        EatMoveFrame = false;
+    }
     if (read && !left)
     {
         EatReleaseFrame = OwnLeftButton;
@@ -238,23 +244,23 @@ bool MouseFrame(bool read, int dx, int dy)
         Look.waitingForRelease = left;
     }
     // Space uses the same preference as mouse flight. Wait until the activating
-    // HUD click has ended and the cursor has left UI before taking it over.
+    // HUD click has ended and the cursor has left UI before turning the head.
     if (read && locked && !left && !Look.dragging && CanBeginAtCursor())
         BeginDrag(true);
     if (Look.dragging && read)
     {
         Look.Move(float(dx), float(dy), float(G_RenderSurfaceWidth),
             GetGameOption(kGameOptInverseMouse) != 0, G_CockpitHeadTurnX, G_CockpitHeadTurnY);
-        // Restore the software position before clamp/release, so the cursor's
-        // original screen edge cannot limit how far the player turns their head.
-        SetClientSoftwareCursor(SavedX, SavedY);
+        // Only a held LMB owns the pointer. Space shares the raw motion with
+        // the normal HUD cursor, which is clamped after the head reads it.
+        if (!LockedCapture) SetClientSoftwareCursor(SavedX, SavedY);
     }
-    return EatMoveFrame || Captured;
+    return EatMoveFrame || HidesCursor();
 }
 
 bool ConsumeMouseEvent(FMouseEvent const& event)
 {
-    if (event.bMove) return Captured || EatMoveFrame;
+    if (event.bMove) return HidesCursor() || EatMoveFrame;
     if (event.ButtonIndex != 0) return false;
     if (event.Record.Byte18 == 0 && (OwnLeftButton || EatReleaseFrame))
     {
@@ -262,12 +268,7 @@ bool ConsumeMouseEvent(FMouseEvent const& event)
         OwnLeftButton = false;
         return true;
     }
-    if (event.Record.Byte18 != 0 && LockedCapture)
-    {
-        OwnLeftButton = true;
-        return true;
-    }
-    if (event.Record.Byte18 != 0 && CanBeginAtCursor())
+    if (event.Record.Byte18 != 0 && !LockedCapture && CanBeginAtCursor())
     {
         BeginDrag();
         return true;
@@ -279,14 +280,9 @@ bool UpdateHead(CockpitHeadMotion::State& head, float dt)
 {
     if (Look.enabled)
     {
-        if (!CameraAvailable()) Reset();
-        else
-        {
-            bool lane = false;
-            static_cast<IObjRW*>(GetPlayerObjRW())->is_using_tradelane(&lane);
-            if (lane || IsLetterboxVisible() || IsClientLocationInTransition()) Reset();
-            else if (!InputAvailable()) Suspend();
-        }
+        // A tradelane takes over steering, but the cockpit still owns the view.
+        if (!CameraAvailable() || IsLetterboxVisible() || IsClientLocationInTransition()) Reset();
+        else if (!InputAvailable()) Suspend();
     }
     return Look.Step(head, G_CockpitHeadTurnX, G_CockpitHeadTurnY, dt);
 }

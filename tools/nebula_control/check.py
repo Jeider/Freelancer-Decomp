@@ -34,26 +34,25 @@ struct FNebulaEffect{Manager* ExclusionMgr=nullptr;::Zone* Zone=nullptr;int Flag
 struct FNebulaVolumeExclusionAccess{
  static int Count(Manager const* m){return (int)m->Zones.size();}
  static Exclusion const* At(Manager const* m,int i){return m->Zones[i];}};
-struct FNebulaVolumeSettings{
- float Enabled=1,RenderInExclusion=0,ExclusionDensity=-1,ExclusionDensityScale=.15f;
- float VolumeSaturation=1;
- float CloudColourA[3]={-1,-1,-1},CloudColourB[3]={-1,-1,-1};
-};
+#define FDUMP(...) ((void)0)
+'''+block('struct FNebulaVolumeSettings',True)+block('FNebulaVolumeSettings DefaultSettings(')+r'''
 // Current production SettingsFor applies the user's graphics quality last.
 // It must never re-enable an explicitly disabled/excluded instance.
 void ApplyUserQuality(FNebulaVolumeSettings& s){s.Enabled=1;}
-struct FNebulaOverride{char File[64]={},Style[32]={};FNebulaVolumeSettings Settings;};
-FNebulaVolumeSettings GSettings;
+struct FNebulaOverride{char File[64]={},Style[32]={};FNebulaVolumeSettings Settings=DefaultSettings();};
+FNebulaVolumeSettings GSettings=DefaultSettings();
 std::vector<FNebulaOverride> GOverrides,GStyles;
 void ApplyPatch(FNebulaVolumeSettings* s,FNebulaOverride const& p){*s=p.Settings;}
-void DetectNebulaStyle(char* p,size_t size,const char*){strcpy_s(p,size,"edge");}
-void BaseName(char* p,size_t size,const char* file){strcpy_s(p,size,file);}
 namespace NebulaVolume{void RegisterNebula(FNebulaEffect*,const char*,bool=true);bool ShadowsDisabledAt(float const*);}
+namespace NebulaVolume{
+ bool ReplacesFillSheets(FNebulaEffect const*);
+ float ExteriorOpacity(FNebulaEffect const*,bool);
+}
 // Minimal INI adapter. The section, RGB and density handling comes from the client.
 const int MAX_PATH=260;
 namespace DALib{const int Data=0;}
 void GetFileSysPath(char* out,const char* file,int){strcpy_s(out,MAX_PATH,file);}
-struct IniSection{const char* Header;std::vector<std::pair<const char*,std::vector<float>>> Values;};
+struct IniSection{const char* Header;std::vector<std::pair<const char*,std::vector<float>>> Values;const char* Text="";};
 std::vector<IniSection> IniSections;
 struct INI_Reader{
  int H=-1,V=-1;
@@ -63,6 +62,7 @@ struct INI_Reader{
  bool is_header(const char* s){return !_stricmp(s,IniSections[H].Header);}
  bool is_value(const char* s){return !_stricmp(s,IniSections[H].Values[V].first);}
  unsigned get_num_parameters(){return IniSections[H].Values[V].second.size();}
+ const char* get_value_string(unsigned){return IniSections[H].Text;}
  float get_value_float(unsigned i){return IniSections[H].Values[V].second.at(i);}
  bool get_value_bool(unsigned i){return get_value_float(i)!=0;}
 };
@@ -138,6 +138,37 @@ int main(){
    }
  }
  puts("PASS continuous exterior fade, li_cal radii, edge slope, full immersion and legacy setting");
+ // SIG22 and LI_COL: a 3000 m enclosure and a 3200 m billboard transition.
+ // The fog overlay covers the native fill before the controller drops it.
+ FNebulaEffect field;
+ GEntries[0].Nebula=&field;
+ GEntries[0].Settings=DefaultSettings();
+ GEntries[0].Settings.ReplaceFillSheets=0;
+ GEntryCount=1;
+ for(int direction:{1,-1}){
+   float previous=direction>0 ? 1.f : 0.f;
+   for(int step=0;step<=3200;++step){
+     const int depth=direction>0 ? step : 3200-step;
+     auto& entry=GEntries[0];
+     entry.VolumeMix=ExteriorVolumeMix(1,0,depth/span,span,1);
+     entry.ExteriorAlpha=1-entry.VolumeMix;
+     assert(NebulaVolume::ExteriorOpacity(&field,false)==entry.ExteriorAlpha);
+     assert(!NebulaVolume::ReplacesFillSheets(&field));
+     assert(NebulaVolume::ExteriorOpacity(&field,true)==1);
+     const float visible=NebulaVisibility::OpacityAtDepth(depth/3000.f,0,.8f);
+     assert(visible==previous || (previous-visible)*direction>0);
+     assert(std::fabs(previous-visible)<.001f);
+     if(depth==0) assert(visible==1);
+     if(depth==1200) assert(std::fabs(visible-.5f)<1e-6f);
+     if(depth>=2400) assert(visible==0);
+     previous=visible;
+   }
+ }
+ GEntries[0].Settings.ReplaceFillSheets=1;
+ assert(NebulaVolume::ExteriorOpacity(&field,true)==GEntries[0].ExteriorAlpha);
+ GEntryCount=0;
+ assert(NebulaVolume::ExteriorOpacity(&field,true)==1);
+ puts("PASS SIG22 and LI_COL fill behind the veil, entry, exit and volume-only fallback");
  float lastSteps=12;
  for(int i=1;i<=1000;++i){
    const float steps=ExteriorStepCount(96,i*.001f,.125f);
@@ -174,7 +205,7 @@ int main(){
  FadeExclusionSkip(skip,0);assert(skip[0]==0 && skip[3]==0);
  puts("PASS continuous skip exit distance on inward, outward and tangent rays; no skip at core boundary");
  FNebulaEffect a,b;NebulaVolume::RegisterNebula(&a,"shared.ini",false);NebulaVolume::RegisterNebula(&b,"shared.ini");
- FNebulaOverride forced;strcpy_s(forced.File,"shared.ini");forced.Settings.Enabled=1;GOverrides.push_back(forced);
+ FNebulaOverride forced;strcpy_s(forced.File,"shared");forced.Settings.RenderInExclusion=0;GOverrides.push_back(forced);
  FNebulaOverride style;strcpy_s(style.File,"edge");style.Settings.Enabled=1;GStyles.push_back(style);
  assert(SettingsFor(&a).Enabled==0 && SettingsFor(&b).Enabled==1);
  puts("PASS per-instance false cannot be re-enabled by style or existing override; omitted flag defaults true");
@@ -247,6 +278,37 @@ int main(){
  v=SettingsFor(&a);assert(v.ExclusionDensity<0 && v.VolumeSaturation==1);
  assert(std::fabs(ExclusionInsideScale(&zone,medium,v)-2500.f/19800*.15f)<1e-6f);
  puts("PASS independent RGB, explicit quarter/zero density, manual fog_far fallback and reload");
+ auto& profile=GStyles[0].Settings;
+ profile.Exposure=.6f;profile.DensityScale=.8f;profile.CloudSoftness=.72f;
+ profile.CloudScaleM=100;profile.CloudScaleFogDistances=.85f;profile.DetailScale=4.2f;
+ profile.FibreClouds=1;profile.WarpScale=1.88f;profile.VeinEmission=19.2f;
+ GOverrides[0].Settings.FogColour[0]=.9f;
+ IniSections={{"TexturePanels",{{"file",{0}}},"solar\\nebula\\generic_shapes.ini"},
+              {"Clouds",{{"puff_shape",{0}}},"walker_cloud1"},
+              {"Volumetric",{{"style",{0}},{"brightness",{.5f}},{"contrast",{2}},
+                 {"density_scale",{.25f}},{"cloud_scale",{2}},{"detail_scale",{.5f}},
+                 {"vein_intensity",{2}},{"vein_frequency",{2}},{"object_fog_scale",{1.25f}},
+                 {"step_count",{1}}},"EdGe"}};
+ NebulaVolume::RegisterNebula(&a,"shared.ini");
+ v=SettingsFor(&a);
+ assert(v.FogColour[0]<0 && v.Exposure==.3f && v.DensityScale==.2f && v.CloudSoftness==.36f);
+ assert(v.CloudScaleM==200 && v.CloudScaleFogDistances==1.7f && v.DetailScale==2.1f);
+ assert(v.VeinEmission==38.4f && v.WarpScale==.94f && v.ObjectFogScale==1.25f && v.StepCount==96);
+ profile.Exposure=1;assert(SettingsFor(&a).Exposure==.5f);
+ assert(SettingsFor(&b).FogColour[0]==.9f);
+ IniSections.back().Text="missing";NebulaVolume::RegisterNebula(&a,"shared.ini");
+ assert(SettingsFor(&a).FogColour[0]==.9f);
+ IniSections.pop_back();NebulaVolume::RegisterNebula(&a,"manual.ini");
+ assert(!strcmp(GNebulae[0].DetectedStyle,"walker"));
+ IniSections.pop_back();NebulaVolume::RegisterNebula(&a,"manual.ini");
+ assert(!strcmp(GNebulae[0].DetectedStyle,"generic"));
+ strcpy_s(GStyles[0].File,"crow_exclusion");
+ IniSections={{"Volumetric",{{"style",{0}},{"fog_colour",{36.975f,61.2f,135.15f}},{"vein_emission",{11}}},"crow_exclusion"}};
+ NebulaVolume::RegisterNebula(&a,"shared.ini");v=SettingsFor(&a);
+ assert(std::fabs(v.FogColour[0]-.145f)<1e-7f && std::fabs(v.FogColour[1]-.24f)<1e-7f);
+ assert(std::fabs(v.FogColour[2]-.53f)<1e-7f && v.VeinEmission==11 && v.ObjectFogScale==1);
+ IniSections.clear();
+ puts("PASS local styles, neutral scales, hot reload, old overrides, puff/panel fallback and Sigma-13");
  puts("PASS nebula.ini shadow permission, defaults, entry/exit, volume-off and exclusion independence, reload and invalid positions");
  GOverrides.clear();GStyles.clear();GSettings.RenderInExclusion=1;
  for(auto* nebula:{&a,&b}){
@@ -255,16 +317,21 @@ int main(){
  for(auto& registered:GNebulae)registered.CameraExcluded=true;
  assert(SettingsFor(&a).Enabled==1 && SettingsFor(&b).Enabled==1);
  NebulaVolume::RegisterNebula(&a,"global.ini",false);assert(SettingsFor(&a).Enabled==0);
- FNebulaOverride legacy;strcpy_s(legacy.File,"global.ini");legacy.Settings.RenderInExclusion=0;
+ FNebulaOverride legacy;strcpy_s(legacy.File,"global");legacy.Settings.RenderInExclusion=0;
  GOverrides.push_back(legacy);assert(SettingsFor(&b).Enabled==0);
  puts("PASS global continuous exclusions inherited by independent instances; explicit opt-out still works");
 }
 '''
 code=prefix+block('struct FRegisteredNebula',True)+'std::vector<FRegisteredNebula> GNebulae;\n'
 code+=block('float Clamp(')+block('float ExclusionInsideScale(')
-code+=block('FNebulaVolumeSettings SettingsFor(')+block('void ReadNebulaParameters(')+block('void NebulaVolume::RegisterNebula(')
+code+=block('void BaseName(')+block('FNebulaOverride const* FindNebulaStyle(')
+code+=block('FNebulaVolumeSettings SettingsFor(')+block('void ReadVolumeLook(')
+code+=block('void ReadNebulaParameters(')+block('void NebulaVolume::RegisterNebula(')
 code+=block('bool CameraInsideNebulaExclusion(')+block('bool NebulaVolume::ShadowsDisabledAt(')
 code+=block('float VolumeTargetScale(')+block('float ExteriorStepCount(')+block('float ExteriorVolumeMix(')
+code+=block('struct FVolumeEntry',True)+'FVolumeEntry GEntries[1]; int GEntryCount=0;\n'
+code+=block('FVolumeEntry* FindEntry(')+block('FVolumeEntry const* FullEntry(')
+code+=block('bool NebulaVolume::ReplacesFillSheets(')+block('float NebulaVolume::ExteriorOpacity(')
 code+=block('float ExclusionSkipWeight(')+block('float ExclusionMarchScale(')
 code+=block('void FadeExclusionSkip(')+puff_probe
 code+=block('static bool IsLightCloudFile(',source=panels)

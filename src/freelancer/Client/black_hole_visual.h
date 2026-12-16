@@ -9,6 +9,11 @@ struct FThornPsys;
 bool BlackHoleVisualReplaceAttached(FClientGameobj* Host, unsigned EffectId);
 void BlackHoleVisualTick(FClientSolarGameobj* Host, float Dt);
 void BlackHoleVisualForget(FClientSolarGameobj* Host);
+#ifdef FREELANCER_RP9
+// Split point in the back-to-front opaque queue, zero when no lens needs a copy.
+float BlackHoleVisualBackgroundDistanceSq(FSpaceCamera* Camera);
+void BlackHoleVisualCaptureBackground();
+#endif
 void BlackHoleVisualDraw(FSpaceCamera* Camera);
 // Console "bh <bits>": 1 scene depth off, 2 one layer, 4 no second band family / smoke,
 // 8 no haze / vortices, 16 background not lensed (0 = all on).

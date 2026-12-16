@@ -17,6 +17,7 @@
 #include "../include/server_playerdb.h"
 #include "../include/server_savegame.h"
 #include "../include/common_misc.h"
+#include "server_train_courier.h"
 
 #include <cctype>
 #include <cmath>
@@ -281,6 +282,12 @@ namespace
     }
 }
 
+void PortConsoleResetSystemSwitch(unsigned player)
+{
+    if (!player || player == kPlayer)
+        G_bPendingSystem = false;
+}
+
 // Read by IServerImpl::SystemSwitchOutComplete: the console's destination instead of a gate's.
 bool PortConsoleTakeSystemSwitch(unsigned ShipId, unsigned& OutSystem, Vector& InOutPos, Matrix& InOutOrient)
 {
@@ -332,9 +339,15 @@ extern "C" __declspec(dllexport) int __cdecl PortConsoleServer(int Op, void* In)
         return pub::Player::ForceLand(kPlayer, *static_cast<unsigned const*>(In)) >= 0 ? kPortConsoleOk
                                                                                          : kPortConsoleFailed;
     case kPortConsoleSystem:
-        G_PendingSystem = *static_cast<FPortConsoleSystem const*>(In);
+    {
+        auto const& request = *static_cast<FPortConsoleSystem const*>(In);
+        // The client tears down the locomotive's physics as soon as we return OK.
+        if (G_bPendingSystem || !TrainConsistBeginSystemSwitch(kPlayer, request.System))
+            return kPortConsoleFailed;
+        G_PendingSystem = request;
         G_bPendingSystem = true;
         return kPortConsoleOk;
+    }
     case kPortConsoleJump:
         return Jump(*static_cast<FPortConsoleJump*>(In));
     case kPortConsoleGodmode:

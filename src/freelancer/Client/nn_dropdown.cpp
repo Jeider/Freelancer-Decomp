@@ -80,11 +80,12 @@ void NnDropdownPopup::SetPosition(float const* position)
 }
 
 bool NnDropdownPopup::Open(float left,float anchorTop,float width,
-                         std::vector<std::wstring> const& choices,int selected)
+                         std::vector<std::wstring> const& choices,int selected,ChoiceFont font)
 {
     Close();
     if (choices.empty()) return false;
     Choices_=choices;
+    Font_=font;
     Left_=left;Width_=width;Count_=int(choices.size());
     Selected_=Focused_=std::clamp(selected,0,Count_-1);
     First_=0;
@@ -114,7 +115,9 @@ void NnDropdownPopup::RefreshChoices()
         Buttons_[i]->SetOffset(Left_+Width_*.5f,y-RowHeight*.5f,0);
         Texts_[i]->SetOffset(Left_+.009f,y-.004f,0);
         Texts_[i]->SetWidth(Width_-.024f);
-        Texts_[i]->SetText(Choices_[size_t(First_+i)].c_str());
+        int const choice=First_+i;
+        if (Font_) Texts_[i]->SetFont(Font_(choice));
+        Texts_[i]->SetText(Choices_[size_t(choice)].c_str());
     }
 }
 
@@ -185,7 +188,11 @@ bool NnDropdownPopup::KeyEvent(unsigned key,unsigned char* modifiers)
 bool NnDropdownPopup::Slot18(int delta)
 {
     if (!Open_) return false;
-    if (delta) Focused_=std::clamp(Focused_+(delta>0?-1:1),0,Count_-1);
+    if (delta) {
+        int const step=delta>0?-1:1;
+        if (Count_>Capacity) First_=std::clamp(First_+step,0,Count_-Capacity);
+        Focused_=std::clamp(Focused_+step,0,Count_-1);
+    }
     RefreshChoices();
     return true;
 }

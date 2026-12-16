@@ -367,7 +367,7 @@ namespace
     class HUD_Skills final : public HUDItem, public WinControl
     {
     public:
-        bool open = true;
+        bool open = false;
 
         HUD_Skills()
         {

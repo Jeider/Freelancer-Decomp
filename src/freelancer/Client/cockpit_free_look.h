@@ -9,6 +9,7 @@ namespace CockpitFreeLook
     bool Enabled();
     bool BlocksMouseFlight();
     bool HidesCursor();
+    bool HandsFree();
     void Toggle();
     void Reset();
     void Suspend();

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TC03 · Трейдлейн</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 4vw 50px;max-width:1640px;color:#ebeff5;background:#0d1219;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font-size:clamp(23px,3vw,34px);font-weight:550;margin:0}
+span,a{color:#9ed6c4}a{text-underline-offset:4px}small{color:#aac0d5;font-size:15px}
+input{accent-color:#83dec1;vertical-align:middle}
+label{cursor:pointer;background:#202c3b;border:1px solid #394658;padding:7px 12px;border-radius:6px}
+figure{margin:18px 0;overflow:hidden;border:1px solid #333e4b;background:#181d25;border-radius:10px}
+svg{display:block;width:100%;max-height:68vh}
+svg+svg,body:has(#back:checked) svg:first-child,body:has(#lights:not(:checked)) .lamp,body:has(#fx:not(:checked)) .fx{display:none}
+body:has(#back:checked) svg+svg{display:block}
+footer{padding-top:10px;gap:20px}
+</style>
+<header>
+<h1><span>TC03</span> · Трейдлейн</h1>
+<nav>
+<label><input id="back" type="checkbox"> Встречный вид</label>
+<label><input id="lights" type="checkbox" checked> Огни</label>
+<label><input id="fx" type="checkbox" checked> Центры вспышек</label>
+</nav>
+</header>
+<figure><!-- VIEWS --></figure>
+<small>Проекция CMP в покое. Цвета огней взяты из trade_lane_ring_main. Наведи курсор на огонь, чтобы увидеть его хардпоинт. Перекрестия показывают точки запуска gf_TLR_powerout. Размер маркеров условный.</small>
+<footer>
+<a href="centre.png">Ядро крупно</a>
+<a href="side.png">Вид сбоку</a>
+<a href="reverse.png">Обратная сторона ядра</a>
+<a href="oblique.png">Общий вид под углом</a>
+<a href="native.log">Проверка в движке</a>
+</footer>
+</html>

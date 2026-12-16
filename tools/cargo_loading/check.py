@@ -33,6 +33,7 @@ SOURCES=('src/Common/common_cargo_loading.cpp','src/Common/cargo_loading_math.h'
          'tools/cargo_loading/transport_fixture.h','tools/cargo_loading/test_transport.cpp')
 SOURCES+=('tools/cargo_loading/camera_fixture.h','tools/cargo_loading/test_camera.cpp')
 SOURCES+=('tools/cargo_loading/test_transfer_equipment.cpp',)
+SOURCES+=('src/Common/cargo_avoidance.h','tools/cargo_loading/test_avoidance.cpp')
 SOURCES+=('tools/cargo_loading/spawn_fixture.h','tools/cargo_loading/test_spawn.cpp')
 SOURCES+=('src/freelancer/Client/space_scene_obj_draw.cpp','tools/cargo_loading/check_surface.py',
           'tools/cargo_loading/surface_fixture.h','tools/cargo_loading/test_surface.cpp')
@@ -82,6 +83,8 @@ def main():
             print('PASS:',name,flush=True)
         run('math_compile',args+['/W4','/WX',str(ROOT/'tools/cargo_loading/test_math.cpp'),'/Fe:test.exe'])
         run('math',[str(Path(temp)/'test.exe')])
+        run('avoidance_compile',args+['/W4','/WX',str(ROOT/'tools/cargo_loading/test_avoidance.cpp'),'/Fe:avoidance.exe'])
+        run('avoidance',[str(Path(temp)/'avoidance.exe')])
         for file in SOURCES:
             if not file.startswith('src/') or not file.endswith('.cpp'):continue
             export='COMMON_EXPORTS' if '/Common/' in file else 'SERVER_EXPORTS' if '/Server/' in file else 'CONTENT_EXPORTS' if '/Content/' in file else 'FREELANCER_EXPORTS'

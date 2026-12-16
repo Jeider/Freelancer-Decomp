@@ -1,6 +1,7 @@
 #include "solar_animation.h"
 #include "common_archetype.h"
 #include "common_cobject.h"
+#include "common_goods.h"
 #include "common_ini.h"
 #include "common_id.h"
 #include "common_animdb.h"
@@ -13,6 +14,24 @@
 #include <algorithm>
 
 namespace {
+std::map<Archetype::Root const*, SolarAnimation::StarterConfig>& StarterDefinitions()
+{ static std::map<Archetype::Root const*, SolarAnimation::StarterConfig> data; return data; }
+
+// Keep the joint in AnimDB while the magnet drives it. The same channel moves
+// the visible Key and its independent IVP body, including the return stroke.
+struct StarterChannel final : AnimDB::VChannel
+{
+    int Instance = -1;
+    float Angle = 0;
+    int GetId() const override { return Instance; }
+    void Tick(float) override
+    {
+        DALib::Engine->SetJointParams((void*)Instance, 0, &Angle);
+    }
+};
+std::map<CSolar*, StarterChannel>& Starters()
+{ static std::map<CSolar*, StarterChannel> data; return data; }
+
 std::map<Archetype::Root const*, SolarAnimation::RingConfig>& RingDefinitions()
 { static std::map<Archetype::Root const*, SolarAnimation::RingConfig> data; return data; }
 std::map<Archetype::Root const*, SolarAnimation::Config>& Definitions()
@@ -32,6 +51,44 @@ void Release(Playback& p)
 }
 bool SolarAnimation::Read(Archetype::Root const* arch, INI_Reader& r)
 {
+    if (r.is_value("satellite_starter")) {
+        StarterDefinitions()[arch].Enabled = r.get_value_bool(0);
+        return true;
+    }
+    if (r.is_value("satellite_scale")) {
+        float scale = r.get_value_float(0);
+        if (std::isfinite(scale) && scale > 0) StarterDefinitions()[arch].Scale = scale;
+        return true;
+    }
+    if (r.is_value("starter_capture_radius") || r.is_value("generator_capture_radius") ||
+        r.is_value("generator_receive_radius")) {
+        auto& c = StarterDefinitions()[arch];
+        float radius = r.get_value_float(0);
+        if (std::isfinite(radius) && radius > 0 && radius <= 100) {
+            if (r.is_value("starter_capture_radius")) c.ArrowRadius = radius;
+            else if (r.is_value("generator_capture_radius")) c.CaptureRadius = radius;
+            else c.ReceiveRadius = radius;
+        }
+        return true;
+    }
+    if (r.is_value("starter_effect") || r.is_value("starter_sound") || r.is_value("starter_fuse") ||
+        r.is_value("starter_grab_sound") || r.is_value("generator_mount_sound") ||
+        r.is_value("generator_remove_sound")) {
+        auto& c = StarterDefinitions()[arch];
+        auto* name = r.get_value_string();
+        if (r.is_value("starter_fuse")) {
+            if (name && strlen(name) < sizeof(c.Fuse)) strcpy_s(c.Fuse, name);
+            else c.Fuse[0] = 0;
+        } else {
+            unsigned id = name && *name && _stricmp(name,"none") ? CreateID(name) : 0;
+            if (r.is_value("starter_effect")) c.Effect = id;
+            else if (r.is_value("starter_grab_sound")) c.GrabSound = id;
+            else if (r.is_value("generator_mount_sound")) c.MountSound = id;
+            else if (r.is_value("generator_remove_sound")) c.RemoveSound = id;
+            else c.Sound = id;
+        }
+        return true;
+    }
     bool left = r.is_value("left_ring_anim"), right = r.is_value("right_ring_anim");
     if (left || right || r.is_value("physical_ring_anim")) {
         auto& c = RingDefinitions()[arch];
@@ -71,16 +128,56 @@ bool SolarAnimation::Read(Archetype::Root const* arch, INI_Reader& r)
 void SolarAnimation::Copy(Archetype::Root const* to, Archetype::Root const* from)
 {
     if (to == from) return;
+    auto starter = StarterDefinitions().find(from);
+    if (starter == StarterDefinitions().end()) StarterDefinitions().erase(to);
+    else StarterDefinitions()[to] = starter->second;
     auto ring = RingDefinitions().find(from);
     if (ring == RingDefinitions().end()) RingDefinitions().erase(to); else RingDefinitions()[to] = ring->second;
     auto it = Definitions().find(from);
     if (it == Definitions().end()) Definitions().erase(to); else Definitions()[to] = it->second;
 }
-void SolarAnimation::ForgetDefinition(Archetype::Root const* arch) { Definitions().erase(arch); RingDefinitions().erase(arch); }
+void SolarAnimation::ForgetDefinition(Archetype::Root const* arch)
+{
+    Definitions().erase(arch);
+    RingDefinitions().erase(arch);
+    StarterDefinitions().erase(arch);
+}
+bool SolarAnimation::GetStarterConfig(Archetype::Root const* arch, StarterConfig& c)
+{
+    auto it = StarterDefinitions().find(arch);
+    if (it == StarterDefinitions().end() || !it->second.Enabled) return false;
+    c = it->second;
+    return true;
+}
+bool SolarAnimation::SetStarterAngle(CSolar* solar, float radians)
+{
+    if (!solar || !std::isfinite(radians)) return false;
+    auto it = Starters().find(solar);
+    if (it == Starters().end()) {
+        long instance = -1;
+        if (!FindHardpoint(solar->EngineInstanceId, "HpKeyA", instance) || instance == -1 ||
+            !DALib::Engine->GetInstanceUserData((void*)instance)) return false;
+        it = Starters().try_emplace(solar).first;
+        it->second.Instance = instance;
+    }
+    it->second.Angle = std::clamp(radians, -1.57079633f, 1.57079633f);
+    // AnimDB drains its VChannel list at the end of each update.
+    AnimDB::Add(&it->second);
+    return true;
+}
+void SolarAnimation::ReleaseStarter(CSolar* solar)
+{
+    auto it = Starters().find(solar);
+    if (it == Starters().end()) return;
+    AnimDB::Rem(&it->second);
+    Starters().erase(it);
+}
 bool SolarAnimation::GetRingConfig(Archetype::Root const* arch, RingConfig& c)
 {
     auto it = RingDefinitions().find(arch);
     if (it == RingDefinitions().end()) return false;
+    // The classic ring is a static 3DB on the same solar archetype.
+    if (arch->is_loaded() && arch->get_script_index() == -1) return false;
     c = it->second;
     return c.Physical && c.Left[0] && c.Right[0];
 }
@@ -135,6 +232,7 @@ void SolarAnimation::Initialize(CSolar* obj)
 }
 void SolarAnimation::Forget(CSolar* obj)
 {
+    ReleaseStarter(obj);
     auto it = Playing().find(obj);
     if (it != Playing().end()) { Release(it->second); Playing().erase(it); }
 }

@@ -163,26 +163,6 @@ bool BaseWalkReceivePresence(unsigned sender, unsigned size, void const* data) {
 }
 
 void BaseWalkDrawNames() {
-    if (IsBase() && G_BaseWalk.bEnabled && G_BaseWalk.Player &&
-        RoomAvailable(G_BaseWalk.Room) && InputAvailable() && !G_BaseWalk.bLooking) {
-        auto* font = FindMenuFontImp("Normal");
-        if (font) {
-            static wchar_t const* labels[] = {L"\u0422\u0430\u043d\u0446\u0435\u0432\u0430\u0442\u044c", L"\u041e\u0442\u0434\u0430\u0442\u044c \u0447\u0435\u0441\u0442\u044c", L"\u041f\u044c\u044f\u043d\u0430\u044f \u043f\u043e\u0445\u043e\u0434\u043a\u0430", L"\u0421\u043a\u0440\u0435\u0441\u0442\u0438\u0442\u044c \u0440\u0443\u043a\u0438", L"\u041f\u043e\u0434\u043d\u044f\u0442\u044c \u0440\u0443\u043a\u0438"};
-            int viewport[4]; Win3DGetViewport(0xba2, viewport);
-            unsigned color = FontAtlasDrawColor(); UiOverlayPrepPipeline();
-            Win3DSetViewportRect(0, 0, static_cast<int>(G_RenderSurfaceWidth), static_cast<int>(G_RenderSurfaceHeight), __FILE__, __LINE__);
-            for (int i = 0; i < 5; ++i) {
-                FFontString text; FontStringSetText(&text, labels[i]); FontStringSetFont(&text, font);
-                FFontStringDrawOrigin origin = {};
-                origin.X = 16; origin.Y = G_RenderSurfaceHeight - 160 + i * 28;
-                origin.Scale = 230; origin.Height = 28; origin.Field10 = 1;
-                FontAtlasSetDrawColor(i == GEmoteHover ? 0xffffffff : 0xffa8e8ff);
-                FontStringDrawChildren(&origin, &text, nullptr, nullptr);
-            }
-            FontAtlasSetDrawColor(color); UiOverlayPrepPipeline();
-            Win3DSetViewportRect(viewport[0], viewport[1], viewport[2], viewport[3], __FILE__, __LINE__);
-        }
-    }
     if (!IsBase() || !GBasePeerRoom || !RoomAvailable(GBasePeerRoom)) return;
     auto* camera = GetRoomRuntimeRoomCamera(GBasePeerRoom);
     auto* font = FindMenuFontImp("Normal");

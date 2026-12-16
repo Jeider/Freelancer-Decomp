@@ -1,5 +1,13 @@
 # Blender-исходники в сфокусированном архиве
 
+**17 декабря 2026 года · четыре новых корабля, пять файлов.** Основные сцены соответствуют
+установленным анимированным CMP. Для двух «Скатов» выбраны обычный cockpit_01 и пиратский
+refit_02, для «Дикси» — LF47/09 с выступами носа. У `li_pir_elite` основная сцена совпадает
+с ingame_02. Отдельная локальная копия ingame_03 с правкой решёток и палитрой e1bd0a45
+хранит собственные привязки и остаётся вне игры. В список исключений Git добавлены четыре
+основных файла. История предыдущих решений о составе архива приведена ниже.
+Состав и проверка в [D:\work\Freelancer-Decomp\out\ship_design\source_preservation\current_results_20261217\ARCHIVE.md](D:/work/Freelancer-Decomp/out/ship_design/source_preservation/current_results_20261217/ARCHIVE.md).
+
 **5 декабря 2026 — изменён только состав отслеживаемых файлов.** В Git остаются восемь
 корабельных Blend из таблицы ниже. По последующему уточнению PNG-арты также исключены
 из Git и сохранены локально, вместе с Хасслером, бинарной историей, снимками и описями.
@@ -30,6 +38,11 @@ crown/Part* и замены последнего LOD на 794 треугольн
 
 | Модель | Архивная копия | SHA256 |
 |---|---|---|
+| bh_freighter / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\bh_freighter.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/bh_freighter.blend) | `be47e1490eef15d4fa4c2e9b610fcb147a333e63ff34bb9df611d99aa69afa04` |
+| bh_pir_freighter / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\bh_pir_freighter.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/bh_pir_freighter.blend) | `c0aa1a6a89d589f4f4dae631ede6390bbc4a29ea0abbfe825ca60b461320eaf1` |
+| li_pir_freighter / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\li_pir_freighter.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/li_pir_freighter.blend) | `66f1f59b5d86c0a7a48dfde40a7511addcf080e39f7053d1496b2433f26eea88` |
+| li_pir_elite / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\li_pir_elite.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/li_pir_elite.blend) | `4082f0496c56e7288110a478c3a65884a0532b377d171ac4e9d2fdbc0ca3f50b` |
+| li_pir_elite / offline_ingame_03 | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\li_pir_elite_offline_ingame_03.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/li_pir_elite_offline_ingame_03.blend) | `a1d3c869225fca2dde6b26fd30b032e25daffdbefcd315cab2c854a8f72a354c` |
 | rh_pir_fighter / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\rh_pir_fighter.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/rh_pir_fighter.blend) | `9d8342d36e9d9fd2703287b8f2623f4abf9cf4cb83e8fd2c60b6065398cc4249` |
 | rh_pir_freighter / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\rh_pir_freighter.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/rh_pir_freighter.blend) | `087401a5d2fa01c88d2ef548242fbb0bcdc6434260cb9ae38acb99a7214de12a` |
 | rh_pir_elite / main | [D:\work\Freelancer-Decomp\assets\design\files\out\ship_design\source_preservation\blender\rh_pir_elite.blend](D:/work/Freelancer-Decomp/assets/design/files/out/ship_design/source_preservation/blender/rh_pir_elite.blend) | `2c9630d38f49d188ac072a5e5dd94e0abf968b74e5658ffd9b144ffda3d7729a` |

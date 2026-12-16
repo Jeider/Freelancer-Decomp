@@ -1,5 +1,6 @@
 #include "cargo_loading_bridge.h"
 #include "cargo_loading.h"
+#include "solar_satellite.h"
 #include "cargo_loading_ids.h"
 #include "server_cargo_loading.h"
 #include "player_ship_transfer.h"
@@ -26,6 +27,8 @@
 #include <array>
 #include <map>
 #include <cstdio>
+#include <cstring>
+#include <io.h>
 
 extern "C" int __cdecl PlayerShipTransferBridge(PlayerShipTransfer::Packet* packet);
 
@@ -104,7 +107,11 @@ CShip* playerShip(unsigned player) {
 void vanish(FSimpleWatcher& watcher) {
     auto* o=watcher.get();if(!o)return;
     auto id=o->Id;auto* wrapper=Server_LookupLiveObject(id);
-    if(wrapper&&wrapper->Object==o)pub::SpaceObj::Destroy(id,DESTROY_NORMAL);
+    if(wrapper&&wrapper->Object==o) {
+        bool managed = o->ObjectClass==CObject::ClassLoot && CargoLoading::Managed(o);
+        pub::SpaceObj::Destroy(id,DESTROY_NORMAL);
+        if(managed)CargoLoading::Forget(id);
+    }
     watcher.watch(nullptr);
 }
 void velocity(CObject* o,Vector const& desired) {
@@ -157,7 +164,8 @@ void clearYard() {
         vanish(s.boarding);vanish(s.carrier);vanish(s.locomotive);
     }
     for(auto& s:y.vehicles){cleanup(s,restore);s.event=0;s.status=Status::Idle;s.system=0;}
-    CargoLoading::Clear();y.count=0;y.selected=0;y.boardingTarget=0;y.attempted=false;y.hasOrigin=false;
+    // vanish() forgets only this fleet's cargo. Other systems may still hold loose pods.
+    y.count=0;y.selected=0;y.boardingTarget=0;y.attempted=false;y.hasOrigin=false;
 }
 CEqObj* cargoSource(StarSystem* world, CShip* player)
 {
@@ -183,9 +191,9 @@ CEqObj* cargoSource(StarSystem* world, CShip* player)
     }
     return nearest;
 }
-CLoot* spawnCargo(State& s, StarSystem* world, FLootRecord& request)
+CLoot* spawnCargo(float mass, StarSystem* world, FLootRecord& request)
 {
-    CargoLoading::Prepare(request.Id, s.rules.mass);
+    CargoLoading::Prepare(request.Id, mass);
     world->create_loot(0, 4, &request, 1);
     auto* wrapper = Server_LookupLiveObject(request.Id);
     auto* object = wrapper && wrapper->Object && wrapper->Object->ObjectClass == CObject::ClassLoot ?
@@ -198,12 +206,24 @@ CLoot* spawnCargo(State& s, StarSystem* world, FLootRecord& request)
     }
     return object;
 }
-CShip* spawnShip(StarSystem* world,CShip* player,unsigned playerId,unsigned nickname,T const& pose,unsigned nameIds=0) {
+CLoot* spawnCargo(State& s, StarSystem* world, FLootRecord& request) {
+    return spawnCargo(s.rules.mass,world,request);
+}
+CShip* spawnShip(StarSystem* world,CShip* player,unsigned playerId,unsigned nickname,T const& pose,unsigned nameIds=0,unsigned loadout=0) {
     auto* arch=Archetype::GetShip(nickname);if(!arch)return nullptr;
     FShipCreateRequest r;r.EquipStateData=nullptr;r.MarkPlayerId=playerId;
     r.ObjId=CFLIDMaker::GetInstance()->AllocateObjectID();r.ArchetypeNickname=arch->Nickname.Id;
     Transform p=native(pose);r.Position=p.Translation;Server_MatrixToQuat(r.Orientation,p.Rotation);
     r.Velocity={0,0,0};r.HitPts=-1;
+    if(loadout) {
+        EquipDescVector equipment;
+        if(pub::GetLoadout(equipment,loadout)!=0)return nullptr;
+        for(auto* item=equipment.Begin;item!=equipment.End;++item) {
+            EquipDesc copy(*item);
+            copy.set_id(r.EquipIds.CreateEquipID());
+            r.Equipment.add_equipment_item(copy,false);
+        }
+    }
     FmtStr name,empty;name.begin_mad_lib(nameIds?nameIds:arch->IdsName);name.end_mad_lib();int rep=-1;
     if(pub::Reputation::Alloc(rep,empty,name)!=0)return nullptr;
     pub::Reputation::SetAttitude(rep,player->VibeId,1);pub::Reputation::SetAttitude(player->VibeId,rep,1);
@@ -369,7 +389,7 @@ CETractor* holding(CShip* player,CLoot*& cargo) {
         auto* o=Server_LookupLiveObject(id);
         if(o&&o->Object&&o->Object->ObjectClass==CObject::ClassLoot) {
             auto* c=static_cast<CLoot*>(o->Object);
-            if(CargoLoading::Managed(c)){cargo=c;return t;}
+            if(CargoLoading::Managed(c) && !SolarSatellite::isGenerator(c->container_arch())){cargo=c;return t;}
         }
     }
     return nullptr;
@@ -470,9 +490,22 @@ void tick(State& s,CShip* player,CargoLoadingTest::Packet& p) {
 #include "cargo_route_runtime.inl"
 }
 
+#include "solar_satellite.inl"
+
 extern "C" __declspec(dllexport) int __cdecl CargoRouteBridge(CargoRoute::Packet* p) {
     if(!p || p->size!=sizeof(*p) || p->version!=5 || !SinglePlayer())return 0;
     return routeDispatch(*p);
+}
+
+bool CargoRouteSystemSwitch(unsigned player, unsigned system, bool arriving) {
+    auto& r=routeRuntime();
+    if(r.owner!=player)return true;
+    if(!arriving && r.saved.fleet.inTransit)return false;
+    CargoRoute::Packet packet;
+    packet.player=player;
+    packet.system=system;
+    packet.command=arriving?CargoRoute::Command::JumpEnd:CargoRoute::Command::JumpBegin;
+    return routeDispatch(packet)!=0;
 }
 
 extern "C" __declspec(dllexport) int __cdecl CargoLoadingTestBridge(CargoLoadingTest::Packet* p) {
@@ -632,6 +665,12 @@ bool CargoRoutePrepareSave(unsigned player) {
     }
     return true;
 }
+CargoServiceAnimation CargoRouteAnimation() {
+    auto& r=routeRuntime();
+    auto* port=r.config.animatedService(r.saved);
+    if(!r.owner || r.critical || !port)return {};
+    return {CreateID(port->object.c_str()),port->serviceStart.c_str(),port->serviceEnd.c_str()};
+}
 void CargoRouteAnimate(float dt) {
     // Terminal motion uses the simulation clock, not the one-second mission heartbeat.
     if(!std::isfinite(dt) || dt<=0)return;
@@ -653,7 +692,7 @@ int CargoLoadingShipTransfer(PlayerShipTransfer::Packet* p,int phase) {
     auto* player=playerShip(p->player);
     if(!player)return 0;
     if(phase==2) {
-        if(s.leaving && routeRuntime().pendingContract.instance)routeCancelExchange();
+        if(s.leaving && routeRuntime().pendingChoice.ship)TradeShipyard::cancelExchange();
         s.leaving=false;
         return 1;
     }
@@ -685,7 +724,7 @@ int CargoLoadingShipTransfer(PlayerShipTransfer::Packet* p,int phase) {
     s.leaving=false;
     if(p->returning) {
         s.onboard=0;s.parkingPending=true;
-        if(!routeRuntime().pendingContract.instance)parkTransport(s,player);
+        if(!routeRuntime().pendingChoice.ship)parkTransport(s,player);
     } else {
         vanish(s.boarding);s.onboard=player->Id;
         if(s.parkedCoupled && CargoLoading::Settings(s.vehicleArch).trailer) {

@@ -8,4 +8,5 @@ void UpdateManifest(WinControl* host);
 void UpdateHud(WinControl* host, bool visible);
 void DrawHud(WinControl* host);
 bool Service(CargoLoadingTest::Packet& request);
+bool StarterContact(Vector& point);
 }

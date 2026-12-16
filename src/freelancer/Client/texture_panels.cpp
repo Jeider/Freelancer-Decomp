@@ -10,6 +10,7 @@
 #include "texture_panels.h"
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"
+#include "ring_crest.h"
 #endif
 
 #include "DALib.h"
@@ -481,6 +482,8 @@ FTexturePanels::FTexturePanels()
     RingLayerCell = 0.0f;
     RingLayerDensity = 1.0f;
     RingLayerOrbit = 0.0f;
+    RingLayerStretch = 0.0f;
+    RingLayerWidth = 1.0f;
     RingLayerBodyClear = 0.0f;
 #endif
     DetailTileU = 10.0f;
@@ -919,7 +922,15 @@ namespace
             if (Rel < 0.0)
                 Rel += Pi2;
             int const Centre = static_cast<int>(std::floor(Rel / BinWidth));
-            int const Span = static_cast<int>(std::ceil((R / RMid) / BinWidth)) + 1;
+            // A fast stream shears across a cell over time. The centre's phase alone
+            // can otherwise exclude even a puff directly in front of the camera.
+            double Arc = R / RMid;
+            if (This->RingLayerStretch > 0)
+            {
+                double const Shear = std::fabs(Phi(RStart) - Phi(RMid));
+                Arc = R >= RStart ? Pi2 : (std::min)(Pi2, std::asin(R / RStart) + Shear);
+            }
+            int const Span = static_cast<int>(std::ceil(Arc / BinWidth)) + 1;
             bool const bAll = 2 * Span + 1 >= Na;
             int const Visits = bAll ? Na : 2 * Span + 1;
             for (int Visit = 0; Visit < Visits; ++Visit)
@@ -1500,7 +1511,7 @@ void FTexturePanels::DrawPuffs(void* Camera, float LayerOpacity)
     G_CloudsLightZone = Zone;
 #endif
     for (FTexturePanelsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
-        TexturePanelDrawClouds(N->Clouds, Camera, nullptr, LayerOpacity);
+        TexturePanelDrawClouds(N->Clouds, Camera, nullptr, LayerOpacity, this);
 #ifdef FREELANCER_PARTICLE_FX
     G_CloudsLightZone = nullptr;
 #endif
@@ -1549,6 +1560,8 @@ void FTexturePanels::Load(char const* IniPath,
     RingLayerCell = 0.0f;
     RingLayerDensity = 1.0f;
     RingLayerOrbit = 0.0f;
+    RingLayerStretch = 0.0f;
+    RingLayerWidth = 1.0f;
     RingLayerBodyClear = 0.0f;
 #endif
 
@@ -1646,6 +1659,12 @@ void FTexturePanels::Load(char const* IniPath,
                         RingLayerDensity = Reader.get_value_float(0);
                     else if (Reader.is_value("orbit_speed"))
                         RingLayerOrbit = Reader.get_value_float(0);
+                    else if (Reader.is_value("orbit_stretch"))
+                    {
+                        RingLayerStretch = std::fmin(4.0f, std::fmax(0.0f, Reader.get_value_float(0)));
+                        if (Reader.get_num_parameters() > 1)
+                            RingLayerWidth = std::fmin(4.0f, std::fmax(0.05f, Reader.get_value_float(1)));
+                    }
                     else if (Reader.is_value("body_clear"))
                         RingLayerBodyClear = Reader.get_value_float(0);
                 }
@@ -1899,12 +1918,45 @@ namespace
     struct FCloudQuad
     {
         float Depth;
-        unsigned Diffuse;
+        unsigned Diffuse[6];
         void* Texture; // the puff shape's texture (a [Clouds] may mix shapes of several)
         float Pos[6][3];
         float U[6];
         float V[6];
     };
+
+#ifdef FREELANCER_RP9
+    void AppendCrest(std::vector<FCloudQuad>& Quads, RingCrest::FMesh const& Mesh,
+                     FTexShape const* Shape, unsigned Diffuse)
+    {
+        void* const Texture = TexShapeGetGpuHandle(Shape, 0);
+        for (int I = 0; I < RingCrest::Steps; ++I)
+        {
+            for (int J = 0; J < RingCrest::Strips; ++J)
+            {
+                auto const& A = Mesh[I][J];
+                auto const& B = Mesh[I + 1][J];
+                auto const& C = Mesh[I + 1][J + 1];
+                auto const& D = Mesh[I][J + 1];
+                if (A.Opacity + B.Opacity + C.Opacity + D.Opacity == 0.0f)
+                    continue;
+                RingCrest::FPoint const* const Points[] = {&A, &B, &C, &C, &D, &A};
+                FCloudQuad& Quad = Quads.emplace_back();
+                Quad.Depth = -0.25f * (A.Pos.Z + B.Pos.Z + C.Pos.Z + D.Pos.Z);
+                Quad.Texture = Texture;
+                for (int K = 0; K < 6; ++K)
+                {
+                    auto const& P = *Points[K];
+                    unsigned const Alpha = static_cast<unsigned>((Diffuse >> 24) * P.Opacity);
+                    Quad.Diffuse[K] = (Diffuse & 0x00ffffff) | (Alpha << 24);
+                    memcpy(Quad.Pos[K], &P.Pos, sizeof(Quad.Pos[K]));
+                    Quad.U[K] = Shape->U0 + P.U * (Shape->U1 - Shape->U0);
+                    Quad.V[K] = Shape->V0 + P.V * (Shape->V1 - Shape->V0);
+                }
+            }
+        }
+    }
+#endif
 
     bool CloudsSorted()
     {
@@ -2016,7 +2068,8 @@ namespace
 // .text:00551500..0055240d (__thiscall, RET 8): this = the clouds object, arg1 = the camera,
 // arg2 = the exclusion manager handed to FUN_005513b0. No null tests anywhere: not on the camera,
 // its orientation, the pipeline, the vertex-buffer manager, the puff table or a puff.
-void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx, float LayerOpacity)
+void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* ExclusionCtx, float LayerOpacity,
+                            FTexturePanels const* Ring)
 {
     unsigned char* const B = Clouds->Raw;
     ICamera* const Cam = static_cast<ICamera*>(Camera);
@@ -2054,6 +2107,31 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
     // transform (rotation, then position); a local (0, 0, 1).
     FTransform CamXform;
     memcpy(&CamXform, Cam->GetOrientation(), sizeof(CamXform));
+#if defined(FREELANCER_RP9) && defined(FREELANCER_PARTICLE_FX)
+    // Same frame as RingLayerUpdate. In local coordinates its normal is -Y.
+    static int const PuffLayer = NomadConfigInt("Render", "ring_puff_layer", 1);
+    uint64_t const* Keys = nullptr;
+    if (PuffLayer && Ring && Ring->RingLayerStretch > 0 && Ring->Zone)
+    {
+        auto const Slots = RingLayerSlots().find(Clouds);
+        if (Slots != RingLayerSlots().end() && Slots->second.size() == *reinterpret_cast<unsigned*>(B + 0xc))
+            Keys = Slots->second.data();
+    }
+    bool const Stream = Keys != nullptr;
+    FVector RingAxis = {}, RingCentre = {};
+    if (Stream)
+    {
+        FTransform ZoneXf;
+        ZoneToTransform(*Ring->Zone, ZoneXf);
+        FVector Axis = {0, Ring->RingLayerOrbit < 0 ? 1.0f : -1.0f, 0};
+        FVector WorldAxis;
+        CloudsMath()->Rotate(WorldAxis, ZoneXf, Axis);
+        CloudsMath()->InverseRotate(RingAxis, CamXform, WorldAxis);
+        CloudsMath()->InverseTransform(RingCentre, CamXform, ZoneXf.Translation);
+    }
+#else
+    constexpr bool Stream = false;
+#endif
     FVector UnitZ = {0.0f, 0.0f, 1.0f};
 
     // 0x005515a7..0x005515bd: W = I3DMathEngine::Rotate (+0x30)(CamXform, (0, 0, 1)).
@@ -2237,9 +2315,14 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
                 bMixedTextures = true;
         }
     }
-    bool const bSortPuffs = CloudsSorted() || bMixedTextures;
+    bool const bSortPuffs = Stream || CloudsSorted() || bMixedTextures;
     bool const bSmoothFade = CloudsSmoothFade();
     std::vector<FCloudQuad> Quads;
+#ifdef FREELANCER_RP9
+    // Reserve for the nearby cells, never for the whole slot table.
+    if (Stream)
+        Quads.reserve(*reinterpret_cast<unsigned*>(B + 0x14) * RingCrest::Steps * RingCrest::Strips);
+#endif
     FCloudsPortParams const* const PortParams = NebulaCloudsPortParams(Clouds);
     bool const bFarFade = PortParams != nullptr && PortParams->FarFadeEnd > 0.0f;
     bool const bIndividual = (PortParams != nullptr && PortParams->bIndividualFacing)
@@ -2289,11 +2372,13 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
         *reinterpret_cast<float*>(Puff + 0x54) = static_cast<float>(Depth);
 
         // 0x00551bef..0x00551bfa: TEST AH,5 / JNP -> skipped only when ordered less than +0xe4.
-        if (Depth < NearLo)
+        // A crest may extend past the eye while its centre is already behind it.
+        // Apply its near fade at each vertex, keeping the sphere fade at the centre.
+        if (!Stream && Depth < NearLo)
             continue;
         // 0x00551c00..0x00551c0c: TEST AH,0x41 / JNE -> the sphere fade runs only when strictly
         // greater than the ahead threshold.
-        if (Depth > AheadThreshold)
+        if (Stream || Depth > AheadThreshold)
         {
             // 0x00551c12..0x00551c85: D = (0, 0, -(+0xb8)) - VP (FUN_00423b60); its squared
             // length (z*z + y*y) + x*x, kept on the FPU and also stored as a float.
@@ -2354,11 +2439,11 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
         float const Size = *reinterpret_cast<float*>(Puff + 0x18);
         float Alpha2 = Alpha;
         float const PuffDepth = *reinterpret_cast<float*>(Puff + 0x54);
-        if (PuffDepth <= NearLo)
+        if (!Stream && PuffDepth <= NearLo)
             continue;
         // 0x00551d43..0x00551d67: TEST AH,5 / JP -> the near ramp runs only when ordered less than
         // +0xe8.
-        if (PuffDepth < NearHi)
+        if (!Stream && PuffDepth < NearHi)
         {
 #ifdef FREELANCER_PARTICLE_FX
             if (bSmoothFade)
@@ -2515,6 +2600,24 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
         if (Shape == nullptr)
             continue;
 
+#if defined(FREELANCER_RP9) && defined(FREELANCER_PARTICLE_FX)
+        if (Stream)
+        {
+            RingCrest::FMesh Mesh;
+            unsigned const Seed = static_cast<unsigned>(RingHash(Keys[I]));
+            if (RingCrest::Build(Mesh, VP, RingCentre, RingAxis, Size * Ring->RingLayerStretch,
+                                 Size * Ring->RingLayerWidth, Seed))
+            {
+                RingCrest::Fade(Mesh, NearLo, NearHi);
+                size_t const Start = Quads.size();
+                AppendCrest(Quads, Mesh, Shape, Diffuse);
+                if (Quads.size() != Start)
+                    ++G_CloudsPuffsDrawn;
+            }
+            continue;
+        }
+#endif
+
         // 0x00552027..0x00552141: SP = P * size, SQ = Q * size (FUN_00411d60);
         // C0 = (VP - SQ) - SP, C1 = (VP + SQ) - SP, C2 = (VP + SQ) + SP, C3 = (VP - SQ) + SP
         // (FUN_00423b60 / FUN_00423b30).
@@ -2601,10 +2704,10 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
         {
             FCloudQuad Quad;
             Quad.Depth = PuffDepth;
-            Quad.Diffuse = Diffuse;
             Quad.Texture = TexShapeGetGpuHandle(Shape, 0);
             for (int Vert = 0; Vert < 6; ++Vert)
             {
+                Quad.Diffuse[Vert] = Diffuse;
                 memcpy(Quad.Pos[Vert], Pos[Vert], sizeof(Quad.Pos[Vert]));
                 Quad.U[Vert] = Us[Vert];
                 Quad.V[Vert] = Vs[Vert];
@@ -2639,15 +2742,18 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
     // textures brought the puffs here; written in one lock as the retail loop would.
     if (bSortPuffs && !Quads.empty())
     {
-        if (CloudsSorted())
+        if (Stream || CloudsSorted())
             std::sort(Quads.begin(), Quads.end(),
                       [](FCloudQuad const& A, FCloudQuad const& Bq) { return A.Depth > Bq.Depth; });
         else
             std::stable_sort(Quads.begin(), Quads.end(),
                              [](FCloudQuad const& A, FCloudQuad const& Bq) { return A.Texture < Bq.Texture; });
-        bLocked = 1;
-        if (DALib::VertexBuffer->LockVertexMemory(0x142, static_cast<unsigned int>(VertTotal), &Desc) == GR_OK)
+        // A stream expands into several patches per puff. The retail upper
+        // bound of six vertices per slot only applies to ordinary clouds.
+        unsigned const Needed = Stream ? static_cast<unsigned>(Quads.size()) * 6 : static_cast<unsigned>(VertTotal);
+        if (DALib::VertexBuffer->LockVertexMemory(0x142, Needed, &Desc) == GR_OK)
         {
+            bLocked = 1;
             unsigned const Fvf = static_cast<unsigned>(Desc.Listing.Fvf);
             unsigned char* const Base = (unsigned char*)Desc.Vertices;
             int const NormalBytes = (Fvf & 0x10) != 0 ? 0xc : 0;
@@ -2660,7 +2766,7 @@ void TexturePanelDrawClouds(FNebulaClouds* Clouds, void* Camera, void* Exclusion
                 for (int Vert = 0; Vert < 6; ++Vert)
                 {
                     memcpy(Out, Quad.Pos[Vert], sizeof(Quad.Pos[Vert]));
-                    *reinterpret_cast<unsigned*>(Out + PosBytes) = Quad.Diffuse;
+                    *reinterpret_cast<unsigned*>(Out + PosBytes) = Quad.Diffuse[Vert];
                     float* const OutUv = reinterpret_cast<float*>(Out + PosBytes + DiffBytes);
                     OutUv[0] = Quad.U[Vert];
                     OutUv[1] = Quad.V[Vert];

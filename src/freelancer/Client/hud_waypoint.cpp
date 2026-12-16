@@ -10,6 +10,7 @@
 #include "player_route.h"
 
 #include "best_path.h"
+#include "cargo_route_ids.h"
 #include "character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
 #include "client_gameobj.h"         // FClientGameobj, FClientSolarGameobj (FUN_005475b0)
 #include "client_objdb.h"           // ClientObjDb_RegisterGameobj (FUN_00540c30)
@@ -263,6 +264,19 @@ void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                                       static_cast<double>(Dx) * Dx;
                     if (Sq < kBestPathMatchSq)
                     {
+                        // A freight marker selected before its object streamed in
+                        // can still be the current target at exactly the same spot.
+                        if (i == Index && Record->Marker.MadLibId == CargoRouteIds::Objective)
+                        {
+                            IObjRW* const Object = BestPathWaypointResolveObject(Record);
+                            if (Object)
+                            {
+                                unsigned const ObjectId = Object->get_id();
+                                ReleaseWaypointObject(Waypoint);
+                                SendTargetCommand(ObjectId);
+                                return;
+                            }
+                        }
                         bFound = true;
                         break;
                     }

@@ -16,6 +16,8 @@ VIEWS = {'study':HERO, 'clay':HERO, 'distance':HERO,
          'front':(0,-1,0), 'side':(1,0,0), 'top':(0,0,1), 'bottom':(0,0,-1),
          'back':(0,1,0), 'reverse':(-.65,1,-.38)}
 ANGLES = {'D122':(.84,-1,.85), 'D130':(.14,-1,.56), 'D136':(.3,-1,.66), 'D139':(.52,-1,.33)}
+LARGE = {'D145':(-.72,-1,.53), 'D181':(-.72,-1,.48),
+         'D176':(-.33,-1,.43), 'D202':(.65,-1,.46), 'pipe':(-.72,-1,.53)}
 
 
 def digest(path):
@@ -84,7 +86,7 @@ def mesh(part,col,mat):
 
 def aim(camera, direction):
     delta = Vector(direction).normalized()
-    camera.location = delta*115
+    camera.location = delta*(420 if camera.type=='CAMERA' and camera.data.ortho_scale>100 else 115)
     camera.rotation_euler = (-delta).to_track_quat('-Z','Y').to_euler()
 
 
@@ -133,10 +135,15 @@ def setup(data):
     lens = bpy.data.cameras.new('Comparison')
     lens.type = 'ORTHO'
     lens.ortho_scale = 67
+    if data['id'] in LARGE:
+        long_model = data.get('length')==200 or data['id'] in ('D145','D181','pipe')
+        lens.ortho_scale = 225 if long_model else 152
+        scene.render.resolution_x = scene.render.resolution_y = 1200
+        scene.cycles.samples = 12
     camera = bpy.data.objects.new(lens.name,lens)
     studio.objects.link(camera)
     scene.camera = camera
-    aim(camera,HERO)
+    aim(camera,LARGE.get(data['id'],HERO))
     camera.hide_set(True)
     for area in bpy.context.screen.areas:
         if area.type=='VIEW_3D':
@@ -148,7 +155,7 @@ def setup(data):
             view.shading.light = 'STUDIO'
             rv = view.region_3d
             rv.view_rotation = camera.rotation_euler.to_quaternion()
-            rv.view_distance = 57
+            rv.view_distance = lens.ortho_scale*.85 if data['id'] in LARGE else 57
             rv.view_location = (0,0,0)
             rv.view_perspective = 'ORTHO'
     return gpu
@@ -187,6 +194,7 @@ def verify(data):
 def render(folder,scene,views):
     clay = bpy.data.materials.new('Silhouette')
     clay.diffuse_color = (.42,.474,.53,1)
+    zoom = scene.camera.data.ortho_scale
     for view in views:
         low = view=='distance'
         for key in ('LOD0','LOD1'):
@@ -194,7 +202,14 @@ def render(folder,scene,views):
             col.hide_viewport = col.hide_render = (key=='LOD1')!=low
         bpy.context.view_layer.material_override = clay if view=='clay' else None
         scene.view_settings.exposure = -1.38 if view=='clay' else 0.
-        aim(scene.camera,ANGLES.get(folder.name,(-.83,-1,.65)) if view=='angle' else VIEWS[view])
+        direction = ANGLES.get(folder.name,(-.83,-1,.65)) if view=='angle' else VIEWS[view]
+        if folder.name in LARGE:
+            if view in ('study','distance','clay','beauty'):
+                direction = LARGE[folder.name]
+            if view=='reverse':
+                direction = -Vector(LARGE[folder.name])
+            scene.camera.data.ortho_scale = 252 if view in ('scale','front','side','top') else zoom
+        aim(scene.camera,direction)
         scene.render.filepath = str(folder/(view+'.png'))
         bpy.ops.render.render(write_still=True)
 
@@ -204,8 +219,9 @@ def run(code,args):
     path = folder/(code+'.blend')
     report = folder/'scene.json'
     data = json.loads((folder/'geometry.json').read_text('utf8'))
-    if 'series' in args:
+    if 'series' in args or 'industrial' in args:
         data['collision'] = json.loads((folder/'sur.json').read_text('utf8'))
+    if 'series' in args:
         # Match the native diagonal on twisted plates at both levels.
         for key in ('LOD0','LOD1'):
             for part in data[key]:
@@ -228,18 +244,39 @@ def run(code,args):
     counts = verify(data)
     record = dict(id=code,sha256=digest(path),reopened=True,gpu=gpu,triangles=counts)
     record['geometry_sha256'] = digest(folder/'geometry.json')
-    if 'series' in args:
+    if 'series' in args or 'industrial' in args:
         record['sur_mesh_sha256'] = digest(folder/'sur.json')
     report.write_text(json.dumps(record,indent=2),encoding='utf8')
     print(record,flush=True)
     views = list(VIEWS)+['angle'] if 'full' in args else [v for v in args if v in VIEWS or v=='angle']
     if views:
         render(folder,scene,views)
+        if 'beauty' in views:
+            record['beauty_sha256'] = digest(folder/'beauty.png')
+            report.write_text(json.dumps(record,indent=2),encoding='utf8')
 
 
 args = sys.argv[sys.argv.index('--')+1:]
+if 'large' in args:
+    OUT = OUT.parent/'round_02'
+    IDS = tuple(code for code in LARGE if code!='pipe')
+    VIEWS['scale'] = LARGE['pipe']
+    if 'pipe' in args:
+        ref = json.loads((Path.cwd()/'pipe_view.json').read_text('utf8'))
+        setup(ref)
+        (OUT/'pipe').mkdir(exist_ok=True)
+        render(OUT/'pipe',bpy.context.scene,['scale','front','side','top'])
+        if not any(code in args for code in IDS):
+            IDS = ()
 if 'series' in args:
     OUT = OUT.parents[1]/'release_01/models'
     IDS = tuple(f'D{n}' for n in range(97,145))
+if 'industrial' in args:
+    OUT = OUT.parents[1]/'release_02/models'
+    release = json.loads((OUT.parent/'release.json').read_text('utf8'))
+    IDS = tuple(row['name'] for row in release['models'])
+    LARGE.update({row['name']:tuple(row['camera']) for row in release['models']})
+    VIEWS['scale'] = LARGE['pipe']
+    VIEWS['beauty'] = HERO
 for code in [v for v in args if v in IDS] or IDS:
     run(code,args)

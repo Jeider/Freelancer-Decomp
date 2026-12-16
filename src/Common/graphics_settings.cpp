@@ -87,8 +87,7 @@ namespace
                 bool saved=canSave;
                 for (int i=0;i<GraphicsSettings::Count;++i)
                 {
-                    // Keep frame pacing independent of the effect-quality profile.
-                    if (i==GraphicsSettings::VSync || i==GraphicsSettings::FpsLimit) continue;
+                    if (GraphicsSettings::PresetValue(i,0)<0) continue;
                     Active[i]=Configured[i]=gpu.Type==GraphicsAdapter::Integrated ? GraphicsSettings::Minimum(i) : GraphicsSettings::Default(i);
                     char value[16];sprintf_s(value,"%d",Active[i]);
                     if (canSave && !WritePrivateProfileStringA("Graphics",GraphicsSettings::Key(i),value,path)) saved=false;

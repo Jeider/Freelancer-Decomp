@@ -17,6 +17,18 @@ static_assert(sizeof(SolarAnimationCommand) == 112, "animation wire extension");
 
 namespace SolarAnimation
 {
+struct StarterConfig
+{
+    bool Enabled = false;
+    unsigned Effect = 0, Sound = 0;
+    char Fuse[96]{};
+    unsigned GrabSound = 0, MountSound = 0, RemoveSound = 0;
+    float Scale = 1;
+    float ArrowRadius = 3, CaptureRadius = 20, ReceiveRadius = 20;
+};
+COMMON_API bool GetStarterConfig(Archetype::Root const*, StarterConfig&);
+COMMON_API bool SetStarterAngle(CSolar*, float radians);
+COMMON_API void ReleaseStarter(CSolar*);
 struct RingConfig
 {
     bool Physical = false;

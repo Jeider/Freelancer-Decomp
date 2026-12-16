@@ -67,6 +67,22 @@ step = 0, eberbach
 step = 1, freeport
 '''
 
+WADERN_TEMPLATE = '''[Route]
+nickname = rh_wadern_delivery
+revision = 1
+employer = tr_grp_rh
+base = rh_biz_01_base
+vehicle = ge_transport_player
+capacity = 2
+reward = 15000
+title = 238481
+description = 238482
+step = 0, bismarck
+step = 1, wadern
+step = 0, wadern
+step = 1, bremen
+'''
+
 LOT_TEMPLATE = '''[Lot]
 commodity = {commodity}
 source = {source}
@@ -88,6 +104,8 @@ lift = 0, 20, 0
 half = 12, 8, 15'''
 
 GAS_MINER_INTAKE = '''half = 25, 6, 19'''
+
+FOUNDRY_INTAKE = '''half = 14, 14, 10'''
 
 PORT_TEMPLATE = '''[Port]
 nickname = {nickname}
@@ -271,4 +289,26 @@ class EberbachDelivery(TerminalRoute):
             self.bismarck(terminals, berth=(0, 60, 0)),
             eberbach,
             self.terminal(terminals, 'sig13_05_base', 'freeport', 238480),
+        )
+
+
+class WadernDelivery(TerminalRoute):
+    TEMPLATE = WADERN_TEMPLATE
+    LOTS = (
+        Lot('comm_basic_water', 'bismarck', 'wadern', 2),
+        Lot('comm_scrap_metal', 'wadern', 'bremen', 2),
+    )
+
+    def __init__(self, terminals):
+        wadern = Port('wadern', 'rh_biz', 'rh_biz_51', 238483, (5000, 0, 40000),
+                      intake=FOUNDRY_INTAKE, source_hardpoints=('HpCargo01', 'HpCargo05'),
+                      terminal_slots=(
+                          ('HpFoundry01', 'HpFoundry01_inside', 'HpFoundry01_hidden'),
+                          ('HpFoundry02', 'HpFoundry02_inside', 'HpFoundry02_hidden'),
+                      ),
+                      travel_seconds=1.1, lift_seconds=2.2)
+        self.ports = (
+            self.bismarck(terminals, berth=(0, 60, 0)),
+            wadern,
+            self.terminal(terminals, 'rh_biz_02_base', 'bremen', 238474),
         )

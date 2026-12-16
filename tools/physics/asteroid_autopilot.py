@@ -83,11 +83,13 @@ def check():
     source='\n'.join(line for line in source.splitlines() if not line.startswith('#include'))
     gate=checks.function('src/include/common_pathfind.h','bool IsCruiseUnobstructed() const')
     header=(ROOT/'src/include/common_pathfind.h').read_text()
-    kind='\n'.join(line for line in header.splitlines() if 'static constexpr int ServerAsteroid' in line)
+    kind='\n'.join(line for line in header.splitlines()
+                   if 'static constexpr int ServerAsteroid' in line or 'static constexpr int CargoManeuver' in line)
     gate='struct CruiseGate {int Field_214=0,Field_240=0; struct {int HasContact=0;} Avoidance; struct {int State=3;bool bInReaction=false;} Reaction;'+kind+gate+'};'
     main='''int main(){CheckRuntime();CheckNativePriority();CruiseGate gate;assert(gate.IsCruiseUnobstructed());
         gate.Field_214=2;gate.Field_240=CruiseGate::ServerAsteroidManeuver;assert(!gate.IsCruiseUnobstructed());
         gate.Field_240=CruiseGate::ServerAsteroidStrafe;assert(gate.IsCruiseUnobstructed());
+        gate.Field_240=CruiseGate::CargoManeuver;assert(!gate.IsCruiseUnobstructed());
         gate.Field_214=0;assert(gate.IsCruiseUnobstructed());gate.Avoidance.HasContact=1;assert(!gate.IsCruiseUnobstructed());
         puts("PASS production cruise gate: cruise allowed during strafe, blocked during emergency, restored on release, native contacts retained");}'''
     input_code=checks.function('src/Common/common_behaviormanager.cpp',

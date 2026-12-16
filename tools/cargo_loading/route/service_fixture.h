@@ -3,6 +3,8 @@
 #include "cargo_route_save.h"
 #include "train_courier_bridge.h"
 #include <fstream>
+#include <io.h>
+#include <cstring>
 #include "common_id.h"
 #include <cassert>
 #include <cstdio>
@@ -34,7 +36,9 @@ struct CShip {
         }
     } EquipManager;
     void get_equip_desc_list(EquipDescVector&) {}
-    unsigned Id=10,PhysicsSystemId=0;
+    unsigned Id=10,PhysicsSystemId=0,arch=0;
+    CShip* get_archetype(){return this;}
+    unsigned get_id(){return arch;}
     Vector WorldPosition{};
     bool jumping=false;
     bool is_jumping() const {return jumping;}
@@ -51,50 +55,81 @@ struct FSimpleWatcher {
 struct YardState {
     unsigned system=0,onboard=10,vehicleArch=0,vehicle=0,parkedPose=0;
     bool parkedCoupled=false,parkingPending=false,leaving=false;
-    FSimpleWatcher active,boarding,carrier;
+    unsigned owner=0,rules=0,mounted=0,total=0;
+    struct {void reset(){}} releaseDwell;
+    FSimpleWatcher active,boarding,carrier,player;
 };
 using State=YardState;
 struct Runtime {
-    CargoRoute::State saved,pendingContract;
-    CargoRoute::Config config,pendingConfig;
-    std::vector<CargoRoute::Config> alternatives;
+    CargoRoute::State saved;
+    CargoRoute::ShipChoice pendingChoice;
+    CargoRoute::Config config;
+    CargoRoute::Port issuingPoint;
+    RouteOffers alternatives;
     YardState pendingVehicle;
     bool critical=false,restoreControl=false,restoring=false,jumpArrived=false;
     unsigned owner=0;
     std::string snapshot;
 } runtime;
 Runtime& routeRuntime() {return runtime;}
-struct Yard {YardState vehicles[1];} storage;
+struct Yard {YardState vehicles[1];unsigned count=0,boardingTarget=0;bool attempted=false;} storage;
 Yard& yard() {return storage;}
 CShip* boarding(YardState const& s) {return s.boarding.get();}
 CShip* carrier(YardState const& s) {return s.onboard ? (carrierPresent?&player:nullptr) : s.carrier.get();}
 CShip* playerShip(unsigned id) {return id==1?&player:nullptr;}
 CShip* routeObject(std::string const& name) {
     return terminalPresent && (name=="terminal" || name=="rh_biz_01_tr_point1" || name=="om15_66" ||
-        name=="om15_02_tr_point1" || name=="sig13_52" || name=="sig13_05_tr_point1")?&terminal:nullptr;
+        name=="rh_stut_61" || name=="rh_stut_06_tr_point1" ||
+        name=="om15_02_tr_point1" || name=="sig13_52" || name=="sig13_05_tr_point1" ||
+        name=="rh_biz_51" || name=="rh_biz_52" || name=="rh_biz_02_tr_point1" || name=="rh_biz_04_tr_point1")?&terminal:nullptr;
 }
 struct T {Vector p;};
 bool routeFrame(CargoRoute::Port const&,T&){return false;}
 Vector routeVector(std::array<float,3> const& p){return {p[0],p[1],p[2]};}
 Vector native(Vector p){return p;}
 namespace pub {namespace Reputation {void GetReputationGroup(unsigned&,char const*){}}}
-namespace CargoLoading {int Settings(unsigned){return 1;}}
-bool transportCargo(EquipDesc const&,int){return false;}
+namespace CargoLoading {
+struct CarrierSettings {
+    unsigned loadout=1,boardingSolar=1,trailer=0;
+    std::vector<int> mounts;
+};
+CarrierSettings Settings(unsigned id) {
+    CarrierSettings s;
+    if(id==CreateID("ge_train_test_player"))s.trailer=1;
+    else s.mounts.resize(id==CreateID("ge_transport_player")?2:4);
+    return s;
+}
+}
+namespace Archetype {bool GetShip(unsigned id){return id!=0;}}
+bool cargoPresent=false;
+bool vehicleHasCargo(CShip*) {return cargoPresent;}
+bool canLeaveTransport(YardState const&,CShip*) {return true;}
 void cleanup(YardState& s,bool){s=YardState{};s.onboard=0;}
 void vanish(FSimpleWatcher& w){w.watch(nullptr);}
-void routeCapture(){}
-CargoRoute::Config supply,minerRoute,gasRoute;
+void routeCapture(){runtime.saved.fleet.deployed=true;}
+CargoRoute::Config supply,minerRoute,gasRoute,foundryRoute,marpingenRoute,solarRoute;
+std::string directory=".\\";
+std::string routeDirectory() {return directory;}
+char const* NomadExeDirectory() {return ".\\";}
 bool readRoute(CargoRoute::Config& config,char const* file) {
+    if(directory=="catalog\\") {
+        INI_Reader reader;
+        return reader.open((directory+file).c_str(),false) && config.read(reader);
+    }
     if(std::string(file)=="matilda.ini")config=minerRoute;
     else if(std::string(file)=="eberbach.ini")config=gasRoute;
+    else if(std::string(file)=="wadern.ini")config=foundryRoute;
+    else if(std::string(file)=="marpingen.ini")config=marpingenRoute;
+    else if(std::string(file)=="tuebingen.ini")config=solarRoute;
     else config=supply;
     return !config.ports.empty();
 }
 #include "miner_fixture.h"
 bool prepareOk=true,leaveOk=true;
 CShip loco,wagon;
-bool routePrepareVehicle(YardState& s,CShip*,CargoRoute::Config const& config) {
-    s.onboard=0;s.vehicleArch=CreateID(config.vehicle.c_str());s.boarding.watch(&loco);s.carrier.watch(&wagon);
+bool routePrepareVehicle(YardState& s,CShip*,CargoRoute::Port const&,CargoRoute::ShipChoice const& choice) {
+    loco=terminal;wagon=terminal;wagon.arch=choice.trailer;loco.arch=choice.ship;
+    s.onboard=0;s.vehicleArch=choice.ship;s.boarding.watch(&loco);s.carrier.watch(choice.trailer?&wagon:&loco);
     return prepareOk;
 }
 bool leaveTransport(YardState& s,CShip*) {s.leaving=leaveOk;return leaveOk;}

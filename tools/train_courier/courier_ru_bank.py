@@ -1,21 +1,19 @@
 """Merge courier WAVs into the native dispatcher UTF, retaining every other leaf."""
 from functools import lru_cache
 from pathlib import Path
-import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 GAME = Path('D:/Games/FL_MOD')
 sys.path.insert(0, str(ROOT/'tools'))
+sys.path.insert(0, str(GAME/'Assets/Pythonlancer'))
 from generate_station_lods import Node, read_tree, write_tree
+from tools.create_id import CreateId
 
 
 @lru_cache(maxsize=None)
 def audio_key(code):
-    result = subprocess.run([str(GAME/'createid.exe'), '-h', '-oc', code],
-                            cwd=GAME, capture_output=True, text=True)
-    # This legacy ID utility returns 1 even when it successfully prints the ID.
-    return '0x'+format(int(result.stdout.split(',')[1].strip(), 16), 'X')
+    return CreateId.get_audio_id(code)
 
 
 def entries(raw):

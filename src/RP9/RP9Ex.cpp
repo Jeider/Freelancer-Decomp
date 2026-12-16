@@ -467,6 +467,10 @@ namespace
                    (unsigned int)(Hr));
             return Hr;
         }
+        // Managed volumes can defer the transfer until the first draw. Request
+        // residency for the large 3D noise fields while the system is loading.
+        if (Volume->Depth > 1 && Volume->VolumeData.size() >= 1024 * 1024)
+            Texture->PreLoad();
         Volume->Texture = Texture;
         return S_OK;
     }
@@ -1837,7 +1841,8 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
     // Programs registered during system preparation, before flight starts.
     // The warmup declaration supplies POSITION/COLOR/TEXCOORD for lane effects too.
     for(auto* p:E->Programs) if(!p->DriverWarmed && p->Vs && p->Ps &&
-        (p->Path.find("far_rocks.hlsl")!=std::string::npos || p->Path.find("field_dust.hlsl")!=std::string::npos ||
+        (p->Path.rfind("SHADERS\\nebula_",0)==0 ||
+         p->Path.find("far_rocks.hlsl")!=std::string::npos || p->Path.find("field_dust.hlsl")!=std::string::npos ||
          p->Path.find("tradelane_corridor.hlsl")!=std::string::npos || p->Path.find("ship_warp.hlsl")!=std::string::npos ||
          p->Path.find("jump_travel_prototype.hlsl")!=std::string::npos || p->Path.find("jump_cloud.hlsl")!=std::string::npos)) {
         pairs.push_back({p->Vs,p->Ps,false}); programs.push_back(p);
@@ -3292,13 +3297,15 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // A disabled surface profile still gets the inexpensive native-lighting
     // coverage variant while spawning, with the original fog mode and colour.
     NativeFogShape |= SpawnFade && !Ex->bSurfaceEnabled;
-    const bool Ice=!NativeFogShape && Ex->SurfaceShader==RPSurfaceIce && Ex->bIceShader;
+    const bool IceDebris=Ex->RockClass==RPRockIce;
+    const bool Ice=!NativeFogShape && Ex->bIceShader &&
+        (Ex->SurfaceShader==RPSurfaceIce || (IceDebris && Ex->SurfaceShader==RPSurfaceAuto));
     // Rock: an object in an IRPRockNormals scope (asteroids, debris, mining asteroids), or any material
     // whose texture is an asteroid texture (SurfaceShader == RPSurfaceRock / RockDebris): the rock parts
     // of a station too. The scope's class wins over the material's.
     const bool RockProfile=Ex->bRockEnabled && (Ex->SurfaceShader==RPSurfaceRock ||
         Ex->SurfaceShader==RPSurfaceRockDebris || Ex->SurfaceShader==RPSurfaceObsidian);
-    const unsigned RockClassNow=Ex->RockClass ? Ex->RockClass :
+    const unsigned RockClassNow=IceDebris ? 0u : Ex->RockClass ? Ex->RockClass :
         (RockProfile ? (Ex->SurfaceShader==RPSurfaceRockDebris ? (unsigned)RPRockDebris : (unsigned)RPRockAsteroid) : 0u);
     if(Ex->SurfaceShader==RPSurfaceDyson && !Ex->bDysonShader) return false;
     const bool Nomad=!NativeFogShape && (Ex->SurfaceShader==RPSurfaceDyson ? Ex->bDysonShader : Ex->bNomadShader) && IsNomadSurface(Ex->SurfaceShader);
@@ -3371,7 +3378,10 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // Native-distance rock materials may still have an authored second layer.
     // Rejecting them here dropped the entire pixel-coverage route at the LOD
     // boundary, leaving an invisible fog-coloured mesh with solid scene depth.
-    const bool NomadDetail=(Nomad || Rock || (NativeFogShape && (RockClassNow!=0 || Ex->bNebulaFogSolar))) && EnvStage<0 &&
+    // The Simple crystal meshes use DcDtBt. Their native MODULATE2X grain is
+    // replaced by the same packed ice layers as the intact crystal, using UV0.
+    const bool IceDetail=IceDebris && Ice && DetailOp==D3DTOP_MODULATE2X;
+    const bool NomadDetail=(Nomad || Rock || IceDetail || (NativeFogShape && (RockClassNow!=0 || IceDebris || Ex->bNebulaFogSolar))) && EnvStage<0 &&
         (DetailOp==D3DTOP_MODULATE || DetailOp==D3DTOP_MODULATE2X || DetailOp==D3DTOP_MODULATE4X || DetailOp==D3DTOP_ADDSIGNED || DetailOp==D3DTOP_ADD) &&
         Tss(1,D3DTSS_TEXCOORDINDEX,0)<3 && Tss(1,D3DTSS_TEXTURETRANSFORMFLAGS,0)<=D3DTTFF_COUNT2 &&
         Tss(1,kTssColorArg1,D3DTA_TEXTURE)==D3DTA_TEXTURE && Tss(1,kTssColorArg2,D3DTA_CURRENT)==D3DTA_CURRENT &&

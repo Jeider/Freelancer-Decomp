@@ -7,6 +7,7 @@
 // The client's mission objectives map DAT_0067294c -- see best_path.h.
 
 #include "best_path.h"
+#include "cargo_route_ids.h"
 
 #include "character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830 -> DAT_00673354)
 #include "client_gameobj.h"         // FClientGameobj
@@ -189,6 +190,20 @@ bool BestPathHasText()
     return MadLibId != 1 && MadLibId != 0;
 }
 
+static bool BestPathIsCargoRoute()
+{
+    if (G_BestPaths.empty())
+        return false;
+    auto const& markers = G_BestPaths.begin()->second.Waypoints;
+    return !markers.empty() && markers.front().Marker.MadLibId == CargoRouteIds::Objective;
+}
+
+bool BestPathLocksWaypoints()
+{
+    // Freight keeps the mission description visible alongside a custom course.
+    return BestPathHasText() && !BestPathIsCargoRoute();
+}
+
 unsigned BestPathWaypointHash(int Index)
 {
     // FUN_004c5530: the FUN_004c4ff0 lookup inline (0x004c5530..0x004c5572) -- 0 for no
@@ -256,7 +271,10 @@ void BestPathObjectivesChanged()
     if (G_BestPaths.empty())
         return;
 
-    ResetPlayerWaypointsRetail(); // FUN_004c46c0
+    // The freight NNPath is refreshed on a timer, even when the stop has
+    // not changed. Its mission markers can coexist with a manual course.
+    if (!BestPathIsCargoRoute())
+        ResetPlayerWaypointsRetail(); // FUN_004c46c0
     int const Count = BestPathGetWaypointCount();
     for (int Index = 0; Index < Count; ++Index)
     {

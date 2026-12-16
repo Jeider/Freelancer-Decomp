@@ -1311,7 +1311,7 @@ void FClientEquippedObj::SpawnPartDebris(CObject* PartObject, ID_String const* D
 
     // 0x00533d75..0x00533d89: the Debris gameobj (FUN_00530620), and the part's effects move
     // to it (FUN_004fd230 on +0x28 with the part's engine instance, +0x04).
-    FClientDebrisGameobj* const Debris = CreateDebrisGameobjForObject(PartObject, DebrisArch);
+    FClientDebrisGameobj* const Debris = CreateDebrisGameobjForObject(PartObject, DebrisArch, this);
     CliEffectListDetachPart(&EffectList, PartObject->EngineInstanceId, Debris);
 
     // 0x00533d8e..0x00533dfa: a named explosion starts on the Debris gameobj at this Gameobj's
@@ -2300,6 +2300,10 @@ void FClientSolarGameobj::ReadIni(INI_Reader& Reader)
             using FStarLoad = int(__thiscall*)(FStarSphere*, char const*, char const*);
             Field_0xe4->Load(Path, Reader.get_value_string());
         }
+#ifdef FREELANCER_RP9
+        else
+            JumpHoleVisualReadValue(this, Reader);
+#endif
     }
 
     // 0x0054886a..0x00548880: the nebula at the solar's position into +0x38, its fog factor
@@ -4762,12 +4766,22 @@ namespace
     void ProjectileStartConstEffect(FClientProjectileGameobj* Self, ID_String const* Effect,
                                     long EngineIndex, Transform const& Xform)
     {
-        CockpitEffectBrightness::CreationScope brightness(CockpitEffectBrightness::Kind::Weapon);
         if (Effect->IsEmpty())
             return;
-        CliCreateEffectOneShot(FindEffectArch(&Effect->Id), Self, EngineIndex,
-                               reinterpret_cast<FTransform const*>(&Xform),
-                               Self->OneShotCompanion);
+        CockpitEffectBrightness::CreationScope brightness(CockpitEffectBrightness::Kind::Weapon);
+        if (!CliCreateEffectOneShot(FindEffectArch(&Effect->Id), Self, EngineIndex,
+                                    reinterpret_cast<FTransform const*>(&Xform),
+                                    Self->OneShotCompanion))
+            return;
+
+        // Keep missile and torpedo trails at their authored opacity, even after
+        // detachment. The accompanying point light still uses cockpit dimming.
+        if (Self->ManagerKind == static_cast<int>(EClientGameobjKind::Guided))
+        {
+            void* const Trail = Self->OneShotCompanion[2];
+            if (CockpitEffectBrightness::KindOf(Trail) == CockpitEffectBrightness::Kind::Weapon)
+                CockpitEffectBrightness::Forget(Trail);
+        }
     }
 }
 

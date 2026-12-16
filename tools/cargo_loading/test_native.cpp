@@ -227,9 +227,11 @@ static void neighborCollision(CShip* train, CLoot* cargo, CEqObj* source, CargoL
     PhySys::BeamR(train,{0,0,0},train->Orientation,false);
     train->enable_collisions_r(true);
 }
-static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archetype::Commodity* commodity, bool gas = false)
+static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archetype::Commodity* commodity,
+                          char const* archetype, char const* model, char const* loadout, unsigned count)
 {
-    unsigned const count = gas ? 15 : 28;
+    bool cargoPlatform = !_stricmp(archetype, "mplatform_cargo");
+    bool foundry = cargoPlatform || !_stricmp(archetype, "mplatform");
     auto* rockArch=new Archetype::Solar;
     rockArch->DaArchetype.Value="solar/asteroids_mod/ku_tgk/ku_tgk_xast_gen.3db";
     rockArch->Mass=10000;rockArch->HitPts=1e10f;
@@ -242,8 +244,8 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
     rockPhysics.bEnableCollisions=1;rockPhysics.bFlag1c=1;
     _itoa(int(rock->Id),rockPhysics.Name,24);PhySys::BuildIVP_Real(rock,rockPhysics);
     auto* minerArch=new Archetype::Solar;
-    minerArch->Nickname.Id=CreateID(gas?"gas_miner_old":"Roid_Miner2");
-    minerArch->DaArchetype.Value=gas ? "solar/dockable/gas_miner_b_lod.cmp" : "ships/utility/mining/mining_with_panels.cmp";
+    minerArch->Nickname.Id=CreateID(archetype);
+    minerArch->DaArchetype.Value=model;
     minerArch->Mass=10000;minerArch->HitPts=1e10f;
     auto* miner=static_cast<CSolar*>(CObject::Alloc(CObject::ClassSolar));
     miner->CObject::open(minerArch);miner->Id=72000;miner->set_hit_pts(minerArch->HitPts);
@@ -255,7 +257,13 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
     _itoa(int(miner->Id),minerPhysics.Name,24);PhySys::BuildIVP_Real(miner,minerPhysics);
     auto* source = miner;
     need(source->BodyPtr != nullptr, "native miner physics without a child depot");
-    if (!gas) {
+    if (foundry) {
+        long drum=-1,cap=-1;HardpointInfo hp;
+        need(FindHardpoint_PS(miner->EngineInstanceId,"HpCargo01",drum,hp),"first rib on foundry");
+        need(FindHardpoint_PS(miner->EngineInstanceId,"HpFoundry01",cap,hp),"first axial intake");
+        need(drum!=cap && cap==miner->EngineInstanceId,"rotating rack separate from stationary intake");
+    }
+    if (!_stricmp(archetype,"Roid_Miner2")) {
         long owner=-1;HardpointInfo hp;
         need(FindHardpoint_PS(miner->EngineInstanceId,"HpDockMountB",owner,hp),"rear intake hardpoint exists on installed miner");
         need((v(hp.Position)-V{-18,-20,93}).length()<.01,"rear mouth is the inspected native bay");
@@ -273,7 +281,7 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         need(right.x-15>turn.x+15,"parallel sideways containers retain a gap");
     }
     INI_Reader reader;
-    std::string path = std::string(dataRoot) + "/SOLAR/loadouts.ini";
+    std::string path = std::string(dataRoot) + (cargoPlatform ? "/SOLAR/loadout_gen.ini" : "/SOLAR/loadouts.ini");
     need(reader.open(path.c_str(), false), "read actual miner loadout");
     unsigned short next = 100;
     std::vector<unsigned short> ids;
@@ -283,9 +291,19 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         bool selected = false;
         while (reader.read_value())
         {
-            if (reader.is_value("nickname")) selected = !_stricmp(reader.get_value_string(0), gas ? "gas_miner_old_li" : "roid_miner_ku_tgk");
+            if (reader.is_value("nickname")) selected = !_stricmp(reader.get_value_string(0), loadout);
             if (!selected) continue;
-            if (reader.is_value("equip") && !_stricmp(reader.get_value_string(0), "cargopod_rawmats"))
+            if (cargoPlatform && reader.is_value("equip"))
+            {
+                std::string alias=reader.get_value_string(0);
+                if (alias.compare(0,9,"cargopod_")!=0) continue;
+                pod=new Archetype::CargoPod;
+                pod->Nickname.Id=CreateID(alias.c_str());
+                std::string asset="Equipment/models/commodities/crates_old/"+alias.substr(5)+".3db";
+                pod->DaArchetype.Value=StringAlloc(asset.c_str(),false);
+                pod->HpChild.Value="HpConnect";pod->Mass=0;pod->HitPts=5000;
+            }
+            if (reader.is_value("equip") && CreateID(reader.get_value_string(0)) == pod->get_id())
             {
                 auto* shell = new CECargoPod(source, next++, pod, false);
                 shell->SetHitPoints(1234);
@@ -295,7 +313,13 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
             }
             if (reader.is_value("cargo"))
             {
-                need(!_stricmp(reader.get_value_string(0), gas ? "comm_gas_balloons" : "comm_roid_gold"), "expected actual source commodity");
+                if (cargoPlatform)
+                {
+                    commodity=new Archetype::Commodity;
+                    commodity->HitPts=100;
+                    commodity->Nickname.Id=CreateID(reader.get_value_string(0));
+                }
+                need(CreateID(reader.get_value_string(0)) == commodity->get_id(), "expected actual source commodity");
                 auto* stack = new CECargo(source, next++, commodity, false);
                 CacheString hp = {StringAlloc(reader.get_value_string(2), false)};
                 stack->Init(.72f, reader.get_value_int(1), hp);
@@ -312,10 +336,44 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         auto* body=shell->GetPhysicsOwner();
         Transform physicsPose;CargoLoading::Pose(body,physicsPose);
         CargoLoading::Pod description;CargoLoading::ReadPod(source,id,description);
+        if (foundry) {
+            V center=frame(description.pose).point((v(description.minimum)+v(description.maximum))*.5);
+            V offset=center-v(miner->WorldPosition)-V{-31.3375,21.6807,-111.4091};
+            auto axis=frame(description.pose).r.axes[2];
+            std::printf("Rib %u: drum offset %.2f %.2f %.2f, radius %.2f, long axis %.2f %.2f %.2f\n",
+                        id,offset.x,offset.y,offset.z,std::hypot(offset.y,offset.z),axis.x,axis.y,axis.z);
+            if (cargoPlatform) {
+                auto up=frame(description.pose).r.axes[1];
+                auto radius=std::hypot(offset.y,offset.z);
+                need(axis.x>.999 && std::abs(offset.x+45.08)<.2,"container runs along the drum");
+                need((up.y*offset.y+up.z*offset.z)/radius>.9999,"base faces the rib, apex faces out");
+                bool triangular=description.shell->get_id()==CreateID("cargopod_refinedmats");
+                double height=triangular?3.4:5.;
+                need(radius-height>33.9 && radius-height<34.6,"bottom rests on the rib");
+            } else {
+                need(std::abs(axis.x)>.999 && std::abs(offset.x+45.08)<.2 && std::abs(std::hypot(offset.y,offset.z)-41.62)<.2,
+                     "scrap pod stands on a rib, long axis parallel to drum");
+            }
+        }
         need(body->CollisionStateMgr->get_actual_collision_state(),"all source containers are solid");
         need((v(physicsPose.Translation)-v(description.pose.Translation)).length()<.01,"source collision matches its visible pod");
     }
     need(!source->EquipManager.RemoveDestroyedEquipment(ids.front()), "explicit removal refuses living equipment");
+    if(foundry) {
+        long drum=-1;HardpointInfo hp;
+        need(FindHardpoint_PS(miner->EngineInstanceId,"HpCargo01",drum,hp),"rotating cargo owner");
+        CargoLoading::Pod start,turned,hit;
+        need(CargoLoading::ReadPod(source,ids.front(),start),"read before drum rotation");
+        float angle=.45f;
+        need(DALib::Engine->SetJointParams((void*)drum,0,&angle)!=0,"advance native drum joint");
+        DALib::Engine->UpdateInstance((void*)miner->EngineInstanceId,0,nullptr);
+        need(CargoLoading::ReadPod(source,ids.front(),turned),"read after drum rotation");
+        need((v(start.pose.Translation)-v(turned.pose.Translation)).length()>15,"pod follows drum joint");
+        need(CargoLoading::FindPod(source,turned.pose.Translation,2,hit) && hit.equipment==ids.front(),"magnet sees moved rib");
+        angle=0;
+        DALib::Engine->SetJointParams((void*)drum,0,&angle);
+        DALib::Engine->UpdateInstance((void*)miner->EngineInstanceId,0,nullptr);
+    }
     {
         CargoLoading::Pod original, changed;
         need(CargoLoading::ReadPod(source,ids.front(),original),"route source original pod");
@@ -357,7 +415,7 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
         Vector center = native(frame(original.pose).point((v(original.minimum) + v(original.maximum)) * .5));
         need(CargoLoading::FindPod(source, center, 5, candidate) && candidate.equipment == ids[i], "manual beam-tip pickup finds actual pod without targeting");
         need(!CargoLoading::FindPod(source, {-8000, 1005, -30000}, 5, candidate), "distant source is not selectable by magnet");
-        auto* cargo = loose(73000 + i, pod, commodity, &original.pose);
+        auto* cargo = loose(73000 + i, original.shell, static_cast<Archetype::Commodity*>(original.commodity), &original.pose);
         int const sourceRefs = minerArch->GetRef();
         need(!CargoLoading::SourceArchetype(cargo), "fresh cargo has no inherited appearance");
         cargo->Units = 62;
@@ -407,14 +465,14 @@ static void minerTransfer(char const* dataRoot, Archetype::CargoPod* pod, Archet
     need(source->EquipManager.Size() == count * 2, "reset restores all containers");
     CargoLoading::Pod last;
     need(CargoLoading::ReadPod(source, ids.front(), last), "read cargo before removing source");
-    auto* remaining = loose(73999, pod, commodity, &last.pose);
+    auto* remaining = loose(73999, last.shell, static_cast<Archetype::Commodity*>(last.commodity), &last.pose);
     need(CargoLoading::ReleasePod(source, last, remaining), "detach cargo before removing source");
     miner->Release();
     rock->Release();
     need(CargoLoading::SourceArchetype(remaining) == minerArch && minerArch->GetRef() > 0,
          "appearance survives removal of the source object");
     remaining->Release();CargoLoading::Forget(73999);
-    std::printf("PASS: %s miner, %u beam-tip pickups, collision, no duplication, train transfer and reset without DEPOT\n", gas ? "gas" : "ore", count);
+    std::printf("PASS: %s, %u beam-tip pickups, collision, no duplication, train transfer and reset without DEPOT\n", loadout, count);
 }
 static void transportSlots(Archetype::CargoPod* pod, Archetype::Commodity* commodity)
 {
@@ -531,9 +589,14 @@ int main(int argc,char** argv) {
     SetUnhandledExceptionFilter(fault);
     setvbuf(stdout,nullptr,_IONBF,0);SetUnhandledExceptionFilter(fault);
     SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
-    need(argc==3,"read-only installed DATA root and staged transport DATA");
+    bool racks=argc==5 && !strcmp(argv[2],"--platform");
+    need(argc==3 || racks,"model DATA and transport DATA, or --platform, loadout and source DATA");
     need(DALib::Startup(nullptr,"check_dacom.ini"),"headless DALib startup");
     DALib::OpenData(argv[1]);PhySys::Startup(1);
+    if (racks) {
+        minerTransfer(argv[4],nullptr,nullptr,"mplatform_cargo","solar/dockable/manufacturing_platform_cargo.cmp",argv[3],8);
+        return 0;
+    }
     asteroidCollision();
     auto* train=carrier();
     auto* pod=new Archetype::CargoPod;
@@ -706,9 +769,19 @@ int main(int argc,char** argv) {
     auto* reused=static_cast<CLoot*>(CObject::Alloc(CObject::ClassLoot));reused->Id=71002;
     need(!CargoLoading::Managed(reused),"reused object ID does not inherit management");reused->Release();
     CargoLoading::Clear();train->Release();
-    minerTransfer(argv[1], pod, commodity);
+    minerTransfer(argv[1], pod, commodity, "Roid_Miner2", "ships/utility/mining/mining_with_panels.cmp", "roid_miner_ku_tgk", 28);
+    auto* gasPod=new Archetype::CargoPod;
+    gasPod->Nickname.Id=CreateID("cargopod_transparts");
+    gasPod->DaArchetype.Value="Equipment/models/commodities/crates_old/pod_transparts.3db";
+    gasPod->HpChild.Value="HpConnect";gasPod->Mass=0;gasPod->HitPts=5000;
     commodity->Nickname.Id = CreateID("comm_gas_balloons");
-    minerTransfer(argv[1], pod, commodity, true);
+    minerTransfer(argv[1], gasPod, commodity, "gas_miner_old", "solar/dockable/gas_miner_b_lod.cmp", "gas_miner_old_li", 15);
+    auto* scrapPod=new Archetype::CargoPod;
+    scrapPod->Nickname.Id=CreateID("cargopod_refinedmats");
+    scrapPod->DaArchetype.Value="Equipment/models/commodities/crates_old/pod_refinedmats.3db";
+    scrapPod->HpChild.Value="HpConnect";scrapPod->Mass=0;scrapPod->HitPts=5000;
+    commodity->Nickname.Id = CreateID("comm_scrap_metal");
+    minerTransfer(argv[1], scrapPod, commodity, "mplatform", "solar/dockable/manufacturing_platform_lod.cmp", "mplatform_rh_debris", 8);
     CargoLoading::Clear();
     DALib::CloseData();DALib::OpenData(argv[2]);
     for (char const* name : {"comm_basic_water","comm_basic_consumer"}) {

@@ -1,5 +1,7 @@
 #include "player_cargo_loading.h"
 #include "cargo_loading_bridge.h"
+#include "solar_satellite_bridge.h"
+#include "particle_effect.h"
 #include "cargo_loading.h"
 #include "common_id.h"
 #include "cargo_loading_ids.h"
@@ -36,6 +38,7 @@
 #include <windows.h>
 #include <new>
 #include <cwchar>
+#include <cstring>
 #include <map>
 #include <vector>
 
@@ -43,6 +46,36 @@ namespace PlayerCargoLoading {
 namespace {
 using namespace CargoLoadingMath;
 CargoLoadingTest::Packet status;
+SolarSatellite::Guide satellite;
+FParticleEffect* starterEffect = nullptr;
+float starterTime = 0;
+void stopStarterEffect() {
+    if (!starterEffect) return;
+    ParticleEffectArmDeath(starterEffect);
+    ParticleEffectRelease(starterEffect);
+    starterEffect = nullptr;
+}
+void updateStarterEffect(float dt) {
+    starterTime -= dt;
+    if (starterTime<=0 || satellite.effect) stopStarterEffect();
+    if (!satellite.effect) return;
+    auto* arch = FindEffectArch(&satellite.effect);
+    if (!arch) return;
+    starterEffect = ParticleEffectCreate();
+    if (!starterEffect) return;
+    FTransform pose;
+    static_assert(sizeof(pose)==sizeof(satellite.flash));
+    std::memcpy(&pose,&satellite.flash,sizeof(pose));
+    ParticleEffectAttach(starterEffect,nullptr,-1,&pose);
+    if (!ParticleEffectStart(starterEffect,arch)) {
+        ParticleEffectRelease(starterEffect);
+        starterEffect = nullptr;
+    }
+    starterTime = 1.2f;
+}
+CargoLoadingTest::Packet const& currentLoad() {
+    return satellite.load.cargo ? satellite.load : status;
+}
 CargoRoute::Packet routeStatus;
 CargoRoute::Manifest manifest;
 struct UnloadBox {
@@ -59,7 +92,9 @@ unsigned long const GuidanceColors[] = {0xff5588ff, 0xff66ee66, 0xffffbb66};
 
 bool guidance(M& axes, V& delta)
 {
+    auto const& status = currentLoad();
     if (!status.cargo || !status.zoneCount || status.zones[0].distance > GuidanceRange) return false;
+    if (satellite.load.cargo && !status.zones[0].highlighted) return false;
     if (status.status == CargoLoadingTest::Status::Aligning || status.status == CargoLoadingTest::Status::Seating ||
         status.status == CargoLoadingTest::Status::Delivering) return false;
     auto* player = static_cast<IObjRW*>(GetPlayerObjRW());
@@ -81,16 +116,24 @@ struct Guide final:FEffectBase {
     unsigned char IsAlive() override {return (Flags08&2)==0;}
     unsigned char TickDraw(float,FSpaceCamera*) override {return 1;}
     float GetWorldPos(FVector* out) override {
+        auto const& status = currentLoad();
         Vector p{};
         if (status.cargo) p = status.cargoPose.Translation;
+        else if (satellite.aiming || satellite.attached) p = satellite.arrow.Translation;
+        else if (satellite.arrowCount) p = satellite.arrows[0].Translation;
+        else if (satellite.mounted) p = satellite.pods[0].Translation;
         else if (!unloadBoxes.empty()) p = unloadBoxes.front().pose.Translation;
         *out={p.x,p.y,p.z};return 500;
     }
     unsigned char UpdateVisibility(float,FSpaceCamera* camera) override {
+        auto const& status = currentLoad();
+        if (satellite.arrowCount || satellite.aiming || satellite.attached || satellite.mounted) return 1;
         return !unloadBoxes.empty() || (status.cargo && EffectInCameraView(this,camera));
     }
     unsigned char BuildGeometry(FSpaceCamera* camera) override {
-        if((!status.cargo && unloadBoxes.empty()) || IsLetterboxVisible())return 0;
+        auto const& status = currentLoad();
+        if (IsLetterboxVisible()) return 0;
+        if (!status.cargo && unloadBoxes.empty() && !satellite.arrowCount && !satellite.aiming && !satellite.attached && !satellite.mounted) return 0;
         auto* shape=G_EffectShapeDB.Find("line");if(!shape)return 0;
         FWin3DFuzzyLine line={};line.Texture=shape->Texture;line.SideScale=1;
         auto* eye=AsCamera(camera)->GetPosition();for(int i=0;i<3;++i)line.EyePos[i]=eye[i];
@@ -126,16 +169,85 @@ struct Guide final:FEffectBase {
                 }
         };
 
+        // Draw a solid contrast border under each chevron so it remains readable
+        // over the pad, the beam and its bright endpoint. Only the grip rotates.
+        if (satellite.arrowCount || satellite.aiming || satellite.attached) {
+            Win3DDisable(kWin3DDepthTest);
+            Win3DDisable(kWin3DTexture2D);
+            Win3DDisable(kWin3DBlend);
+            auto chevron = [&](T const& pad, double size, double width) {
+                auto vertex = [&](double x,double y) {
+                    V p = pad.point(V{x*size,1.45+y*size,.12}*satellite.scale);
+                    Win3DVertex3f(float(p.x),float(p.y),float(p.z));
+                };
+                Win3DBegin(kWin3DTriangleStrip);
+                vertex(-.73-width,-.36-2*width);
+                vertex(-.73-width,-.36+width);
+                vertex(0,.37-width);
+                vertex(0,.37+2*width);
+                vertex(.73+width,-.36-2*width);
+                vertex(.73+width,-.36+width);
+                Win3DEnd();
+            };
+            auto mark = [&](T const& pad,bool focus) {
+                double size = satellite.attached ? 1.85 : focus ? 1.65 : 1.3;
+                Win3DColor3f(.015f,.025f,.04f);
+                chevron(pad,size,.24);
+                if (satellite.attached) Win3DColor3f(.18f,1.f,.32f);
+                else if (focus) Win3DColor3f(1.f,.81f,.1f);
+                else Win3DColor3f(.15f,.85f,1.f);
+                chevron(pad,size,.125);
+            };
+            if (!satellite.attached)
+                for (unsigned i=0;i<satellite.arrowCount;i++) mark(frame(satellite.arrows[i]),false);
+            if (satellite.aiming || satellite.attached) {
+                T pad = frame(satellite.arrow);
+                // Both directions belong to the same pad. Keep the beam on the
+                // actual grab point while the two indicators rotate together.
+                mark(pad,true);
+                pad.r.axes[1] = -pad.r.axes[1];
+                mark(pad,true);
+                if (satellite.attached) {
+                    line.Color[0]=.2f; line.Color[1]=1.f; line.Color[2]=.52f;
+                    V rim[]={{-2.35,-2.6,.12},{-1.6,-3.35,.12},{1.6,-3.35,.12},{2.35,-2.6,.12},
+                             {2.35,2.6,.12},{1.6,3.35,.12},{-1.6,3.35,.12},{-2.35,2.6,.12}};
+                    for (int i=0;i<8;i++)
+                        edge(pad.point(rim[i]*satellite.scale),pad.point(rim[(i+1)%8]*satellite.scale),
+                             .12f*satellite.scale);
+                }
+            }
+            Win3DEnable(kWin3DDepthTest);
+        }
+        if (satellite.mounted) {
+            Win3DDisable(kWin3DDepthTest);
+            for (unsigned i=0;i<satellite.mounted;++i) {
+                bool selected = int(i)==satellite.focus;
+                if (satellite.focus>=0 && !selected) continue;
+                line.Color[0] = selected ? .4f : .12f;
+                line.Color[1] = selected ? 1.f : .65f;
+                line.Color[2] = selected ? .15f : .8f;
+                T pod = frame(satellite.pods[i]);
+                V half = V{2.5,2.5,6}*satellite.scale;
+                box(pod,-half,half,(selected ? .075f : .035f)*satellite.scale,false);
+            }
+            Win3DEnable(kWin3DDepthTest);
+        }
         // Mark only mounted loads due here, even before the beam is switched on.
         line.Color[0] = .45f; line.Color[1] = 1.f; line.Color[2] = .12f;
         for (auto const& pod : unloadBoxes)
             box(frame(pod.pose), v(pod.minimum), v(pod.maximum), .22f, false);
 
         // The carried container and its destination use the same physical bounds.
-        V low = v(status.cargoMin), high = v(status.cargoMax);
+        V low{}, high{};
+        if (status.cargo) {
+            low = v(status.cargoMin);
+            high = v(status.cargoMax);
+        }
+        // The generator is much smaller than a freight container.
+        float scale = satellite.load.cargo ? .18f*satellite.scale : 1.f;
         if (status.cargo && status.status != CargoLoadingTest::Status::Delivering) {
             line.Color[0] = 1; line.Color[1] = .65f; line.Color[2] = .12f;
-            box(frame(status.cargoPose), low, high, .45f, true);
+            box(frame(status.cargoPose), low, high, .45f*scale, true);
         }
         for (unsigned n = 0; n < status.zoneCount && n < 3; ++n)
         {
@@ -143,7 +255,7 @@ struct Guide final:FEffectBase {
             line.Color[0] = zone.ready ? .25f : .15f;
             line.Color[1] = zone.highlighted ? 1.f : .4f;
             line.Color[2] = zone.ready ? .3f : (zone.highlighted ? 1.f : .5f);
-            box(frame(zone.entry), low, high, zone.highlighted ? .45f : .2f, false);
+            box(frame(zone.entry), low, high, (zone.highlighted ? .45f : .2f)*scale, false);
         }
 
         if (status.delivery) {
@@ -178,9 +290,9 @@ struct Guide final:FEffectBase {
                 V to = corner(destination, v(status.cargoMin), v(status.cargoMax), i);
                 V left, right;
                 if (!arrowHead(from, to, {eye[0], eye[1], eye[2]}, left, right)) continue;
-                edge(from, to, .4f);
-                edge(to, left, .6f);
-                edge(to, right, .6f);
+                edge(from, to, .4f*scale);
+                edge(to, left, .6f*scale);
+                edge(to, right, .6f*scale);
             }
             double components[] = {delta.x, delta.y, delta.z};
             V start = v(status.cargoPose.Translation);
@@ -194,31 +306,45 @@ struct Guide final:FEffectBase {
                 {
                     V a = start + (end - start) * (double(step) / count);
                     V b = start + (end - start) * ((step + .55) / count);
-                    edge(a, b, .3f);
+                    edge(a, b, .3f*scale);
                 }
                 if (std::abs(components[axis]) > 1)
                 {
                     V back = axes.axes[axis] * (components[axis] > 0 ? -2 : 2);
                     V wing = axes.axes[(axis + 1) % 3];
-                    edge(end, end + back + wing, .3f);
-                    edge(end, end + back - wing, .3f);
+                    edge(end, end + back + wing, .3f*scale);
+                    edge(end, end + back - wing, .3f*scale);
                 }
                 start = end;
             }
             line.Color[0] = 1.f; line.Color[1] = .3f; line.Color[2] = .85f;
-            box(frame(status.zones[0].entry), low, high, .12f, false);
+            if (!satellite.load.cargo) box(frame(status.zones[0].entry), low, high, .12f, false);
+            else {
+                line.Color[0]=.2f;
+                line.Color[1]=1.f;
+                line.Color[2]=status.zones[0].ready ? .3f : 1.f;
+                box(destination,low,high,.06f,false);
+            }
             Win3DEnable(kWin3DDepthTest);
         }
         Win3DSetDepthWrite(1);Win3DEnable(kWin3DCullFace);Win3DDisable(kWin3DBlend);return 1;
     }
 };
 Guide* guide=nullptr;
+void ensureGuide() {
+    if (guide) return;
+    void* memory = EffectAlloc(sizeof(Guide));
+    if (memory) {
+        guide = ::new(memory) Guide;
+        EffectTypeListLink(guide);
+    }
+}
 struct PodInstance {
     long root;
     Archetype::Equipment const* shell;
 };
 using PodInstances = std::map<unsigned short, PodInstance>;
-PodInstances carrierPods, sourcePods;
+PodInstances carrierPods, sourcePods, satellitePods;
 void refreshEquipment(unsigned owner, PodInstances& boundInstances) {
     auto* host=ClientObjDb_FindObject(owner,0);
     auto* object=host?host->cobject():nullptr;
@@ -239,7 +365,7 @@ void refreshEquipment(unsigned owner, PodInstances& boundInstances) {
         auto* pod=CECargoPod::cast(item);
         if(!pod || !pod->IsConnected() || pod->GetRootIndex()==-1)continue;
         unsigned unloadOwner = manifest.unloadSource ? manifest.unloadSource : status.carrier;
-        if (owner == unloadOwner && manifest.unloadCount) {
+        if (owner == unloadOwner && manifest.unloadCount && owner!=satellite.station) {
             auto* hp = pod->GetParentHPName().Value;
             auto* contents = pod->GetContents();
             if (hp && contents && contents->Arch && manifest.needsUnload(CreateID(hp), contents->Arch->get_id())) {
@@ -295,7 +421,15 @@ void caption(CargoLoadingTest::Status value) {
         PlayOrRewindUiSoundSlot(FindUiSoundSlot("ui_equip_mount04"));
 }
 }
+bool StarterContact(Vector& point) {
+    if (!satellite.attached) return false;
+    point = native(frame(satellite.arrow).point({0,1.45*satellite.scale,0}));
+    return true;
+}
 void Reset() {
+    stopStarterEffect();
+    satellite = {};
+    satellitePods.clear();
     if(guide){EffectTypeListUnlinkAndRelease(guide);guide->Release();guide=nullptr;}
     if(requested&&SinglePlayer())if(auto fn=bridge()) {
         CargoLoadingTest::Packet p;p.player=GetPlayerConnectionId();p.revision=GetGameSessionLoadRevision();p.reset=1;fn(&p);
@@ -310,6 +444,30 @@ bool Service(CargoLoadingTest::Packet& request) {
 }
 void Tick(float dt,bool docking) {
     if(!SinglePlayer())return;
+    // The satellite is a world object, independent of route and test-yard switches.
+    auto module = GetModuleHandleW(L"Server.dll");
+    auto update = module ? reinterpret_cast<SolarSatellite::Update>(GetProcAddress(module,"SolarSatelliteUpdate")) : nullptr;
+    unsigned previousStation = satellite.station;
+    satellite = {};
+    if (update) {
+        satellite.cockpit = IsFirstPersonCameraCurrent();
+        bool flying = !docking && !IsLetterboxVisible();
+        auto* active = flying ? PlayerMagnet::ActiveTractor() : nullptr;
+        auto* pilot = flying ? static_cast<IObjRW*>(GetPlayerObjRW()) : nullptr;
+        IObjRW* target = nullptr;
+        if (pilot) pilot->get_target(target);
+        if (target) {
+            satellite.selected = target->get_id();
+            auto* ship = static_cast<IObjInspectImpl*>(pilot)->Object;
+            if (ship && ship->ObjectClass==CObject::ClassShip)
+                satellite.subTarget = static_cast<CShip*>(ship)->get_sub_target();
+        }
+        update(GetPlayerConnectionId(),GetGameSessionLoadRevision(),active ? active->GetID() : 0,dt,&satellite);
+    }
+    if (satellite.station!=previousStation) satellitePods.clear();
+    if (satellite.station) refreshEquipment(satellite.station,satellitePods);
+    if (satellite.station || satellite.load.cargo) ensureGuide();
+    updateStarterEffect(dt);
     bool wasRejected=manifest.rejected;
     unsigned previousSource=manifest.unloadSource;
     unloadBoxes.clear();
@@ -347,10 +505,7 @@ void Tick(float dt,bool docking) {
     status=p;
     if(status.carrier)refreshEquipment(status.carrier,carrierPods);
     if(manifest.unloadSource)refreshEquipment(manifest.unloadSource,sourcePods);
-    if(!guide) {
-        void* memory=EffectAlloc(sizeof(Guide));
-        if(memory){guide=::new(memory) Guide;EffectTypeListLink(guide);}
-    }
+    ensureGuide();
     if(created && !route) {
         showCaption(NomadConfigInt("CargoDeliveryTest","enabled",0) ? CargoLoadingIds::DeliveryReady :
             status.source?CargoLoadingIds::ReadyAtSource:CargoLoadingIds::Ready);
@@ -419,6 +574,7 @@ void UpdateManifest(WinControl* host)
 
 void UpdateHud(WinControl* host, bool visible)
 {
+    auto const& status = currentLoad();
     M axes;
     V delta;
     bool show = visible && guidance(axes, delta) &&

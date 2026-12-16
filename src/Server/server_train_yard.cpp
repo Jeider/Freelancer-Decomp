@@ -41,6 +41,13 @@ struct Courier {
     int transitStatus=0;
 };
 std::map<unsigned,Courier> couriers;
+// The SP console can move a train even when no courier job owns it.
+struct ConsoleTrain {
+    Courier cargo;
+    unsigned player=0,locomotive=0;
+    bool arrived=false;
+};
+ConsoleTrain consoleTrain;
 bool validPose(Vector const& position,Matrix const& orientation) {
     if(!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z))return false;
     for(int a=0;a<3;++a)for(int b=a;b<3;++b) {
@@ -162,42 +169,43 @@ unsigned spawn(CShip* loco,unsigned player) {
     return created ? created->get_id():0;
 }
 }
-static CShip* TrainSwitchShip(unsigned id) {
-    auto* object=Server_LookupLiveObject(id);
-    return object && object->Object && object->Object->ObjectClass==CObject::ClassShip
-        ? static_cast<CShip*>(object->Object) : nullptr;
-}
-bool TrainConsistParkForSystemSwitch(CShip* loco, unsigned& trailer, unsigned& owner, float& hitpoints) {
-    trailer=0; owner=0; hitpoints=0;
-    if(!loco) return false;
-    CObject* tailObject=CmnTrain::Trailer(loco);
-    if(!tailObject || tailObject->ObjectClass!=CObject::ClassShip) return false;
-    auto* tail=static_cast<CShip*>(tailObject);
-    if(!std::isfinite(tail->get_hit_pts()) || tail->get_hit_pts()<=0) return false;
-    unsigned id=tail->Id;
-    unsigned savedOwner=tail->OwnerPlayer;
-    float savedHitpoints=tail->get_hit_pts();
-    Vector position=tail->WorldPosition;
-    Matrix orientation=tail->Orientation;
-    if(!CmnTrain::Uncouple(loco)) return false;
-    unsigned transit=0;
-    if(pub::SpaceObj::Relocate(id, transit, position, orientation)!=0) {
-        CmnTrain::RestoreCoupling(loco, tail);
-        return false;
-    }
-    trailer=id; owner=savedOwner; hitpoints=savedHitpoints;
+bool TrainConsistBeginSystemSwitch(unsigned player, unsigned system) {
+    if(consoleTrain.cargo.inTransit || !SysDB_LookupSystem(system))return false;
+    unsigned id=0;
+    if(pub::Player::GetShip(player,id)!=0)return false;
+    auto* loco=ship(id);
+    if(!loco)return false;
+    auto current=couriers.find(player);
+    if(current!=couriers.end() && current->second.inTransit)return false;
+
+    // The cargo route takes its own snapshot and suspends its coupled wagon.
+    if(!CargoRouteSystemSwitch(player,system,false))return false;
+    auto* tail=CmnTrain::Trailer(loco);
+    if(!tail)return true;
+
+    // Trains outside the route also need to survive the client's StarSysLeave.
+    consoleTrain.cargo.trailer=static_cast<CShip*>(tail)->Id;
+    if(!suspendCourierCargo(consoleTrain.cargo,loco,system))return false;
+    consoleTrain.player=player;
+    consoleTrain.locomotive=id;
     return true;
 }
-bool TrainConsistArriveAfterSystemSwitch(CShip* loco, unsigned trailer, unsigned owner, float hitpoints,
-    unsigned system, Vector const& position, Matrix const& orientation) {
-    auto* tail=TrainSwitchShip(trailer);
-    if(!loco || !tail || !system || !loco->BodyPtr) return false;
-    tail->SetOwnerPlayer(owner);
-    if(std::isfinite(hitpoints) && hitpoints>0) tail->set_hit_pts(hitpoints);
-    if(pub::SpaceObj::Relocate(trailer, system, position, orientation)!=0) return false;
-    tail=TrainSwitchShip(trailer);
-    return tail && CmnTrain::RestoreCoupling(loco, tail);
+
+void TrainConsistEndSystemSwitch(unsigned player, unsigned shipId, unsigned system) {
+    CargoRouteSystemSwitch(player,system,true);
+    if(consoleTrain.player==player && consoleTrain.locomotive==shipId && consoleTrain.cargo.transitSystem==system)
+        consoleTrain.arrived=true;
 }
+
+static void resumeConsoleTrain() {
+    if(!consoleTrain.arrived)return;
+    unsigned id=0,system=0;
+    if(pub::Player::GetShip(consoleTrain.player,id)!=0 || id!=consoleTrain.locomotive)return;
+    if(pub::Player::GetSystem(consoleTrain.player,system)!=0)return;
+    if(resumeCourierCargo(consoleTrain.cargo,ship(id),system)==1)
+        consoleTrain={};
+}
+
 // Local SP bridge, called between simulation updates just like the existing
 // player action bridge. No transport RPC or multiplayer authorization surface.
 extern "C" __declspec(dllexport) int __cdecl TrainYardBridge(TrainYard::Packet* p) {
@@ -447,6 +455,7 @@ bool TrainCourierLaunchPose(unsigned player,Vector& position,Quaternion& orienta
 }
 
 void TrainCourierTick() {
+    resumeConsoleTrain();
 #ifdef FREELANCER_RPG_WORLD
     std::vector<unsigned> remove,removeSolars;
     for(auto& entry:couriers) {
@@ -505,7 +514,14 @@ void TrainCourierTick() {
 #endif
 }
 
+#ifdef FREELANCER_DBG_OPTIONS
+void PortConsoleResetSystemSwitch(unsigned player);
+#endif
 void TrainCourierReset(unsigned player) {
+#ifdef FREELANCER_DBG_OPTIONS
+    PortConsoleResetSystemSwitch(player);
+#endif
+    if(!player || player==consoleTrain.player)consoleTrain={};
     PlayerShipTransferReset(player);
     // Loading/logout destroys the old world separately; forget its ID tombstones.
     for(auto it=couriers.begin();it!=couriers.end();) {

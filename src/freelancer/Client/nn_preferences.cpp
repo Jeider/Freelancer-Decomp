@@ -12,6 +12,7 @@
 // registered only by the WINFACTORY global below.
 
 #include "nn_preferences.h"
+#include "preferences_main_layout.h"
 #include "page_customization.h"
 #include "hud_interface_ids.h"
 #include "color_grade_preferences.h"
@@ -32,6 +33,8 @@
 #include "menu_ui_init.h"          // PlayUiSoundSlot / PlayUiSoundSlotFlag1 / StopUiSoundSlot
 #include "nn_button_control.h"
 #include "nn_dropdown.h"
+#include "story_language.h"
+#include "menu_fonts_load.h"
 #include "nn_modal.h"              // G_bNnScreenUp (DAT_0067dcc8), NnModalResumeGame, NnFloatBits
 #include "cargo_bar_control.h"
 #include "font_string.h"           // FontStringConstruct (FUN_004144b0)
@@ -183,7 +186,8 @@ void NnPreferences::Draw()
     Win3D* Child = ChildHead;
     for (; Child != nullptr; Child = Child->NextSibling)
     {
-        if (Child == MiscDropdown || Child == VideoModeDropdown || Child == GraphicsDropdown)
+        if (Child == MiscDropdown || Child == VideoModeDropdown || Child == GraphicsDropdown ||
+            Child == TextLanguageDropdown)
             continue; // The open list belongs above every other row and caption.
         if ((Child->Flags & 2) == 0)
             continue;
@@ -191,11 +195,15 @@ void NnPreferences::Draw()
             Win3DFlushBeforeOverlayDraw();
         Child->Draw();
     }
+    DrawSubtitlePreviews();
     DrawMiscDropdown();
     DrawGraphicsDropdown();
     if (CurPage==1 && !bConfirmMode && !bVideoConfirm && !bFlipping) {
         if (VideoModeChoice && (VideoModeChoice->Flags&2)) DrawNnDropdownCaret(VideoModeChoice);
+        if (TextLanguageCell.Choice && (TextLanguageCell.Choice->Flags&2))
+            DrawNnDropdownCaret(TextLanguageCell.Choice);
         if (VideoModeDropdown) VideoModeDropdown->Draw();
+        if (TextLanguageDropdown) TextLanguageDropdown->Draw();
     }
 }
 
@@ -209,6 +217,7 @@ void NnPreferences::Update()
     // FUN_004ab6e0
     WinControl::Update();
     if (VideoModeDropdown && (bFlipping || bClosingAnim || bClosed)) VideoModeDropdown->Close();
+    if (TextLanguageDropdown && (bFlipping || bClosingAnim || bClosed)) TextLanguageDropdown->Close();
     double Dt = GetClientFrameTimeCapped();
 
     // The column buttons and their texts in retail's local order: interface, keymap, video,
@@ -388,6 +397,7 @@ void NnPreferences::Update()
 
 void NnPreferences::SetRowsHidden(bool bHide)
 {
+    SetTextLanguageHidden(bHide || CurPage!=1);
     SetCustomizationHidden(bHide || CurPage!=1);
     if (CurPage==1 || CurPage==2) SetGraphicsHidden(bHide);
     if (bHide) {
@@ -549,6 +559,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     // FUN_004ac0a0
     Win3D* const Source = reinterpret_cast<Win3D*>(A);
     if (CustomizationProperty(Msg,Source)) return 0;
+    if (TextLanguageProperty(Msg,Source,B)) return 1;
     if (GraphicsProperty(Msg,Source,B)) return 0;
     if (VideoModeProperty(Msg,Source,B)) return 0;
 
@@ -622,6 +633,12 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                     return 1;
                 }
                 if (CurPage==1 || CurPage==2) CommitGraphics();
+                if (CurPage == 1 && TextLanguageValue != StoryLanguage::Get())
+                {
+                    StoryLanguage::Select(TextLanguageValue);
+                    RefreshRichFontLanguage();
+                    NativeSubtitles::RefreshLanguage();
+                }
                 TakeSnapshot();
             }
             bDirty = 0;
@@ -841,6 +858,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             // an exact product (24 x 7 bits), so double, not a rounded float, reaches ftol.
             if (CurPage == 1)
             {
+                SetTextLanguageValue(StoryLanguage::GameLanguage);
                 SetPerfOptionValue(FindPerfOption("default_graphics"), 1.0f);
                 SetPerfOptionValue(FindPerfOption("advanced_graphics"), 1.0f);
                 SetSliderOption(0x767, 100, -1);
@@ -1056,6 +1074,8 @@ bool NnPreferences::MouseEvent(FWin3DMouseEvent const* Event)
 bool NnPreferences::KeyEvent(unsigned Key, unsigned char* Modifiers)
 {
     if (CustomizationWindow) return CustomizationWindow->KeyEvent(Key,Modifiers);
+    if (TextLanguageDropdown && TextLanguageDropdown->IsOpen())
+        return TextLanguageDropdown->KeyEvent(Key, Modifiers);
     if (GraphicsDropdown && GraphicsDropdown->IsOpen()) return GraphicsDropdown->KeyEvent(Key,Modifiers);
     if (VideoModeDropdown != nullptr && VideoModeDropdown->IsOpen())
         return VideoModeDropdown->KeyEvent(Key, Modifiers);
@@ -1243,6 +1263,7 @@ void NnPreferences::EnterInterfacePage()
         PageTexts[1]->TextColour = G_NnPaletteArgb_679ba4;
         return;
     }
+    SetTextLanguageValue(StoryLanguage::Get());
     RefreshRows(-1);
     TakeSnapshot();
     bDirty = 0;
@@ -1398,6 +1419,7 @@ void NnPreferences::SetOptionRowsHidden(bool hide)
 
 void NnPreferences::LeaveInterfacePage()
 {
+    SetTextLanguageHidden(true);
     SetCustomizationHidden(true);
     SetGraphicsHidden(true);
     if (VideoModeDropdown) VideoModeDropdown->Close();
@@ -2076,12 +2098,12 @@ bool NnPreferences::LoadOptList(char const* Path)
     if (!bSeedMode)
     {
         bool moving = false;
+        FPrefOption mouse = BlankOption();
         for (auto it = OptionsA.begin(); it != OptionsA.end(); )
         {
             if (it->bHeader && it->Id == 1897) {
                 moving = true;
-                it->Id = PreferenceIds::GraphicsAdditional;
-                ++it;
+                it = OptionsA.erase(it);
                 continue;
             }
             if (moving && it->bHeader && it->Id != -1) moving = false;
@@ -2090,23 +2112,21 @@ bool NnPreferences::LoadOptList(char const* Path)
                 if (it->Id != -1 && !it->bHeader) MiscOptions.push_back(*it);
                 it = OptionsA.erase(it);
             }
+            else if (it->bHeader && (it->Id == 1894 || it->Id == 1896))
+            {
+                // Main is a single list without the Monitor and Control headings.
+                it = OptionsA.erase(it);
+            }
+            else if (it->Id == 1501)
+            {
+                mouse = *it;
+                it = OptionsA.erase(it);
+            }
             else ++it;
         }
-        // Display extras continue the Monitor block after resolution and gamma.
-        // Move the original control heading and mouse row together, retaining IDs.
-        FPrefOption control = BlankOption(), mouse = BlankOption();
-        for (auto& row : OptionsA) {
-            if (row.Id == 1896) { control=row; row=BlankOption(); }
-            else if (row.Id == 1501) { mouse=row; row=BlankOption(); }
-            else if (row.Id == PreferenceIds::GraphicsAdditional) row=BlankOption();
-        }
+        // Resolution and gamma occupy rows 0 and 1. Mouse follows the display controls.
         while (OptionsA.size() < 15) OptionsA.push_back(BlankOption());
-        int controlRow=8;
-#ifdef FREELANCER_DLSS5
-        ++controlRow;
-#endif
-        OptionsA[controlRow]=control;
-        OptionsA[controlRow+1]=mouse;
+        OptionsA[MainPreferences::MouseRow] = mouse;
     }
     if (bSeedMode != 0)
         ApplyChangedPerfOptions();
@@ -2625,6 +2645,7 @@ void NnPreferences::UpdateDirty(int Id, float Value)
     if (bSeedMode != 0)
         return;
     bool bFound = CurWidth != SelWidth || bCur32 != bSel32 || ((CurPage==1 || CurPage==2) && GraphicsDirty());
+    if (CurPage == 1 && TextLanguageValue != StoryLanguage::Get()) bFound = true;
     // The row copy: Id -1 and the three bytes 0 before the loop, overwritten only on pages 1..3.
     FPrefOption Row = BlankOption();
     for (int Index = 0; Index < 14 && !bFound; ++Index)
@@ -2755,6 +2776,7 @@ void NnPreferences::ProbeModes(int)
 void NnPreferences::Revert(bool bApply)
 {
     if (CurPage == 7) { RevertMisc(); return; }
+    if (CurPage == 1) SetTextLanguageValue(StoryLanguage::Get());
     if ((CurPage==1 || CurPage==2) && !bSeedMode) RevertGraphics();
     // FUN_004b06a0 (RET 4): every row that moved away from its snapshot goes back; with bApply
     // the widgets follow and the row index is passed on.

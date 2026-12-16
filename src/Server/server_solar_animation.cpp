@@ -1,4 +1,5 @@
 #include "server_solar_animation.h"
+#include "server_cargo_loading.h"
 #include "solar_animation.h"
 #include "door_state.h"
 #include "server_sysdb.h"
@@ -12,6 +13,7 @@
 #include <set>
 #include <cmath>
 #include <cstring>
+#include <string>
 
 extern IClient* g_pClientInterface;
 
@@ -22,6 +24,7 @@ struct Entry {
     float Duration = 0;
     ProximityDoor::State Door;
     std::set<unsigned> RingUsers;
+    std::string ServiceEnd;
     bool Initialized = false, Invalid = false, Manual = false, Scripted = false;
     bool Finished() const { return Command.Reverse ? Command.Time <= 0 : Command.Time >= Duration; }
 };
@@ -68,6 +71,7 @@ void UpdateSolarAnimations(StarSystem& sys, float dt)
     float scanDt = manager.ScanTime;
     if (scan) manager.ScanTime = 0;
     std::set<unsigned> live;
+    auto service = CargoRouteAnimation();
     for (auto* n = sys.Solars.Head; n; n = n->Next) {
         auto* go = n->Data;
         if (!go || go->is_destroyed()) continue;
@@ -77,7 +81,8 @@ void UpdateSolarAnimations(StarSystem& sys, float dt)
         SolarAnimation::Config config;
         bool automatic = SolarAnimation::GetConfig(obj->Archetype, config);
         auto it = manager.Objects.find(id);
-        if (!automatic && it == manager.Objects.end()) continue;
+        bool servicing = service.object && id == service.object;
+        if (!automatic && !servicing && it == manager.Objects.end()) continue;
         live.insert(id);
         auto& e = manager.Objects[id];
         if (e.Object != obj) { e = Entry{}; e.Object = obj; }
@@ -96,6 +101,22 @@ void UpdateSolarAnimations(StarSystem& sys, float dt)
         }
         if (e.Scripted && !e.Finished()) continue;
         e.Scripted = false;
+        // Only change direction at a clip endpoint. Repeated grants, HUD changes
+        // and a short interruption during a fold cannot restart the animation.
+        if (servicing || !e.ServiceEnd.empty()) {
+            if (e.Invalid || !e.Finished() || (servicing && !e.ServiceEnd.empty())) continue;
+            auto* clip = servicing ? service.start : e.ServiceEnd.c_str();
+            if ((servicing && SolarAnimation::Duration(obj,service.end) <= 0) ||
+                !Start(sys,id,e,clip,0,false,0)) {
+                FDUMP(0x100001, "invalid cargo service animation on %u: %s", id, clip);
+                e.Invalid = true;
+                continue;
+            }
+            e.Scripted = true;
+            if (servicing) e.ServiceEnd = service.end;
+            else e.ServiceEnd.clear();
+            continue;
+        }
         if (!scan || !automatic || e.Invalid || e.Manual) continue;
         bool inside = false, retained = false;
         // Ships only, including NPCs. Include hull radius so a large ship's tail

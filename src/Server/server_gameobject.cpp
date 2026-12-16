@@ -4169,10 +4169,12 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
     float const HitPts = Equip->GetHitPoints();
     Out.HitPts = HitPts;
 
-    if (Equip->Type == 0x800)
+    // A standalone generator is a CargoPod without a separate stack.
+    auto const* Pod = CECargoPod::cast(Equip);
+    if (Pod && Pod->GetContents())
     {
         // .text:06cec2a0 .. 06cec2c5 -- a cargo pod carries its stack.
-        CECargo* const Cargo = CECargoPod::cast(Equip)->Cargo;
+        CECargo const* Cargo = Pod->GetContents();
         Out.ContentsArch = Cargo->Arch;
         Out.ContentsHitPts = Cargo->GetHitPoints();
         Out.Count = static_cast<int>(Cargo->Count);

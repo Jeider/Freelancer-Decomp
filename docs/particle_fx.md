@@ -118,6 +118,11 @@ at 20%. Muzzle flashes/lights, projectile particles and code beams, hull impact
 effects and RP9 weapon glints use the weapon factor. Shield collisions, munition
 hits (including their splash) and collapse effects use the shield factor.
 
+Since 2026-12-16, missile and torpedo trails use 100% of their authored opacity
+in the cockpit. The shared immediate and delayed `const_effect` creation path
+removes the weapon tag from the Guided particle alone. The light stays at 33%.
+The detached trail keeps its natural fade, including when switching cameras.
+
 `cockpit_effect_brightness` records the category when an effect or light is created
 and erases it on destruction. Shield creation scopes take precedence over nested
 weapon scopes. Classification follows the live instance, including effects detached

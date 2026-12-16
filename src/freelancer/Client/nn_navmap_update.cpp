@@ -1110,7 +1110,7 @@ bool NeuroNetNavMap::RefreshWaypointItems()
 
     // 00497287..004972d6: the objectives follow the waypoints while there are some and no best
     // path with a text, else the best path.
-    if (GetPlayerWaypointCountRetail() == 0 || !BestPathHasText())
+    if (GetPlayerWaypointCountRetail() == 0 || !BestPathLocksWaypoints())
     {
         if (GetPlayerWaypointCountRetail() != 0 && bBestPathObjectives != 0)
         {

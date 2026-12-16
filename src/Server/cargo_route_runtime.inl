@@ -2,13 +2,18 @@
 // The yard holds live objects only while their system is loaded.
 extern "C" int __cdecl TrainCourierBridge(TrainCourier::Packet* packet);
 
+struct RouteOffers {
+    std::vector<CargoRoute::Config> items;
+    std::map<unsigned,size_t> index;
+    bool loaded=false;
+};
+
 struct RouteRuntime {
+    CargoRoute::Port issuingPoint;
     CargoRoute::Config config;
     CargoRoute::State saved;
-    std::vector<CargoRoute::Config> alternatives;
-    CargoRoute::Config pendingConfig;
-    // A ship transfer can finish on a later frame. Keep the current lease until it succeeds.
-    CargoRoute::State pendingContract;
+    RouteOffers alternatives;
+    CargoRoute::ShipChoice pendingChoice;
     State pendingVehicle;
     bool configured=false, attempted=false, restoring=false, jumpArrived=false, critical=false, restoreControl=false;
     unsigned owner=0;
@@ -46,13 +51,36 @@ CEqObj* routeObject(unsigned id) {
     return o->ObjectClass==CObject::ClassShip || o->ObjectClass==CObject::ClassSolar?static_cast<CEqObj*>(o):nullptr;
 }
 CEqObj* routeObject(std::string const& name) {return routeObject(CreateID(name.c_str()));}
-bool readRoute(CargoRoute::Config& config,char const* file) {
-    if(!pub::GetDataPath())return false;
-    char directory[260]{},path[520]{};
+// The trader issues the license from route.ini. Discover the remaining contracts
+// in the same directory, both for the terminal and when restoring a saved route.
+constexpr char LicenseRoute[]="route.ini";
+std::string routeDirectory() {
+    if(!pub::GetDataPath())return {};
+    char directory[260]{};
     pub::GetDataPath()->GetFileSysPath(directory,sizeof(directory));
-    std::snprintf(path,sizeof(path),"%s\\MISSIONS\\CargoRoute\\%s",directory,file);
+    return std::string(directory)+"\\MISSIONS\\CargoRoute\\";
+}
+std::vector<std::string> routeFiles() {
+    std::vector<std::string> files{LicenseRoute};
+    auto directory=routeDirectory();
+    if(directory.empty())return files;
+    _finddata_t entry{};
+    auto handle=_findfirst((directory+"*.ini").c_str(),&entry);
+    if(handle==-1)return files;
+    do {
+        if(entry.attrib&_A_SUBDIR || !_stricmp(entry.name,LicenseRoute))continue;
+        auto* extension=std::strrchr(entry.name,'.');
+        if(extension && !_stricmp(extension,".ini"))files.emplace_back(entry.name);
+    } while(_findnext(handle,&entry)==0);
+    _findclose(handle);
+    std::sort(files.begin()+1,files.end());
+    return files;
+}
+bool readRoute(CargoRoute::Config& config,char const* file) {
+    auto directory=routeDirectory();
+    if(directory.empty())return false;
     INI_Reader reader;
-    if(!reader.open(path,false) || !config.read(reader))return false;
+    if(!reader.open((directory+file).c_str(),false) || !config.read(reader))return false;
     for(auto const& lot:config.route.lots) {
         auto* commodity=dynamic_cast<Archetype::Commodity*>(Archetype::GetEquipment(CreateID(lot.commodity.c_str())));
         if(!commodity || !commodity->get_pod_appearance()) {
@@ -67,9 +95,21 @@ bool routeConfigure(bool retry=false) {
     if(!r.attempted || (retry && !r.configured)) {
         r.attempted=true;
         r.config=CargoRoute::Config();
-        r.configured=readRoute(r.config,"route.ini");
+        r.configured=readRoute(r.config,LicenseRoute);
+        // Register the ship service once per license. Accepting a job can
+        // change every route port without moving the issuing berth.
+        if(r.configured)r.issuingPoint=r.config.ports.front();
     }
     return r.configured;
+}
+
+bool readSavedRoute(CargoRoute::State const& restored,CargoRoute::Config& config) {
+    for(auto const& file:routeFiles()) {
+        config=CargoRoute::Config();
+        if(readRoute(config,file.c_str()) && config.route.nickname==restored.route &&
+           config.route.revision==restored.routeRevision)return true;
+    }
+    return false;
 }
 
 bool routeResolveModels(CargoRoute::State& restored) {
@@ -117,12 +157,15 @@ bool routeFrame(CargoRoute::Port const& port,T& out,bool berth=false) {
     return true;
 }
 
-bool routeInRange(CargoRoute::Port const& port,CShip const* player) {
+#include "cargo_shipyard_config.inl"
+
+bool routeInRange(CargoRoute::Port const& port,CEqObj const* player) {
     auto* terminal=routeObject(port.object);
-    if(!player || !terminal || terminal->get_hit_pts()<=0 ||
+    if(!player || player->get_hit_pts()<=0 || !terminal || terminal->get_hit_pts()<=0 ||
         terminal->PhysicsSystemId!=player->PhysicsSystemId ||
         CreateID(port.system.c_str())!=player->PhysicsSystemId)return false;
-    return (v(player->WorldPosition)-v(terminal->WorldPosition)).length()<=500.;
+    float range=TradeShipyard::config().terminalRange;
+    return range>0 && (v(player->WorldPosition)-v(terminal->WorldPosition)).length()<=range;
 }
 struct TerminalPath {
     T entry, bottom, hidden;
@@ -502,12 +545,27 @@ void routeRestoreOriginals() {
     }
     r.saved.cleanupPending=pending;
 }
-void routeCancelExchange() {
-    auto& r=routeRuntime();
-    cleanup(r.pendingVehicle,false);
-    r.pendingContract=CargoRoute::State();
-    r.pendingConfig=CargoRoute::Config();
+bool routePrepareVehicle(State& vehicle,CShip* player,CargoRoute::Port const& port,
+                         CargoRoute::ShipChoice const& choice) {
+    T anchor;
+    if(!routeFrame(port,anchor,true))return false;
+    T pose=anchor*T{routeRotation(port.berthRotation),routeVector(port.berth)};
+    vehicle.owner=routeRuntime().owner;
+    vehicle.player.watch(player);
+    vehicle.system=player->PhysicsSystemId;
+    vehicle.vehicleArch=choice.ship;
+    vehicle.rules.read();
+    return prepareTransport(vehicle,player,pose,choice.trailer,false,choice.trailerLoadout);
 }
+
+bool vehicleHasCargo(CEqObj* vehicle) {
+    EquipDescVector equipment;
+    vehicle->get_equip_desc_list(equipment);
+    for(auto* item=equipment.Begin;item!=equipment.End;++item)
+        if(dynamic_cast<Archetype::CargoPod*>(Archetype::GetEquipment(item->get_arch_id())))return true;
+    return false;
+}
+#include "cargo_shipyard.inl"
 
 void routeReset() {
     auto& r=routeRuntime();
@@ -516,35 +574,20 @@ void routeReset() {
         // The player ship belongs to the native save/transfer code, never the yard cleanup.
         clearYard();
     }
-    routeCancelExchange();
-    r.alternatives.clear();
+    TradeShipyard::cancelExchange();
+    r.alternatives={};
+    r.issuingPoint={};
     r.config=CargoRoute::Config();r.attempted=false;r.configured=false;
     r.saved=CargoRoute::State();r.owner=0;r.boxes.clear();r.preparedSources.clear();
     r.restoring=false;r.jumpArrived=false;r.critical=false;r.restoreControl=false;r.snapshot.clear();
-}
-
-bool routePrepareVehicle(State& vehicle,CShip* player,CargoRoute::Config const& config) {
-    if(config.ports.empty())return false;
-    auto const& port=config.ports.front();
-    T anchor;
-    if(!routeFrame(port,anchor,true))return false;
-    T pose=anchor*T{routeRotation(port.berthRotation),routeVector(port.berth)};
-    vehicle.owner=routeRuntime().owner;
-    vehicle.player.watch(player);
-    vehicle.system=player->PhysicsSystemId;
-    vehicle.vehicleArch=CreateID(config.vehicle.c_str());
-    vehicle.rules.read();
-    unsigned trailer=config.trailer.empty()?0:CreateID(config.trailer.c_str());
-    return prepareTransport(vehicle,player,pose,trailer,false);
 }
 
 bool routeRestoreVehicles(CShip* player) {
     auto& r=routeRuntime();auto& s=yard().vehicles[0];
     auto* world=SysDB_LookupSystem(player->PhysicsSystemId);if(!world)return false;
     auto& fleet=r.saved.fleet;
-    if(!fleet.deployed) {
-        if(!r.configured || !routePrepareVehicle(s,player,r.config))return false;
-    } else {
+    if(!fleet.deployed)return false;
+    {
         bool local=false;
         for(auto const& vehicle:fleet.vehicles)
             if(vehicle.driven || CreateID(vehicle.system.c_str())==player->PhysicsSystemId || fleet.inTransit)local=true;
@@ -650,81 +693,10 @@ void routeRemoveVehicle(char const* name) {
     r.saved.outcome=CargoRoute::Outcome::Failed;
     r.saved.cleanupPending=true;
 }
-bool routeFinishExchange(State& s) {
-    auto& r=routeRuntime();
-    auto& next=r.pendingVehicle;
-    if(!boarding(next) || !carrier(next) || !r.saved.licensed() || r.critical) {
-        routeCancelExchange();
-        return false;
-    }
-    // Detach the old empty loaner from the destruction handler before returning it.
-    FSimpleWatcher previous(s.boarding);
-    s.boarding.watch(next.boarding.get());
-    s.carrier.watch(next.carrier.get());
-    next.boarding.watch(nullptr);
-    next.carrier.watch(nullptr);
-    s.vehicleArch=next.vehicleArch;
-    s.vehicle=next.vehicle;
-    s.parkedPose=next.parkedPose;
-    s.parkedCoupled=true;
-    s.parkingPending=false;
-    r.config=r.pendingConfig;
-    r.alternatives.clear();
-    r.saved=r.pendingContract;
-    r.pendingContract=CargoRoute::State();
-    r.pendingConfig=CargoRoute::Config();
-    r.snapshot.clear();
-    vanish(previous);
-    routeCapture();
-    return true;
-}
-
-bool routeAcceptAlternative(State& s,CShip* player,unsigned offer) {
-    auto& r=routeRuntime();
-    auto selected=std::find_if(r.alternatives.begin(),r.alternatives.end(),[offer](auto const& entry) {
-        return CreateID(entry.route.nickname.c_str())==offer;
-    });
-    if(!offer || selected==r.alternatives.end() ||
-       r.pendingContract.instance || s.leaving || s.active.get() || r.critical ||
-       s.vehicleArch!=CreateID(r.config.vehicle.c_str()) || !r.config.trailer.empty())return false;
-    EquipDescVector equipment;
-    carrier(s)->get_equip_desc_list(equipment);
-    for(auto* item=equipment.Begin;item!=equipment.End;++item)
-        if(transportCargo(*item,CargoLoading::Settings(s.vehicleArch)))return false;
-
-    CargoRoute::State contract;
-    auto const& config=*selected;
-    if(!contract.begin(config.route,r.saved.instance))return false;
-    auto const& origin=config.ports.front().nickname;
-    if(contract.current()->terminal==origin && !contract.openService(origin,"train"))return false;
-    contract.accepted=true;
-    // Two transport offers can share the same empty loaner, including while piloted.
-    if(config.vehicle==r.config.vehicle && config.trailer.empty()) {
-        contract.fleet=r.saved.fleet;
-        contract.magnetEnabled=r.saved.magnetEnabled;
-        r.config=config;
-        r.saved=contract;
-        r.alternatives.clear();
-        r.snapshot.clear();
-        routeCapture();
-        return true;
-    }
-    if(!routePrepareVehicle(r.pendingVehicle,player,config)) {
-        routeCancelExchange();
-        return false;
-    }
-    r.pendingConfig=config;
-    r.pendingContract=contract;
-    if(!s.onboard)return routeFinishExchange(s);
-    if(leaveTransport(s,player))return true;
-    routeCancelExchange();
-    return false;
-}
-
 void routeTransferred(State& state,bool returning) {
     auto& r=routeRuntime();
     r.saved.returnRemaining=0;
-    if(returning && r.pendingContract.instance && routeFinishExchange(state))return;
+    if(returning && r.pendingChoice.ship && TradeShipyard::finishExchange(state))return;
     if(returning && r.critical) {
         routeRemoveVehicle("train");
         r.critical=false;r.saved.fleet.evacuating=false;
@@ -986,7 +958,7 @@ bool routeResumeJump(CShip* player) {
 void routeTick(float dt) {
     auto& r=routeRuntime();auto* player=playerShip(r.owner);
     if(!player || !player->BodyPtr || player->is_launching())return;
-    if(!routeResumeJump(player))return;
+    if(!r.saved.fleet.deployed || !routeResumeJump(player))return;
     auto& s=yard().vehicles[0];
     if(s.leaving)return;
     if(s.parkingPending && !parkTransport(s,player))return;
@@ -1122,9 +1094,14 @@ void routeDescribeOffer(CargoRoute::Packet& p,CargoRoute::Config const& config,
     }
 }
 
-void routeManifest(CargoRoute::Packet& p) {
-    if(!p.buffer || p.bufferSize!=sizeof(CargoRoute::Manifest))return;
-    auto& manifest=*reinterpret_cast<CargoRoute::Manifest*>(p.buffer);
+bool routeWrongCargo(CShip* player) {
+    CLoot* cargo=nullptr;
+    if(!player || !routeRuntime().saved.deliveryGranted || !holding(player,cargo))return false;
+    auto* box=routeBox(cargo);
+    return box && box->location==CargoRoute::Location::Loose && !routeRuntime().saved.deliveryOrder(*box);
+}
+
+void routeFillManifest(unsigned playerId,CargoRoute::Manifest& manifest,bool currentOnly) {
     manifest.count=0;
     manifest.unloadSource=0;
     manifest.unloadCount=0;
@@ -1132,8 +1109,9 @@ void routeManifest(CargoRoute::Packet& p) {
     auto& r=routeRuntime();
     auto& state=r.saved;
     if(!state.accepted || !state.licensed() || !state.current())return;
-    auto* player=playerShip(p.player);
+    auto* player=playerShip(playerId);
     for(unsigned stage=state.stage;stage<state.stages.size();++stage) {
+        if(currentOnly && stage!=state.stage)break;
         auto const& step=state.stages[stage];
         auto* port=r.config.port(step.terminal);
         if(!port)continue;
@@ -1148,6 +1126,7 @@ void routeManifest(CargoRoute::Packet& p) {
         for(auto const& box:state.boxes) {
             // The bay already owns cargo travelling inside the terminal.
             if(!state.outstanding(box,step) || box.location==CargoRoute::Location::Intake)continue;
+            if(currentOnly && box.location==CargoRoute::Location::Mounting)continue;
             unsigned commodity=CreateID(box.commodity.c_str());
             unsigned i=first;
             while(i<manifest.count && manifest.items[i].commodity!=commodity)++i;
@@ -1157,20 +1136,47 @@ void routeManifest(CargoRoute::Packet& p) {
                 ++manifest.count;
             }
             ++manifest.items[i].count;
-            if(!nearby || manifest.unloadCount>=std::size(manifest.unload))continue;
+            if(currentOnly || !nearby || manifest.unloadCount>=std::size(manifest.unload))continue;
             if(fromSource && box.location==CargoRoute::Location::Source)
                 manifest.unload[manifest.unloadCount++]={CreateID(box.sourceHardpoint.c_str()),commodity};
             if(!pickup && box.location==CargoRoute::Location::Carrier && !box.hardpoint.empty())
                 manifest.unload[manifest.unloadCount++]={CreateID(box.hardpoint.c_str()),commodity};
         }
     }
-    if(player && state.deliveryGranted) {
-        CLoot* cargo=nullptr;
-        if(holding(player,cargo)) {
-            auto* box=routeBox(cargo);
-            manifest.rejected=box && box->location==CargoRoute::Location::Loose && !state.deliveryOrder(*box);
+    manifest.rejected=routeWrongCargo(player);
+}
+
+void routeManifest(CargoRoute::Packet& p) {
+    if(!p.buffer || p.bufferSize!=sizeof(CargoRoute::Manifest))return;
+    routeFillManifest(p.player,*reinterpret_cast<CargoRoute::Manifest*>(p.buffer),false);
+}
+
+void routeDispatchInfo(unsigned playerId,CargoRoute::DispatchInfo& info) {
+    auto const& r=routeRuntime();
+    auto const& state=r.saved;
+    auto const* step=state.current();
+    auto* player=playerShip(playerId);
+    info={};
+    if(!player || !step || state.fleet.inTransit || player->is_jumping() || !state.licensed())return;
+    auto const* port=r.config.port(step->terminal);
+    if(!port)return;
+    info.inSpace=true;
+    info.aboard=yard().vehicles[0].onboard==player->Id;
+    info.nearby=routeInRange(*port,player);
+    if(!state.accepted)return;
+
+    if(state.stage==0 && !state.stages.empty()) {
+        if(auto* last=r.config.port(state.stages.back().terminal)) {
+            info.destinationName=last->name;
+            if(!last->voiceName.empty())info.destinationVoice=CreateID(last->voiceName.c_str());
         }
     }
+    if(!port->voiceName.empty())info.voiceName=CreateID(port->voiceName.c_str());
+    info.intakeHint=port->intakeHint;
+    bool pickup=step->operation==CargoRoute::Operation::Pickup;
+    info.granted=info.nearby && state.serviceActive && state.terminal==step->terminal &&
+        (pickup?state.pickupGranted:state.deliveryGranted);
+    routeFillManifest(playerId,info.manifest,true);
 }
 
 void routeDescribe(CargoRoute::Packet& p) {
@@ -1196,18 +1202,127 @@ void routeDescribe(CargoRoute::Packet& p) {
 }
 void routeLoadAlternatives() {
     auto& r=routeRuntime();
-    if(!r.alternatives.empty() || r.config.ports.empty())return;
-    for(auto file:{"legacy.ini","matilda.ini","eberbach.ini"}) {
+    auto& offers=r.alternatives;
+    if(offers.loaded || r.config.ports.empty())return;
+    offers.loaded=true;
+    unsigned primary=CreateID(r.config.route.nickname.c_str());
+    if(r.config.route.requiredSlots()<=r.saved.capacity) {
+        offers.items.push_back(r.config);
+        offers.index[primary]=0;
+    }
+    for(auto const& file:routeFiles()) {
+        if(file==LicenseRoute)continue;
         CargoRoute::Config config;
-        if(!readRoute(config,file) || config.route.nickname==r.config.route.nickname ||
+        if(!readRoute(config,file.c_str()) ||
            config.base!=r.config.base || config.ports.empty() ||
            config.ports.front().object!=r.config.ports.front().object)continue;
         // Older world builds referenced removed standalone fixtures.
         bool valid=true;
         for(auto const& port:config.ports)
             if(port.terminalSlots.empty() && port.sourceHardpoints.empty())valid=false;
-        if(valid)r.alternatives.push_back(config);
+        if(!valid || config.route.requiredSlots()>r.saved.capacity)continue;
+        unsigned id=CreateID(config.route.nickname.c_str());
+        if(!id || id==primary || !offers.index.emplace(id,offers.items.size()).second) {
+            FDUMP(0x100001,"CargoRoute: duplicate or invalid offer in %s",file.c_str());
+            continue;
+        }
+        offers.items.push_back(std::move(config));
     }
+    // Keep the published order independent of the language and filesystem order.
+    auto first=offers.items.begin();
+    if(offers.index.count(primary))++first;
+    std::stable_sort(first,offers.items.end(),[](auto const& a,auto const& b) {
+        return a.title<b.title;
+    });
+    for(size_t i=0;i<offers.items.size();++i) {
+        unsigned id=CreateID(offers.items[i].route.nickname.c_str());
+        offers.index[id]=i;
+    }
+}
+
+bool routeCanOrder(unsigned terminal) {
+    auto& r=routeRuntime();
+    auto& s=yard().vehicles[0];
+    auto const* step=r.saved.current();
+    if(!step || !r.saved.licensed() || r.saved.accepted || !r.saved.fleet.deployed ||
+       r.restoring || r.pendingChoice.ship || r.critical || s.leaving || s.parkingPending ||
+       s.active.get() || !carrier(s) || (!s.onboard && !boarding(s)))return false;
+    auto* port=r.config.port(step->terminal);
+    if(!port || terminal!=CreateID(port->object.c_str()))return false;
+    routeLoadAlternatives();
+    return !r.alternatives.items.empty();
+}
+
+bool routeAcceptContract(unsigned terminal,unsigned offer) {
+    if(!routeCanOrder(terminal))return false;
+    auto& r=routeRuntime();
+    auto selected=r.alternatives.index.find(offer);
+    if(selected==r.alternatives.index.end())return false;
+    auto const& config=r.alternatives.items[selected->second];
+    if(config.route.requiredSlots()>r.saved.capacity)return false;
+    CargoRoute::State contract;
+    if(!contract.begin(config.route,r.saved.instance))return false;
+    auto const& origin=config.ports.front().nickname;
+    if(contract.current()->terminal==origin && !contract.openService(origin,"train"))return false;
+    contract.accepted=true;
+    contract.capacity=r.saved.capacity;
+    contract.fleet=r.saved.fleet;
+    contract.magnetEnabled=r.saved.magnetEnabled;
+    r.config=config;
+    r.saved=std::move(contract);
+    r.alternatives={};
+    r.snapshot.clear();
+    return true;
+}
+
+int routeQueryTerminal(CargoRoute::Packet& p) {
+    using CargoRoute::Result;
+    auto& r=routeRuntime();
+    CargoRoute::TerminalActions* available=nullptr;
+    if(p.buffer && p.bufferSize==sizeof(CargoRoute::TerminalActions)) {
+        available=reinterpret_cast<CargoRoute::TerminalActions*>(p.buffer);
+        *available={};
+    }
+    auto* desk=TradeShipyard::point(p.target);
+    auto* player=playerShip(p.player);
+    auto const* port=desk;
+    for(auto const& candidate:r.config.ports)
+        if(CreateID(candidate.object.c_str())==p.target) {port=&candidate;break;}
+    if(!port)return 0;
+    unsigned requested=p.offer;
+    routeDescribe(p);
+    p.result=routeInRange(*port,player)?Result::Ready:Result::OutOfRange;
+    p.canAccept=0;
+    p.alternative=0;
+    if(p.result!=Result::Ready || !p.active)return 1;
+    p.canAccept=routeCanOrder(p.target);
+    if(available) {
+        auto& actions=*available;
+        if(desk) {
+            actions.ships=TradeShipyard::canIssue(*desk,player);
+            actions.exchanging=r.pendingChoice.ship!=0;
+            actions.selectedShip=TradeShipyard::selectedShip();
+        }
+        actions.contracts=p.canAccept!=0;
+        if(p.accepted && !p.outcome && p.objective==p.target && p.remaining && carrier(yard().vehicles[0])) {
+            actions.pickup=p.pickup && !r.saved.pickupGranted;
+            actions.deliver=!p.pickup && !r.saved.deliveryGranted;
+        }
+    }
+    if(!p.buffer || p.bufferSize!=sizeof(CargoRoute::Itinerary))return 1;
+    if(!p.canAccept)return 0;
+    auto const& offers=r.alternatives;
+    size_t index=0;
+    if(requested) {
+        auto found=offers.index.find(requested);
+        if(found==offers.index.end())return 0;
+        index=found->second;
+    }
+    auto const& config=offers.items[index];
+    routeDescribeOffer(p,config,config.route.stages);
+    p.reward=config.route.reward;
+    if(index+1<offers.items.size())p.alternative=CreateID(offers.items[index+1].route.nickname.c_str());
+    return 1;
 }
 
 int routeDispatch(CargoRoute::Packet& p) {
@@ -1238,14 +1353,7 @@ int routeDispatch(CargoRoute::Packet& p) {
         CargoRoute::Config config;
         bool matched=false;
         if(restored.instance) {
-            for(auto file:{"route.ini","legacy.ini","matilda.ini","eberbach.ini"}) {
-                config=CargoRoute::Config();
-                if(readRoute(config,file) && config.route.nickname==restored.route &&
-                   config.route.revision==restored.routeRevision) {
-                    matched=true;
-                    break;
-                }
-            }
+            matched=readSavedRoute(restored,config);
             for(auto const& step:restored.stages)if(!config.port(step.terminal))matched=false;
             if(matched && !routeResolveModels(restored))matched=false;
             for(auto const& box:restored.boxes)
@@ -1258,42 +1366,31 @@ int routeDispatch(CargoRoute::Packet& p) {
             for(auto const& item:vehicle.equipment)if(!Archetype::GetEquipment(item.archetype))return 0;
         }
         routeReset();
+        routeConfigure();
         r.configured=matched;r.attempted=true;
-        if(matched)r.config=config;
-        r.saved=restored;r.owner=p.player;r.restoring=true;
+        r.config=matched?std::move(config):CargoRoute::Config{};
+        r.saved=restored;r.owner=p.player;r.restoring=restored.fleet.deployed;
         r.restoreControl=matched && restored.magnetEnabled;
         r.critical=restored.fleet.evacuating;
         routeDescribe(p);return 1;
     }
-    if(p.command==Command::Query && p.target) {
-        for(auto const& port:r.config.ports)if(p.target==CreateID(port.object.c_str())) {
-            unsigned requested=p.offer;
-            routeDescribe(p);
-            p.result=routeInRange(port,playerShip(p.player))?Result::Ready:Result::OutOfRange;
-            p.canAccept=p.result==Result::Ready && p.active && !p.accepted && !p.outcome &&
-                p.objective==p.target && !r.pendingContract.instance && carrier(yard().vehicles[0]);
-            p.alternative=0;
-            if(!p.accepted && !p.outcome && p.buffer && p.target==CreateID(r.config.ports.front().object.c_str())) {
-                routeLoadAlternatives();
-                // Each preview names the next offer so Packet stays compatible with Content.dll.
-                for(auto const& config:r.alternatives) {
-                    unsigned id=CreateID(config.route.nickname.c_str());
-                    if(!requested || requested==p.offer) {
-                        p.alternative=id;
-                        break;
-                    }
-                    if(requested==id) {
-                        routeDescribeOffer(p,config,config.route.stages);
-                        p.reward=config.route.reward;
-                    }
-                }
-            }
-            if(requested && requested!=p.offer)return 0;
-            return 1;
-        }
-        return 0;
-    }
+    if(p.command==Command::Query && p.target)return routeQueryTerminal(p);
     if(!r.owner || r.owner!=p.player)return 0;
+    if(p.command==Command::Ships || p.command==Command::SelectShip) {
+        auto* point=TradeShipyard::point(p.target);
+        auto* player=playerShip(p.player);
+        if(!point)return 0;
+        p.result=Result::Invalid;
+        if(!routeInRange(*point,player)) {p.result=Result::OutOfRange;return 1;}
+        if(p.command==Command::SelectShip) {
+            if(TradeShipyard::select(*point,player,p.offer))
+                p.result=r.pendingChoice.ship?Result::Exchanging:Result::Granted;
+        } else if(p.buffer && p.bufferSize==sizeof(CargoRoute::ShipList) && TradeShipyard::canIssue(*point,player)) {
+            *reinterpret_cast<CargoRoute::ShipList*>(p.buffer)=TradeShipyard::availableShips();
+            p.result=Result::Ready;
+        }
+        return 1;
+    }
     if(p.command==Command::AcknowledgePenalty) {
         if(r.saved.outcome!=CargoRoute::Outcome::Failed && r.saved.outcome!=CargoRoute::Outcome::Cancelled)return 0;
         r.saved.penalties|=p.penalties;
@@ -1302,7 +1399,10 @@ int routeDispatch(CargoRoute::Packet& p) {
     unsigned requested=p.offer;
     routeDescribe(p);
     if(p.command==Command::Query && !p.target) {
-        routeManifest(p);
+        if(p.buffer && p.bufferSize==sizeof(CargoRoute::DispatchInfo))
+            routeDispatchInfo(p.player,*reinterpret_cast<CargoRoute::DispatchInfo*>(p.buffer));
+        else
+            routeManifest(p);
         return 1;
     }
     if(p.command==Command::Save) {
@@ -1357,12 +1457,8 @@ int routeDispatch(CargoRoute::Packet& p) {
     if(!routeInRange(*port,player)) {p.result=Result::OutOfRange;return 1;}
     p.result=Result::Invalid;
     if(r.saved.outcome!=CargoRoute::Outcome::Active || !carrier(s))return 1;
-    if(p.command==Command::Accept && !r.saved.accepted && !r.pendingContract.instance) {
-        if(requested && requested!=p.offer) {
-            if(routeAcceptAlternative(s,player,requested))p.result=Result::Granted;
-        } else if(r.saved.openService(port->nickname,"train")) {
-            r.saved.accepted=true;r.saved.returnRemaining=0;p.result=Result::Granted;
-        }
+    if(p.command==Command::Accept) {
+        if(routeAcceptContract(p.target,requested))p.result=Result::Granted;
     } else if(p.command==Command::Pickup || p.command==Command::Deliver) {
         if(!r.saved.accepted || (p.command==Command::Pickup)!=(step->operation==CargoRoute::Operation::Pickup))return 1;
         if(p.command==Command::Pickup && !port->sourceHardpoints.empty() &&

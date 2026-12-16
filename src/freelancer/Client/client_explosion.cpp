@@ -378,7 +378,7 @@ void Action_Explode::Shatter()
         }
 
         // 0x00536991..0x00536995: the piece becomes a Debris gameobj (FUN_00530620).
-        CreateDebrisGameobjForObject(Piece, DebrisArch);
+        CreateDebrisGameobjForObject(Piece, DebrisArch, Gameobj);
 
         // 0x0053699a..0x005369eb: the direction from the Gameobj's centre of mass (vt+0x14) to
         // the piece's (PhySys::GetCenterOfMass); the Gameobj's velocity (vt+0x04) is read

@@ -6,6 +6,7 @@
 
 // CEqObj (retail CEqObj.cpp) and CEqObj::DockAnimInfo.
 #include "common_cobject.h"
+#include "common_collision_group_id.h"
 #include "common_server_asteroid.h"
 #ifdef FREELANCER_EQUIPMENT_SLOTS
 #include "equipment_slots.h"
@@ -374,14 +375,23 @@ void CEqObj::link_shields()
 void CEqObj::load_arch_groups(std::list<CollisionGroupDesc> const& Descs)
 {
     // .text:062a9420..062a94e8. For every description: group archetype =
-    // Archetype(+0x88, no null test)->get_group_by_id(word Id +0x8) -- the result goes to the
-    // CArchGroup ctor untested; new CArchGroup(group, this) (0x34 bytes); SetRelativeHealth
+    // Archetype(+0x88)->get_group_by_id(word Id +0x8); new CArchGroup(group, this)
+    // (0x34 bytes); SetRelativeHealth
     // (Health +0xc); Health FCOMP 0.0 / TEST AH,0x44 / JP: only equal -> Kill(3); then
     // ArchGroups (+0x144).AddNewArchGroup. Finally DestroyDeadGroups.
     Archetype::EqObj* const Eq = eqobjarch();
     for (std::list<CollisionGroupDesc>::const_iterator It = Descs.begin(); It != Descs.end(); ++It)
     {
-        Archetype::CollisionGroup const* const GroupArch = Eq->get_group_by_id(It->Id);
+        // Both CreateSolar and CreateShip send only the low byte. Local
+        // spawns and saved group lists already carry the full subobject ID.
+        unsigned short const GroupId = SubObjectID::ExpandGroupID(It->Id);
+        Archetype::CollisionGroup const* const GroupArch = Eq->get_group_by_id(GroupId);
+        if (GroupArch == nullptr)
+        {
+            FDUMP(0x100002, "%s(%d) : *** WARNING: Unknown collision group %u on %s",
+                  kCEqObjSource, __LINE__, (unsigned)It->Id, Eq->Nickname.get_string());
+            continue;
+        }
         CArchGroup* const Group = new CArchGroup(*GroupArch, this);
         Group->SetRelativeHealth(It->Health);
         if (It->Health == 0.0f)

@@ -137,7 +137,7 @@ public:
     // FUN_004bc830 -- "Load Autosave": reload the auto-save character.
     void LoadAutosave();
 
-    int Field_0x32c;                // +0x32c -- TODO: never written or read by this class
+    int HistoryLanguage;            // +0x32c -- language used for the rendered history
     WinControl* CloseButton;        // +0x330 "StoryStarCloseButton"
     RichTextWin* HistoryText;       // +0x334 "StoryStarHistoryText"
     int HistoryShownCount;          // +0x338 -- DAT_00672338 when the text was built

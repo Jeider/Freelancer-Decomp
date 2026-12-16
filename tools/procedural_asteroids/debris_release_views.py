@@ -17,7 +17,7 @@ VIEWS = {'study':HERO,'angle':(-.83,.65,1.),'clay':HERO,'distance':HERO,
 
 def render(job):
     row,views = job
-    folder = OUT/'models'/row['name']
+    folder = Path(row['folder']) if 'folder' in row else OUT/'models'/row['name']
     path = Path(row['model'])
     assert row['sha256']==study.sha(path)
     source = row['source']
@@ -31,20 +31,30 @@ def render(job):
         if old['model']==record['model'] and old['material']==record['material']:
             record['frames'] = old['frames']
     levels = [lod_mesh(path,i)[0][0] for i in [0,1]]
+    cameras = VIEWS.copy()
+    if 'camera' in row:
+        x,y,z = row['camera']
+        direction = (x,z,-y)
+        cameras.update(study=direction,distance=direction,clay=direction,
+                       reverse=(-x,-z,y),scale=(-.72,.53,1.))
     for key in views:
-        camera = VIEWS[key]
+        camera = cameras[key]
         g = levels[int(key=='distance')]
         faces = g['corners']
         front = faces[:,0,3:6]@camera>0
         scene = [dict(g,corners=faces[front])]
-        image = view(scene,maps,camera,512,clay=key=='clay',fixed_extent=66.6)
+        size,extent = 512,66.6
+        if 'length' in row:
+            size = 768 if key in ['study','distance','reverse','clay'] else 576
+            extent = 226.8 if key in ['scale','front','top','side'] else None
+        image = view(scene,maps,camera,size,clay=key=='clay',fixed_extent=extent)
         frame = folder/(key+'.png')
         image.save(frame,compress_level=2)
         record['frames'][key] = study.sha(frame)
     report.write_text(json.dumps(record,indent=2),encoding='utf8')
 
 
-def sheet(models,start,mode):
+def sheet(models,start,mode,out=OUT):
     size = 402
     height = size+42
     window = Image.new('RGB',(size*3+6,height*2+3),'#3b5163')
@@ -53,7 +63,7 @@ def sheet(models,start,mode):
     code = ImageFont.truetype('consolab.ttf',18)
     for i in range(6):
         x,y = i%3*(size+3),i//3*(height+3)
-        row = models[start+i-97]
+        row = models[start+i-int(models[0]['name'][1:])]
         draw.rectangle((x,y,x+size-1,y+41),fill='#101720')
         draw.text((x+12,y+21),row['name'],font=code,anchor='lm',fill='#7cdecb')
         title = row['title']
@@ -65,9 +75,9 @@ def sheet(models,start,mode):
             title = title.rstrip()+'…'
         draw.text((x+69,y+20),title,font=label,anchor='lm',fill='#edf3fa')
         draw.text((x+size-10,y+21),counts,font=label,anchor='rm',fill='#afc4db')
-        with Image.open(OUT/'models'/row['name']/(mode+'.png')) as frame:
+        with Image.open(out/'models'/row['name']/(mode+'.png')) as frame:
             window.paste(frame.resize((size,size),Image.Resampling.LANCZOS),(x,y+42))
-    window.save(OUT/f'D{start}-D{start+5}_{mode}.png')
+    window.save(out/f'D{start}-D{start+5}_{mode}.png')
 
 
 def main():

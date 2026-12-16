@@ -1,4 +1,4 @@
-"""Check, build and install the isolated rh_mnh Badlands experiment; never launch the game."""
+"""Check, build and install Badlands for rh_mnh and rh_kgb; never launch the game."""
 from pathlib import Path
 import argparse
 import csv
@@ -24,6 +24,7 @@ ASSETS = ('DATA_EXTRA/SHADERS/nebula_volume.hlsl', 'DATA_EXTRA/SHADERS/nebula_ba
 CONFIG = 'DATA_EXTRA/VOLUMETRIC/volumetric.ini'
 BEGIN = b'; BEGIN RH_MNH BADLANDS'
 END = b'; END RH_MNH BADLANDS'
+FIELDS = ('gen_rh_mnh_neb1_nebula', 'gen_rh_mnh_neb2_nebula', 'gen_rh_kgb_neb2_nebula')
 sys.path[:0] = [str(ROOT/'tools'), str(Path(__file__).parent)]
 from graphics_settings import audit_render as hidden
 import badlands_preview as preview
@@ -86,7 +87,8 @@ def merge_config(data):
         assert data.count(BEGIN)==1 and data.count(END)==1
         return data[:data.index(BEGIN)]+block.rstrip(b'\n')+data[data.index(END)+len(END):]
     assert not re.search(rb'^\s*name\s*=\s*badlands\s*$',data,re.M|re.I)
-    assert not re.search(rb'^\s*file\s*=\s*gen_rh_mnh_neb[12]_nebula\s*$',data,re.M|re.I)
+    for field in FIELDS:
+        assert not re.search(rb'^\s*file\s*=\s*'+field.encode('ascii')+rb'\s*$',data,re.M|re.I)
     return data+b'\n'+block
 
 
@@ -132,11 +134,14 @@ def check():
     assert merge_config(merged)==merged
     if BEGIN not in installed:
         assert merged[:len(installed)]==installed
+    from exclusion_volume_all import sections
     block = config_block().decode('ascii')
-    assert block.count('[NebulaOverride]')==2
+    overrides = [v for n,v in sections(block) if n=='nebulaoverride']
+    assert len(overrides)==len(FIELDS)
     assert 'minimum_quality = 2' in block
-    for file in ('gen_rh_mnh_neb1_nebula.ini','gen_rh_mnh_neb2_nebula.ini'):
-        assert (GAME/'DATA/SOLAR/NEBULA_MOD/GENERATED'/file).is_file()
+    for field in FIELDS:
+        assert {'file':field, 'style':'badlands'} in overrides
+        assert (GAME/'DATA/SOLAR/NEBULA_MOD/GENERATED'/(field+'.ini')).is_file()
     assert sources()==before, 'Sources changed during checks'
     save('checks.json',dict(passed=True,sources=before,asset=base.digest(ROOT/ASSETS[-1]),
                            game_launched=False,generated_ini_changed=False))

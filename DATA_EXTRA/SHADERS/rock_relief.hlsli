@@ -58,16 +58,21 @@ float3 RockReliefNormalAt(float3 Position,float2 Uv,float3 N,float4 Texel,float2
     if(abs(Det)<1.e-30 || dot(T,T)<1.e-4*dot(Tu,Tu)) return N;
     T=normalize(T);
     float3 B=normalize(cross(N,T))*Sign;
-    [branch] if(Style2.y>1.5)
+    [branch] if(Style2.y>0.5)
     {
-        // Smooth broken faces follow the user's diffuse texture. Do not cover
-        // obsidian with the ordinary stone's procedural grit or deep cavities.
-        if(Quality<2.5) return N;
+        // Painted scrap and obsidian follow the authored diffuse. Both bypass
+        // the stone height map, including the coarse tiers and cavity shading.
+        bool Obsidian=Style2.y>1.5;
+        if(Quality<(Obsidian ? 2.5 : 1.5)) return N;
         float E=1.0/384.0;
         float L0=dot(Texel.rgb,RockLuma);
         float Lu=dot(tex2Dgrad(DiffuseMap,Uv+float2(E,0),Ux,Uy).rgb,RockLuma)-L0;
         float Lv=dot(tex2Dgrad(DiffuseMap,Uv+float2(0,E),Ux,Uy).rgb,RockLuma)-L0;
-        return normalize(N-(T*Lu+B*Lv)*(.65*Fade));
+        if(Obsidian) return normalize(N-(T*Lu+B*Lv)*(.65*Fade));
+        // Keep panel seams subtle even across black/white markings.
+        float Macro=1.0-smoothstep(Tiers.y*.6,Tiers.y*1.4,Distance);
+        float2 Edge=clamp(float2(Lu,Lv)*Style2.x*.6,-.18,.18);
+        return normalize(N-(T*Edge.x+B*Edge.y)*(saturate(abs(Style.x))*Macro*Fade));
     }
     // Quality by distance (Tiers, metres, scaled up for big rocks). The look up close is the one the
     // second tier used to have (one scale of detail plus the texture's own relief; the two-scale first tier
@@ -82,23 +87,10 @@ float3 RockReliefNormalAt(float3 Position,float2 Uv,float3 N,float4 Texel,float2
     float CavityMap=0;
     [branch] if(wMid>0.002)
     {
-        [branch] if(Style2.y>0.5)
-        {
-            // Scrap: the original first tier, a fine grain at two scales: an ordinary, slightly coarse
-            // surface, not the big crumbly lumps (the second scale turns so tiles do not line up).
-            float2 Uv1=Uv*Style.w,Uv2=Uv*(Style.w*3.7)+float2(0.31,0.17);
-            float4 D1=tex2Dgrad(RockDetail,Uv1,Ux*Style.w,Uy*Style.w);
-            float4 D2=tex2Dgrad(RockDetail,Uv2,Ux*Style.w*3.7,Uy*Style.w*3.7);
-            Slope+=wMid*((D1.rg*2.0-1.0)*Style.x+(D2.rg*2.0-1.0)*(0.35*Style.x));
-            CavityMap+=wMid*D1.a;
-        }
-        else
-        {
-            float Scale=Style.w*0.35;
-            float4 D=tex2Dgrad(RockDetail,Uv*Scale+float2(0.57,0.11),Ux*Scale,Uy*Scale);
-            Slope+=wMid*(D.rg*2.0-1.0)*(0.9*Style.x);
-            CavityMap+=wMid*D.a;
-        }
+        float Scale=Style.w*0.35;
+        float4 D=tex2Dgrad(RockDetail,Uv*Scale+float2(0.57,0.11),Ux*Scale,Uy*Scale);
+        Slope+=wMid*(D.rg*2.0-1.0)*(0.9*Style.x);
+        CavityMap+=wMid*D.a;
     }
     [branch] if(wCoarse>0.002)
     {

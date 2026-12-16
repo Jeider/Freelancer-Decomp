@@ -13,6 +13,7 @@ STUB=r'''
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
+#include <initializer_list>
 #include "common_server_asteroid.h"
 struct Vector {float x=0,y=0,z=0;};
 namespace Archetype {struct EqObj {bool bNomad=false;};}
@@ -39,6 +40,7 @@ struct FNebulaEffect {
  float colour[3]={.6f,.35f,.08f};
  float FogFactor(float const* p)const{return p[0]==0?2500.f:20000.f;}
  float GetFloat2AC()const{return 200;}
+ unsigned char const* GetAmbientBytes()const{return nullptr;}
  float const* CopyFogRgb(float* p)const{memcpy(p,colour,12);return p;}
 };
 struct FClientGameobj {int ManagerKind=2;CSolar solar;CObject* Object=&solar;
@@ -53,13 +55,20 @@ struct FClientSolarGameobj:FClientGameobj {void* Field_0xe4=nullptr;};
 bool ProceduralAsteroidClientOwns(FClientGameobj const*){return false;}
 float lastFogEnd=0;unsigned lightingCalls=0;
 void FogApplyColorAndRange(float const*,float,float end){lastFogEnd=end;}
-void StarSysApplyObjectLighting(float const* pos,float,void*,unsigned,unsigned,unsigned char){++lightingCalls;lastFogEnd=pos[0]==0?2500.f:20000.f;}
+struct FEngineLight {};
+unsigned char G_AmbientBaseRgb[3],G_AmbientWorkRgb[3],G_AmbientLerpRgb[3];
+void EngineLightClearRegisteredList(){}
+void EngineLightSetAmbientRgbBytes(unsigned char const*){++lightingCalls;}
+int CollectNearbyLights(void**,int,float const*,float,unsigned char){return 0;}
+void EngineLightApplyList(FEngineLight* const*,unsigned,ICamera*,float const*){}
 double EffectPerfOneMinus(){return 1;}
-enum {kGameOptNebula,kGameOptLighting};bool GetGameOption(int){return true;}
+enum {kGameOptNebula,kGameOptLighting,kGameOptAmbient};bool GetGameOption(int){return true;}
 bool trial=true,volume=false,foreground=false;
 unsigned NebulaFogShapeScope(FNebulaEffect const* n = nullptr){return trial&&n?512:0;}
 enum {kWin3DFog};void Win3DDisable(int cap){assert(cap==kWin3DFog);lastFogEnd=0;}
 namespace NebulaVolume {bool UsesForegroundObjectFog(FNebulaEffect const* n){return foreground&&n;}}
+namespace NebulaVolume {bool UsesVolumeForObjectSurfaces(FNebulaEffect const* n){return n&&(volume||foreground);}}
+namespace NebulaVolume {bool TintObjectAmbient(float const*,unsigned char*){return false;}}
 namespace NebulaVolume {bool ReplacesObjectFog(FNebulaEffect*){return volume;}}
 namespace NebulaVolume {float SolarMaterialFogEnd(FNebulaEffect*,float const*,float const*);}
 FNebulaEffect nebula;FNebulaEffect* G_FieldController=&nebula;int G_FieldEnclosure=1;
@@ -71,33 +80,41 @@ int bucket=-1;void PushNode(unsigned b,FClientGameobj*,float,unsigned){bucket=in
 TEST=r'''
 int main(int argc,char**){
  FClientSolarGameobj rock;FSpaceCamera camera;
- // The real clear-zone edge can contain rocks: dynamic exclusion radius 2500,
- // nebula exclusion radius 3000. Retail bucket 0 is BEFORE the depthless cover.
+ // An exterior rock has no local enclosure and stays behind the veil.
  EnqueueObject(&rock,&camera);
- printf("partial enclosure / clear-zone physical rock: bucket %d\n",bucket);
+ printf("exterior rock: bucket %d\n",bucket);
  if(argc>1){assert(bucket==0);puts("REPRODUCED pre-cover submission");return 0;}
- assert(bucket==1);
- GameobjUpdateDrawLighting(&rock,&camera);assert(lightingCalls==1&&lastFogEnd==2500);
+ assert(bucket==0);
+ // A rock in the current enclosure, even inside its exclusion, has local depth.
  rock.DrawStateA=unsigned(uintptr_t(&nebula));float immersion=1;memcpy(&rock.DrawStateB,&immersion,4);
  bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==1);
+ GameobjUpdateDrawLighting(&rock,&camera);assert(lightingCalls==1&&lastFogEnd==2500);
  // Both foreground and full-volume schedules retain the asteroid after cover.
  volume=true;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==1);volume=false;
- // Off/low, no controller and exterior scenes keep native rules.
- rock.DrawStateA=rock.DrawStateB=0;trial=false;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==0);
+ // A material with no foreground volume retains its own fog range.
+ trial=false;
  GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==20000);trial=true;
  // The later solar trial deliberately extends the same handling to stations.
  rock.type=rock.solar.TypeBits=0x100;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==1);
  GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==2500);
  foreground=true;GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
  rock.type=SERVER_ASTEROID_TYPE;GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
- rock.type=1;GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==20000);
+ FClientGameobj ship;ship.ManagerKind=1;ship.type=0x10000;
+ ship.DrawStateA=rock.DrawStateA;ship.DrawStateB=rock.DrawStateB;
+ bucket=-1;EnqueueObject(&ship,&camera);assert(bucket==1);
+ for(bool shape:{false,true}){
+  trial=shape;
+  foreground=false;GameobjUpdateDrawLighting(&ship,&camera);assert(lastFogEnd==20000);
+  foreground=true;GameobjUpdateDrawLighting(&ship,&camera);assert(lastFogEnd==0);
+ }
+ puts("PASS ship uses foreground depth even without a material mask, fallback restores native range");
  rock.type=SERVER_ASTEROID_TYPE;G_FieldEnclosure=0;
  rock.DrawStateA=unsigned(uintptr_t(&nebula));GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
- foreground=false;rock.DrawStateA=0;
+ foreground=false;rock.DrawStateA=rock.DrawStateB=0;
  rock.type=rock.solar.TypeBits=SERVER_ASTEROID_TYPE;G_FieldEnclosure=0;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==0);
- GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==20000);
+ GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
  G_FieldEnclosure=1;G_FieldController=nullptr;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==0);
- GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==20000);
+ GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
  // Keep existing object range/culling rules, including unrelated solar buckets.
  G_FieldController=&nebula;G_FieldEnclosure=2;bucket=-1;EnqueueObject(&rock,&camera);assert(bucket==-1);
  puts("PASS real enqueue/lighting: clear-zone transition, camera fog range, native scopes and existing culling");
@@ -130,7 +147,8 @@ def cpu_check(expect_bug=False):
     target='src/freelancer/Client/space_scene_obj_draw.cpp'
     policy=function('src/freelancer/Client/nebula_fog_shape.h','inline bool NebulaFogSolarHull(')
     material_range=function('src/freelancer/Client/nebula_volume.cpp','float NebulaVolume::SolarMaterialFogEnd(')
-    source.write_text(STUB+policy+material_range+function(target,'void GameobjUpdateDrawLighting(')+function(target,'void EnqueueObject(')+TEST)
+    lighting=function(target,'void StarSysApplyObjectLighting(')
+    source.write_text(STUB+policy+material_range+lighting+function(target,'void GameobjUpdateDrawLighting(')+function(target,'void EnqueueObject(')+TEST)
     compiler,env=mesh.compiler_env()
     with (OUT/'queue_build.log').open('w') as log:
         subprocess.run([str(compiler/'cl.exe'),'/nologo','/EHsc','/MD','/O2','/std:c++17','/DFREELANCER_RP9',

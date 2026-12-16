@@ -15,9 +15,15 @@ void checkMiner(char const* local, char const* regional, char const* pickup) {
     terminal.Id=CreateID(origin.object.c_str());
     player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID("rh_biz");
     player.WorldPosition=terminal.WorldPosition;
+    assert(minerRoute.route.requiredSlots()==2 && supply.route.requiredSlots()==8);
+    assert(TradeShipyard::select(origin,&player,CreateID("ge_transport_player")));
     Itinerary trip;
     Packet p;p.player=1;p.target=terminal.Id;
     p.buffer=reinterpret_cast<char*>(&trip);p.bufferSize=sizeof(trip);
+    assert(queryTerminal(p) && p.alternative==CreateID("om15_matilda_delivery"));
+    Packet oversized=p;oversized.command=Command::Accept;oversized.offer=CreateID("rh_supply_route");
+    assert(requestService(oversized) && oversized.result==Result::Invalid);
+    assert(TradeShipyard::select(origin,&player,CreateID("tc_wagons_04")));
     assert(queryTerminal(p) && p.alternative==CreateID("rh_supply_route"));
     p.offer=p.alternative;
     assert(queryTerminal(p) && p.alternative==CreateID("om15_matilda_delivery"));
@@ -172,12 +178,13 @@ void checkGasMiner(char const* local, char const* gas) {
     assert(reader.open(gas,false) && gasRoute.read(reader));
     Archetype::gas.id=CreateID("comm_gas_balloons");
     Archetype::gasShell.id=CreateID("cargopod_transparts");
+    for(bool nativeShell:{false,true})
     for(bool onboard:{false,true}) {
         INI_Reader first;
         runtime={};runtime.owner=1;held.box=0;
         assert(first.open(local,false) && runtime.config.read(first));
         auto& state=runtime.saved;
-        assert(state.begin(runtime.config.route,28));
+        assert(state.begin(runtime.config.route,28));state.fleet.deployed=true;
         auto& vehicle=storage.vehicles[0];
         vehicle={};vehicle.onboard=onboard?player.Id:0;
         vehicle.vehicleArch=CreateID("ge_transport_player");
@@ -196,7 +203,7 @@ void checkGasMiner(char const* local, char const* gas) {
         assert(p.routeSystems[2]==CreateID("rh_ber") && p.routeSystems[3]==CreateID("sig13"));
         p.command=Command::Accept;
         assert(requestService(p) && p.result==Result::Granted && state.accepted);
-        assert(carrier(vehicle)==transport && !vehicle.leaving && !runtime.pendingContract.instance);
+        assert(carrier(vehicle)==transport && !vehicle.leaving && !runtime.pendingChoice.ship);
         assert(state.capacity==2 && runtime.config.trailer.empty() && state.remaining(Operation::Pickup)==1);
         assert(state.boxes[0].location==Location::Pending && state.boxes[0].commodity=="comm_basic_consumer");
         p.command=Command::Pickup;
@@ -213,13 +220,15 @@ void checkGasMiner(char const* local, char const* gas) {
         assert(requestService(p) && p.result==Result::Granted);
         assert(state.release(1) && state.startIntake(1,3) && state.finishIntake(1) && state.advance());
         auto& slots=terminal.EquipManager.cargo;
-        for(unsigned i=0;i<15;++i)slots[i]={static_cast<unsigned short>(i+1),63,false};
+        for(unsigned i=0;i<15;++i)slots[i]={static_cast<unsigned short>(i+1),63,nativeShell};
+        CargoLoading::swaps=0;
         auto const& station=*runtime.config.port("eberbach");
         assert(routePrepareSource(station,&player));
+        if(nativeShell)assert(CargoLoading::swaps==0);
         CargoLoading::Pod pod;
         assert(routeReadPod(&terminal,"HpCargo01",pod) && !routeCanRelease(&terminal,pod));
         Manifest list;Packet hud;hud.player=1;hud.buffer=reinterpret_cast<char*>(&list);hud.bufferSize=sizeof(list);
-        player.WorldPosition.x=terminal.WorldPosition.x+800;
+        player.WorldPosition.x=terminal.WorldPosition.x+801;
         routeManifest(hud);
         assert(list.unloadSource==terminal.Id && !list.unloadCount);
         player.WorldPosition=terminal.WorldPosition;
@@ -231,7 +240,7 @@ void checkGasMiner(char const* local, char const* gas) {
         routeManifest(hud);
         assert(list.unloadCount==2 && list.unloadSource==terminal.Id);
         for(unsigned i=0;i<15;++i) {
-            assert(slots[i].count==(i<2?1000:63) && slots[i].gasShell==(i<2));
+            assert(slots[i].count==(i<2?1000:63) && slots[i].gasShell==(nativeShell || i<2));
             char hp[16];
             std::snprintf(hp,sizeof(hp),"HpCargo%02u",i+1);
             assert(routeReadPod(&terminal,hp,pod) && routeCanRelease(&terminal,pod)==(i<2));
@@ -243,7 +252,7 @@ void checkGasMiner(char const* local, char const* gas) {
             slots[i].count=0;
             std::string text;
             assert(save(state,text) && load(text,state));
-            for(auto& slot:slots){slot.count=63;slot.gasShell=false;}
+            for(auto& slot:slots){slot.count=63;slot.gasShell=nativeShell;}
             assert(routePrepareSource(station,&player));
             assert(!slots[0].count && slots[1].count==(i?0:1000));
         }
@@ -255,7 +264,179 @@ void checkGasMiner(char const* local, char const* gas) {
         assert(state.advance() && state.outcome==Outcome::Complete && state.reward==30000);
         terminal.Id=CreateID("sig13_52");
         routeRestoreOriginals();
-        for(unsigned i=0;i<15;++i)assert(slots[i].count==63 && !slots[i].gasShell);
+        for(unsigned i=0;i<15;++i)assert(slots[i].count==63 && slots[i].gasShell==nativeShell);
     }
     std::puts("PASS: Eberbach reuses parked or piloted transport, supply, two tunnel pods, reloads, Freeport 3 and restoration.");
+}
+
+void checkFoundry(char const* local, char const* foundry, bool marpingen) {
+    INI_Reader first,route;
+    runtime={};runtime.owner=1;held.box=0;
+    assert(first.open(local,false) && runtime.config.read(first));
+    assert(route.open(foundry,false) && (marpingen?marpingenRoute:foundryRoute).read(route));
+    auto platform=marpingen?"marpingen":"wadern";
+    auto object=CreateID(marpingen?"rh_biz_52":"rh_biz_51");
+    unsigned reward=marpingen?18000:15000;
+    auto& state=runtime.saved;
+    assert(state.begin(runtime.config.route,52));state.fleet.deployed=true;
+    auto& vehicle=storage.vehicles[0];
+    vehicle={};vehicle.onboard=0;vehicle.vehicleArch=CreateID("ge_transport_player");
+    vehicle.boarding.watch(&loco);vehicle.carrier.watch(&loco);
+    player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID("rh_biz");
+    player.WorldPosition=terminal.WorldPosition;
+    Packet p;p.player=1;p.target=terminal.Id=CreateID("rh_biz_01_tr_point1");
+    Itinerary trip;p.buffer=reinterpret_cast<char*>(&trip);p.bufferSize=sizeof(trip);
+    p.offer=CreateID("sig13_eberbach_delivery");
+    assert(queryTerminal(p) && p.alternative==CreateID("rh_wadern_delivery"));
+    p.offer=p.alternative;
+    if(marpingen) {
+        assert(queryTerminal(p) && p.alternative==CreateID("rh_marpingen_delivery"));
+        p.offer=p.alternative;
+    }
+    assert(queryTerminal(p) && !p.alternative && p.reward==reward && p.title==(marpingen?238484:238481));
+    assert(trip.count==3 && p.routeCount==1);
+    assert(trip.stops[1].name==(marpingen?238486:238483) && trip.stops[2].name==(marpingen?238487:238474));
+    p.command=Command::Accept;
+    assert(requestService(p) && p.result==Result::Granted && state.accepted && carrier(vehicle)==&loco);
+    assert(state.capacity==2 && state.boxes.size()==4 && runtime.config.trailer.empty());
+    p.command=Command::Pickup;
+    assert(requestService(p) && p.result==Result::Granted);
+    for(unsigned id:{1,2}) {
+        auto& cargo=state.boxes[id-1];
+        auto goods=marpingen?(id==1?"comm_smelter_parts":"comm_basic_consumer"):"comm_basic_water";
+        assert(cargo.commodity==goods && cargo.location==Location::Pending);
+        cargo.location=Location::Source;cargo.system="rh_biz";
+        assert(state.release(id) && state.startMount(id,"train",id==1?"HpCargo01":"HpCargo02") && state.finishMount(id));
+    }
+    assert(state.advance() && state.current()->terminal==platform);
+    p.target=terminal.Id=object;
+    assert(requestService(p) && p.result==Result::Invalid);
+    p.command=Command::Deliver;
+    assert(requestService(p) && p.result==Result::Granted);
+    for(unsigned id:{1,2})assert(state.release(id) && state.startIntake(id,id-1) && state.finishIntake(id));
+    assert(state.advance() && !state.pickupGranted);
+    Archetype::scrap.id=CreateID("comm_scrap_metal");
+    Archetype::scrapShell.id=CreateID("cargopod_refinedmats");
+    Archetype::glass.id=CreateID("comm_glass");
+    Archetype::alloy.id=CreateID("comm_alloy_basic");
+    Archetype::industrialShell.id=CreateID("cargopod_industrial");
+    auto& slots=terminal.EquipManager.cargo;
+    for(unsigned i=0;i<8;++i)slots[i]={static_cast<unsigned short>(i+1),63,false};
+    CargoLoading::swaps=0;
+    auto const& port=*runtime.config.port(platform);
+    assert(port.terminalSlots.size()==2 && port.sourceHardpoints.size()==2);
+    assert(routePrepareSource(port,&player) && !CargoLoading::swaps);
+    CargoLoading::Pod pod;
+    assert(routeReadPod(&terminal,"HpCargo01",pod) && !routeCanRelease(&terminal,pod));
+    p.command=Command::Pickup;
+    assert(requestService(p) && p.result==Result::Granted);
+    for(unsigned i=0;i<8;++i) {
+        char hp[16];std::snprintf(hp,sizeof(hp),"HpCargo%02u",i+1);
+        bool marked=i==0 || i==4;
+        assert(slots[i].count==(marked?1000:63));
+        assert(routeReadPod(&terminal,hp,pod) && routeCanRelease(&terminal,pod)==marked);
+        if(marked) {
+            auto const& box=state.boxes[i==0?2:3];
+            assert(box.commodity==(marpingen?(i==0?"comm_glass":"comm_alloy_basic"):"comm_scrap_metal"));
+            assert(box.original.commodity==CreateID(box.commodity.c_str()) && box.original.shell==pod.shell->get_id());
+        }
+    }
+    for(unsigned id:{3,4}) {
+        Manifest manifest;
+        Packet hud;hud.player=1;hud.buffer=reinterpret_cast<char*>(&manifest);hud.bufferSize=sizeof(manifest);
+        routeManifest(hud);
+        assert(manifest.unloadSource==object && manifest.unloadCount==5-id);
+        auto const& box=state.boxes[id-1];
+        assert(manifest.needsUnload(CreateID(box.sourceHardpoint.c_str()),CreateID(box.commodity.c_str())));
+        assert(state.release(id) && state.startMount(id,"train",id==3?"HpCargo01":"HpCargo02") && state.finishMount(id));
+        std::string text;
+        assert(save(state,text) && load(text,state));
+        for(auto& slot:slots)slot.count=63;
+        assert(routePrepareSource(port,&player));
+        assert(!slots[0].count && slots[4].count==(id==3?1000:0));
+        for(unsigned i=0;i<8;++i)if(i!=0 && i!=4)assert(slots[i].count==63);
+    }
+    assert(state.advance() && state.current()->terminal==(marpingen?"muenster":"bremen"));
+    p.target=terminal.Id=CreateID(marpingen?"rh_biz_04_tr_point1":"rh_biz_02_tr_point1");p.command=Command::Deliver;
+    assert(requestService(p) && p.result==Result::Granted);
+    for(unsigned id:{3,4})assert(state.release(id) && state.startIntake(id,id) && state.finishIntake(id));
+    assert(state.advance() && state.outcome==Outcome::Complete && state.reward==reward);
+    terminal.Id=object;
+    routeRestoreOriginals();
+    assert(!state.cleanupPending);
+    for(unsigned i=0;i<8;++i)assert(slots[i].count==63);
+    std::printf("PASS: %s delivery, two marked pods, load after each pickup, completion and restoration.\n",platform);
+}
+
+void checkSolar(char const* local,char const* solar) {
+    INI_Reader first,route;
+    runtime={};runtime.owner=1;
+    assert(first.open(local,false) && runtime.config.read(first));
+    assert(route.open(solar,false) && solarRoute.read(route));
+    auto& state=runtime.saved;
+    assert(state.begin(runtime.config.route,77));
+    auto& vehicle=storage.vehicles[0];
+    vehicle={};vehicle.onboard=0;
+    player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID("rh_biz");
+    player.WorldPosition=terminal.WorldPosition;
+    Packet p;p.player=1;p.target=terminal.Id=CreateID("rh_biz_01_tr_point1");
+    Itinerary trip;p.buffer=reinterpret_cast<char*>(&trip);p.bufferSize=sizeof(trip);
+    assert(solarRoute.route.requiredSlots()==3);
+    assert(TradeShipyard::select(runtime.config.ports.front(),&player,CreateID("tc_wagons_02")));
+    assert(state.capacity==4 && carrier(vehicle)==&wagon);
+    p.offer=CreateID("rh_marpingen_delivery");
+    assert(queryTerminal(p) && p.alternative==CreateID("rh_tuebingen_delivery"));
+    p.offer=p.alternative;
+    assert(queryTerminal(p) && !p.alternative && p.reward==45000 && p.title==239464);
+    assert(p.routeCount==3 && trip.count==3 && trip.stops[1].name==239466 && trip.stops[2].name==239467);
+    p.command=Command::Accept;
+    assert(requestService(p) && p.result==Result::Granted && carrier(vehicle)==&wagon);
+    p.command=Command::Pickup;
+    assert(requestService(p) && p.result==Result::Granted && state.boxes.size()==6);
+    auto const& site=*runtime.config.port("tuebingen");
+    for(unsigned i=0;i<3;++i) {
+        auto& box=state.boxes[i];
+        assert(box.commodity=="comm_solarplant_parts");
+        box.location=Location::Source;box.system="rh_biz";
+        assert(state.release(box.id) && state.startMount(box.id,"wagon",site.sourceHardpoints[i]) && state.finishMount(box.id));
+        box.system="rh_stut";
+    }
+    assert(state.advance());
+    player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID("rh_stut");
+    p.target=terminal.Id=CreateID("rh_stut_61");
+    assert(requestService(p) && p.result==Result::Invalid);
+    p.command=Command::Deliver;
+    assert(requestService(p) && p.result==Result::Granted && runtime.config.animatedService(state)==&site);
+    for(unsigned id:{1,2,3})assert(state.release(id) && state.startIntake(id,0) && state.finishIntake(id));
+    assert(state.advance() && !state.pickupGranted && runtime.config.animatedService(state)==&site);
+    Archetype::cells.id=CreateID("comm_power_solar");
+    Archetype::hightech.id=CreateID("cargopod_hightech");
+    auto& slots=terminal.EquipManager.cargo;
+    for(unsigned i=0;i<3;++i)slots[i]={static_cast<unsigned short>(i+1),63,false};
+    CargoLoading::swaps=0;
+    assert(routePrepareSource(site,&player) && !CargoLoading::swaps);
+    CargoLoading::Pod pod;
+    assert(routeReadPod(&terminal,"HpCargo01",pod) && !routeCanRelease(&terminal,pod));
+    p.command=Command::Pickup;
+    assert(requestService(p) && p.result==Result::Granted);
+    for(unsigned i=0;i<3;++i) {
+        auto const& hp=site.sourceHardpoints[i];
+        assert(routeReadPod(&terminal,hp,pod) && pod.count==1000 && routeCanRelease(&terminal,pod));
+        assert(state.release(4+i) && state.startMount(4+i,"wagon",hp) && state.finishMount(4+i));
+        std::string text;
+        assert(save(state,text) && load(text,state));
+        for(unsigned j=0;j<3;++j)slots[j].count=63;
+        assert(routePrepareSource(site,&player));
+        for(unsigned j=0;j<3;++j)assert(slots[j].count==(j<=i?0:1000));
+    }
+    assert(state.advance() && !runtime.config.animatedService(state));
+    p.command=Command::Deliver;p.target=terminal.Id=CreateID("rh_stut_06_tr_point1");
+    assert(requestService(p) && p.result==Result::Granted);
+    for(unsigned id:{4,5,6})assert(state.release(id) && state.startIntake(id,0) && state.finishIntake(id));
+    assert(state.advance() && state.outcome==Outcome::Complete && state.reward==45000);
+    terminal.Id=CreateID("rh_stut_61");
+    routeRestoreOriginals();
+    assert(!state.cleanupPending);
+    for(unsigned i=0;i<3;++i)assert(slots[i].count==63);
+    std::puts("PASS: Tuebingen, seventh offer, three parts, three mounted cells, reload after each, payout and restoration.");
 }

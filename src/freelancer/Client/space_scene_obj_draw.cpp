@@ -19,6 +19,7 @@
 #include "alchemy.h"
 #include "beam_effect.h"
 #include "client_gameobj.h"
+#include "client_debris.h"
 #include "client_cliobj.h" // CliObjGetArchLodGlobals (FUN_004022d0), CliObjEnvmapMaterial
 #include "cargo_loading.h"
 #include "cli_asteroid.h"
@@ -1067,9 +1068,9 @@ namespace
             using FSlot38 = float(__thiscall*)(void*);
             using FSlot30 = float const*(__thiscall*)(void*, float*);
 #ifdef FREELANCER_RP9
-            // Set the authored range for ordinary materials. The foreground volume
-            // selects depth-fogged rocks and solar hulls in GameobjUpdateDrawLighting.
-            if (NebulaFogShapeScope(Nebula) || !NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))
+            // The foreground composite covers every opaque face, including ships.
+            // Leave material fog disabled here so it cannot flatten the hull first.
+            if (!NebulaVolume::UsesVolumeForObjectSurfaces(Nebula))
 #endif
             {
                 float const FogEnd = Nebula->FogFactor(Pos3);
@@ -2551,6 +2552,10 @@ namespace
         size_t const Count = Nodes.size();
 #ifdef FREELANCER_RP9
         IRPLocalShadows* SurfaceScope=G_LocalShadows;
+        // Bucket 0 is sorted far to near. Keep the distant colour under ships
+        // available to the black-hole lens without changing the draw order.
+        float LensSplitSq=Bucket==0 && (G_SceneLayerFlags & 0x100u) ?
+            BlackHoleVisualBackgroundDistanceSq(Cam) : 0;
         bool const Local = Bucket==1 || Bucket==4 || NebulaVolume::ReplacesObjectFog(G_FieldController);
         unsigned const CameraFogScope=G_FieldEnclosure!=0 && Local ? NebulaFogShapeScope(G_FieldController) : 0;
         bool const CameraFogPaint=CameraFogScope && NebulaVolume::UsesPaintedAsteroidFog(G_FieldController);
@@ -2573,12 +2578,20 @@ namespace
                 DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
 #ifdef FREELANCER_RP9
+            if(LensSplitSq>0 && Nodes[I]->DistSq<=LensSplitSq)
+            {
+                BlackHoleVisualCaptureBackground();
+                LensSplitSq=0;
+            }
             FClientGameobj* Go=nullptr;
             if(SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals)
             {
                 FZItemGameObject* Item=dynamic_cast<FZItemGameObject*>(Nodes[I]);
                 Go=Item ? static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object)) : nullptr;
             }
+            const bool IsDebris=Go && Go->ManagerKind==static_cast<int>(EClientGameobjKind::Debris);
+            const auto DebrisShader=IsDebris ? static_cast<FClientDebrisGameobj*>(Go)->Shader :
+                EDebrisShader::Material;
             if(ShipNormals)
             {
                 unsigned Type=0;if(Go)Go->get_type(Type);
@@ -2587,7 +2600,9 @@ namespace
                 if(Go && Arch)
                 {
                     const bool Player=Go->ManagerKind==1 && IsPlayerShipId(Go->get_id());
-                    if(!NativeNebulaObject(Go,AsCamera(Cam)) && ShipNormalEligible(Type,Player,Arch->DaArchetype.Value))
+                    const bool ShipPart=DebrisShader==EDebrisShader::Ship;
+                    if(!NativeNebulaObject(Go,AsCamera(Cam)) &&
+                        (ShipPart || ShipNormalEligible(Type,Player,Arch->DaArchetype.Value)))
                     {
                         auto* EqArch=dynamic_cast<Archetype::EqObj*>(Arch);
                         const bool Dockable=EqArch && !EqArch->DockingSpheres.empty();
@@ -2596,8 +2611,11 @@ namespace
                         Vector Center;const float Radius=std::fmax(0.0f,Go->Slot178(Center));
                         const float* Eye=Cam->GetPosition();
                         const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
-                        Scope=ShipNormalScope(Type,Player,Arch->DaArchetype.Value,Dockable,
-                            std::fmax(0.0f,std::sqrt(X*X+Y*Y+Z*Z)-Radius));
+                        const float Distance=std::fmax(0.0f,std::sqrt(X*X+Y*Y+Z*Z)-Radius);
+                        if(ShipPart)
+                            Scope=Distance<200.0f ? 200u : 0u;
+                        else
+                            Scope=ShipNormalScope(Type,Player,Arch->DaArchetype.Value,Dockable,Distance);
                     }
                 }
                 ShipNormals->SetShipNormalScope(Scope,Arch ? Arch->DaArchetype.Value : nullptr);
@@ -2623,15 +2641,23 @@ namespace
                         auto* EqArch=dynamic_cast<Archetype::EqObj*>(Arch);
                         SolarRock=!(EqArch && !EqArch->DockingSpheres.empty());
                     }
-                    if(Kind==8 || Kind==9 || Kind==10 || (Kind==2 && AsteroidArch) || SolarRock)
+                    if(IsDebris)
                     {
-                        if(!RockNormalExcludedModel(Model))
-                        {
-                            std::string Lower(Model ? Model : "");
-                            for(char& C:Lower) if(C>='A' && C<='Z') C=char(C-'A'+'a');
-                            RockClass=(Kind==10 || Lower.find("debris")!=std::string::npos) ? RPRockDebris : RPRockAsteroid;
-                            Vector Center;RockRadius=Go->Slot178(Center);
-                        }
+                        // [Debris] also describes detached ship parts with their own hull materials.
+                        if(DebrisShader==EDebrisShader::Debris) RockClass=RPRockDebris;
+                        if(DebrisShader==EDebrisShader::Asteroid) RockClass=RPRockAsteroid;
+                        if(DebrisShader==EDebrisShader::Ice) RockClass=RPRockIce;
+                    }
+                    else if(Kind==8 || Kind==9 || (Kind==2 && AsteroidArch) || SolarRock)
+                    {
+                        std::string Lower(Model ? Model : "");
+                        for(char& C:Lower) if(C>='A' && C<='Z') C=char(C-'A'+'a');
+                        RockClass=Lower.find("debris")!=std::string::npos ? RPRockDebris : RPRockAsteroid;
+                    }
+                    if(RockClass==RPRockAsteroid || RockClass==RPRockDebris)
+                    {
+                        if(RockNormalExcludedModel(Model)) RockClass=RPRockOff;
+                        else { Vector Center;RockRadius=Go->Slot178(Center); }
                     }
                 }
                 RockNormals->SetRockNormalScope(RockClass,RockRadius);
@@ -2770,6 +2796,7 @@ namespace
 #endif
         }
 #ifdef FREELANCER_RP9
+        if(LensSplitSq>0) BlackHoleVisualCaptureBackground();
         if(SurfaceScope) SurfaceScope->SetLocalShadowReceiver(0);
         if(OwnSurfaceScope) SurfaceScope->Release();
         if(ShipNormals) ShipNormals->Release();
@@ -3697,6 +3724,7 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
                     EngineHeatVisualDraw(Cam);
                     ShipWarpVisualDraw(Cam, Ship);
                     GateTunnelDrawRefraction(Cam,static_cast<FJumpShipEffect*>(Ship->Field_0x188));
+                    JumpHoleVisualDrawHull(Cam,static_cast<FJumpShipEffect*>(Ship->Field_0x188));
                 }
             }
 
@@ -4127,6 +4155,8 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     {
         EngineHeatVisualDraw(Cam);
         ShipWarpVisualDraw(Cam);
+        if ((LayerFlags & 0x20u) != 0) PlayerRefractionDraw(Cam);
+        JumpHoleVisualDrawHull(Cam,nullptr);
     }
     Cam->FlagBC = 0; // 0x0051c894
     return ShadowsReady;

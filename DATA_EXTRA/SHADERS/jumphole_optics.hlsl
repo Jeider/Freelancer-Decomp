@@ -20,7 +20,7 @@ float4 Camera:register(c5); // tan half FOV x/y, optics bound radius (600), mirr
 float4 LocalRow[3]:register(c6); // camera(+Z forward) to local rotation
 float4 ShipBounds:register(c9); // UV centre, ellipse radii
 float4 Palette:register(c11); // linear RGB multiplier for the subtle mirror glint
-float4 Ship:register(c10); // view depth, half depth band, authorized strength, progress
+float4 Ship:register(c10); // view depth, radius, projected bow direction times pull
 sampler2D Scene:register(s0);
 sampler2D SceneDepth:register(s1);
 sampler3D Noise:register(s2);
@@ -48,6 +48,34 @@ float2 Sphere(float3 Ray,float Radius)
     float Root=sqrt(max(0,D));
     return D>0 ? float2(max(0,-B-Root),max(0,-B+Root)) : 0;
 }
+// The world pass sees the completed funnel, including the dust and orbiting lights.
+// Inverse projection pulls them towards the throat as the docking ship advances.
+float3 DockRefraction(float3 Base,float2 UV,float3 ViewRay,float Hit,float2 Cap,float2 Liquid,float Strength)
+{
+    float Radius=length(Cap);
+    float Falloff=saturate(1-dot(Cap,Cap)/6.25);
+    float Crest=(Radius-lerp(1.6,.68,State.w))*1.65;
+    float Bend=.32+.27*exp2(-Crest*Crest);
+    float2 Shift=Cap*Bend+float2(Cap.y,-Cap.x)*.46+Liquid*.19;
+    Shift*=Eye.w*Strength*Falloff*Falloff;
+
+    // Work in the mouth's XY plane even for an off-axis docking camera.
+    float3 Delta=Shift.x*LocalRow[0].xyz+Shift.y*LocalRow[1].xyz;
+    float ViewZ=Hit*ViewRay.z;
+    float2 Slope=(Delta.xy-Delta.z*ViewRay.xy/ViewRay.z)/max(1,ViewZ+Delta.z);
+    float2 Offset=Slope*float2(.5,-.5)*(Bounds.zw-Bounds.xy+Target.xy)/Camera.xy;
+    // Compress the displacement near a screen edge instead of stretching its last texel.
+    float2 Room=max(Target.xy,min(UV-Bounds.xy,Bounds.zw-UV));
+    Offset*=rsqrt(1+dot(Offset/Room,Offset/Room));
+    float2 Source=UV+Offset;
+
+    // Protect all four texels of the bilinear colour sample at the displaced position.
+    float2 A=(floor(Source/Target.xy-.5)+.5)*Target.xy;
+    float Nearest=min(DistanceAt(A),DistanceAt(A+Target.xy));
+    Nearest=min(Nearest,min(DistanceAt(A+float2(Target.x,0)),DistanceAt(A+float2(0,Target.y))));
+    if(Nearest<max(200,ViewZ+max(0,Delta.z)+2)) return Base;
+    return tex2Dlod(Scene,float4(Source,0,0)).rgb;
+}
 float4 PSOpticsWorld(Interp In,float2 Pixel:VPOS):COLOR0
 {
     clip(In.Bounds);
@@ -67,16 +95,24 @@ float4 PSOpticsWorld(Interp In,float2 Pixel:VPOS):COLOR0
     float3 Result=Base.rgb;
     // A curved optical surface belongs to the entrance throat, not a mirror ball.
     // Only the local -Z approach can see it; its visibility dies before a side view.
-    float3 MouthEye=Eye.xyz-float3(0,0,-240);
-    float Front=smoothstep(.18,.60,-MouthEye.z/max(length(MouthEye),.001));
-    float Hit=(-240-Eye.z)/max(Ray.z,.00001);
+    float3 MouthEye=Eye.xyz-float3(0,0,136);
+    float Front=smoothstep(.22,.91,-MouthEye.z/max(length(MouthEye),.001));
+    float Hit=(136-Eye.z)/max(Ray.z,.00001);
     if(Front>0 && Ray.z>0 && Hit>0 && Hit*ViewRay.z+2<SceneZ)
     {
         float3 P=Eye.xyz+Ray*Hit;
         float2 Cap=P.xy/max(1,Eye.w);
         float Radius=length(Cap);
         float3 Liquid=tex3Dlod(Noise,float4(P/180+State.x/32*float3(1,-2,1),0)).rgb-.5;
-        float Aperture=1-smoothstep(.72,1.06,Radius+Liquid.r*.10);
+        // The recessed mirror can remain visible from the side. Keep the
+        // wider bend on the approach side of the actual docking mount.
+        [branch] if(State.w>0 && Radius<2.5 && Eye.z<0)
+        {
+            float Approach=smoothstep(.05,.52,-Eye.z/max(1,length(Eye.xyz)));
+            float Strength=State.w*Approach*Front*saturate(Target.w)*EdgeFade(UV);
+            Result=DockRefraction(Result,UV,ViewRay,Hit,Cap,Liquid.gb,Strength);
+        }
+        float Aperture=1-smoothstep(.41,1.34,Radius+Liquid.r*.16);
         float3 N=normalize(float3(Cap*.78,-sqrt(max(.12,1-dot(Cap,Cap)*.60))));
         N=normalize(N+Liquid*(.20+State.z*.16));
         float3 NCam=N.x*LocalRow[0].xyz+N.y*LocalRow[1].xyz+N.z*LocalRow[2].xyz;
@@ -101,38 +137,57 @@ float4 PSOpticsWorld(Interp In,float2 Pixel:VPOS):COLOR0
     }
     return float4(Result,Base.a);
 }
-float ShipMember(float Z)
-{
-    return (Z>0 && abs(Z-Ship.x)<=max(Ship.y,1)) ? 1 : 0;
-}
+// Run once on the completed ship, both outside and in the first tunnel frames.
+// Switching UVs at the old silhouette cut a ship-shaped patch out of the sky.
+// Instead, ease the displacement itself back to zero around the hull.
 float4 PSOpticsShip(Interp In,float2 Pixel:VPOS):COLOR0
 {
     clip(In.Bounds);
     float2 UV=(Pixel+.5)*Target.xy;
     float4 Base=tex2Dlod(Scene,float4(UV,0,0));
-    if(Ship.z<=0 || Target.w<=0) return Base;
-    float2 Ellipse=(UV-ShipBounds.xy)/max(ShipBounds.zw,.000001);
-    float Mask=1-smoothstep(.65,1,dot(Ellipse,Ellipse));
-    if(Mask<=0) return Base;
-    float Z=DistanceAt(UV);
-    if(Z<=0 || Z<Ship.x-max(Ship.y,1)) return Base; // cockpit and nearer occluders
-    float Strength=saturate(Ship.z)*saturate(Target.w)*Mask*EdgeFade(UV);
-    float2 Centre=(Bounds.xy+Bounds.zw)*.5;
-    float2 ToCentre=Centre-ShipBounds.xy;
-    float2 Direction=length(ToCentre)>.001 ? normalize(ToCentre) : float2(0,-1);
-    float2 Relative=UV-ShipBounds.xy;
-    // Inverse mapping moves both silhouette edges; displaced background erases the
-    // previous edge rather than retaining an undeformed duplicate underneath.
-    float Along=dot(Relative,Direction);
-    float2 Candidate=UV-Direction*Along*Strength*.32-ToCentre*Strength*.055;
-    float4 N=tex3Dlod(Noise,float4(Ellipse*.35,State.x/32+Ship.w,0));
-    Candidate+=(N.gb-.5)*ShipBounds.zw*Strength*.14;
-    Candidate=clamp(Candidate,Bounds.xy+Target.xy,Bounds.zw-Target.xy);
-    float Source=DistanceAt(Candidate);
-    float Footprint=FootprintMin(Candidate);
-    if(Footprint<=0 || Footprint<Ship.x-max(Ship.y,1)) return Base;
-    if(ShipMember(Z)+ShipMember(Source)<.5) return Base;
-    // Context guarantees the player-only transit draw; the tight depth band also
-    // prevents tunnel/background pixels outside the displaced silhouette changing.
-    return tex2Dlod(Scene,float4(Candidate,0,0));
+    float Pull=length(Ship.zw);
+    if(Pull<=0 || Ship.x<=0 || Target.w<=0) return Base;
+    float2 Relative=(UV-ShipBounds.xy)/ShipBounds.zw;
+    float2 Axis=Ship.zw/Pull;
+    float2 Side=float2(-Axis.y,Axis.x);
+    float Along=dot(Relative,Axis);
+    float Across=dot(Relative,Side);
+    float Window=smoothstep(-1.32,-.86,Along)*(1-smoothstep(2.16,3.12,Along));
+    Window*=1-smoothstep(.78,1.61,abs(Across));
+    [branch] if(Window<=0) return Base;
+
+    float Nearest=max(.001,Ship.x-Ship.y);
+    if(DistanceAt(UV)<Nearest) return Base;
+    // Test the ship as a whole. Never use its old pixel contour as a blend mask.
+    float2 Wing=Side*ShipBounds.zw*.28;
+    float HullZ=abs(DistanceAt(ShipBounds.xy)-Ship.x);
+    HullZ=min(HullZ,abs(DistanceAt(ShipBounds.xy+Wing)-Ship.x));
+    HullZ=min(HullZ,abs(DistanceAt(ShipBounds.xy-Wing)-Ship.x));
+    if(HullZ>Ship.y) return Base;
+
+    float Reach=clamp(Along+.55,0,2.8);
+    float Stretch=.56*Reach*Reach/(Reach+.12);
+    float Phase=State.x*3.92699082;
+    float Bend=.24*sin(3.9*Along-Phase)+.055*sin(7*Along+2*Across+Phase);
+    float Pinch=smoothstep(-.55,.48,Along);
+    float Drift=Bend*(.35+.65*Pinch)-.53*clamp(Across,-.68,.68)*Pinch;
+    float2 Shift=Axis*Stretch+Side*Drift;
+    // Let a stretched bow leave the screen. Fading the shift at the output
+    // edge compressed the entire field into the last few rows of the viewport.
+    float2 Offset=-Shift*ShipBounds.zw*(Pull*Window);
+    float2 Room=lerp(UV-Bounds.xy,Bounds.zw-UV,step(0,Offset));
+    float2 Excess=max(0,abs(Offset)/max(Room,Target.xy)-.5);
+    float2 Source=clamp(UV+Offset/(1+Excess),Bounds.xy,Bounds.zw);
+    [branch] if(DistanceAt(Source)<Nearest || FootprintMin(Source)<Nearest)
+    {
+        // A foreground object can hide the bent sample. Try the same
+        // longitudinal stretch without the side bend before giving up.
+        Source=clamp(UV-Axis*Stretch*ShipBounds.zw*(Pull*Window),Bounds.xy,Bounds.zw);
+        float2 Lo=(floor(Source/Target.xy-.5)+.5)*Target.xy;
+        float2 Hi=(ceil(Source/Target.xy-.5)+.5)*Target.xy;
+        float Z=min(DistanceAt(Lo),DistanceAt(Hi));
+        Z=min(Z,min(DistanceAt(float2(Lo.x,Hi.y)),DistanceAt(float2(Hi.x,Lo.y))));
+        if(Z<Nearest) return Base;
+    }
+    return tex2Dlod(Scene,float4(Source,0,0));
 }

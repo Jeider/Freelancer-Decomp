@@ -16,10 +16,11 @@ from build_asf_hq import compiler_env
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     compiler, env = compiler_env()
-    subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_sources.py'))], check=True)
-    subprocess.run(['D:/Games/FL_MOD/Assets/Pythonlancer/.venv/Scripts/python.exe', '-B',
-                    str(Path(__file__).with_name('check_trader.py'))], check=True)
+    pythonlancer = 'D:/Games/FL_MOD/Assets/Pythonlancer/.venv/Scripts/python.exe'
+    for script in ('check_platforms.py', 'check_sources.py', 'check_trader.py', 'check_dispatch.py'):
+        subprocess.run([pythonlancer, '-I', '-B', str(Path(__file__).with_name(script))], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_service.py'))], check=True)
+    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/train_courier/check_jump_visibility.py')], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_board.py'))], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_models.py'))], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_terminal.py'))], check=True)
@@ -40,15 +41,20 @@ def main():
                    '/D_CRT_SECURE_NO_WARNINGS', '/I' + str(ROOT / 'src/include'), str(sources[-1]), '/Fe:native_ini.exe',
                    '/link', '/LIBPATH:' + str(ROOT / 'bin'), 'Common.lib']
         env['PATH'] = 'D:/Games/FL_MOD/bin' + os.pathsep + env['PATH']
-        for name, args in [('ini_compile', command), ('ini_run', [str(Path(folder) / 'native_ini.exe'), str(OUT / 'route.ini')])]:
+        for name, args in [('ini_compile', command), ('ini_run', [str(Path(folder) / 'native_ini.exe'), str(OUT / 'route.txt')])]:
             result = subprocess.run(args, cwd=folder, env=env, capture_output=True)
             (OUT / (name + '.log')).write_bytes(result.stdout + result.stderr)
             if result.returncode:
                 print((result.stdout + result.stderr).decode(errors='replace'));result.check_returncode()
-    sources.append(Path(__file__).with_name('check_trader.py'))
+    sources += [Path(__file__).with_name(name) for name in ('check_trader.py', 'check_dispatch.py', 'dispatch_fixture.h')]
+    sources += [ROOT / 'src/include/cargo_route_dispatch.h', ROOT / 'src/include/cargo_route_ids.h',
+                ROOT / 'src/Content/CargoRoute.cpp']
+    sources.append(Path(__file__).with_name('check_platforms.py'))
+    sources.append(Path(__file__).with_name('check_solar.py'))
     sources += [Path(__file__).with_name(name) for name in ('check_service.py', 'service_fixture.h', 'test_service.cpp', 'miner_fixture.h', 'test_miner.cpp')]
     sources += [Path(__file__).with_name(name) for name in ('check_board.py', 'board_fixture.h', 'test_board.cpp')]
-    sources += [Path(__file__).with_name(name) for name in ('check_models.py', 'test_models.cpp')]
+    sources += [Path(__file__).with_name(name) for name in ('check_models.py', 'test_models.cpp', 'test_pod_visuals.cpp')]
+    sources += [ROOT / 'src/Server/cargo_shipyard.inl', ROOT / 'src/include/cargo_route_bridge.h']
     sources += [ROOT / 'src/freelancer/Client' / name for name in
                 ('nn_cargo_contract.cpp', 'nn_mission_vendor.cpp', 'nn_mission_vendor.h')]
     # Exercise the production F3/F2 input and autopilot functions at their engine
@@ -62,7 +68,7 @@ def main():
                 'src/freelancer/Client/player_route.cpp', 'src/freelancer/Client/hud_maneuvers.cpp',
                 'src/freelancer/Client/player_behavior.cpp', 'src/freelancer/Client/space_state.cpp',
                 'src/freelancer/Client/space_camera_game.cpp', 'src/Server/cargo_route_runtime.inl')]
-    report = dict(status='passed', scope='Contract/save, native INI, trader planner, 500 m service, native F3/F2 and production bar/cargo board UI functions against recording controls; no game/renderer run',
+    report = dict(status='passed', scope='Contract/save, native INI, trader planner, RU/EN dispatcher and FmtStr, 12 ship choices, preview rotation, exchange, capacity filtering, 800 m service, native F3/F2 and production bar/cargo board UI functions against recording controls; no game/renderer run',
                   inputs={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources})
     (OUT / 'checked.json').write_text(json.dumps(report, indent=2) + '\n')
     print((OUT / 'run.log').read_text(), end='')

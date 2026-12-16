@@ -1,10 +1,14 @@
 #include "nn_cargo_contract.h"
 #include "nn_mission_vendor.h"
+#include "input_manager.h"
+#include "ship_view_control.h"
 #include "cargo_route_ids.h"
 #include "common_goods.h"
 #include "common_archetype.h"
 #include "common_id.h"
 #include "common_misc.h"
+#include "common_ini.h"
+#include "nomad_config.h"
 #include "client_cliobj.h"
 #include <io.h>
 #include "common_universe.h"
@@ -25,6 +29,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <vector>
 
 bool CargoRouteRequest(CargoRoute::Packet& Packet)
@@ -39,7 +44,7 @@ bool CargoRouteRequest(CargoRoute::Packet& Packet)
 
 namespace
 {
-    // Same UI plane as the bar board. Only its illustration is replaced by a square map.
+    // Same UI plane as the bar board. The map and the ship preview share the same frame.
     constexpr float MapX = 0.364f, MapY = 0.184f, MapSize = 0.32f, BoardZ = -1.498f;
     constexpr float SystemIconSize = 0.032f;
     constexpr float StripeSpacing = 0.040f;
@@ -598,45 +603,229 @@ namespace
     class ContractWindow final : public NnMissionVendor
     {
         SiriusMap* Map = nullptr;
+        ShipViewControl* ShipView = nullptr;
+        ShipViewControl* WagonView = nullptr;
+        NnTextControl* WagonCount = nullptr;
+        float WagonBand = 0;
+        wchar_t Multiplier = 0;
+        unsigned PreviewShip = 0, WaitingForShip = 0;
+        bool Dragging = false;
         WinControl* BackButton = nullptr;
         unsigned Terminal = 0, Revision = 0;
         bool IsOpen = false, CanAccept = false;
 
-        static constexpr int MaxOffers = 4;
-        CargoRoute::Packet Contracts[MaxOffers];
-        CargoRoute::Itinerary Trips[MaxOffers];
-
-        bool ReadOffer(int Row, unsigned Id)
+        static constexpr int VisibleRows = sizeof(SummaryBoxes) / sizeof(SummaryBoxes[0]);
+        struct Contract
         {
-            auto& Packet = Contracts[Row];
-            Packet = CargoRoute::Packet{};
+            CargoRoute::Packet Packet;
+            CargoRoute::Itinerary Trip;
+        };
+        std::vector<Contract> Contracts;
+
+        bool ChoosingShip = false;
+        CargoRoute::ShipList Fleet;
+
+        void CreateWagonPreview()
+        {
+            INI_Reader In;
+            std::string const Path = std::string(NomadExeDirectory()) + "..\\DATA_EXTRA\\TRADE\\shipyard.ini";
+            if (!In.open(Path.c_str(), false))
+                return;
+            std::string Model, Material;
+            float Ypr[3] = {};
+            float Size = 0;
+            while (In.read_header())
+            {
+                if (!In.is_header("WagonPreview"))
+                    continue;
+                while (In.read_value())
+                {
+                    if (In.is_value("model")) Model = In.get_value_string();
+                    else if (In.is_value("material")) Material = In.get_value_string();
+                    else if (In.is_value("multiplier")) Multiplier = In.get_value_string(0)[0];
+                    else if (In.is_value("size")) Size = float(In.get_value_float(0));
+                    else if (In.is_value("band")) WagonBand = float(In.get_value_float(0));
+                    else if (In.is_value("rotate") && In.get_num_parameters() == 3)
+                        for (unsigned i = 0; i < 3; ++i) Ypr[i] = float(In.get_value_float(i));
+                }
+            }
+            if (Model.empty() || Material.empty() || !Multiplier ||
+                !(Size > 0 && Size < .5f && WagonBand > 0 && WagonBand < .5f))
+                return;
+
+            float const Side = MapSize * Size;
+            float const Right = MapX + MapSize / 2;
+            float const Bottom = MapY - MapSize / 2;
+            float const CenterY = Bottom + Side / 2;
+            float const Still[3] = {};
+            float const Position[3] = {Right - Side / 2, CenterY, BoardZ};
+            float const Half[3] = {Side / 2, -Side / 2, 0};
+            unsigned const Color = 0xffffffffu;
+            WagonView = static_cast<ShipViewControl*>(CreateShipViewControl(
+                "CargoWagonPreview", Still, Position, Ypr, Half, nullptr, false, false, &Color, &Color));
+            if (!WagonView)
+                return;
+            WagonView->Flags &= ~kWin3DPickable;
+            WagonView->SetProperty(1, 1, 0);
+            WagonView->FovY = ShipView->FovY;
+            if (!WagonView->LoadMesh(Model.c_str(), Material.c_str(), false, false))
+                return;
+            WagonView->MeasureHull();
+            WagonView->SetObjectYpr(Ypr);
+
+            float const CountPos[3] = {Right - Side - MapSize / 4, CenterY + .013f, BoardZ};
+            WagonCount = static_cast<NnTextControl*>(CreateTextControl("CargoWagonCount", "NewsMission",
+                CountPos, nullptr, MapSize / 4, .026f, 1.5f, 0, 1, 0, 1));
+            if (WagonCount)
+            {
+                WagonCount->Flags &= ~kWin3DPickable;
+                WagonCount->SetProperty(1, 1, 0);
+            }
+        }
+
+        void ShowWagons(unsigned Count)
+        {
+            if (Count && !WagonView)
+                CreateWagonPreview();
+            if (!WagonCount)
+                return;
+            WagonView->SetProperty(1, Count == 0, 0);
+            WagonCount->SetProperty(1, Count == 0, 0);
+            if (Count)
+                WagonCount->SetText((std::to_wstring(Count) + L" " + Multiplier).c_str());
+
+            float const Lift = Count ? MapSize * WagonBand / 2 : 0;
+            ShipView->ViewOffset[1] = MapY + Lift;
+            float const Size[3] = {MapSize / 2, -MapSize / 2 + Lift, 0};
+            ShipView->SetViewSize(Size);
+        }
+
+        bool ReadShips()
+        {
+            CargoRoute::Packet Packet;
+            Packet.command = CargoRoute::Command::Ships;
             Packet.target = Terminal;
-            Packet.offer = Id;
-            Packet.buffer = reinterpret_cast<char*>(&Trips[Row]);
-            Packet.bufferSize = sizeof(Trips[Row]);
+            Packet.buffer = reinterpret_cast<char*>(&Fleet);
+            Packet.bufferSize = sizeof(Fleet);
             if (!CargoRouteRequest(Packet) || Packet.result != CargoRoute::Result::Ready ||
-                (Id && Packet.offer != Id))
+                !Fleet.count || Fleet.count > std::size(Fleet.ships))
                 return false;
-            SetOffer(Offers[Row], Packet);
+
+            ShipView->FovY = Fleet.preview.fov * .5f; // SpaceCamera takes the half-angle.
+            OfferCount = static_cast<int>(Fleet.count);
+            delete[] Offers;
+            Offers = new MissionVendorProperties[OfferCount];
+            for (int Row = 0; Row < OfferCount; ++Row)
+            {
+                auto const& Ship = Fleet.ships[Row];
+                auto& Offer = Offers[Row];
+                Offer.MissionClass = 6;
+                Offer.IconTextureId = 0;
+                Offer.Title.begin_mad_lib(Ship.title);
+                if (Ship.wagons)
+                    Offer.Title.append_int(Ship.wagons);
+                Offer.Title.end_mad_lib();
+                Offer.Description.begin_mad_lib(CargoRouteIds::Capacity);
+                Offer.Description.append_int(Ship.capacity);
+                Offer.Description.end_mad_lib();
+                Offer.Briefing.begin_mad_lib(Ship.wagons ? CargoRouteIds::TrainInfo : CargoRouteIds::TransportInfo);
+                Offer.Briefing.end_mad_lib();
+            }
             return true;
+        }
+
+        bool ReadOffers()
+        {
+            Contracts.clear();
+            std::set<unsigned> Seen;
+            unsigned Id = 0;
+            do
+            {
+                Contract Entry;
+                auto& Packet = Entry.Packet;
+                Packet.target = Terminal;
+                Packet.offer = Id;
+                Packet.buffer = reinterpret_cast<char*>(&Entry.Trip);
+                Packet.bufferSize = sizeof(Entry.Trip);
+                if (!CargoRouteRequest(Packet) || Packet.result != CargoRoute::Result::Ready ||
+                    (Id && Packet.offer != Id))
+                    return false;
+                if (!Seen.insert(Packet.offer).second)
+                    break;
+                Packet.buffer = nullptr;
+                Packet.bufferSize = 0;
+                Contracts.push_back(Entry);
+                Id = Packet.alternative;
+            } while (Id);
+
+            // The native board owns Offers. Only its five row controls are fixed.
+            OfferCount = static_cast<int>(Contracts.size());
+            delete[] Offers;
+            Offers = new MissionVendorProperties[OfferCount];
+            for (int Row = 0; Row < OfferCount; ++Row)
+                SetOffer(Offers[Row], Contracts[Row].Packet);
+            return true;
+        }
+
+        void RefreshList()
+        {
+            RefreshRows();
+            if (ChoosingShip)
+                for (auto* Reward : SummaryRewards)
+                    Reward->SetProperty(1, 1, 0);
         }
 
         void SelectOffer(int Row)
         {
-            Selected = Clicked = Row;
-            RefreshRows();
+            Selected = Row;
+            Clicked = Selected - ScrollOffset;
+            RefreshList();
             ShowSelected();
-            Map->Refresh(Contracts[Row], Trips[Row]);
+            if (ChoosingShip)
+            {
+                // Each train shares its locomotive. Keep the view angle when only the length changes.
+                ShowWagons(Fleet.ships[Row].wagons);
+                unsigned const Hull = Fleet.ships[Row].ship;
+                if (Hull != PreviewShip)
+                {
+                    auto* Ship = Archetype::GetShip(Hull);
+                    if (Ship && ShipView->LoadShip(&Ship->Nickname, false, false))
+                    {
+                        ShipView->MeasureHull();
+                        ShipView->SetObjectYpr(Fleet.preview.ypr);
+                        ShipView->SetDragYpr(Fleet.preview.ypr);
+                        PreviewShip = Hull;
+                    }
+                    ShipView->SetProperty(1, PreviewShip != Hull, 0);
+                }
+                BackButton->SetProperty(1, 1, 0);
+                return;
+            }
+            ShowWagons(0);
+            Map->Refresh(Contracts[Row].Packet, Contracts[Row].Trip);
             BackButton->SetProperty(1, !Map->IsLocal(), 0);
         }
 
         void Accept()
         {
-            if (!IsOpen || !CanAccept || Selected < 0 || Selected >= OfferCount)
+            if (!IsOpen || WaitingForShip || !CanAccept || Selected < 0 || Selected >= OfferCount)
                 return;
             CargoRoute::Packet Packet;
             Packet.target = Terminal;
-            Packet.offer = Contracts[Selected].offer;
+            if (ChoosingShip)
+            {
+                Packet.command = CargoRoute::Command::SelectShip;
+                Packet.offer = Fleet.ships[Selected].id();
+                bool const Sent = CargoRouteRequest(Packet);
+                if (Sent && Packet.result == CargoRoute::Result::Exchanging)
+                    WaitingForShip = Packet.offer;
+                else if (Sent && Packet.result == CargoRoute::Result::Granted)
+                    Open(Terminal);
+                else
+                    MissionReject->SetProperty(0x1e, CargoRouteIds::ShipUnavailable, 0);
+                return;
+            }
+            Packet.offer = Contracts[Selected].Packet.offer;
             Packet.command = CargoRoute::Command::Accept;
             if (CargoRouteRequest(Packet) && Packet.result == CargoRoute::Result::Granted)
                 Close();
@@ -654,10 +843,9 @@ namespace
         {
             ClassName = "NN_CargoContract";
             SetName("NN_CargoContract");
-            MissionVendorProperties Rows[MaxOffers];
-            for (auto& Row : Rows)
-                SetOffer(Row, CargoRoute::Packet{});
-            if (!CreateBoard(Parent, Data, Rows, MaxOffers))
+            MissionVendorProperties Row;
+            SetOffer(Row, CargoRoute::Packet{});
+            if (!CreateBoard(Parent, Data, &Row, 1))
                 return false;
 
             // Fit the native frame tightly around the map and lift its accept button.
@@ -693,29 +881,42 @@ namespace
                 Map = nullptr;
                 return false;
             }
+            float const Still[3] = {};
+            float const Size[3] = {MapSize / 2, -MapSize / 2, 0};
+            unsigned const Color = 0xffffffffu;
+            ShipView = static_cast<ShipViewControl*>(CreateShipViewControl(
+                "CargoTransportPreview", Still, FramePosition, Still, Size, nullptr, false, false, &Color, &Color));
+            if (!ShipView)
+                return false;
+            ShipView->Flags &= ~kWin3DPickable;
             SetProperty(1, 1, 0);
             return true;
         }
 
-        void Open(unsigned Object)
+        void Open(unsigned Object, bool Ships = false)
         {
             Close();
             Terminal = Object;
-            if (!ReadOffer(0, 0))
+            ChoosingShip = Ships;
+            WaitingForShip = 0;
+            Dragging = false;
+            Map->SetProperty(1, ChoosingShip, 0);
+            ShipView->SetProperty(1, !ChoosingShip, 0);
+            if (!(ChoosingShip ? ReadShips() : ReadOffers()))
                 return;
-            OfferCount = 1;
-            while (OfferCount < MaxOffers)
-            {
-                unsigned next = Contracts[OfferCount - 1].alternative;
-                if (!next || !ReadOffer(OfferCount, next)) break;
-                ++OfferCount;
-            }
+            Title->SetProperty(0x1e, ChoosingShip ? CargoRouteIds::Ships : CargoRouteIds::Contract, 0);
+            int Initial = 0;
+            if (ChoosingShip)
+                for (int Row = 0; Row < OfferCount; ++Row)
+                    if (Fleet.ships[Row].id() == Fleet.selected)
+                        Initial = Row;
+            ScrollOffset = (std::max)(0, Initial - VisibleRows + 1);
             SummaryScroll->SetProperty(0x37, 0, OfferCount - 1);
+            SummaryScroll->SetProperty(0x38, ScrollOffset, 0);
             Revision = GetGameSessionLoadRevision();
-            CanAccept = Contracts[0].canAccept != 0;
-            ScrollOffset = 0;
+            CanAccept = ChoosingShip || Contracts[0].Packet.canAccept != 0;
             Hovered = -1;
-            SelectOffer(0);
+            SelectOffer(Initial);
             AcceptButton->SetProperty(2, !CanAccept, 0);
             FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, !CanAccept, 0);
             IsOpen = true;
@@ -751,7 +952,7 @@ namespace
         {
             if (!IsOpen)
                 return false;
-            if (Message == 0x10 && Map->IsLocal())
+            if (Message == 0x10 && !ChoosingShip && Map->IsLocal())
                 BackToSector();
             else if (Message == 0x10)
                 Close();
@@ -762,7 +963,7 @@ namespace
 
         bool MouseEvent(FWin3DMouseEvent const* Event) override
         {
-            if (IsOpen && !Map->IsLocal() && Event->Field0 == -1 && Event->Field1 == 2)
+            if (IsOpen && !ChoosingShip && !Map->IsLocal() && Event->Field0 == -1 && Event->Field1 == 2)
             {
                 if (unsigned Id = Map->UnderMouse())
                 {
@@ -780,12 +981,37 @@ namespace
                 return;
             CargoRoute::Packet Packet;
             Packet.target = Terminal;
+            CargoRoute::TerminalActions Actions;
+            Packet.buffer = reinterpret_cast<char*>(&Actions);
+            Packet.bufferSize = sizeof(Actions);
             if (Revision != GetGameSessionLoadRevision() || !CargoRouteRequest(Packet) || Packet.result != CargoRoute::Result::Ready)
             {
                 Close();
                 return;
             }
-            CanAccept = Packet.canAccept != 0;
+            if (WaitingForShip && !Actions.exchanging)
+            {
+                if (Actions.selectedShip == WaitingForShip)
+                {
+                    Open(Terminal);
+                    return;
+                }
+                WaitingForShip = 0;
+                MissionReject->SetProperty(0x1e, CargoRouteIds::ShipUnavailable, 0);
+            }
+            if (ChoosingShip)
+            {
+                ShipView->CenterHullCamera(Fleet.preview.margin);
+                if (WagonCount && (WagonView->Flags & kWin3DVisible))
+                    WagonView->CenterHullCamera(Fleet.preview.margin);
+                float Ray[3];
+                Win3DGetMouseRay(Ray);
+                bool const Rotate = (GetClientMouseButtons() & 3) && ShipView->HitTest(Ray);
+                if (Rotate)
+                    ShipView->DragRotate(!Dragging);
+                Dragging = Rotate;
+            }
+            CanAccept = ChoosingShip ? Actions.ships : Packet.canAccept != 0;
             AcceptButton->SetProperty(2, !CanAccept, 0);
             FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, !CanAccept, 0);
         }
@@ -797,13 +1023,27 @@ namespace
                 Close();
                 return 1;
             }
+            if (WaitingForShip && IsOpen && (Message == 0x3e ||
+                (Message == 0x26 && A != reinterpret_cast<uintptr_t>(CloseButton))))
+                return 1;
+            if (Message == 0x3e && IsOpen && A == reinterpret_cast<uintptr_t>(SummaryScroll))
+            {
+                int const Last = (std::max)(OfferCount - VisibleRows, 0);
+                ScrollOffset = std::clamp(static_cast<int>(B), 0, Last);
+                Hovered = -1;
+                Clicked = Selected - ScrollOffset;
+                if (Clicked < 0 || Clicked >= VisibleRows)
+                    Clicked = -1;
+                RefreshList();
+                return 1;
+            }
             if ((Message == 0x2c || Message == 0x2d) && IsOpen)
             {
-                for (int Row = 0; Row < OfferCount; ++Row)
+                for (int Row = 0; Row < VisibleRows && ScrollOffset + Row < OfferCount; ++Row)
                 {
                     if (A != reinterpret_cast<uintptr_t>(IconFrames[Row]) && A != reinterpret_cast<uintptr_t>(SummaryBoxes[Row]))
                         continue;
-                    Hovered = Message == 0x2c ? Row : -1;
+                    Hovered = Message == 0x2c ? ScrollOffset + Row : -1;
                     IconFrames[Row]->SetProperty(Message, 0, 0);
                     SummaryBoxes[Row]->SetProperty(Message, 0, 0);
                     break;
@@ -820,9 +1060,9 @@ namespace
                     Accept();
                 else
                 {
-                    for (int Row = 0; Row < OfferCount; ++Row)
+                    for (int Row = 0; Row < VisibleRows && ScrollOffset + Row < OfferCount; ++Row)
                         if (A == reinterpret_cast<uintptr_t>(IconFrames[Row]) || A == reinterpret_cast<uintptr_t>(SummaryBoxes[Row]))
-                            SelectOffer(Row);
+                            SelectOffer(ScrollOffset + Row);
                 }
                 return 1;
             }
@@ -851,5 +1091,6 @@ void NnCargoContractPrepare()
     }
 }
 
+void NnCargoShipOpen(unsigned Terminal) { NnCargoContractPrepare(); if (Window) Window->Open(Terminal, true); }
 void NnCargoContractOpen(unsigned Terminal) { NnCargoContractPrepare(); if (Window) Window->Open(Terminal); }
 void NnCargoContractClose() { if (Window) Window->Close(); }

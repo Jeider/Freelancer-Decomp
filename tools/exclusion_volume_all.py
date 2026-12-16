@@ -152,7 +152,7 @@ def build():
     source=source.replace('const bool walker=argc>1 && !strcmp(argv[1],"--walker");',
         'const bool walker=!strcmp(argv[3],"nebula_walker_ice.hlsl");')
     source=source.replace('std::string("DATA_EXTRA/SHADERS/")','std::string("D:/games/FL_MOD/DATA_EXTRA/SHADERS/")')
-    source=source.replace('"nebula_walker_ice.hlsl","nebula_composite.hlsl"','"nebula_walker_ice.hlsl","nebula_edge_fibre.hlsl","nebula_alien.hlsl","nebula_rheinland.hlsl","nebula_composite.hlsl"')
+    source=source.replace('"nebula_walker_ice.hlsl","nebula_composite.hlsl"','"nebula_walker_ice.hlsl","nebula_edge_fibre.hlsl","nebula_alien.hlsl","nebula_rheinland.hlsl","nebula_banks.hlsl","nebula_composite.hlsl"')
     source=source.replace('walker?"nebula_walker_ice.hlsl":"nebula_ice.hlsl"','argv[3]')
     source=source.replace('"src/obj/tau37_ice_reference/white_circle_rgb.png"','argv[4]')
     source=source.replace('"../src/freelancer/Client/nebula_faceted_noise.h"','"D:/work/Freelancer-Decomp/src/freelancer/Client/nebula_faceted_noise.h"')
@@ -235,6 +235,8 @@ def constants(case,common,styles,overrides,stars):
     mode='nebula_walker_ice.hlsl' if v('faceted_clouds')>.5 else 'nebula_edge_fibre.hlsl' if v('fibre_clouds')>.5 else 'nebula_alien.hlsl' if v('alien_veins')>0 else 'nebula_ice.hlsl' if v('ice_crystal')>.5 else 'nebula_volume.hlsl'
     if v('rheinland_clouds')>.5:
         mode='nebula_rheinland.hlsl'
+    elif v('bank_clouds')>.5:
+        mode='nebula_banks.hlsl'
     case['shader']=mode
     c=[[0.]*4 for _ in range(112)]
     def C(i,*values):c[i][:len(values)]=values
@@ -279,7 +281,7 @@ def constants(case,common,styles,overrides,stars):
     cost=300
     if v('faceted_clouds')>.5:cost=850
     elif v('ice_crystal')>.5:cost=600
-    elif v('rheinland_clouds')>.5:cost=340
+    elif v('rheinland_clouds')>.5 or v('bank_clouds')>.5:cost=340
     interleave=v('interleave_steps')>.5
     C(79,cost,16,64535);C(80,0,1/v('cloud_distance_fade') if v('cloud_distance_fade')>1 else 0,float(interleave))
     width=max(.001,v('shell_width',.35));amp=v('shell_noise',.05);extent=max(.001,v('halo_extent',.02))
@@ -300,7 +302,7 @@ def constants(case,common,styles,overrides,stars):
     if v('alien_veins')>0:
         C(109,*[float(x) for x in s.get('alien_vein_colour','.3,.9,1').split(',')],v('alien_veins'))
         C(110,1/max(10,v('alien_vein_scale_m',1500)),v('alien_vein_sharpness',6),v('alien_vein_stretch',.85))
-        C(111,v('alien_vein_density',1))
+    C(111,v('alien_vein_density',1),*[float(x) for x in s.get('bank_rim_colour','1,1,1').split(',')])
     tone=[v('exposure',1),v('tonemap',2),v('tonemap_white',2),2/3 if interleave else v('upsample_blur',1)]
     (OUT/'inputs'/f'{case["id"]}.bin').write_bytes(struct.pack('<452f',*(x for row in c for x in row),*tone))
     if v('hybrid_clouds')>.5 or v('replace_clouds',1)<.5:case['notes'].append('Hybrid/retail cloud sprites are active in game and omitted here')

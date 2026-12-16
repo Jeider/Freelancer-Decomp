@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "font_imp.h"
+#include "language_fonts.h"
 #include "native_subtitles.h"
 
 #include "common_ini.h"
@@ -20,6 +21,8 @@
 #include <cstring>
 #include <cwchar>
 #include <list>
+#include <memory>
+#include <string>
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -38,6 +41,7 @@ float const kPangramWidthScale = 0.00125f;
 // Built by the XC thunk LAB_004163e0 (head node, size 0), torn down by its atexit thunk
 // LAB_00416420, which runs FUN_00416490 on every node left.
 std::list<FontImp> G_FontList;
+std::map<std::pair<IFont*, std::string>, std::unique_ptr<ScaledFont>> TextFonts;
 
 // DAT_006105b4 -- "measure the whole string in one call" (PE init 1). The first MeasureString
 // settles it from the OS version: set when dwMajorVersion > 4, cleared when GetVersionExA fails.
@@ -364,12 +368,14 @@ bool FontImp::Init(FFontDesc const& Desc)
     return true;
 }
 
-ScaledFont::ScaledFont(IFont& Source, int Percent)
+ScaledFont::ScaledFont(IFont& Source, int Percent, char const* FaceOverride)
 {
     // Scale the resolved face so the original resolution and aspect correction
     // runs only once. The atlas and word wrapping both use the new GDI metrics.
     SetName(Source.GetName());
     LogFont = *Source.GetLogFont();
+    if (FaceOverride)
+        strcpy_s(LogFont.lfFaceName, FaceOverride);
     FixedHeight = Source.GetFixedHeight() * Percent / 100.f;
     Dc = CreateCompatibleDC(nullptr);
     if (Dc && Realize(MulDiv(LogFont.lfHeight, Percent, 100)))
@@ -672,7 +678,7 @@ int LoadFonts(char const* Path, IFileSystem* Filesys)
             {
                 // 00417a2b..00417a4d: {face, fixed_height, not bold, not italic, not underlined}.
                 FFontDesc Desc;
-                Desc.Face = FontName.Data;
+                Desc.Face = LanguageFonts::InterfaceFace(FontName.Data);
                 Desc.FixedHeight = FixedHeight;
                 Desc.bBold = false;
                 Desc.bItalic = false;
@@ -705,9 +711,63 @@ IFont* FindMenuFontImp(char const* Nickname)
     return nullptr;
 }
 
+bool FontImp::HasGlyphs(wchar_t const* text)
+{
+    RefreshScale(false);
+    WORD glyphs[128];
+    while (*text)
+    {
+        int count = 0;
+        while (count < 128 && text[count]) ++count;
+        if (GetGlyphIndicesW(Dc, text, count, glyphs, GGI_MARK_NONEXISTING_GLYPHS) == GDI_ERROR)
+            return false;
+        for (int i = 0; i < count; ++i)
+            if (text[i] >= L' ' && glyphs[i] == 0xffff) return false;
+        text += count;
+    }
+    return true;
+}
+
+static IFont* AlternateFont(IFont* base, char const* face)
+{
+    if (!base || !face) return base;
+    auto& alternate = TextFonts[{base, face}];
+    if (!alternate) alternate = std::make_unique<ScaledFont>(*base, 100, face);
+    return alternate->IsValid() ? alternate.get() : base;
+}
+
+IFont* LanguageNameFont(int choice)
+{
+    return AlternateFont(FindMenuFontImp("ItemName"), LanguageFonts::LanguageNameFace(choice));
+}
+
+IFont* FontForText(IFont* base, wchar_t const* text)
+{
+    // HUD controls also display ordinary game labels and numeric readouts.
+    // Leave those in the configured face. A translated line may contain both
+    // a Latin callsign and characters from a different script.
+    while (*text && *text < 0x80) ++text;
+    if (!*text) return base;
+
+    auto const* configured = base->GetLogFont()->lfFaceName;
+    auto const* face = LanguageFonts::StoryFace(configured);
+    if (!_stricmp(face, configured)) return base;
+
+    // Only the shared fonts outlive the child lines. A subtitle or preview
+    // with its own ScaledFont already has the face of its actual language.
+    for (auto& font : G_FontList)
+    {
+        if (&font != base) continue;
+        if (font.HasGlyphs(text)) return base;
+        return AlternateFont(base, face);
+    }
+    return base;
+}
+
 void FontShutdown()
 {
     NativeSubtitles::Shutdown();
+    TextFonts.clear();
     // FUN_004174a0
     // 004174a0..004174e6: free the DIB block, put the old bitmap back, delete bitmap and DC.
     FontAtlasReleaseScratch();
@@ -721,6 +781,7 @@ void FontShutdown()
     FontAtlasReleasePagePool();
     // 004175c2..00417612: every number face drops its glyph string (FUN_00415050 inlined).
     NumberFaceResetAll();
+    LanguageFonts::Shutdown();
     // 0041761a: tail jump to FUN_00402d50.
     ScreenQuadResetDrawBatchCache();
 }

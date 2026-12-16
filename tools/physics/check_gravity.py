@@ -50,7 +50,7 @@ namespace Universe {
 struct ISystem {unsigned id=1;virtual ~ISystem(){};virtual unsigned GetId()const{return id;}};
 struct IBase {int GetStridName(){return 0;}void SetSpaceObjectId(unsigned){}void SetSpaceObjectVisit(unsigned char){}};
 struct FSystemConnection {unsigned GotoSystemId,ObjectId;ID_String Object;Vector Pos;unsigned char Visit;unsigned GateType;};
-constexpr unsigned SolarGateNone=0;
+constexpr unsigned SolarGateNone=0,SolarGateJumpGate=1,SolarGateJumpHole=2,SolarGateAirlock=3;
 }
 namespace CmnUniverse {
 struct SYSTEM:Universe::ISystem {
@@ -66,8 +66,15 @@ std::map<unsigned,BASE> GBases;
 std::map<unsigned,unsigned> GGateSystems;
 unsigned LookupObjectBaseId(char const* text){return CreateID(text);}
 bool IdIsValid(unsigned id){return id!=0;}
-namespace Archetype {struct Solar {unsigned ObjectType=0;};Solar* GetSolarByName(ID_String const&){return nullptr;}}
-unsigned SolarGateTypeFromObjectType(unsigned t){return t;}
+namespace Archetype {
+struct Solar {unsigned ObjectType=0;};
+Solar* GetSolarByName(ID_String const& id){
+    static Solar hole{0x800},gate{0x40};
+    if(id.Id==CreateID("jumphole_green"))return &hole;
+    if(id.Id==CreateID("jumpgate"))return &gate;
+    return nullptr;
+}
+}
 #define FDUMP(...) ((void)0)
 struct Point {float k[4]={};};
 class IVP_Core {
@@ -89,6 +96,10 @@ struct CEqObj {
 struct CSolar:CEqObj {ID_String Nickname;};
 struct CShip:CEqObj {
     void* GolemController=nullptr;bool bUsingTradelane=false;
+    int BehaviorIndex=-1;
+    bool jumping=false,launching=false;
+    bool is_jumping()const{return jumping;}
+    bool is_launching()const{return launching;}
     void do_simulation_controller(IVP_Event_Sim*,IVP_U_Vector<IVP_Core>*);
 };
 namespace Archetype {
@@ -243,6 +254,62 @@ int main(int argc,char** argv){
     ReadSystemFileObject(plain,system,carry);assert(!system.GravityObjects.count(CreateID("plain_solar")));
     SYSTEM copied=system;assert(copied.GravityObjects.at(secondId).acceleration==30);
     system.GravityObjects.clear();assert(copied.GravityObjects.at(secondId).acceleration==30);
+
+    INI_Reader hole;
+    hole.lines={{"nickname","sig8_hole"},{"archetype","jumphole_green"},{"goto","rh_biz"}};
+    INI_Reader gate=hole, scenery=hole, off=hole, custom=hole;
+    gate.lines[1].second="jumpgate";
+    scenery.lines.pop_back();
+    off.lines.push_back({"gravity","false"});
+    custom.lines.push_back({"gravity","true"});
+    ReadSystemFileObject(gate,system,carry);
+    ReadSystemFileObject(scenery,system,carry);
+    ReadSystemFileObject(off,system,carry);
+    assert(system.GravityObjects.empty());
+    unsigned holeId=CreateID("sig8_hole");
+    ReadSystemFileObject(custom,system,carry);
+    assert(system.GravityObjects.at(holeId).mode==GravityField::Mode::Attract);
+    ReadSystemFileObject(hole,system,carry);
+    auto const& field=system.GravityObjects.at(holeId);
+    assert(field.jumpHole && field.mode==GravityField::Mode::Repel && field.radius==50);
+    source.Id=holeId;source.Nickname.Id=holeId;source.WorldPosition.x=1000;
+    CmnGravity::RegisterSolar(&source);
+    CSolar copy=source;copy.ObjectDb=&clientDb;copy.Nickname.Id=0;
+    CmnGravity::RegisterSolar(&copy);
+    float& x=core.MWorldFCore.vv.k[0];
+    for(int i=-600;i<=600;++i){
+        x=1000+i*.1f;
+        double a=sample()/event.delta_time;
+        assert(std::isfinite(a) && std::fabs(a)<=.25001);
+        if(i==0 || std::abs(i)>=500)assert(a==0);
+        else assert(i*a>0);
+    }
+    x=1015;
+    for(auto* world:{&clientDb,&db}){
+        ship.ObjectDb=world;
+        assert(near(sample(),.25*event.delta_time));
+        ship.BehaviorIndex=7;assert(sample()==0);
+        ship.BehaviorIndex=8;assert(sample()==0);
+        ship.BehaviorIndex=-1;
+        ship.jumping=true;assert(sample()==0);ship.jumping=false;
+        ship.launching=true;assert(sample()==0);ship.launching=false;
+    }
+    CmnGravity::UnregisterSolar(&source);
+    assert(near(sample(),.25*event.delta_time));
+    // Start at rest at peak repulsion. An independent weak drive can still
+    // push through the centre, with no change to steering or throttle.
+    core.Speed={};core.SpeedChange={};
+    for(int i=0;i<800 && x>950;++i){
+        core.SpeedChange.x=-.5f*event.delta_time;
+        ship.do_simulation_controller(&event,&cores);
+        standard.do_simulation_controller(&event,&cores);
+        assert(core.Speed.x<0);
+        x+=core.Speed.x*event.delta_time;
+    }
+    assert(x<=950);
+    CmnGravity::UnregisterSolar(&copy);
+    assert(Sources().empty());
+    puts("PASS: jump hole defaults, overrides, SP copies, player/NPC, dock/arrival, 50m boundary, weak drive crossing");
     puts("PASS: native Object INI loading, key order, individual fields, MP object ID and system isolation");
     puts("PASS: field falloff/cap/centre, mass independence, fixed-step engine-off motion, IVP commit, remote/lane/static exclusions, systems and source lifecycle");
 }
@@ -253,7 +320,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     production=(ROOT/'src/Common/common_gravity.cpp').read_text()
     production='\n'.join(line for line in production.splitlines() if not line.startswith('#include'))
-    code=STUB+production
+    code='#include "ivp_finite_guard.h"\n'+STUB+production
+    code+=function('src/Common/common_universe.cpp','unsigned SolarGateTypeFromObjectType(')
     code+=function('src/Common/common_universe.cpp','void ReadSystemFileObject(')
     code+=function('src/Common/common_cship.cpp','void CShip::do_simulation_controller(')
     code+=function('src/IVP/ivp_physics/ivp_core.cpp','void IVP_Core::commit_speed_changes(')
@@ -267,7 +335,7 @@ def main():
     vc=Path('C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231')
     sdk=Path('C:/Program Files (x86)/Windows Kits/10');version='10.0.26100.0'
     env=dict(os.environ)
-    env['INCLUDE']=';'.join(str(p) for p in [vc/'include',ROOT/'src/Common']+
+    env['INCLUDE']=';'.join(str(p) for p in [vc/'include',ROOT/'src/Common',ROOT/'src/IVP/ivp_physics']+
                             [sdk/'Include'/version/x for x in ('ucrt','shared','um')])
     env['LIB']=';'.join(str(p) for p in [vc/'lib/x86']+[sdk/'Lib'/version/x/'x86' for x in ('ucrt','um')])
     subprocess.run([str(vc/'bin/Hostx64/x86/cl.exe'),'/nologo','/std:c++17','/W4','/WX','/EHsc',

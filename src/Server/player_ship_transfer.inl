@@ -94,19 +94,23 @@ bool PlaceCargoExit(CShip const& source, CShip& candidate) {
         if (count >= 256) return false;
         for (int i = 0; i < count; ++i) {
             auto* root = GetRoot(hits[i]);
-            if (root && root != &source && root != &candidate) return false;
+            if (root && root != &source && root != &candidate &&
+                CargoLoading::BlocksExit(hits[i], position, radius + 5.f)) return false;
         }
         return true;
     };
     auto const& m = source.Orientation.E;
     auto const& origin = source.WorldPosition;
-    for (int ring = 0; ring < 6; ++ring) {
-        float gap = radius + 20.f + ring * (2.f * radius + 20.f);
+    for (int ring = 0; ring < 3; ++ring) {
+        float gap = radius + 20.f + ring * 12.f;
         float top = high.y + gap, bottom = low.y - gap;
         float right = high.x + gap, left = low.x - gap;
+        float fore = low.z * .6f, aft = high.z * .6f;
         Vector exits[] = {{0,top,0}, {right,0,0}, {left,0,0}, {0,bottom,0},
+                          {0,top,fore}, {right,0,fore}, {left,0,fore}, {0,bottom,fore},
+                          {0,top,aft}, {right,0,aft}, {left,0,aft}, {0,bottom,aft},
                           {right,top,0}, {left,top,0}, {right,bottom,0}, {left,bottom,0},
-                          {0,0,low.z-gap}};
+                          {0,0,low.z-gap}, {0,0,high.z+gap}};
         for (auto const& offset : exits) {
             Vector position = {
                 origin.x + m[0][0]*offset.x + m[0][1]*offset.y + m[0][2]*offset.z,

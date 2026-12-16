@@ -10,6 +10,5 @@ void PlayerShipTransferReset(unsigned player);
 struct CShip;
 struct CObject;
 bool TrainCourierProtectHull(CObject* object,float& hitpoints);
-bool TrainConsistParkForSystemSwitch(CShip* loco, unsigned& trailer, unsigned& owner, float& hitpoints);
-bool TrainConsistArriveAfterSystemSwitch(CShip* loco, unsigned trailer, unsigned owner, float hitpoints,
-    unsigned system, Vector const& position, Matrix const& orientation);
+bool TrainConsistBeginSystemSwitch(unsigned player, unsigned system);
+void TrainConsistEndSystemSwitch(unsigned player, unsigned shipId, unsigned system);

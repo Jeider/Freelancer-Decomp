@@ -12,6 +12,7 @@ enum ERPRockClass : unsigned long
     RPRockOff = 0,
     RPRockAsteroid = 1, // dusty, rough stone and metal-rich rock
     RPRockDebris = 2,   // scrap: harder edges, scratched, a little glossier
+    RPRockIce = 3,      // [Debris] crystal fragments use the ice layers, independent of rock relief
 };
 
 struct IRPRockNormals : IDAComponent

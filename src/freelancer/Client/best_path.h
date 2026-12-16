@@ -82,6 +82,7 @@ int BestPathFirstWaypointNotKind3();
 // FUN_004c58e0 (cdecl) -- the first route has waypoints and its Text's MadLibId (node +0x3c)
 // is neither 0 nor 1. Callers: NeuroNetNavMap FUN_00496e50 (0x00497290, 0x004972b5).
 bool BestPathHasText();
+bool BestPathLocksWaypoints();
 
 // FUN_004c5530 (cdecl) -- a hash of waypoint Index's tokens (0 without the record): from its
 // MadLibId, rotate left 1 per token and add its data unless the tag is 'R' or 'N'. The nav

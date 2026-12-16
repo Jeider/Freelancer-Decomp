@@ -32,6 +32,10 @@ def fields():
     folder = GAME / 'DATA/SOLAR/NEBULA_MOD'
     names = {p.stem for p in (folder / 'GENERATED').glob('*.ini')
              if ref.style_for(ref.read(p)) == 'crow'}
+    # Columbia keeps the Crow exterior around its Generic volume.
+    names.difference_update(('gen_li_col_neb1_nebula', 'gen_li_col_neb2_nebula'))
+    # Tau-29 keeps its Generic exterior and uses Crow for the volume.
+    names.add('gen_tau29_neb1_nebula')
     intro = ref.sections(ref.read(GAME / 'DATA/UNIVERSE/INTRO/the_intro_sys.ini'))
     zones = [ref.path(GAME / 'DATA', v['file']) for k,v in intro if k == 'nebula']
     banks = [p.stem.lower() for p in zones if ref.style_for(ref.read(p)) == 'crow']
@@ -203,7 +207,7 @@ def check():
             sampling.render(env, view.reshape(1,-1), f'q{quality}', GAME/SHADER.parent, True)
             shutil.copyfile(probe / 'volume.bin_1.png', OUT / f'quality_{quality}.png')
         # Isolate palette differences under the same light and geometry.
-        samples = ['gen_li_col_neb1_nebula', 'gen_li_for_neb1_nebula', 'gen_br_cam_neb1_nebula']
+        samples = ['gen_rh_ber_neb1_nebula', 'gen_li_for_neb1_nebula', 'gen_br_cam_neb1_nebula']
         frames = [camera(view_constants(probe, ROOT/CONFIG, name, stars, star), pocket + [0,0,2400])
                   for name in samples]
         images = sampling.render(env, np.array(frames).reshape(len(frames),-1), 'tints', GAME/SHADER.parent, True)

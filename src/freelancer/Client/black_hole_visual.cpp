@@ -43,6 +43,8 @@ namespace
     bool G_HalfTried = false;
     FRPExTexture* G_Noise = nullptr;
     FRPExTexture* G_Copy = nullptr;
+    FRPExTexture* G_Background = nullptr; // distant colour before local geometry
+    bool G_BackgroundReady = false;
     FRPExTexture* G_Ring = nullptr; // the mod's own disc picture (DATA_EXTRA/TEXTURES/bh_ring.tga)
     bool G_RingTried = false;
     IRPSceneCapture* G_Capture = nullptr;
@@ -106,6 +108,8 @@ namespace
         G_Composite = nullptr; G_Half = nullptr; G_HalfTried = false;
         if (Ex && G_Noise) Ex->DestroyExTexture(G_Noise);
         if (Ex && G_Copy) Ex->DestroyExTexture(G_Copy);
+        if (Ex && G_Background) Ex->DestroyExTexture(G_Background);
+        G_Background=nullptr; G_BackgroundReady=false;
         if (Ex && G_Ring) Ex->DestroyExTexture(G_Ring);
         if (G_Capture) G_Capture->Release();
         G_Program = nullptr; G_Noise = G_Copy = G_Ring = nullptr; G_Capture = nullptr; G_RingTried = false;
@@ -342,9 +346,14 @@ void BlackHoleVisualThornForget(FThornPsys* Psys)
 #endif
 }
 #ifdef FREELANCER_RP9
-static void DrawHole(ICamera* Camera,FState& State)
+struct FHoleView
 {
-    if(!State.Claimed || (State.Host && !Eligible(State.Host))) return;
+    float Centre[3], ViewCentre[3];
+    float Rh, Rb, Distance;
+};
+static bool HoleInView(ICamera* Camera,FState const& State,FHoleView& Hole)
+{
+    if(!State.Claimed || (State.Host && !Eligible(State.Host))) return false;
     // A cutscene frames the hole far closer than space does (the intro camera sits 11 km
     // out), so Thorn instances take their own, smaller horizon.
     static float const RhSpace=(std::fmax)(1.0f,Cfg("black_hole_horizon",650.0f));
@@ -357,15 +366,57 @@ static void DrawHole(ICamera* Camera,FState& State)
     static float const OuterSpace=Cfg("black_hole_disk_outer",14.0f);
     static float const OuterThorn=Cfg("black_hole_intro_disk_outer",65.0f);
     float const Rb=(std::fmin)(State.Thorn ? RbThorn : RbSpace,(State.Thorn ? OuterThorn : OuterSpace)*1.25f);
-    float const Centre[3]={State.World.Translation.X,State.World.Translation.Y,State.World.Translation.Z};
-    float ViewCentre[3];
-    JumpHoleWorldToView(Camera->GetViewTransform(), Centre, ViewCentre);
-    if (Camera->ClassifySphere(ViewCentre,Rb*Rh)==1) return;
+    Hole.Rh=Rh;
+    Hole.Rb=Rb;
+    float* Centre=Hole.Centre;
+    Centre[0]=State.World.Translation.X;
+    Centre[1]=State.World.Translation.Y;
+    Centre[2]=State.World.Translation.Z;
+    JumpHoleWorldToView(Camera->GetViewTransform(), Centre, Hole.ViewCentre);
+    if (Camera->ClassifySphere(Hole.ViewCentre,Rb*Rh)==1) return false;
     float const* Eye=Camera->GetPosition();
-    if (Eye && VisibleDraw::FullyHidden(Eye[0], Eye[1], Eye[2], Centre[0], Centre[1], Centre[2], Rb*Rh)) return;
+    if (!Eye || VisibleDraw::FullyHidden(Eye[0], Eye[1], Eye[2], Centre[0], Centre[1], Centre[2], Rb*Rh)) return false;
     double DistanceSq=0;
     for(int I=0;I<3;++I) { double const D=double(Eye[I])-Centre[I]; DistanceSq+=D*D; }
-    if (std::sqrt(DistanceSq)<1.05*Rh) return;
+    Hole.Distance=float(std::sqrt(DistanceSq));
+    return Hole.Distance>=1.05f*Rh;
+}
+
+float BlackHoleVisualBackgroundDistanceSq(FSpaceCamera* Camera)
+{
+    G_BackgroundReady=false;
+    if(G_States.empty() || !G_Capture || (G_DebugMode&16) || !GetGameOption(kGameOptEffectsGroup)) return 0;
+    float Split=0;
+    for(auto const& Pair:G_States)
+    {
+        FHoleView Hole;
+        if(!HoleInView(Camera,Pair.second,Hole)) continue;
+        // Keep the entire lens volume out of the fallback, including the old core sphere.
+        Split=(std::fmax)(Split,Hole.Distance+Hole.Rb*Hole.Rh);
+    }
+    return Split*Split;
+}
+
+void BlackHoleVisualCaptureBackground()
+{
+    auto* Ex=RenderEx::GetPipelineEx();
+    if(!Ex || !G_Capture) return;
+    if(!G_Background)
+    {
+        FRPExRenderTargetDesc Desc={0,0,1.0f,RPExFormatA8R8G8B8};
+        if(Ex->CreateExRenderTarget(&Desc,&G_Background)!=GR_OK) return;
+    }
+    G_BackgroundReady=G_Capture->CaptureSceneColor(G_Background)==GR_OK;
+}
+
+static void DrawHole(ICamera* Camera,FState& State)
+{
+    FHoleView Hole;
+    if(!HoleInView(Camera,State,Hole)) return;
+    float const Rh=Hole.Rh,Rb=Hole.Rb,Dist=Hole.Distance;
+    float const* Centre=Hole.Centre;
+    float const* ViewCentre=Hole.ViewCentre;
+    float const* Eye=Camera->GetPosition();
     if (!Ready(State.Host!=nullptr)) return;
     LoadRing();
     auto* Ex=RenderEx::GetPipelineEx(); auto* Pipe=DALib::Pipeline;
@@ -468,7 +519,6 @@ static void DrawHole(ICamera* Camera,FState& State)
     static float const TintB=Cfg("black_hole_tint_b",1.0f);
     float P[80]={};
     // Fewer steps for a hole small on the screen (its projected radius in pixels).
-    float const Dist=float(std::sqrt(DistanceSq));
     float const RadiusPx=Dist>Rb*Rh ? Rb*Rh/Dist/(std::fmax)(std::tan(Camera->GetFovYDeg()*.01745329252f),.05f)*.5f*float(Vp[3]-Vp[1]+1) : 1e6f;
     float const StepsLod=(std::fmin)(Steps,48.0f+RadiusPx*.25f);
     // In space the disc fades out close to the eye, as a planetary ring's band does (nomad_legacy_engine.ini
@@ -484,6 +534,10 @@ static void DrawHole(ICamera* Camera,FState& State)
     float const Visible=1;
     P[0]=State.Time; P[1]=Exposure; P[2]=StepsLod; P[3]=State.Thorn ? LensThorn : Lens;
     P[4]=1.0f/W; P[5]=1.0f/H; P[6]=Rb;
+    bool const UseBackground=State.Host && G_BackgroundReady;
+    P[7]=UseBackground ? 1.0f : 0.0f;
+    // PSMain needs the full scene texel size even when marching at half resolution.
+    P[72]=float(W); P[73]=float(H); P[74]=P[4]; P[75]=P[5];
     P[8]=(Vp[0]+.5f)/W; P[9]=(Vp[1]+.5f)/H;
     P[10]=(Vp[2]+.5f)/W; P[11]=(Vp[3]+.5f)/H;
     P[12]=Camera->GetZNear(); P[13]=Camera->GetZFar(); P[14]=0; P[15]=1;
@@ -520,6 +574,7 @@ static void DrawHole(ICamera* Camera,FState& State)
     FRPExSamplerState Linear={RPExFilterLinear,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
     FRPExSamplerState Point={RPExFilterPoint,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
     FRPExSamplerState Noise={RPExFilterLinear,RPExMipNone,RPExAddressWrap,RPExAddressWrap,RPExAddressWrap};
+    FRPExTexture* const Background=UseBackground ? G_Background : G_Copy;
     FJumpHoleVertex const Quad[]={
         {{-1,1,0},0xffffffffu,{0,0}},{{1,1,0},0xffffffffu,{1,0}},
         {{-1,-1,0},0xffffffffu,{0,1}},{{1,-1,0},0xffffffffu,{1,1}}};
@@ -550,6 +605,7 @@ static void DrawHole(ICamera* Camera,FState& State)
         Ex->BindExTexture(4,nullptr,&Point); // never sampled while it is the target
         if (Ex->BeginExPass(&Pass)!=GR_OK) { LogDrawFailure(State,"begin pass"); return; }
         Ok=Ex->BindExProgram(G_Program)==GR_OK &&
+            Ex->BindExTexture(5,Background,&Linear)==GR_OK &&
             Ex->BindExTexture(0,G_Copy,&Linear)==GR_OK && Ex->BindExTexture(1,Depth,&Point)==GR_OK &&
             Ex->BindExTexture(2,G_Noise,&Noise)==GR_OK && Ex->BindExTexture(3,G_Ring ? G_Ring : G_Noise,&Linear)==GR_OK &&
             Ex->SetExVertexConstants(7,Remap,1)==GR_OK && Ex->SetExPixelConstants(0,PHalf,20)==GR_OK;
@@ -569,6 +625,7 @@ static void DrawHole(ICamera* Camera,FState& State)
         FRPExPassDesc Pass={nullptr,0,0};
         if (Ex->BeginExPass(&Pass)!=GR_OK) { LogDrawFailure(State,"begin pass"); return; }
         Ok=Ex->BindExProgram(G_Program)==GR_OK &&
+            Ex->BindExTexture(5,Background,&Linear)==GR_OK &&
             Ex->BindExTexture(0,G_Copy,&Linear)==GR_OK && Ex->BindExTexture(1,Depth,&Point)==GR_OK &&
             Ex->BindExTexture(2,G_Noise,&Noise)==GR_OK && Ex->BindExTexture(3,G_Ring ? G_Ring : G_Noise,&Linear)==GR_OK &&
             Ex->SetExVertexConstants(7,Remap,1)==GR_OK &&
@@ -583,7 +640,7 @@ static void DrawHole(ICamera* Camera,FState& State)
         State.LoggedDraw=true;
         FDUMP(0x100003,"Black hole drawn %08x%s world=(%.1f %.1f %.1f) distance=%.1f Rh=%.1f extent=%.1f.\n",
               StateId(State),State.Thorn ? " (room)" : "",Centre[0],Centre[1],Centre[2],
-              float(std::sqrt(DistanceSq)),Rh,Rb);
+              Dist,Rh,Rb);
     }
 }
 #endif

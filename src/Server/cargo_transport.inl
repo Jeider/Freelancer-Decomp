@@ -9,6 +9,16 @@ bool transportCargo(EquipDesc const& item, CargoLoading::CarrierSettings const& 
     return false;
 }
 
+// Only visible attachments belong on the parked hull. Propulsion and
+// internal ship equipment stay in the ship cache between transfers.
+bool parkedEquipment(EquipDesc const& item, CargoLoading::CarrierSettings const& settings)
+{
+    if(transportCargo(item,settings))return true;
+    if(!item.is_equipped())return false;
+    auto* equipment=Archetype::GetEquipment(item.get_arch_id());
+    return dynamic_cast<Archetype::Light*>(equipment) || dynamic_cast<Archetype::Gun*>(equipment);
+}
+
 bool parkTransport(State& s, CShip* player)
 {
     if(boarding(s))return true;
@@ -30,11 +40,9 @@ bool parkTransport(State& s, CShip* player)
     request.Position = s.parkedPose.Translation;
     Server_MatrixToQuat(request.Orientation, s.parkedPose.Rotation);
     request.HitPts = s.vehicle.RelativeHealth * arch->HitPts;
-    // Propulsion belongs to the ship. A stationary solar carries only the
-    // physical container equipment, never a ship engine/flight controller.
     EquipDescList cargo;
     for(auto const& item:s.vehicle.Equipment.Items)
-        if(transportCargo(item,settings))cargo.Items.push_back(item);
+        if(parkedEquipment(item,settings))cargo.Items.push_back(item);
     request.Equipment = EquipDescVector(cargo);
     request.CollisionGroups = s.vehicle.Groups;
     FmtStr name, empty;
@@ -52,7 +60,7 @@ bool parkTransport(State& s, CShip* player)
     return s.boarding.get() != nullptr;
 }
 
-bool prepareTransport(State& s, CShip* player, T const& pose, unsigned trailerOverride=0, bool supplies=true)
+bool prepareTransport(State& s, CShip* player, T const& pose, unsigned trailerOverride=0, bool supplies=true, unsigned trailerLoadout=0)
 {
     auto* arch = Archetype::GetShip(s.vehicleArch);
     auto const& settings = CargoLoading::Settings(s.vehicleArch);
@@ -79,7 +87,7 @@ bool prepareTransport(State& s, CShip* player, T const& pose, unsigned trailerOv
         if(!trailerArch)return false;
         T tail=pose;tail.p=tail.point({0,0,25.37048});
         auto* world=SysDB_LookupSystem(player->PhysicsSystemId);
-        auto* wagons=spawnShip(world,player,s.owner,trailer,tail,CargoLoadingIds::Wagons);
+        auto* wagons=spawnShip(world,player,s.owner,trailer,tail,CargoLoadingIds::Wagons,trailerLoadout);
         s.carrier.watch(wagons);
         if(!wagons)return false;
     }
@@ -105,11 +113,11 @@ void boardingTransport(State const& s, CEqObj* parked, ShipCacheRecord& result)
     auto const& settings=CargoLoading::Settings(s.vehicleArch);
     auto& items=result.Equipment.Items;
     for(auto it=items.begin();it!=items.end();)
-        if(transportCargo(*it,settings))it=items.erase(it);else ++it;
+        if(parkedEquipment(*it,settings))it=items.erase(it);else ++it;
     ShipCacheRecord cargo;
     snapshotTransport(parked,s.vehicleArch,cargo);
     for(auto const& item:cargo.Equipment.Items)
-        if(transportCargo(item,settings))items.push_back(item);
+        if(parkedEquipment(item,settings))items.push_back(item);
     result.RelativeHealth=cargo.RelativeHealth;
     result.Groups=cargo.Groups;
 }

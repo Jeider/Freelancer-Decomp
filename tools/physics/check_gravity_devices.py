@@ -86,6 +86,20 @@ int main(){
     CmnGravity::UnregisterEquipment(&shield);assert(near(sample(),-1.5));
     Mount(shield,target,compensator,2);Mount(shield,target,compensator,2);assert(Devices().size()==1&&sample()==0);
     CmnGravity::UnregisterEquipment(&shield);CmnGravity::UnregisterSolar(&solar);
+    // The jump hole is an ordinary solar field for existing gravity hardware.
+    core.MWorldFCore.vv.k[0]=15;
+    system.GravityObjects[11]=GravityField::JumpHoleRepulsion();
+    CmnGravity::RegisterSolar(&solar);
+    double push=.25*event.delta_time;
+    assert(near(sample(),push));
+    Mount(shield,target,compensator2,2);assert(near(sample(),push*.5));
+    Mount(bubble,emitter,suppressor,5);assert(near(sample(),push*.25));
+    CmnGravity::UnregisterEquipment(&shield);assert(near(sample(),push*.5));
+    Mount(shield,target,compensator,2);assert(sample()==0);
+    CmnGravity::UnregisterEquipment(&bubble);assert(sample()==0);
+    CmnGravity::UnregisterEquipment(&shield);assert(near(sample(),push));
+    CmnGravity::UnregisterSolar(&solar);assert(sample()==0);
+    puts("PASS: jump hole with partial/full compensation and external suppression");
     Read(child,{{"gravity_compensation","nan"},{"gravity","true"},{"gravity_mode","repel"},{"gravity_suppression","2"}});
     assert(Definitions().at(&child).compensation==0&&Definitions().at(&child).source.field.suppression==1);
     CmnGravity::ForgetDefinition(&child);assert(!Definitions().count(&child));

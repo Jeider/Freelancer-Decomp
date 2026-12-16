@@ -55,6 +55,7 @@ public:
     // FUN_00415a80 (RET 4): builds the LOGFONTA from the description, creates the DC, runs the
     // autoscale prelude and snapshots tmHeight into +0xd4. Always returns true.
     bool Init(FFontDesc const& Desc);
+    bool HasGlyphs(wchar_t const* text);
 
     char const* Slot00() override;
     char const* GetName() override;
@@ -112,7 +113,7 @@ private:
 class ScaledFont final : public FontImp
 {
 public:
-    ScaledFont(IFont& Source, int Percent);
+    ScaledFont(IFont& Source, int Percent, char const* FaceOverride = nullptr);
     ScaledFont(ScaledFont const&) = delete;
     ~ScaledFont();
     bool IsValid() const { return Font != nullptr; }
@@ -125,6 +126,10 @@ int LoadFonts(char const* Path, IFileSystem* Filesys);
 // FUN_004177b0: the first font in the list whose GetName() matches Nickname (DACOM stricmp),
 // else null.
 IFont* FindMenuFontImp(char const* Nickname);
+IFont* LanguageNameFont(int choice);
+
+// Select a face for a complete HUD string before measuring or wrapping it.
+IFont* FontForText(IFont* base, wchar_t const* text);
 
 // FUN_004174a0: the font subsystem teardown from WinMain's shutdown (0x005b229a) -- the glyph
 // scratch, the font list, the atlas page pool, every number face's glyph string and the screen

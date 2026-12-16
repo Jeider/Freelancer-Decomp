@@ -11,6 +11,7 @@ struct FVolumeEntry {Settings Settings;float Strength=1;bool bInside=true;} GEnt
 int GFrameLightingCount=1;
 namespace NebulaVolume {float SunShaftStrength();float SunHaloOpacity();}
 namespace RenderEx {bool IsAvailable(){return available;}
+void PrepareNebulaSunRays();
 void DrawNebulaSunRays(float,float,float,float,const float*,float,float,float);}
 #include "shaft_selection.inl"
 
@@ -69,6 +70,8 @@ int main(){
     auto draw=[&](){RenderEx::DrawNebulaSunRays(.5f,.5f,.04f,.3f,rgb,1.77f,.8f,.9f);};
     for(int q=0;q<2;++q){GraphicsSettings::quality=q;draw();assert(!pipeline.allocations&&!pipeline.programs);}
     GraphicsSettings::quality=3;pipeline.noDepth=true;draw();assert(!pipeline.allocations);pipeline.noDepth=false;
+    RenderEx::PrepareNebulaSunRays();
+    assert(pipeline.allocations==2&&pipeline.programs==3&&!pipeline.draws&&!pipeline.open);
     draw();assert(pipeline.allocations==2&&pipeline.programs==3&&pipeline.draws==3&&!pipeline.open);
     assert(!pipeline.visibility&&pipeline.projection[2]==0);
     GObjectFadeActive=true;draw();

@@ -982,6 +982,7 @@ void FontStringRebuild(FFontString* Self)
         return;
     }
 
+    IFont* const font = FontForText(Self->FontIface, Text);
     int LineCount = 0; // [ESP+0x10]
 
     if (Self->bMultiLine != 0)
@@ -1003,7 +1004,7 @@ void FontStringRebuild(FFontString* Self)
         }
         float const WrapWidth =
             static_cast<float>(static_cast<double>(static_cast<unsigned>(Self->ScaleKey)));
-        FontStringWordWrap(Self->FontIface, Text, WrapWidth, LinePtrs, LineCaps, &LineCount,
+        FontStringWordWrap(font, Text, WrapWidth, LinePtrs, LineCaps, &LineCount,
                            static_cast<int>(MaxLines));
 
         // 0x00415682..0x004156c7: per line its child (FUN_00414640(i, 0)), the line's trailing
@@ -1012,6 +1013,7 @@ void FontStringRebuild(FFontString* Self)
         {
             FontStringElement* const Child =
                 FontStringEnsureChild(Self, static_cast<unsigned>(I), 0);
+            Child->BindFont(font);
             wchar_t* const Line = LinePtrs[I];
             size_t Len = wcslen(Line);
             while (Len > 1u && Line[Len - 1u] == L' ')
@@ -1037,10 +1039,12 @@ void FontStringRebuild(FFontString* Self)
     {
         // 0x004156ee..0x00415716: IFont slot 9 (+0x24)(ScaleKey, text, -1); positive -> one line,
         // child 0 (FUN_00414640(0, 0)) given the whole text.
-        if (Self->FontIface->ProbeString(Self->ScaleKey, Text, -1) > 0)
+        if (font->ProbeString(Self->ScaleKey, Text, -1) > 0)
         {
             LineCount = 1;
-            FontStringEnsureChild(Self, 0, 0)->SetText(Self->Text);
+            auto* child = FontStringEnsureChild(Self, 0, 0);
+            child->BindFont(font);
+            child->SetText(Self->Text);
         }
     }
 

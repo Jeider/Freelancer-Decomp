@@ -6,6 +6,7 @@
 
 // SubObjectID: collision-group / equipment / shield sub-object id makers and range tests.
 #include "common_cobject.h"
+#include "common_collision_group_id.h"
 
 // ============================================================================
 // SubObjectID implementation
@@ -16,43 +17,43 @@ namespace SubObjectID
     // Common.dll.c 0xd4550: retail starts collision-group IDs at 3 (0/1/2 are
     // reserved -- see IsArchGroupID/IsEquipID/IsShieldEquipID ranges below).
     CollGroupIdMaker::CollGroupIdMaker()
-        : NextId(3)
+        : NextId(GroupIdBase)
     {
     }
 
     unsigned short CollGroupIdMaker::CreateGroupID()
     {
-        // Common.dll.c 0xd4560 [ICF-folded with CreateEquipID/CreateShieldID]:
-        // `INC word ptr [this]; MOV AX,word ptr [this]` -- pre-increment, not post.
-        ++NextId;
-        return NextId;
+        // Keep the counter in wire order, including across the equipment gap.
+        if (NextId >= LastGroupByte)
+            return SUBOBJ_ID_NONE;
+        return ExpandGroupID(++NextId);
     }
 
     void CollGroupIdMaker::Reset()
     {
         // Common.dll.c 0xd4570: `MOV word ptr [this],0x3`.
-        NextId = 3;
+        NextId = GroupIdBase;
     }
 
-    // Common.dll.c 0xd4580: retail starts equipment IDs at 0x21 (33) -- matches
-    // SubObjectID::IsEquipID's range check ([0x21, 0xffff)).
+    // Keep retail's pre-increment: the first equipment item still gets ID 34.
     EquipIdMaker::EquipIdMaker()
-        : NextId(0x21)
+        : NextId(FirstEquipId)
     {
     }
 
     unsigned short EquipIdMaker::CreateEquipID()
     {
-        // Common.dll.c 0xd4560 [ICF-folded]. Pre-increment, same shared body as
-        // CollGroupIdMaker::CreateGroupID / ShieldIdMaker::CreateShieldID.
-        ++NextId;
-        return NextId;
+        if (NextId >= 0xffef)
+            return SUBOBJ_ID_NONE;
+        if (IsExtendedGroupID(NextId + 1))
+            NextId = ExpandGroupID(LastGroupByte);
+        return ++NextId;
     }
 
     void EquipIdMaker::Reset()
     {
         // Common.dll.c 0xd4590: `MOV word ptr [this],0x21`.
-        NextId = 0x21;
+        NextId = FirstEquipId;
     }
 
     // Common.dll.c 0xd45a0: retail starts shield IDs at 0xfff0 -- matches
@@ -64,8 +65,7 @@ namespace SubObjectID
 
     unsigned short ShieldIdMaker::CreateShieldID()
     {
-        // Common.dll.c 0xd4560 [ICF-folded]. Pre-increment, same shared body as the
-        // other two CreateXID methods above.
+        // Common.dll.c 0xd4560: retail pre-increment.
         ++NextId;
         return NextId;
     }
@@ -78,18 +78,13 @@ namespace SubObjectID
 
     bool IsArchGroupID(unsigned short Id)
     {
-        // Common.dll.c 0xd44f0 (listing 06334f0): range check, NOT a bit test.
-        // True for CollGroupIdMaker's range: 3 <= Id < 0x21.
-        return Id >= 3 && Id < 0x21;
+        return (Id >= GroupIdBase && Id < FirstEquipId) || IsExtendedGroupID(Id);
     }
 
     bool IsEquipID(unsigned short Id)
     {
-        // Common.dll.c 0xd4510 (listing 06334510): range check, NOT a bit test.
-        // True for EquipIdMaker's range: 0x21 <= Id < 0xffff (this also covers the
-        // ShieldIdMaker sub-range -- retail callers check IsShieldEquipID first
-        // when they need to distinguish shields from ordinary equipment).
-        return Id >= 0x21 && Id < 0xffff;
+        // Shields remain a subset of equipment.
+        return Id >= FirstEquipId && Id < 0xffff && !IsExtendedGroupID(Id);
     }
 
     bool IsShieldEquipID(unsigned short Id)

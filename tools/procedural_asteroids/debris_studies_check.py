@@ -49,9 +49,12 @@ def hits(start,delta,target):
 
 def contacts(parts):
     surfaces = [triangles(part) for part in parts]
+    bounds = [(t.min((0,1)),t.max((0,1))) for t in surfaces]
     links = []
     for i,one in enumerate(surfaces):
         for j,two in enumerate(surfaces[:i]):
+            if np.any(bounds[i][1]<bounds[j][0]-1.e-5) or np.any(bounds[j][1]<bounds[i][0]-1.e-5):
+                continue
             for first,second in [(one,two),(two,one)]:
                 edges = np.roll(first,-1,axis=1)-first
                 if hits(first.reshape(-1,1,3),edges.reshape(-1,1,3),second).any():

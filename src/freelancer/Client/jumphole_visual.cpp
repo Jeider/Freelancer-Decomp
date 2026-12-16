@@ -7,6 +7,8 @@
 #include "client_gameobj.h"
 #include "client_cliobj.h"
 #include "common_cobject.h"
+#include "common_ini.h"
+#include "common_misc.h"
 #include "gate_tunnel.h"
 #include "tradelane_visual_style.h"
 #include "star_sys.h"
@@ -32,12 +34,29 @@
 #include "render/IRenderPipelineEx.h"
 #include "render/IRPSceneCapture.h"
 #include <cmath>
+#include <cstring>
 #include <vector>
 #include <map>
 #include <algorithm>
 
 namespace
 {
+    struct FExteriorPalette
+    {
+        // Negative means inherited. Black and zero intensity are valid overrides.
+        float Base[3]={-1,-1,-1};
+        float Vortex[3]={-1,-1,-1};
+        float Refraction=-1;
+        float Dust=-1;
+
+        void Apply(FExteriorPalette const& Values)
+        {
+            if (Values.Base[0]>=0) std::copy(Values.Base,Values.Base+3,Base);
+            if (Values.Vortex[0]>=0) std::copy(Values.Vortex,Values.Vortex+3,Vortex);
+            if (Values.Refraction>=0) Refraction=Values.Refraction;
+            if (Values.Dust>=0) Dust=Values.Dust;
+        }
+    };
     struct FState
     {
         FClientSolarGameobj* Host = nullptr;
@@ -45,21 +64,97 @@ namespace
         FJumpHoleVisualPhase Phase;
         float Approach = 0;
         int EffectType = -1;
+        unsigned ExteriorEffect = 0;
+        unsigned ExteriorStyle = 0;
+        FExteriorPalette Overrides;
         float Palette[4] = {1,1,1,0};
         bool PaletteReady = false, HasIdle = false;
         bool Claimed = false, Fallback = false, LoggedDraw = false, LoggedFailure = false;
     };
     std::map<FClientSolarGameobj*, FState> G_States;
+    std::map<unsigned,FExteriorPalette> G_ExteriorPalettes;
+    std::map<unsigned,FExteriorPalette> G_ExteriorStyles;
+
+    bool ReadExteriorValue(INI_Reader& Reader,char const* Key,FExteriorPalette& Values)
+    {
+        if (!_stricmp(Key,"refraction") || !_stricmp(Key,"dust"))
+        {
+            if (Reader.get_num_parameters()!=1 || Reader.is_value_empty(0)) return false;
+            float const Value=float(Reader.get_value_float(0));
+            if (!std::isfinite(Value)) return false;
+            if (!_stricmp(Key,"dust")) Values.Dust=JumpHoleSaturate(Value);
+            else Values.Refraction=JumpHoleSaturate(Value);
+            return true;
+        }
+        float* Colour;
+        if (!_stricmp(Key,"base_color")) Colour=Values.Base;
+        else if (!_stricmp(Key,"vortex_color")) Colour=Values.Vortex;
+        else return false;
+        if (Reader.get_num_parameters()!=3) return false;
+        float RGB[3];
+        for (int I=0;I<3;++I)
+        {
+            if (Reader.is_value_empty(I)) return false;
+            float const Value=float(Reader.get_value_float(I));
+            if (!std::isfinite(Value)) return false;
+            RGB[I]=JumpHoleSaturate(Value/255.f);
+        }
+        std::copy(RGB,RGB+3,Colour);
+        return true;
+    }
+
+    void LoadExteriorPalettes()
+    {
+        G_ExteriorPalettes.clear();
+        G_ExteriorStyles.clear();
+        char Path[MAX_PATH]={};
+        GetFileSysPath(Path,"FX\\jumphole_colors.ini",RenderEx::GetExtraData());
+        INI_Reader Reader;
+        if(!Reader.open(Path,false)) return;
+        while(Reader.read_header())
+        {
+            if(!Reader.is_header("JumpHole")) continue;
+            FExteriorPalette Colours;
+            unsigned Effect=0,Style=0;
+            while(Reader.read_value())
+            {
+                if(Reader.is_value("effect") && Reader.get_num_parameters()==1 && !Reader.is_value_empty(0))
+                    Effect=CreateID(Reader.get_value_string(0));
+                else if(Reader.is_value("style") && Reader.get_num_parameters()==1 && !Reader.is_value_empty(0))
+                    Style=CreateID(Reader.get_value_string(0));
+                else if (char const* Key=Reader.get_name_ptr())
+                    ReadExteriorValue(Reader,Key,Colours);
+            }
+            if(Effect) G_ExteriorPalettes[Effect]=Colours;
+            if(Style) G_ExteriorStyles[Style]=Colours;
+        }
+    }
+
+    FExteriorPalette ExteriorPalette(FState const& State)
+    {
+        FExteriorPalette Result={{85/255.f,85/255.f,1},{207/255.f,48/255.f,48/255.f},1,1};
+        auto It=G_ExteriorPalettes.find(State.ExteriorEffect);
+        if(It==G_ExteriorPalettes.end()) It=G_ExteriorPalettes.find(CreateID("gf_wormhole_01"));
+        if(It!=G_ExteriorPalettes.end()) Result.Apply(It->second);
+        auto Style=G_ExteriorStyles.find(State.ExteriorStyle);
+        if(Style!=G_ExteriorStyles.end()) Result.Apply(Style->second);
+        Result.Apply(State.Overrides);
+        return Result;
+    }
+
     FRPExProgram* G_Lens = nullptr;
     FRPExProgram* G_Glow = nullptr;
+    FRPExProgram* G_Grains = nullptr;
     FRPExProgram* G_Ingress = nullptr;
     FRPExProgram* G_OpticsWorld = nullptr;
     FRPExProgram* G_OpticsShip = nullptr;
     FJumpShipEffect const* G_Transit = nullptr;
     float G_TransitTime = 0;
+    float G_TransitPull = 0;
     float G_TransitPalette[4] = {1,1,1,0};
     bool G_TransitLogged = false;
     FRPExBuffer* G_Mesh = nullptr;
+    FRPExBuffer* G_GrainMesh = nullptr;
     FRPExTexture* G_Noise = nullptr;
     FRPExTexture* G_Copy = nullptr;
     IRPSceneCapture* G_Capture = nullptr;
@@ -84,16 +179,21 @@ namespace
         auto* Ex = RenderEx::GetPipelineEx();
         if (Ex && G_Lens) Ex->DestroyExProgram(G_Lens);
         if (Ex && G_Glow) Ex->DestroyExProgram(G_Glow);
+        if (Ex && G_Grains) Ex->DestroyExProgram(G_Grains);
         if (Ex && G_Ingress) Ex->DestroyExProgram(G_Ingress);
         if (Ex && G_OpticsWorld) Ex->DestroyExProgram(G_OpticsWorld);
         if (Ex && G_OpticsShip) Ex->DestroyExProgram(G_OpticsShip);
         if (Ex && G_Mesh) Ex->DestroyExVertexBuffer(G_Mesh);
+        if (Ex && G_GrainMesh) Ex->DestroyExVertexBuffer(G_GrainMesh);
         if (Ex && G_Noise) Ex->DestroyExTexture(G_Noise);
         if (Ex && G_Copy) Ex->DestroyExTexture(G_Copy);
         if (G_Capture) G_Capture->Release();
         G_Lens = G_Glow = G_Ingress = nullptr; G_Mesh = nullptr;
+        G_Grains = nullptr; G_GrainMesh = nullptr;
         G_OpticsWorld = G_OpticsShip = nullptr;
         G_Noise = G_Copy = nullptr; G_Capture = nullptr;
+        G_ExteriorPalettes.clear();
+        G_ExteriorStyles.clear();
     }
     bool Ready()
     {
@@ -105,7 +205,7 @@ namespace
         if (Ex->GetSceneDepth(&Depth) != GR_OK || !Depth ||
             Ex->GetExTextureSize(Depth, &W, &H) != GR_OK || !W || !H) return false;
         if (G_Lens && G_Glow && G_Ingress && G_OpticsWorld && G_OpticsShip &&
-            G_Mesh && G_Noise && G_Copy && G_Capture) return true;
+            G_Mesh && G_Grains && G_GrainMesh && G_Noise && G_Copy && G_Capture) return true;
         FRPExRenderTargetDesc Desc = {0,0,1.0f,RPExFormatA8R8G8B8};
         bool Ok = DALib::Pipeline->QueryInterface(Iids::RPSceneCapture,
             reinterpret_cast<void**>(&G_Capture)) == GR_OK && G_Capture;
@@ -113,6 +213,8 @@ namespace
                                          "VSMain", "PSLens", &G_Lens) == GR_OK;
         if (Ok) Ok = Ex->CreateExProgram(RenderEx::GetExtraData(), "SHADERS\\jumphole_lens.hlsl",
                                          "VSMain", "PSGlow", &G_Glow) == GR_OK;
+        if (Ok) Ok = Ex->CreateExProgram(RenderEx::GetExtraData(), "SHADERS\\jumphole_lens.hlsl",
+                                         "VSGrains", "PSGrains", &G_Grains) == GR_OK;
         if (Ok) Ok = Ex->CreateExProgram(RenderEx::GetExtraData(), "SHADERS\\jumphole_lens.hlsl",
                                          "VSIngress", "PSIngress", &G_Ingress) == GR_OK;
         if (Ok) Ok = Ex->CreateExProgram(RenderEx::GetExtraData(), "SHADERS\\jumphole_optics.hlsl",
@@ -125,6 +227,14 @@ namespace
             BuildJumpHoleVisualGeometry(Mesh.data());
             Ok = Ex->CreateExVertexBuffer(static_cast<unsigned long>(Mesh.size()*sizeof(FJumpHoleVertex)),
                                           Mesh.data(), &G_Mesh) == GR_OK;
+        }
+        if (Ok)
+        {
+            LoadExteriorPalettes();
+            std::vector<FJumpHoleVertex> Mesh(JumpHoleParticleCount*3);
+            BuildJumpHoleGrains(Mesh.data());
+            Ok = Ex->CreateExVertexBuffer(static_cast<unsigned long>(Mesh.size()*sizeof(FJumpHoleVertex)),
+                                          Mesh.data(), &G_GrainMesh) == GR_OK;
         }
         if (Ok)
         {
@@ -260,7 +370,10 @@ namespace
                 if(Gain<=0) return 0;
             }
             float const Centre[]={State.World.Translation.X,State.World.Translation.Y,State.World.Translation.Z};
-            Gain*=NebulaVolume::EffectVisibility(Camera->GetPosition(),Centre);
+            // The exterior is composited after the gas. Suppress both emitted
+            // light and absorption so the existing foreground shows through.
+            int const Clouds=(std::clamp)(NomadConfigInt("Render","jumphole_cloud_percent",30),0,100);
+            Gain*=NebulaVolume::EffectVisibility(Camera->GetPosition(),Centre,Clouds*.01f);
         }
         return Gain;
     }
@@ -322,30 +435,60 @@ namespace
         if (Ex->EndExPass()!=GR_OK) Ok=false;
         return Ok;
     }
-    void DrawPlayerOptics(FSpaceCamera* Camera,FJumpShipEffect const* Effect,float Progress)
+    float PlayerHullPull(Vector const& Position,FState const& State)
     {
-        // This is reached only in the player-only tunnel rendering branch. Nearby
-        // world geometry is never authorized merely by sharing a depth/ellipse.
-        Vector Centre; float Radius=0,Projected[3]={};
-        if (Effect->Ship->get_physical_radius(Radius,Centre)!=0 || !std::isfinite(Radius) || Radius<=0 ||
-            Camera->ProjectVec(Projected,&Centre.x)==0 || !std::isfinite(Projected[2]) ||
-            Projected[2]-Radius<=Camera->GetZNear()) return;
-        float P[48]={};
-        float const Envelope=JumpHoleIngressEnvelope(Effect->Field_0x70);
-        if (!OpticsConstants(Camera,P,std::fmod(G_TransitTime+Effect->Field_0x70,96.0f),1,0,Envelope,1)) return;
+        auto const& Hole=State.World.Translation;
+        float const X=Position.x-Hole.X,Y=Position.y-Hole.Y,Z=Position.z-Hole.Z;
+        float const Pull=JumpHoleHullStrength(std::sqrt(X*X+Y*Y+Z*Z));
+        return Pull>0 ? Pull*ExteriorPalette(State).Refraction : 0;
+    }
+    void PlayerHullConstants(FSpaceCamera* Camera,float Pull,float* P)
+    {
+        auto* Player=static_cast<IObjRW*>(GetPlayerObjRW());
+        if (!Player || Pull<=0) return;
+        Vector Centre;
+        float Radius=0,Projected[3];
+        if (Player->get_physical_radius(Radius,Centre)!=0 || !std::isfinite(Radius) || Radius<=0 ||
+            !Camera->ProjectVec(Projected,&Centre.x) || Projected[2]<=Radius+Camera->GetZNear()) return;
+
+        // Follow the ship's bow through the centre. Projecting the recessed
+        // mirror here would reverse the stretch as a lateral pass crosses it.
+        auto const& R=Player->get_orientation().E;
+        float const Bow[]={Centre.x-Radius*R[0][2],Centre.y-Radius*R[1][2],Centre.z-Radius*R[2][2]};
+        float Nose[3];
+        if (!Camera->ProjectVec(Nose,Bow)) return;
+        float const Dx=Nose[0]-Projected[0],Dy=Nose[1]-Projected[1];
+        float const Length=std::sqrt(Dx*Dx+Dy*Dy);
         int const* Vp=Camera->GetViewport();
-        float const RadiusScale=1.25f*Radius/(Projected[2]-Radius);
+        Radius*=1.08f;
+        float const Scale=Radius/Projected[2];
         P[36]=(Projected[0]+.5f)*P[4]; P[37]=(Projected[1]+.5f)*P[5];
-        P[38]=RadiusScale*.5f*(Vp[2]-Vp[0]+1)*P[4]/P[20];
-        P[39]=RadiusScale*.5f*(Vp[3]-Vp[1]+1)*P[5]/P[21];
-        P[40]=Projected[2]; P[41]=Radius+2;
-        P[42]=Envelope; P[43]=Progress;
-        std::copy(G_TransitPalette,G_TransitPalette+4,P+44);
-        if (!DrawOptics(Camera,G_OpticsShip,P)) LogTransitFailure("ship optics");
+        P[38]=Scale*.5f*(Vp[2]-Vp[0]+1)*P[4]/P[20];
+        P[39]=Scale*.5f*(Vp[3]-Vp[1]+1)*P[5]/P[21];
+        P[40]=Projected[2]; P[41]=Radius;
+        P[42]=Length>1 ? Pull*Dx/Length : 0;
+        P[43]=Length>1 ? Pull*Dy/Length : -Pull;
     }
 }
 #endif
 
+void JumpHoleVisualReadValue(FClientSolarGameobj* Host,INI_Reader& Reader)
+{
+#ifdef FREELANCER_RP9
+    char const* Key=Reader.get_name_ptr();
+    if (!Key || _strnicmp(Key,"jumphole_",9)!=0 || !Eligible(Host)) return;
+    Key+=9;
+    FState& State=Track(Host);
+    if (!_stricmp(Key,"style"))
+    {
+        if (Reader.get_num_parameters()!=1 || Reader.is_value_empty(0)) return;
+        State.ExteriorStyle=CreateID(Reader.get_value_string(0));
+    }
+    else if (!ReadExteriorValue(Reader,Key,State.Overrides)) return;
+    // Explicit object settings also work without a matching FX attachment.
+    if (Claim(Host)) State.HasIdle=true;
+#endif
+}
 bool JumpHoleVisualReplaceAttached(FClientGameobj* Host,unsigned EffectId)
 {
 #ifdef FREELANCER_RP9
@@ -358,7 +501,12 @@ bool JumpHoleVisualReplaceAttached(FClientGameobj* Host,unsigned EffectId)
     auto* Solar=static_cast<FClientSolarGameobj*>(Host);
     FState& State=Track(Solar);
     State.HasIdle=true;
-    if(Body) {
+    // Companion sparks, the centre and the activation must never replace
+    // the palette selected by the actual idle wormhole on HpFX1.
+    bool const Primary=Body && EffectId!=CreateID("gf_hole_01") &&
+        EffectId!=CreateID("gf_hole_active_01") && EffectId!=CreateID("hole_center");
+    if(Body && (Primary || !State.ExteriorEffect)) {
+        State.ExteriorEffect=EffectId;
         FEffectArch const* Arch=FindEffectArch(&EffectId);
         if(Arch) State.EffectType=Arch->EffectType;
     }
@@ -457,13 +605,14 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
     float Gain=(std::fmin)(1.0f,(PixelRadius-0.5f)/3.5f);
     Gain=Gain*Gain*(3-2*Gain)*Visibility*JumpHoleExteriorVisibility(State.HasIdle,State.Phase.Opening);
     if(Gain<=0) return;
-    ResolvePalette(State);
+    ResolvePalette(State); // Keep the original transit palette snapshot at first draw.
     if (!Ready()) return;
+    FExteriorPalette const Colours=ExteriorPalette(State);
     auto* Ex=RenderEx::GetPipelineEx(); auto* Pipe=DALib::Pipeline;
     FRPExTexture* Depth=nullptr; unsigned long W=0,H=0;
     if (Ex->GetSceneDepth(&Depth)!=GR_OK || Ex->GetExTextureSize(Depth,&W,&H)!=GR_OK || !W || !H) return;
     Win3DApplyCamera(AsCamera(Camera));
-    float V[52]={}; float const* View=Camera->GetViewTransform();
+    float V[60]={}; float const* View=Camera->GetViewTransform();
     float const Translation[3]={State.World.Translation.X,State.World.Translation.Y,State.World.Translation.Z};
     float LocalEye[3]={};
     for (int R=0;R<3;++R)
@@ -481,8 +630,8 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
     V[44]=Camera->GetZNear(); V[45]=Camera->GetZFar();
     V[46]=0;V[47]=1;Pipe->GetDepthRange(V+46,V+47);
     float const Opening=JumpHoleSmooth(State.Phase.Opening);
-    float P[32]={State.Phase.Time,Opening,State.Phase.Ripple,Gain,
-        1.0f/W,1.0f/H,.018f,0,
+    float P[36]={State.Phase.Time,Opening,State.Phase.Ripple,Gain,
+        1.0f/W,1.0f/H,.008f*Colours.Refraction,0,
         (Vp[0]+.5f)/W,(Vp[1]+.5f)/H,(Vp[2]+.5f)/W,(Vp[3]+.5f)/H,
         V[44],V[45],V[46],V[47],LocalEye[0],LocalEye[1],LocalEye[2],0,
         State.Phase.ActivationEnvelope(),State.Phase.ActivationAge/JumpHoleActivationDuration,
@@ -490,11 +639,17 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
     FJumpHoleVisualLod const Lod=JumpHoleVisualLod(Distance);
     P[26]=1-Lod.Funnel;
     P[27]=1-Lod.Optics;
-    std::copy(State.Palette,State.Palette+4,P+28);
-    P[7]=float(NomadConfigInt("Render","jumphole_steps",64));
+    std::copy(Colours.Base,Colours.Base+3,P+28);
+    std::copy(Colours.Vortex,Colours.Vortex+3,P+32);
+    int const Steps=(std::clamp)(NomadConfigInt("Render","jumphole_steps",64),8,64);
+    P[7]=float(Steps);
     for(int I=0;I<4;++I) V[48+I]=P[I];
+    V[52]=P[4]; V[53]=P[5];
+    V[54]=V[17]*(Vp[3]-Vp[1]+1)*.5f;
+    V[55]=Lod.Funnel;
+    std::copy(LocalEye,LocalEye+3,V+56);
     // The cloud alone only samples depth. Skip both scene copies outside the lens range.
-    int const FirstPass=Lod.Optics>0 ? 0 : 1;
+    int const FirstPass=Lod.Optics>0 && LocalEye[2]<136 ? 0 : 1;
     if (FirstPass==0 && G_Capture->CaptureSceneColor(G_Copy)!=GR_OK) { LogDrawFailure(State,"capture"); return; }
     FRPExSamplerState Linear={RPExFilterLinear,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
     FRPExSamplerState Point={RPExFilterPoint,RPExMipNone,RPExAddressClamp,RPExAddressClamp,RPExAddressClamp};
@@ -508,7 +663,7 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
         if (Ex->BeginExPass(&Pass)!=GR_OK) { LogDrawFailure(State,"begin pass"); return; }
         bool Ok=Ex->BindExProgram(PassIndex ? G_Glow : G_Lens)==GR_OK &&
             Ex->BindExTexture(2,G_Noise,&Noise)==GR_OK &&
-            Ex->SetExVertexConstants(0,V,13)==GR_OK && Ex->SetExPixelConstants(0,P,8)==GR_OK;
+            Ex->SetExVertexConstants(0,V,15)==GR_OK && Ex->SetExPixelConstants(0,P,9)==GR_OK;
         Ok=Ok && Ex->BindExTexture(1,Depth,&Point)==GR_OK;
         if (!PassIndex) Ok=Ok && Ex->BindExTexture(0,G_Copy,&Linear)==GR_OK;
         else
@@ -521,6 +676,15 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
         if (Ok) Ok=RenderEx::GetDrawEx()->DrawExVertexBuffer(G_Mesh,D3DPT_TRIANGLELIST,
             D3DFVF_XYZ|D3DFVF_DIFFUSE|D3DFVF_TEX1,sizeof(FJumpHoleVertex),0,
             JumpHoleVertexCount/3)==GR_OK;
+        if (Ok && PassIndex && Lod.Funnel>0)
+        {
+            unsigned const First=Opening>0 ? 0 : JumpHoleFlareCount;
+            unsigned const Count=JumpHoleFlareCount-First+unsigned((JumpHoleGrainCount*Steps/64)*Colours.Dust);
+            if (Count)
+                Ok=Ex->BindExProgram(G_Grains)==GR_OK &&
+                    RenderEx::GetDrawEx()->DrawExVertexBuffer(G_GrainMesh,D3DPT_TRIANGLELIST,
+                        D3DFVF_XYZ|D3DFVF_DIFFUSE|D3DFVF_TEX1,sizeof(FJumpHoleVertex),First*3,Count)==GR_OK;
+        }
         if (Ex->EndExPass()!=GR_OK) Ok=false;
         if (Ok) ++SuccessfulDraws;
         else LogDrawFailure(State,"bind/draw/end pass");
@@ -532,16 +696,20 @@ static void DrawHole(FSpaceCamera* Camera,FState& State)
         FDUMP(0x100003,"Jump-hole cloud drawn %08x world=(%.1f %.1f %.1f) distance=%.1f near=%.1f far=%.1f open=%.3f.\n",
               State.Host->get_id(),Centre[0],Centre[1],Centre[2],Distance,V[44],V[45],Opening);
     }
-    if (Lod.Optics>0)
+    if (FirstPass==0)
     {
         float Optics[48]={};
         if (OpticsConstants(Camera,Optics,State.Phase.Time,Opening,
-            State.Phase.ActivationEnvelope(),State.Approach*.90f,Gain*Lod.Optics,V+12))
+            State.Phase.ActivationEnvelope(),State.Approach*.90f*Colours.Refraction,Gain*Lod.Optics,V+12))
         {
+            Optics[6]*=Colours.Refraction;
             for (int I=0;I<3;++I) Optics[16+I]=LocalEye[I];
-            std::copy(State.Palette,State.Palette+4,Optics+44);
+            Optics[19]=73; // Recessed mirror, aligned to the narrow inner wall.
+            Optics[23]=.18f;
+            std::copy(Colours.Base,Colours.Base+3,Optics+44);
             JumpHoleCameraToLocal(View,&State.World.Rotation.D[0][0],Optics+24);
-            if (!DrawOptics(Camera,G_OpticsWorld,Optics)) LogDrawFailure(State,"world optics");
+            if (!DrawOptics(Camera,G_OpticsWorld,Optics))
+                LogDrawFailure(State,"world optics");
         }
     }
 }
@@ -570,6 +738,7 @@ void JumpHoleVisualBindTransit(FJumpShipEffect const* Effect,FClientSolarGameobj
     FState& State=Track(Host);
     ResolvePalette(State);
     G_TransitTime=State.Phase.Time;
+    G_TransitPull=PlayerHullPull(Effect->Ship->get_position(),State);
     std::copy(State.Palette,State.Palette+4,G_TransitPalette);
     G_TransitLogged=false;
 #endif
@@ -577,7 +746,60 @@ void JumpHoleVisualBindTransit(FJumpShipEffect const* Effect,FClientSolarGameobj
 void JumpHoleVisualForgetTransit(FJumpShipEffect const* Effect)
 {
 #ifdef FREELANCER_RP9
-    if (G_Transit==Effect) G_Transit=nullptr;
+    if (G_Transit==Effect)
+    {
+        G_Transit=nullptr;
+        G_TransitPull=0;
+    }
+#endif
+}
+void JumpHoleVisualDrawHull(FSpaceCamera* Camera,FJumpShipEffect const* Tunnel)
+{
+#ifdef FREELANCER_RP9
+    // Both scene paths have now drawn the ship, its lights and engine effects.
+    // The travel renderer can skip the legacy ingress pass entirely.
+    if (!G_Transit && G_States.empty()) return;
+    if (!Camera || Camera==GetFirstPersonSpaceCamera() || !GetGameOption(kGameOptEffectsGroup) ||
+        !GetGameOption(kGameOptParticles) || !GetGameOption(kGameOptObjectsGroup) ||
+        !GetGameOption(kGameOptShips) || !NomadConfigInt("Render","jumphole_visual",1)) return;
+    auto* Player=static_cast<IObjRW*>(GetPlayerObjRW());
+    if (!Player) return;
+    float Time=0,Pull=0;
+    if (Tunnel)
+    {
+        if (Tunnel!=G_Transit || Tunnel->Ship!=Player || Tunnel->Ship->Field_0x158!=2) return;
+        Pull=JumpHoleTunnelPull(G_TransitPull,Tunnel->Field_0x70);
+        Time=G_TransitTime+Tunnel->Field_0x70;
+    }
+    else if (G_Transit && G_Transit->Ship==Player && G_Transit->Ship->Field_0x158==1)
+    {
+        // A hole has zero JumpOutTime. Keep the snapshot even if the solar
+        // is removed or the player is moved before the next scene draw.
+        Pull=G_TransitPull;
+        Time=G_TransitTime;
+    }
+    else
+    {
+        Vector const& Position=Player->get_position();
+        for (auto const& Pair:G_States)
+        {
+            FState const& State=Pair.second;
+            if (!State.Claimed || (!State.HasIdle && State.Phase.Opening<=0)) continue;
+            float const Strength=PlayerHullPull(Position,State);
+            if (Strength>Pull)
+            {
+                Pull=Strength;
+                Time=State.Phase.Time;
+            }
+        }
+    }
+    if (Pull<=0 || !Ready()) return;
+    Win3DApplyCamera(AsCamera(Camera));
+    float Projection[16],P[48]={};
+    if (DALib::Pipeline->GetProjection(Projection)!=GR_OK ||
+        !OpticsConstants(Camera,P,std::fmod(Time,96.0f),0,0,0,1,Projection)) return;
+    PlayerHullConstants(Camera,Pull,P);
+    if (P[40]>0 && !DrawOptics(Camera,G_OpticsShip,P)) LogTransitFailure("ship optics");
 #endif
 }
 bool JumpHoleVisualDrawIngress(FSpaceCamera* Camera,FJumpShipEffect const* Effect)
@@ -637,7 +859,6 @@ bool JumpHoleVisualDrawIngress(FSpaceCamera* Camera,FJumpShipEffect const* Effec
         G_TransitLogged=true;
         FDUMP(0x100003,"Jump-hole ingress drawn elapsed=%.3f.\n",Elapsed);
     }
-    if (Ok) DrawPlayerOptics(Camera,Effect,Progress);
     return Ok;
 #else
     return false;
@@ -646,6 +867,6 @@ bool JumpHoleVisualDrawIngress(FSpaceCamera* Camera,FJumpShipEffect const* Effec
 void JumpHoleVisualRenderShutdown()
 {
 #ifdef FREELANCER_RP9
-    ReleaseResources(); G_Failed=false; G_States.clear(); G_Transit=nullptr;
+    ReleaseResources(); G_Failed=false; G_States.clear(); G_Transit=nullptr; G_TransitPull=0;
 #endif
 }

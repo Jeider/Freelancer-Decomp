@@ -65,11 +65,11 @@ def groups(nodes, part):
     return result
 
 
-def salt_resources(nodes):
+def salt_resources(nodes, prefix="miner"):
     salt = secrets.token_hex(6)
     mapping = {}
     for index, node in enumerate(mesh.child(nodes[0], "VMeshLibrary").children):
-        name = f"miner_{index:02}_{salt}.vms"
+        name = f"{prefix}_{index:02}_{salt}.vms"
         mapping[node.name] = name
         node.name = name
     crcs = {mesh.crc(old): mesh.crc(new) for old, new in mapping.items()}

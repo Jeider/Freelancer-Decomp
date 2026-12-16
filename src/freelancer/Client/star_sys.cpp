@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "menu_sound_arch.h"
 #ifdef FREELANCER_RP9
+#include "nebula_preload.h"
 #include "nebula_volume.h" // NebulaVolume::RegisterNebula (port-only)
 #include "far_rocks.h"
 #include "field_dust.h"
@@ -927,6 +928,11 @@ void StarSysEnter(unsigned SystemId)
     StarSysLoadIni(Path); // FUN_00553740
     RefreshLoadingProgress();
 #ifdef FREELANCER_RP9
+    // The destination is registered now. Bake the CPU volumes while the device
+    // thread prepares this system, then upload them before the first space frame.
+    std::future<NebulaVolume::FNoiseData> NebulaNoise;
+    if (GetGameOption(kGameOptEffectsGroup) && GetGameOption(kGameOptNebula))
+        NebulaNoise = NebulaVolume::PrepareSystem();
     FarRocksPrepareSystem();
     RefreshLoadingProgress();
     FieldDustPrepareSystem();
@@ -942,6 +948,7 @@ void StarSysEnter(unsigned SystemId)
         Warmup->WarmSceneCaches();
         Warmup->Release();
     }
+    NebulaVolume::FinishSystemPreparation(NebulaNoise);
     RefreshLoadingProgress();
 #endif
 

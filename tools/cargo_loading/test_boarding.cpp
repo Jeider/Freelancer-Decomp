@@ -1,3 +1,51 @@
+bool CargoLoading::BlocksExit(CObject const*,Vector const& position,float radius) {
+    if(!stationHull)return true;
+    return exitHullOverlaps(stationHull,{position.x,position.y,position.z},radius);
+}
+
+void testBerth() {
+    // Two long station beams share a large group sphere. Both leaf spheres
+    // also overlap the exit point, but there is room between the beams.
+    struct Beam {
+        IVP_Compact_Ledge hull;
+        IVP_Compact_Triangle faces[12];
+        IVP_U_Float_Point points[8];
+    };
+    struct Berth {
+        IVP_Compact_Ledgetree_Node nodes[3];
+        Beam beams[2];
+    } berth{};
+    auto* nodes=berth.nodes;
+    nodes[0].offset_right_node=2*sizeof(*nodes);
+    nodes[0].radius=300;
+    unsigned faces[][3]={{0,1,3},{0,2,3},{4,5,7},{4,6,7},{0,1,5},{0,4,5},
+                         {2,3,7},{2,6,7},{0,2,6},{0,4,6},{1,3,7},{1,5,7}};
+    for(int side=0;side<2;++side) {
+        auto& beam=berth.beams[side];
+        auto& node=nodes[side+1];
+        float x=side?25.f:-25.f;
+        node.radius=160;
+        node.center[0]=x;
+        node.offset_compact_ledge=int((char*)&beam.hull-(char*)&node);
+        beam.hull.CPointOffset=int((char*)beam.points-(char*)&beam.hull);
+        beam.hull.NTriangles=12;
+        for(int i=0;i<8;++i)
+            beam.points[i]={x+((i&1)?5.f:-5.f),(i&2)?100.f:-100.f,(i&4)?100.f:-100.f,0};
+        for(int i=0;i<12;++i)
+            for(int j=0;j<3;++j)beam.faces[i].CEdge[j].Data=faces[i][j];
+    }
+    assert(CargoLoading::exitHullOverlaps(nodes,{-25,0,0},1));
+    assert(CargoLoading::exitHullOverlaps(nodes,{5,0,0},15));
+    assert(!CargoLoading::exitHullOverlaps(nodes,{0,46,0},15));
+    PhySys::blocked=true;
+    CargoLoading::stationHull=nodes;
+    CShip train,shuttle;
+    shuttle.radius=10;
+    assert(PlaceCargoExit(train,shuttle) && shuttle.WorldPosition.y==46);
+    CargoLoading::stationHull=nullptr;
+    PhySys::blocked=false;
+}
+
 void testCargoExit() {
     CShip train,shuttle;
     shuttle.radius=10;
@@ -16,6 +64,7 @@ void testCargoExit() {
 }
 
 int main(){
+    testBerth();
     testCargoExit();
     CShip personal,transport;boardingObject.Object=&transport;
     personal.WorldPosition={230,0,0};

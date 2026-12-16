@@ -94,6 +94,20 @@ std::wstring AudioKey(std::wstring path)
     return path;
 }
 
+Entry const* Database::FindFile(std::wstring const& key) const
+{
+    auto found = files.find(key);
+    if (found != files.end()) return &found->second;
+
+    // The two voice directories share the same relative clip names.
+    // Always honour an explicit path if a pack distinguishes the recordings.
+    if (key.compare(0, 4, L"mod/") == 0)
+        found = files.find(L"mod_eng/" + key.substr(4));
+    else if (key.compare(0, 8, L"mod_eng/") == 0)
+        found = files.find(L"mod/" + key.substr(8));
+    return found == files.end() ? nullptr : &found->second;
+}
+
 std::wstring Entry::At(double seconds) const
 {
     if (seconds < 0 || !std::isfinite(seconds)) return {};
@@ -162,7 +176,11 @@ bool ReadXml(wchar_t const* path, Database& result, std::wstring& error)
             {
                 reader->GetLocalName(&value, nullptr);
                 std::wstring name = value;
-                if (depth == 0 && name == L"Subtitles" && !root) root = true;
+                if (depth == 0 && name == L"Subtitles" && !root)
+                {
+                    root = true;
+                    parsed.language = Trim(Attr(reader.Get(), L"language", false));
+                }
                 else if (root && depth == 1 && (name == L"Static" || name == L"Dynamic") && !inside)
                 {
                     entry = Entry{};

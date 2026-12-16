@@ -34,6 +34,24 @@ struct Route {
     int reward = 0;
     std::vector<Stage> stages;
     std::vector<Lot> lots;
+
+    // Slots freed at a delivery are available again on the next pickup.
+    unsigned requiredSlots() const {
+        unsigned peak = 0;
+        std::vector<unsigned> aboard(stages.size());
+        for (auto const& lot : lots) {
+            bool loaded = false;
+            for (size_t i = 0; i < stages.size(); ++i) {
+                auto const& step = stages[i];
+                if (step.operation == Operation::Pickup && step.terminal == lot.source) loaded = true;
+                if (!loaded) continue;
+                if (step.operation == Operation::Deliver && step.terminal == lot.destination) break;
+                aboard[i] += lot.boxes;
+                if (aboard[i] > peak) peak = aboard[i];
+            }
+        }
+        return peak;
+    }
 };
 struct OriginalPod {
     bool replaced = false;
