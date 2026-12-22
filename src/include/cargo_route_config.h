@@ -25,6 +25,8 @@ struct Config {
     Route route;
     std::string base, vehicle, trailer;
     unsigned title=0, description=0;
+    unsigned cargoType=0, workType=0;
+    bool retired=false;
     std::vector<Port> ports;
     Port const* port(std::string const& nickname) const {
         for(auto const& p:ports) if(p.nickname==nickname) return &p;
@@ -44,11 +46,17 @@ struct Config {
         if(state.stage && state.stages[state.stage-1].terminal==site->nickname)return site;
         return nullptr;
     }
-    bool read(INI_Reader& in) {
+    bool read(INI_Reader& in, bool catalog=false) {
+        bool ended=false, started=false;
         auto vector=[&](std::array<float,3>& out) {
             for(unsigned i=0;i<3;++i) out[i]=float(in.get_value_float(i));
         };
         while(in.read_header()) {
+            if(catalog && in.is_header("EndRoute")) {ended=true;break;}
+            if(in.is_header("Route")) {
+                if(started)return false;
+                started=true;
+            }
             if(in.is_header("Route")) while(in.read_value()) {
                 if(in.is_value("nickname")) route.nickname=in.get_value_string();
                 else if(in.is_value("revision")) route.revision=in.get_value_int(0);
@@ -60,6 +68,9 @@ struct Config {
                 else if(in.is_value("reward")) route.reward=in.get_value_int(0);
                 else if(in.is_value("title")) title=in.get_value_int(0);
                 else if(in.is_value("description")) description=in.get_value_int(0);
+                else if(in.is_value("cargo_type")) cargoType=in.get_value_int(0);
+                else if(in.is_value("work_type")) workType=in.get_value_int(0);
+                else if(in.is_value("retired")) retired=in.get_value_int(0)!=0;
                 else if(in.is_value("step")) route.stages.push_back({in.get_value_string(1),Operation(in.get_value_int(0))});
             } else if(in.is_header("Lot")) {
                 Lot lot;
@@ -116,7 +127,8 @@ struct Config {
             }
         }
         State test;
-        if(base.empty() || vehicle.empty() || !title || !description || !test.begin(route,1)) return false;
+        if(catalog && (!ended || !started || route.requiredSlots()!=route.capacity))return false;
+        if(base.empty() || (!catalog && vehicle.empty()) || !title || !description || !test.begin(route,1)) return false;
         size_t systems=0;
         std::string previous;
         for(auto const& step:route.stages) {

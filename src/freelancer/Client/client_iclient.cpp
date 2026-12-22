@@ -14,6 +14,7 @@
 
 #include "freelancer_client.h"
 #include "procedural_asteroid_client.h"
+#include "cli_asteroid.h"
 #include "base_walk.h"
 
 #include "best_path.h"                // objective map slots 71 / 72 / 73 (DAT_0067294c)
@@ -714,5 +715,6 @@ void IClientImpl::SendCommonChatMsg(CHAT_ID /*TargetId*/, CHAT_ID SenderId, unsi
     if (BaseWalkReceivePresence(SenderId.Id, static_cast<unsigned>(Size), Data)) return;
 #endif
     if (ProceduralAsteroidClientReceive(SenderId.Id,static_cast<unsigned>(Size),Data)) return;
+    if (CliAsteroidReceiveDamage(SenderId.Id, static_cast<unsigned>(Size), Data)) return;
     ChatDispatchIncoming(SenderId, Data, static_cast<unsigned>(Size));
 }

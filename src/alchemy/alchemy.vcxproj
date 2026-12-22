@@ -60,6 +60,11 @@
     <ClInclude Include="alchemy_fields.h" />
     <ClInclude Include="alchemy_emitters.h" />
     <ClInclude Include="alchemy_appearances.h" />
+    <ClInclude Include="alchemy_ribbon.h" />
+    <ClInclude Include="..\include\render\EffectWork.h" />
+    <ClInclude Include="..\include\render\IAlchemyRibbonBatch.h" />
+    <ClInclude Include="..\include\render\IAlchemySimulation.h" />
+    <ClInclude Include="alchemy_simulation.h" />
     <ClInclude Include="alchemy_ramp.h" />
     <ClInclude Include="alchemy_nodelibrary.h" />
     <ClInclude Include="alchemy_factory.h" />
@@ -67,6 +72,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="alchemy.cpp" />
+    <ClCompile Include="alchemy_simulation.cpp" />
     <ClCompile Include="alchemy_types.cpp" />
     <ClCompile Include="alchemy_common.cpp" />
     <ClCompile Include="alchemy_math.cpp">

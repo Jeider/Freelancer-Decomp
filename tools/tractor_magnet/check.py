@@ -16,11 +16,11 @@ from build_asf_hq import compiler_env
 def main(native_only=False):
     OUT.mkdir(parents=True, exist_ok=True)
     inputs = [ROOT/'src'/p for p in ('Common/common_tractor_magnet.cpp', 'Common/tractor_magnet_math.h',
-              'include/tractor_magnet.h', 'include/common_cequip.h', 'Common/common_cetractor.cpp',
+              'include/tractor_magnet.h', 'include/solar_animation.h', 'include/common_cequip.h', 'Common/common_cetractor.cpp',
               'IVP/ivp_physics/ivp_surface_manager.h',
               'Common/common_archetype.cpp', 'Common/common_archetype_equipment.cpp',
               'Common/common_archetypeloader.cpp', 'freelancer/Client/player_magnet.cpp',
-              'freelancer/Client/player_magnet.h', 'freelancer/Client/hud_skills.cpp',
+              'freelancer/Client/player_magnet.h', 'freelancer/Client/hud_skills.cpp', 'freelancer/Client/hud_skills.h',
               'freelancer/Client/space_state.cpp', 'freelancer/Client/cli_tractor_beam.cpp',
               'freelancer/Client/cli_tractor_beam.h', 'freelancer/Client/player_magnet_controls.cpp',
               'freelancer/Client/player_magnet_controls.h', 'freelancer/Client/magnet_rotation_drag.h',
@@ -28,7 +28,7 @@ def main(native_only=False):
               'Common/cargo_loading_math.h', 'Common/cargo_loading_native.h', 'Common/train_joint_math.h')]
     inputs += [Path(__file__).with_name(p) for p in ('check.py', 'fixture.h', 'test.cpp', 'client_fixture.h', 'test_client.cpp',
                                                    'controls_fixture.h', 'test_controls.cpp')]
-    inputs += [ROOT/'tools/hardware_skills/fixture.h']
+    inputs += [ROOT/'tools/hardware_skills/fixture.h', ROOT/'src/freelancer/Client/hud_tilt_math.h']
     before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     compiler, env = compiler_env()
     defines = ['FREELANCER_RPG_WORLD', 'FREELANCER_PLAYER_FLIGHT_ACTIONS', 'FREELANCER_FLSHARP',

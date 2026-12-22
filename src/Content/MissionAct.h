@@ -224,6 +224,17 @@ public:
     unsigned int SoundId; // +0x0c pub::GetNicknameId(s0)
 };
 
+class ActPreloadSystem : public Act
+{
+public:
+    explicit ActPreloadSystem(FMissionScript* InMission) : Act(InMission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    unsigned SystemId = 0;
+    bool Valid = false;
+};
+
 // Act_PobjIdle: new(0xc), ctor FUN_06ecd4f0, vtable 06fb5f48; Parse is the base no-op.
 class ActPobjIdle : public Act
 {
@@ -711,6 +722,80 @@ public:
 
     TString<0x30> Formation; // +0x0c s0 (CreateID -> the +0xec multimap key)
     unsigned char bCloak;    // +0x40 (ctor 0) b1
+};
+
+class ActDestroyCloak : public Act
+{
+public:
+    explicit ActDestroyCloak(FMissionScript* mission) : Act(mission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    TString<0x30> Ship;
+};
+
+class ActRadarRange : public Act
+{
+public:
+    explicit ActRadarRange(FMissionScript* mission) : Act(mission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    float Range = 0;
+    bool Valid = false;
+};
+
+class ActRadarDetection : public ActRadarRange
+{
+public:
+    explicit ActRadarDetection(FMissionScript* mission) : ActRadarRange(mission) {}
+    bool Execute() override;
+};
+
+class ActRadarDangerZone : public Act
+{
+public:
+    explicit ActRadarDangerZone(FMissionScript* mission) : Act(mission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    TString<0x30> Label = {};
+    float Danger = 0;
+    float Warning = 0;
+    bool Valid = false;
+};
+
+class ActPlayerCanCloak : public Act
+{
+public:
+    explicit ActPlayerCanCloak(FMissionScript* mission) : Act(mission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    bool Valid = false;
+    bool Enabled = true;
+};
+
+class ActAutoMarkMissiles : public Act
+{
+public:
+    explicit ActAutoMarkMissiles(FMissionScript* mission) : Act(mission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    bool Valid = false;
+    bool Enabled = true;
+};
+
+class ActRequireCloakForLaunch : public Act
+{
+public:
+    explicit ActRequireCloakForLaunch(FMissionScript* mission) : Act(mission) {}
+    void Parse(INI_Reader& Reader) override;
+    bool Execute() override;
+
+    bool Valid = false;
+    bool Required = false;
 };
 
 // Act_LockDock: new(0x78), ctor FUN_06ec5cb0, vtable 06fb5b00.

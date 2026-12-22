@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "client_cliobj.h"
+#include "menu_sound_arch.h"
 #include "tradelane_ring_anim.h"
 #ifdef FREELANCER_RP9
 #include "render_ex.h"
@@ -52,7 +53,7 @@ namespace Archetype
     namespace
     {
         // Load* TypeIds pushed by Common.dll into exe FUN_0040ca50. Gaps 1/6/7/0x10/0x1E
-        // are not pushed by LoadEquipment/LoadAsteroids — default 0x54 if hit.
+        // are not pushed by LoadEquipment/LoadAsteroids вЂ” default 0x54 if hit.
         enum ECliObjFactoryType
         {
             CliObjTypeSimple = 0,
@@ -124,7 +125,7 @@ namespace Archetype
             }
         }
 
-        // FUN_00402310 — LODranges / MinSpecLOD into the current node pointer.
+        // FUN_00402310 вЂ” LODranges / MinSpecLOD into the current node pointer.
         bool ReadLodValue(INI_Reader* Reader, FLodNode** NodeSlot)
         {
             if (Reader->is_value("LODranges"))
@@ -165,7 +166,7 @@ namespace Archetype
             return false;
         }
 
-        // FUN_004023f0 — [LOD] header into linked list at ICliObj+0x04.
+        // FUN_004023f0 вЂ” [LOD] header into linked list at ICliObj+0x04.
         void ApplyLodSection(FLodNode** Head, INI_Reader* Reader)
         {
             FLodNode* Node = nullptr;
@@ -200,14 +201,14 @@ namespace Archetype
         // FCliVc6Vector / FCliMaterialPathPair are declared in client_cliobj.h.
 
         // Distance / FX record at +0x44 (stride 0x24). EffectArch id list + live instances.
-        // Layout from FUN_00555810 / 00555860 / 005559c0 — NOT StarSys (tracker mis-tag).
+        // Layout from FUN_00555810 / 00555860 / 005559c0 вЂ” NOT StarSys (tracker mis-tag).
         // +0x04/+0x14 are VC6 vector cookies (FUN_00406dc0 surface_hit_effects pushes into +0x04).
         struct FCliDistanceRecord
         {
             float DistanceThreshold; // +0x00
             unsigned char EffectIdCookie; // +0x04
             unsigned char EffectIdPad[3];
-            unsigned* EffectIdBegin; // +0x08  CreateID keys → FUN_0040f080
+            unsigned* EffectIdBegin; // +0x08  CreateID keys в†’ FUN_0040f080
             unsigned* EffectIdEnd;   // +0x0C
             unsigned* EffectIdCap;   // +0x10
             unsigned char LiveCookie; // +0x14  IDPMsgHandler this for live vector
@@ -236,7 +237,7 @@ namespace Archetype
         };
 
         // Retail default case FUN_0040ca50: operator_new(0x54) + FUN_004068d0.
-        // Layout +0x1C…+0x50 matches the CliRoot table in freelancer_cliobj.md (listing FUN_004068d0).
+        // Layout +0x1CвЂ¦+0x50 matches the CliRoot table in freelancer_cliobj.md (listing FUN_004068d0).
         class FCliObj : public ICliObj
         {
         public:
@@ -258,15 +259,15 @@ namespace Archetype
             void Slot12(unsigned Arg) override;
             void Slot13() override;
 
-            // FUN_00407310 — public non-virtual thunk: [ESP+4] = [ESP+4]; JMP FUN_00407100.
+            // FUN_00407310 вЂ” public non-virtual thunk: [ESP+4] = [ESP+4]; JMP FUN_00407100.
             bool PreloadMaterials(bool bLatchSlot10) { return BuildMaterialCache(bLatchSlot10); }
 
-            // FUN_00407450 — not a vtable slot; distance-threshold pick into record payload.
+            // FUN_00407450 вЂ” not a vtable slot; distance-threshold pick into record payload.
             void* PickDistanceRecord(float Distance);
 
-            // FUN_00406c50 — recompute LodPick from BoundRoot; keeps stale value if !is_loaded.
+            // FUN_00406c50 вЂ” recompute LodPick from BoundRoot; keeps stale value if !is_loaded.
             void RecomputeLodPick(float const* BlendSource);
-            // FUN_00406cd0 — same with caller-supplied engine index / flag (no Root lookup).
+            // FUN_00406cd0 вЂ” same with caller-supplied engine index / flag (no Root lookup).
             void RecomputeLodPickExplicit(long EngineIndex, float const* BlendSource,
                                           bool bSolarOrShip);
 
@@ -278,9 +279,9 @@ namespace Archetype
             Root* BoundRoot;                // +0x14
             int RefCount;                   // +0x18
             void* PendingLoad;             // +0x1C
-            FCliVc6Vector<FCliMaterialPathPair> MaterialPaths;   // +0x20…+0x2C
-            FCliVc6Vector<FCliMaterialEntry*> ResolvedEntries;   // +0x30…+0x3C
-            FCliVc6Vector<FCliDistanceRecord> DistanceRecords;   // +0x40…+0x4C
+            FCliVc6Vector<FCliMaterialPathPair> MaterialPaths;   // +0x20вЂ¦+0x2C
+            FCliVc6Vector<FCliMaterialEntry*> ResolvedEntries;   // +0x30вЂ¦+0x3C
+            FCliVc6Vector<FCliDistanceRecord> DistanceRecords;   // +0x40вЂ¦+0x4C
             unsigned char StateFlags;       // +0x50
             unsigned char Pad51[3];
 
@@ -292,7 +293,7 @@ namespace Archetype
             bool BuildMaterialCache(bool bLatchSlot10); // FUN_00407100
             void PushResolvedEntry(FCliMaterialEntry* Entry);
             void FreeVectorBuffers();
-            // Not an ICliObj slot — appended after Slot13 so retail 0–13 stay aligned.
+            // Not an ICliObj slot вЂ” appended after Slot13 so retail 0вЂ“13 stay aligned.
             virtual void DestroyMostDerived();
         };
 
@@ -303,7 +304,7 @@ namespace Archetype
         static_assert(offsetof(FCliObj, DistanceRecords) == 0x40, "ICliObj+0x40 DistanceRecords");
         static_assert(offsetof(FCliObj, StateFlags) == 0x50, "ICliObj+0x50 StateFlags");
 
-        // Retail CliShip — operator_new(0x88), cockpit CacheString at +0x60.
+        // Retail CliShip вЂ” operator_new(0x88), cockpit CacheString at +0x60.
         class FCliShip : public FCliObj
         {
         public:
@@ -321,8 +322,8 @@ namespace Archetype
             unsigned Pad54;              // +0x54
             ID_String Id58;              // +0x58
             ID_String Id5C;              // +0x5C
-            CacheString CockpitIni;      // +0x60 shiparch cockpit = …
-            ID_String Id64;              // +0x64
+            CacheString CockpitIni;      // +0x60 shiparch cockpit = вЂ¦
+            ID_String Id64;              // +0x64 pilot_mesh
             float CameraOffsetX;         // +0x68
             float CameraOffsetY;         // +0x6C
             float CamAngularAccel;       // +0x70
@@ -550,7 +551,7 @@ namespace Archetype
             unsigned long Load(int LoadMode) override;
             void Slot11() override;
 
-            // FUN_00408a70 — random pick from LiveEffects.
+            // FUN_00408a70 вЂ” random pick from LiveEffects.
             FEffectArch* PickLiveEffect();
 
         protected:
@@ -561,8 +562,8 @@ namespace Archetype
 
         public:
             CacheString HpTrailParent;                 // +0x60
-            FCliVc6Vector<unsigned> HitEffectIds;      // +0x64…+0x70
-            FCliVc6Vector<FEffectArch*> LiveEffects;   // +0x74…+0x80
+            FCliVc6Vector<unsigned> HitEffectIds;      // +0x64вЂ¦+0x70
+            FCliVc6Vector<FEffectArch*> LiveEffects;   // +0x74вЂ¦+0x80
         };
 
         static_assert(sizeof(FCliMunition) == 0x84, "CliMunition sizeof 0x84");
@@ -802,7 +803,7 @@ namespace Archetype
         // &It->second is the retail node + 0xc pointer).
         std::map<unsigned long, FCliMaterialEntry> GMaterialCacheByCrc;
 
-        // FUN_0041acf0 — init probe/entry fields from path CRC.
+        // FUN_0041acf0 вЂ” init probe/entry fields from path CRC.
         void InitMaterialEntry(FCliMaterialEntry* Entry, char const* Path)
         {
             Entry->PathCrc = DACOM_CRC::GetCRC32(Path);
@@ -911,7 +912,7 @@ namespace Archetype
 
     } // namespace (reopened below): FUN_0041aa50 has callers outside this file
 
-    // FUN_0041aa50(path, bForceApply, arg) — cdecl, returns cache entry*.
+    // FUN_0041aa50(path, bForceApply, arg) вЂ” cdecl, returns cache entry*.
     // Callers: this file's companion material walk, and the mesh holder load FUN_00420dd0
     // (client_mesh_load.cpp).
         FCliMaterialEntry* ResolveMaterialEntry(char const* Path, bool bForceApply, unsigned Arg)
@@ -1093,7 +1094,7 @@ namespace Archetype
 
     namespace
     {
-        // FUN_0041afd0 — force-realize one cache entry (Slot10 walk). Not a release.
+        // FUN_0041afd0 вЂ” force-realize one cache entry (Slot10 walk). Not a release.
         // 0x0041afd0..0x0041b027: null -> -1; else under the lock, MaterialId != -1 ->
         // MaterialLib +0x2c (id, 0, 1.0f) and +0x30 (id, 0) with no library null test; 0.
         int ForceRealizeMaterialEntry(FCliMaterialEntry* Entry)
@@ -1229,12 +1230,12 @@ namespace Archetype
         {
             FLodNode* Head;       // +0x00
             float MaxDistance;    // +0x04  written by apply; returned as LodPick
-            int Unused08;         // +0x08  setnz(bSolarOrShip) — unread by 00401ed0 body
+            int Unused08;         // +0x08  setnz(bSolarOrShip) вЂ” unread by 00401ed0 body
             int MinSpecCap;       // +0x0C  MinSpecLOD when global mute set
             float DistanceScale;  // +0x10  DAT_006101d4
         };
 
-        // DAT_00616470 / DAT_006101d4 — ArchLod global mute + distance scale.
+        // DAT_00616470 / DAT_006101d4 вЂ” ArchLod global mute + distance scale.
         unsigned char GArchLodMute = 0;
         float GArchLodScale = 1.0f;
         unsigned char GArchLodWarned = 0;
@@ -1409,7 +1410,7 @@ namespace Archetype
             return 1;
         }
 
-        // FUN_004021b0 — thiscall on LodHead; blends optional source, then ApplyArchLodRanges.
+        // FUN_004021b0 вЂ” thiscall on LodHead; blends optional source, then ApplyArchLodRanges.
         float ComputeLodPickThis(FLodNode* LodHead, long EngineIndex, float const* BlendSource,
                                  bool bSolarOrShip)
         {
@@ -1471,7 +1472,7 @@ namespace Archetype
             return Ctx.MaxDistance;
         }
 
-        // FUN_004022f0 — cdecl thunk: (EngineIndex, LodHead, BlendSource, bSolarOrShip).
+        // FUN_004022f0 вЂ” cdecl thunk: (EngineIndex, LodHead, BlendSource, bSolarOrShip).
         float ComputeLodPick(long EngineIndex, FLodNode* LodHead, int BlendSource,
                              bool bSolarOrShip)
         {
@@ -1482,7 +1483,7 @@ namespace Archetype
 
         // FUN_00402580 is BindRendererLods (part_cache.h); this file has no caller of it.
 
-        // FUN_004024d0 — free chain through head slot.
+        // FUN_004024d0 вЂ” free chain through head slot.
         void FreeLodChain(FLodNode** HeadSlot)
         {
             if (HeadSlot == nullptr)
@@ -1529,13 +1530,13 @@ namespace Archetype
             }
         }
 
-        // --- EffectArch registry (DAT_006164b0) — shared by distance-record + CliMunition ---
+        // --- EffectArch registry (DAT_006164b0) вЂ” shared by distance-record + CliMunition ---
         // The lookup FUN_0040f080 (::FindEffectArch) and EffectArch AddRef/Release
         // FUN_0040e960 / FUN_0040e990 (::EffectArchAddRef / ::EffectArchRelease) live with the
         // registry in vis_effect_arch.cpp. This file used to carry its own std::map that
         // nothing ever filled, so every distance-record and munition lookup here missed.
 
-        // FUN_00555810 — random pick from live EffectArch* vector.
+        // FUN_00555810 вЂ” random pick from live EffectArch* vector.
         void* ActivateDistanceRecord(FCliDistanceRecord* Record)
         {
             // 00555813..00555824: null live begin or an empty live list -> 0.
@@ -1568,7 +1569,7 @@ namespace Archetype
             Record->LiveEnd = Record->LiveBegin;
         }
 
-        // FUN_00555860 — rebuild live list from EffectId keys (Slot12 Arg unused by AddRef body).
+        // FUN_00555860 вЂ” rebuild live list from EffectId keys (Slot12 Arg unused by AddRef body).
         void ApplyDistanceRecord(FCliDistanceRecord* Record, unsigned Arg)
         {
             // 00555867..005558c0: release every live EffectArch and erase the range.
@@ -1591,7 +1592,7 @@ namespace Archetype
                 if (NewCap > 0)
                     NewBuf = new void*[static_cast<unsigned>(NewCap)];
 
-                // Retail copies old live entries then OnReceive-destroys old buffer — after
+                // Retail copies old live entries then OnReceive-destroys old buffer вЂ” after
                 // ClearLiveEffects the live range is empty, so just swap buffers.
                 delete[] Record->LiveBegin;
                 Record->LiveBegin = NewBuf;
@@ -1617,7 +1618,7 @@ namespace Archetype
             }
         }
 
-        // FUN_005559c0 — Release live EffectArch* and reset end=begin.
+        // FUN_005559c0 вЂ” Release live EffectArch* and reset end=begin.
         void TeardownDistanceRecord(FCliDistanceRecord* Record)
         {
             ClearLiveEffects(Record);
@@ -1639,7 +1640,7 @@ namespace Archetype
             EnvmapMaterial.clear();
         }
 
-        // FUN_004de730 — free VC6 vector buffer at header (cookie + begin/end/cap): delete begin, zero ptrs.
+        // FUN_004de730 вЂ” free VC6 vector buffer at header (cookie + begin/end/cap): delete begin, zero ptrs.
         template <typename T>
         void DestroyVc6Buffer(FCliVc6Vector<T>* Vec)
         {
@@ -1682,7 +1683,7 @@ namespace Archetype
             DestroyVc6Buffer(&MaterialPaths);
         }
 
-        // FUN_00407000 — free Live (+0x18) then EffectId (+0x08) buffers of one distance record
+        // FUN_00407000 вЂ” free Live (+0x18) then EffectId (+0x08) buffers of one distance record
         // (no null test on the record in retail).
         void DestroyDistanceRecordBuffers(FCliDistanceRecord* Record)
         {
@@ -2007,7 +2008,7 @@ namespace Archetype
 
         void FCliObj::Release()
         {
-            // FUN_00406b60: --ref; at 0 → Slot11 then Slot09(1).
+            // FUN_00406b60: --ref; at 0 в†’ Slot11 then Slot09(1).
             RefCount -= 1;
             if (RefCount == 0)
             {
@@ -2016,7 +2017,7 @@ namespace Archetype
             }
         }
 
-        // FUN_00406dc0 — vtable slot 2 ReadUnknown.
+        // FUN_00406dc0 вЂ” vtable slot 2 ReadUnknown.
         bool FCliObj::ReadUnknown(INI_Reader* Reader)
         {
             // 00406de2: is_value on the reader with no null test.
@@ -2073,7 +2074,7 @@ namespace Archetype
             ApplyLodSection(&LodHead, Reader);
         }
 
-        // FUN_00407050 — base redefine: deep-copy LOD + DistanceRender, then LodPick.
+        // FUN_00407050 вЂ” base redefine: deep-copy LOD + DistanceRender, then LodPick.
         // Retail quirk: if BoundRoot is not loaded, LodPick is left untouched.
         void FCliObj::Redefine(ICliObj* Donor)
         {
@@ -2149,7 +2150,7 @@ namespace Archetype
             LodPick = Src->LodPick;
         }
 
-        // FUN_00406c50 — recompute cached LodPick; stale value kept when archetype not loaded.
+        // FUN_00406c50 вЂ” recompute cached LodPick; stale value kept when archetype not loaded.
         void FCliObj::RecomputeLodPick(float const* BlendSource)
         {
             if (LodHead == nullptr)
@@ -2177,7 +2178,7 @@ namespace Archetype
             LodPick = ComputeLodPick(BoundRoot->EngineIndex, LodHead, BlendArg, bSolarOrShip);
         }
 
-        // FUN_00406cd0 — explicit-parameter overload (no Root::is_loaded gate).
+        // FUN_00406cd0 вЂ” explicit-parameter overload (no Root::is_loaded gate).
         void FCliObj::RecomputeLodPickExplicit(long EngineIndex, float const* BlendSource,
                                                bool bSolarOrShip)
         {
@@ -2234,7 +2235,7 @@ namespace Archetype
 
         bool FCliObj::BuildMaterialCache(bool bLatchSlot10)
         {
-            // FUN_00407100(this, param_1). param_1==0 → latch bit1 + force-apply on resolve.
+            // FUN_00407100(this, param_1). param_1==0 в†’ latch bit1 + force-apply on resolve.
             if ((StateFlags & CliObjFlagCacheBuilt) != 0)
                 return true;
 
@@ -2279,7 +2280,7 @@ namespace Archetype
                 FCliMaterialEntry** End = ResolvedEntries.End;
                 while (It != End)
                 {
-                    // FUN_0041afd0 — force-realize, not release.
+                    // FUN_0041afd0 вЂ” force-realize, not release.
                     ForceRealizeMaterialEntry(*It);
                     It += 1;
                 }
@@ -2402,7 +2403,7 @@ namespace Archetype
 
         unsigned long FCliObj::Load(int LoadMode)
         {
-            // LAB_00407380 — LoadMode unread in base (Munition override uses it).
+            // LAB_00407380 вЂ” LoadMode unread in base (Munition override uses it).
             (void)LoadMode;
 
             if ((StateFlags & CliObjFlagCacheBuilt) == 0)
@@ -2566,7 +2567,7 @@ namespace Archetype
 
         void FCliShip::Redefine(ICliObj* Donor)
         {
-            // FUN_00407830 — base LOD redefine then ship cam/id fields.
+            // FUN_00407830 вЂ” base LOD redefine then ship cam/id fields.
             FCliObj::Redefine(Donor);
 
             FCliShip* Src = AsCliShip(Donor);
@@ -2800,6 +2801,7 @@ namespace Archetype
             if (Reader->is_value("one_shot_sound"))
             {
                 OneShotSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(OneShotSound.Id);
                 return true;
             }
 
@@ -2978,6 +2980,7 @@ namespace Archetype
             if (Reader->is_value("tractor_complete_snd"))
             {
                 CompleteSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CompleteSound.Id);
                 return true;
             }
 
@@ -3322,6 +3325,7 @@ namespace Archetype
             if (Reader->is_value("use_sound"))
             {
                 UseSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(UseSound.Id);
                 return true;
             }
 
@@ -3400,6 +3404,7 @@ namespace Archetype
             if (Reader->is_value("one_shot_sound"))
             {
                 OneShotSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(OneShotSound.Id);
                 return true;
             }
 
@@ -3681,12 +3686,14 @@ namespace Archetype
             if (Reader->is_value("shield_collapse_sound"))
             {
                 CollapseSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CollapseSound.Id);
                 return true;
             }
 
             if (Reader->is_value("shield_rebuilt_sound"))
             {
                 RebuiltSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(RebuiltSound.Id);
                 return true;
             }
 
@@ -3818,6 +3825,7 @@ namespace Archetype
             if (Reader->is_value("dry_fire_sound"))
             {
                 DryFireSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(DryFireSound.Id);
                 return true;
             }
 
@@ -3896,6 +3904,7 @@ namespace Archetype
             if (Reader->is_value("turret_sound"))
             {
                 TurretSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(TurretSound.Id);
                 return true;
             }
 
@@ -4011,6 +4020,7 @@ namespace Archetype
             if (Reader->is_value("rumble_sound"))
             {
                 RumbleSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(RumbleSound.Id, true);
                 return true;
             }
 
@@ -4029,12 +4039,14 @@ namespace Archetype
             if (Reader->is_value("character_start_sound"))
             {
                 CharacterStartSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CharacterStartSound.Id, true);
                 return true;
             }
 
             if (Reader->is_value("character_loop_sound"))
             {
                 CharacterLoopSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CharacterLoopSound.Id, true);
                 return true;
             }
 
@@ -4048,36 +4060,42 @@ namespace Archetype
             if (Reader->is_value("cruise_start_sound"))
             {
                 CruiseStartSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CruiseStartSound.Id, true);
                 return true;
             }
 
             if (Reader->is_value("cruise_loop_sound"))
             {
                 CruiseLoopSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CruiseLoopSound.Id, true);
                 return true;
             }
 
             if (Reader->is_value("cruise_stop_sound"))
             {
                 CruiseStopSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CruiseStopSound.Id, true);
                 return true;
             }
 
             if (Reader->is_value("cruise_disrupt_sound"))
             {
                 CruiseDisruptSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CruiseDisruptSound.Id, true);
                 return true;
             }
 
             if (Reader->is_value("cruise_backfire_sound"))
             {
                 CruiseBackfireSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(CruiseBackfireSound.Id, true);
                 return true;
             }
 
             if (Reader->is_value("engine_kill_sound"))
             {
                 EngineKillSound.Id = CreateID(Reader->get_value_string());
+                RegisterEquipmentSound(EngineKillSound.Id, true);
                 return true;
             }
 
@@ -4579,6 +4597,11 @@ namespace Archetype
         // (0x00545837).
         FCliShip* const Ship = static_cast<FCliShip*>(static_cast<FCliObj*>(Companion));
         return bOpen ? &Ship->Id58 : &Ship->Id5C;
+    }
+
+    ID_String const* CliShipPilotMesh(ICliObj* Companion)
+    {
+        return &AsCliShip(Companion)->Id64;
     }
 
     ID_String const* CliSolarDoorSound(ICliObj* Companion, bool bOpen)

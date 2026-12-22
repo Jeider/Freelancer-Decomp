@@ -64,6 +64,7 @@ struct FThornCompound : FThornComponent
     void* AnimScript;                  // +0x74 IAnimation2 script, -1 = none
     int Category;                      // +0x78 -1 (written by the spawn; TODO meaning)
     unsigned char bUseScene;           // +0x7c not written by the ctor (the spawn sets it)
+    bool bRestoreRoomWings = false;    // +0x7d a referenced room prop outlives the scene
     Csys Offset;                       // +0x80 the entity's offset from its instance
     Csys Local;                        // +0xb0 identity; the last frame the script set
     unsigned long Playback[kMotionSlots]; // +0xe0 IAnimation2 playback ids, -1

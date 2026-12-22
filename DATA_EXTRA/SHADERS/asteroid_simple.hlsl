@@ -1,13 +1,14 @@
 // Instanced asteroid decorations. High shares native relief; other presets
 // retain vertex lighting. Object fog must agree with the physical replacement.
 // Nebula rocks use coverage; open-space rocks fade with ordinary alpha blending.
+#include "rock_depth.hlsli"
 float4 CamRel : register(c0);
 float4 ViewRow[3] : register(c1);
 float4 Proj : register(c4);
 float4 Remap : register(c5);
 float4 Lod : register(c6);
 float4 Range : register(c7);
-float4 RockPass : register(c8); // x: 0 opaque/coverage, 1 alpha fade
+float4 RockPass : register(c8); // x: 0 opaque/coverage, 1 alpha fade. z: 2 enables the small exterior LOD
 float4 FogCull : register(c9);
 float4 MeshSpin : register(c10);
 float4 Ambient : register(c11);
@@ -34,6 +35,14 @@ struct Interp {
     float4 BufferDepth : TEXCOORD6; // clip z/w, projection A/B
 };
 float3 Rotate(float3 v,float4 q) { return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
+float ExteriorFade(float distance)
+{
+    float fade=smoothstep(0,1,saturate(1-(distance-Range.z)*Range.w));
+    if(Transition.z<.5)fade*=smoothstep(0,1,saturate((distance-Range.x)*Range.y));
+    else if(Transition.z>1.5 && Transition.z<2.5)
+        fade*=smoothstep(0,1,saturate((distance-Transition.x)*Transition.y));
+    return fade;
+}
 Interp VSLite(Vertex In)
 {
     Interp Out;
@@ -45,11 +54,12 @@ Interp VSLite(Vertex In)
     float3 centre=In.CentreRadius.xyz-CamRel.xyz;
     float distance=length(centre);
     float nearWeight=1-smoothstep(0,1,saturate((distance-Transition.x)*Transition.y));
-    float fade=smoothstep(0,1,saturate(1-(distance-Range.z)*Range.w));
-    if(Transition.z<.5)fade*=smoothstep(0,1,saturate((distance-Range.x)*Range.y));
-    else if(Transition.z<1.5)fade=nearWeight*In.Colour.g;
-    else if(Transition.z<2.5)fade*=1-nearWeight;
+    float fade=ExteriorFade(distance);
+    if(Transition.z>.5 && Transition.z<1.5)fade=nearWeight*In.Colour.g;
     fade*=smoothstep(0,Lod.z,In.CentreRadius.w*Lod.y/max(distance,1));
+    float centreDepth=-dot(centre,ViewRow[2].xyz);
+    if(RockPass.z>1.5)
+        fade*=smoothstep(3,4,In.CentreRadius.w*Lod.y/max(centreDepth,1));
     bool paint=FogCull.z>2.5;
     bool dither=!paint && (In.Colour.a>.5 || FogCull.z>1.5);
     bool solid=paint || dither || fade>=.999;
@@ -58,13 +68,12 @@ Interp VSLite(Vertex In)
     float3 v=float3(dot(rel,ViewRow[0].xyz),dot(rel,ViewRow[1].xyz),dot(rel,ViewRow[2].xyz));
     float depth=-v.z;
     Out.ViewPosition=v;
-    Out.Position=float4(v.xy*Proj.xy,Proj.z*depth+Proj.w,depth);
-    if(depth>Lod.x)Out.Position.z=depth*Lod.w;
+    Out.Position=float4(v.xy*Proj.xy,RockClipZ(depth,Proj,Lod),depth);
     // Perspective interpolation of clip z/w reconstructs the actual stored depth,
     // including the distant layer's remap beyond the scene's ordinary far plane.
     Out.BufferDepth=float4(Out.Position.z,depth,Proj.zw);
     Out.Position.xy=Out.Position.xy*Remap.xy+Remap.zw*depth;
-    if(-dot(centre,ViewRow[2].xyz)+In.CentreRadius.w<1 || fade<1.0/256 ||
+    if(centreDepth+In.CentreRadius.w<1 || fade<1.0/256 ||
        (solid?0:1)!=RockPass.x)Out.Position=float4(0,0,-2,1);
     float3 n=Rotate(In.Normal,Q);
     n=float3(dot(n,ViewRow[0].xyz),dot(n,ViewRow[1].xyz),dot(n,ViewRow[2].xyz));
@@ -84,6 +93,57 @@ float4 MeshFog : register(c9);
 float4 MeshFogColour : register(c10);
 float4 MeshFogLight : register(c11);
 sampler2D DiffuseMap : register(s0);
+
+// Below a few pixels, individual mesh triangles and specular highlights
+// flicker. Keep the instance's position, size, tint and lighting, integrating
+// its edge over one pixel. The mesh fades in over the soft footprint.
+struct SmallInterp
+{
+    float4 Position : POSITION0;
+    float3 ViewPosition : TEXCOORD0;
+    float4 Disc : TEXCOORD1; // offset in pixels, radius in pixels, distance fade
+    float4 Light : TEXCOORD2; // per-instance brightness, pass, local axes
+};
+SmallInterp VSSmall(Vertex In)
+{
+    SmallInterp Out;
+    float3 centre=In.CentreRadius.xyz-CamRel.xyz;
+    float3 v=float3(dot(centre,ViewRow[0].xyz),dot(centre,ViewRow[1].xyz),dot(centre,ViewRow[2].xyz));
+    float depth=-v.z;
+    float radius=In.CentreRadius.w*Lod.y/max(depth,1);
+    float alpha=ExteriorFade(length(centre))*(1-smoothstep(4,5,radius));
+    // Keep the integrated area of subpixel rocks while widening the filter.
+    // The projected silhouette fills less area than the mesh bounding sphere.
+    float footprint=.635*radius;
+    float size=max(footprint,.75);
+    alpha*=footprint*footprint/(size*size);
+    float2 offset=In.Position.xy*(size+.6);
+    v.xy+=offset*depth/Lod.y;
+    Out.Position=float4(v.xy*Proj.xy,RockClipZ(depth,Proj,Lod),depth);
+    Out.Position.xy=Out.Position.xy*Remap.xy+Remap.zw*depth;
+    if(depth<1 || alpha<1.0/255 || (RockPass.x<.5 && alpha<.999))
+        Out.Position=float4(0,0,-2,1);
+    Out.ViewPosition=v;
+    Out.Disc=float4(offset,size,alpha);
+    Out.Light=float4(lerp(.85,1.1,In.Colour.r),RockPass.x,In.Rotation.xy);
+    return Out;
+}
+float4 PSSmall(SmallInterp In) : COLOR0
+{
+    ClipRock(In.ViewPosition);
+    float2 p=In.Disc.xy;
+    float radius=In.Disc.z;
+    // Low-frequency asymmetry follows the rock's fixed rotation.
+    p+=In.Light.zw*p.yx*.12;
+    float alpha=In.Disc.w*saturate(radius+.5-length(p));
+    if ((alpha>=.999) != (In.Light.y<.5)) discard;
+    float2 xy=p/(radius+.25);
+    float3 n=float3(xy,sqrt(saturate(1-dot(xy,xy))));
+    float diffuse=saturate(dot(n,PixelSunView.xyz));
+    float3 colour=tex2Dlod(DiffuseMap,float4(.5+.25*In.Light.zw,0,8)).rgb*TexTint.rgb;
+    return float4(colour*In.Light.x*(PixelAmbient.rgb+PixelSun.rgb*diffuse),alpha);
+}
+
 #include "rock_relief.hlsli"
 #include "rock_fog.hlsli"
 float CoverageThreshold(float2 Pixel)
@@ -93,6 +153,7 @@ float CoverageThreshold(float2 Pixel)
 }
 float4 PSLite(Interp In,float2 Pixel : VPOS) : COLOR0
 {
+    ClipRock(In.ViewPosition);
     float4 sample=tex2D(DiffuseMap,In.Uv);
     float3 N=normalize(In.Normal);
     float3 V=normalize(-In.ViewPosition);

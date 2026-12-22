@@ -309,49 +309,51 @@ namespace
     // against the full retail count of 36, and their value has to survive a load/save
     // round trip. Their retail apply bodies drive DALib/pipeline state that is not ported.
     // ------------------------------------------------------------------
+    // Value is the first-run setting, including options absent from the menu.
+    // Applied stays at -1 until the callback has run.
     FPerfOption G_Options[] = {
-        { "mouse_speed",              0x5dd, 0, 0.f, -1.f, ApplyMouseSpeedOption },  // LAB_0041d970
-        { "gamma_ramp",               0x534, 0, 0.f, -1.f, ApplyGammaRampOption },  // LAB_004244e0
-        { "DitherControl",            0x67f, 0, 0.f, -1.f, ApplyDitherControlOption },  // LAB_00424630
-        { "MipFilterControlCallback", 0,     0, 0.f, -1.f, ApplyMipFilterControlOption },  // LAB_004246d0
+        { "mouse_speed",              0x5dd, 0, 0.50f, -1.f, ApplyMouseSpeedOption },  // LAB_0041d970
+        { "gamma_ramp",               0x534, 0, 0.30f, -1.f, ApplyGammaRampOption },  // LAB_004244e0
+        { "DitherControl",            0x67f, 0, 1.00f, -1.f, ApplyDitherControlOption },  // LAB_00424630
+        { "MipFilterControlCallback", 0,     0, 1.00f, -1.f, ApplyMipFilterControlOption },  // LAB_004246d0
         // TurnSensitivity / Nebula / SunEffect / Asteroids / star_sphere: the ctor leaves +0x08 at
         // 0 and passes the IDS as FUN_005b3520's second argument, which stores it at +0x08 when
         // non-zero (005b35f2..005b35fc). PUSH sites: 004c7114, 00509be4, 00510c84, 00526854,
         // 00552d54.
-        { "TurnSensitivity",          0x614, 0, 0.f, -1.f, ApplyTurnSensitivity },  // LAB_004c70b0
-        { "generic_effect_perf",      0x5cb, 0, 0.f, -1.f, ApplyGenericEffectPerf },
-        { "Nebula",                   0x57d, 0, 0.f, -1.f, NebulaApplyGlobalDetail },  // FUN_00509b80
-        { "SunEffect",                0x5ca, 0, 0.f, -1.f, ApplySunEffect },  // LAB_00510bf0
-        { "Asteroids",                0x57c, 0, 0.f, -1.f, CliAsteroidApplyGlobalDetail },  // LAB_005267f0
-        { "space_dust_detail",        0x57a, 0, 0.f, -1.f, ApplySpaceDustDetail },
-        { "star_sphere",              0x57b, 0, 0.f, -1.f, StarSphereApplyDetail },  // LAB_00552cd0
-        { "AtmosphereMaterialConfig", 0x5c9, 0, 0.f, -1.f, ApplyAtmosphereMaterialConfig },  // LAB_005b42a0
-        { "HUDAnimConfig",            0x65e, 0, 0.f, -1.f, ApplyHudAnimConfig },  // LAB_005b42a0
-        { "level_of_detail",          0x5d5, 0, 0.f, -1.f, ApplyLevelOfDetail },  // LAB_005b4560
-        { "use_environment_maps",     0x657, 0, 0.f, -1.f, ApplyUseEnvironmentMaps },  // LAB_005b4700
-        { "high_detail_textures",     0x658, 0, 0.f, -1.f, ApplyHighDetailTextures },  // LAB_005b4870
-        { "sound_max_dist_scale",     0x77a, 0, 0.f, -1.f, ApplySoundMaxDistScale },
-        { "sound_level_of_detail",    0x77b, 0, 0.f, -1.f, ApplySoundLevelOfDetail },
-        { "USE_3D_SOUNDS",            0x77e, 0, 0.f, -1.f, ApplyUse3dSounds },
-        { "audio_music",              0x539, 0, 0.f, -1.f, ApplyAudioMusic },
-        { "audio_ambient",            0x584, 0, 0.f, -1.f, ApplyAudioAmbient },
-        { "audio_sfx",                0x538, 0, 0.f, -1.f, ApplyAudioSfx },
-        { "audio_interface",          0x583, 0, 0.f, -1.f, ApplyAudioInterface },
-        { "audio_voice",              0x581, 0, 0.f, -1.f, ApplyAudioVoice },
+        { "TurnSensitivity",          0x614, 0, 0.00f, -1.f, ApplyTurnSensitivity },  // LAB_004c70b0
+        { "generic_effect_perf",      0x5cb, 0, 1.00f, -1.f, ApplyGenericEffectPerf },
+        { "Nebula",                   0x57d, 0, 1.00f, -1.f, NebulaApplyGlobalDetail },  // FUN_00509b80
+        { "SunEffect",                0x5ca, 0, 1.00f, -1.f, ApplySunEffect },  // LAB_00510bf0
+        { "Asteroids",                0x57c, 0, 1.00f, -1.f, CliAsteroidApplyGlobalDetail },  // LAB_005267f0
+        { "space_dust_detail",        0x57a, 0, 1.00f, -1.f, ApplySpaceDustDetail },
+        { "star_sphere",              0x57b, 0, 1.00f, -1.f, StarSphereApplyDetail },  // LAB_00552cd0
+        { "AtmosphereMaterialConfig", 0x5c9, 0, 1.00f, -1.f, ApplyAtmosphereMaterialConfig },  // LAB_005b42a0
+        { "HUDAnimConfig",            0x65e, 0, 1.00f, -1.f, ApplyHudAnimConfig },  // LAB_005b42a0
+        { "level_of_detail",          0x5d5, 0, 1.00f, -1.f, ApplyLevelOfDetail },  // LAB_005b4560
+        { "use_environment_maps",     0x657, 0, 1.00f, -1.f, ApplyUseEnvironmentMaps },  // LAB_005b4700
+        { "high_detail_textures",     0x658, 0, 1.00f, -1.f, ApplyHighDetailTextures },  // LAB_005b4870
+        { "sound_max_dist_scale",     0x77a, 0, 1.00f, -1.f, ApplySoundMaxDistScale },
+        { "sound_level_of_detail",    0x77b, 0, 1.00f, -1.f, ApplySoundLevelOfDetail },
+        { "USE_3D_SOUNDS",            0x77e, 0, 0.00f, -1.f, ApplyUse3dSounds },
+        { "audio_music",              0x539, 0, 1.00f, -1.f, ApplyAudioMusic },
+        { "audio_ambient",            0x584, 0, 1.00f, -1.f, ApplyAudioAmbient },
+        { "audio_sfx",                0x538, 0, 1.00f, -1.f, ApplyAudioSfx },
+        { "audio_interface",          0x583, 0, 1.00f, -1.f, ApplyAudioInterface },
+        { "audio_voice",              0x581, 0, 1.00f, -1.f, ApplyAudioVoice },
         // FUN_005b5380: +0x18 = [PTR_set_slider_005c6ce8] (COMMON.DLL RtcSlider::set_slider) on the
         // base option vtable 005d6d50, whose apply 004c7160 calls it cdecl with the value.
-        { "rtc_performance",          0x656, 0, 0.f, -1.f, RtcSlider::set_slider },
-        { "general_graphics",         0,     0, 0.f, -1.f, ApplyGeneralGraphics },
-        { "advanced_graphics",        0,     0, 0.f, -1.f, ApplyAdvancedGraphics },
-        { "default_graphics",         0,     0, 0.f, -1.f, ApplyDefaultGraphics },
-        { "skip_transition_scripts",  0x5d7, 0, 0.f, -1.f, GfScriptSequenceSetSkipOption },
-        { "enable_tooltips",          0x578, 0, 0.f, -1.f, ApplyEnableTooltips },
-        { "enable_rollover",          0x579, 0, 0.f, -1.f, ApplyEnableRollover },
-        { "cockpit",                  0x5da, 0, 0.f, -1.f, ApplyCockpit },
-        { "USE_DYNAMIC_COMM_HEAD",    0x631, 0, 0.f, -1.f, ApplyDynamicCommHead },
-        { "DIFFICULTY_SCALE",         0x57f, 0, 0.f, -1.f, ApplyDifficultyScale },
-        { "autohide_maneuver_bar",    0x613, 0, 0.f, -1.f, ApplyAutohideManeuverBar },
-        { "max_submitted_sounds",     0x687, 0, 0.f, -1.f, ApplyMaxSubmittedSounds },
+        { "rtc_performance",          0x656, 0, 1.00f, -1.f, RtcSlider::set_slider },
+        { "general_graphics",         0,     0, 1.00f, -1.f, ApplyGeneralGraphics },
+        { "advanced_graphics",        0,     0, 1.00f, -1.f, ApplyAdvancedGraphics },
+        { "default_graphics",         0,     0, 1.00f, -1.f, ApplyDefaultGraphics },
+        { "skip_transition_scripts",  0x5d7, 0, 1.00f, -1.f, GfScriptSequenceSetSkipOption },
+        { "enable_tooltips",          0x578, 0, 1.00f, -1.f, ApplyEnableTooltips },
+        { "enable_rollover",          0x579, 0, 1.00f, -1.f, ApplyEnableRollover },
+        { "cockpit",                  0x5da, 0, 1.00f, -1.f, ApplyCockpit },
+        { "USE_DYNAMIC_COMM_HEAD",    0x631, 0, 1.00f, -1.f, ApplyDynamicCommHead },
+        { "DIFFICULTY_SCALE",         0x57f, 0, 1.00f, -1.f, ApplyDifficultyScale },
+        { "autohide_maneuver_bar",    0x613, 0, 0.00f, -1.f, ApplyAutohideManeuverBar },
+        { "max_submitted_sounds",     0x687, 0, 1.00f, -1.f, ApplyMaxSubmittedSounds },
     };
 
     unsigned const kOptionCount = sizeof(G_Options) / sizeof(G_Options[0]);
@@ -533,6 +535,12 @@ bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display)
     if (!Ini.open(IniPath, false))
         return false;
 
+    // A bad count or a negative value invalidates the whole section. Keep
+    // the initial settings intact until the saved values pass both checks.
+    float Values[kOptionCount];
+    for (unsigned Index = 0; Index < kOptionCount; ++Index)
+        Values[Index] = G_Options[Index].Value;
+
     if (Ini.read_header())
     {
         do
@@ -589,7 +597,7 @@ bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display)
                         bVersionOk = false;
                         continue;
                     }
-                    Option->Value = Value;
+                    Values[Option - G_Options] = Value;
                     bOk = bVersionOk;
                 } while (Ini.read_value());
             }
@@ -626,7 +634,11 @@ bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display)
     Ini.close();
 
     if (bOk)
+    {
+        for (unsigned Index = 0; Index < kOptionCount; ++Index)
+            G_Options[Index].Value = Values[Index];
         ApplyChangedPerfOptions();
+    }
 
     return bOk;
 }

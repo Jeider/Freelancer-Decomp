@@ -39,6 +39,8 @@
 #include <map>
 #include <math.h>
 #include <memory>
+#include <mutex>
+#include <set>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
@@ -596,19 +598,69 @@ namespace Archetype
         , DetonationDistSq(0.0f)
         , HpType(4)
         , bCruiseDisruptor(false)
+        , bAutoMark(false)
+        , bShieldOverflow(false)
+        , PadAf(0)
     {
         WeaponType.clear();
         Motor.clear();
-        PadAd[0] = 0;
-        PadAd[1] = 0;
-        PadAd[2] = 0;
         ObjectType = 0x2000000;
+    }
+
+    namespace
+    {
+        // Story controllers and the local HUD share Common. Never change the ammo
+        // definition when one mission hides markers for its player.
+        struct MissileMarkState
+        {
+            std::mutex Mutex;
+            std::set<std::pair<unsigned, unsigned>> Disabled;
+        };
+
+        MissileMarkState& MissileMarks()
+        {
+            // A mission may be destroyed after Common's static destructors.
+            static MissileMarkState* const state = new MissileMarkState;
+            return *state;
+        }
+    }
+
+    void Munition::SetAutoMarkEnabled(unsigned player, unsigned controller, bool enabled)
+    {
+        if (!player) return;
+        auto& state = MissileMarks();
+        std::lock_guard<std::mutex> lock(state.Mutex);
+        if (enabled)
+            state.Disabled.erase({player, controller});
+        else
+            state.Disabled.emplace(player, controller);
+    }
+
+    bool Munition::AutoMarkDisabled(unsigned player, unsigned controller)
+    {
+        auto& state = MissileMarks();
+        std::lock_guard<std::mutex> lock(state.Mutex);
+        if (controller)
+            return state.Disabled.count({player, controller}) != 0;
+        auto it = state.Disabled.lower_bound({player, 0});
+        return it != state.Disabled.end() && it->first == player;
     }
 
     bool Munition::read(INI_Reader& Reader)
     {
         if (Projectile::read(Reader))
             return true;
+
+        if (Reader.is_value("auto_mark"))
+        {
+            bAutoMark = Reader.get_value_bool(0);
+            return true;
+        }
+        if (Reader.is_value("shield_overflow"))
+        {
+            bShieldOverflow = Reader.get_value_bool(0);
+            return true;
+        }
 
         if (Reader.is_value("damage") || Reader.is_value("hull_damage"))
         {
@@ -766,6 +818,8 @@ namespace Archetype
     {
         Projectile::redefine(Other);
         Munition const* Donor = (Munition const*)&Other;
+        bAutoMark = Donor->bAutoMark;
+        bShieldOverflow = Donor->bShieldOverflow;
         if (Donor->HullDamage != HullDamage)
             HullDamage = Donor->HullDamage;
         if (Donor->EnergyDamage != EnergyDamage)
@@ -817,6 +871,8 @@ namespace Archetype
         DetonationDistSq = Other.DetonationDistSq;
         HpType = Other.HpType;
         bCruiseDisruptor = Other.bCruiseDisruptor;
+        bAutoMark = Other.bAutoMark;
+        bShieldOverflow = Other.bShieldOverflow;
         return *this;
     }
 

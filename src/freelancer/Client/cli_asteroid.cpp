@@ -9,6 +9,13 @@
 #include "asteroid_billboard.h"
 #include "cli_asteroid_dynamic.h"
 #include "cli_asteroid_med.h"
+#include "retail_asteroid_mesh.h"
+#include "retail_asteroid_network.h"
+#include "common_server.h"
+#include "login_mgr.h"
+#include "player_spawn.h"
+#include "particle_effect.h"
+#include "vis_effect_arch.h"
 #include "cli_nebula.h" // G_CloudsMath (DAT_00679860), read by the band rings (FUN_0054c8b0)
 #include "DALib.h"
 #include "common_archetype.h"
@@ -20,11 +27,18 @@
 #include "dacom_iids.h"
 #include "engine_light.h"
 #include "game_options.h"
+#include "radar_passages.h"
 #ifdef FREELANCER_RP9
 #include "far_rocks.h"     // FarRocksParseSection / FarRocksForget / FarRocksReplacesBand (port-only)
 #include "field_dust.h"    // FieldDustParseSection / FieldDustForget (port-only)
 #include "nebula_volume.h" // port-only Direct3D 9 nebula composite
 #include "nebula_asteroid_mesh.h"
+#include "nebula_fog_shape.h"
+#include "common_timing.h"
+#include "graphics_settings.h"
+#include "render_ex.h"
+#include "render/IRenderPipelineEx.h"
+#include "render/IRPLocalShadows.h"
 #include "asteroid_frustum.h"
 #include "render/IRPSurfaceShader.h"
 #include "render/IRPRockNormals.h"
@@ -53,14 +67,30 @@
 
 #ifdef FREELANCER_RP9
 namespace {
+    struct VisibleCube { FTransform Transform; float Alpha; unsigned long Id; };
+}
+#include "gas_puff_geometry.h"
+#include "gas_puff.inl"
+
+namespace {
     // RockClass: IRPRockNormals class of the field's rocks (0 = keep its own look); RockRadius: the
     // mean bounding radius of one rock in the merged cube mesh, in metres.
-    struct NearFieldBounds { float Radius=0; bool Dyson=false; bool RockNormals=true; unsigned RockClass=0; float RockRadius=0; };
+    struct NearFieldBounds {
+        float Radius=0;
+        bool Dyson=false;
+        bool RockNormals=true;
+        bool CubeFogFade=false;
+        unsigned RockClass=0;
+        float RockRadius=0;
+        bool Gas=false;
+    };
     std::unordered_map<FCliAsteroid*,NearFieldBounds>& NearBounds() {
         static auto* map=new std::unordered_map<FCliAsteroid*,NearFieldBounds>(); return *map;
     }
 }
 #endif
+
+std::vector<RadarPassages::Field> RadarPassages::Fields;
 
 // FUN_00524880's inlined AsteroidExclusionZoneMgr::set_max_cliasteroid_exclusion_distance
 // (0x00524932..0x00524936): FLD ST0 / FMUL ST1 squares the distance still on the x87 stack,
@@ -70,6 +100,29 @@ struct FCliAsteroidExclusionInline
     static void SetMaxCliDist(Exclusion::AsteroidExclusionZoneMgr* Mgr, double Dist)
     {
         Mgr->MaxCliDist = static_cast<float>(Dist * Dist);
+    }
+
+    static void AddPassages(FCliAsteroid const* Field, std::vector<Universe::IZone const*> const& Selected)
+    {
+        auto const* Mgr = Field->ExclusionMgr;
+        if (!Mgr || !Field->Zone || Selected.empty()) return;
+
+        // Only permanent holes. The render-time list is sorted and distance-limited by the camera.
+        std::vector<Universe::IZone const*> Zones;
+        for (auto It = Mgr->Begin; It != Mgr->End; ++It)
+        {
+            if (!*It || (*It)->EmptyCubeFrequency >= 0) continue;
+            auto const* Zone = (*It)->ZonePtr;
+            if (std::find(Selected.begin(), Selected.end(), Zone) == Selected.end()) continue;
+            if (std::find(Zones.begin(), Zones.end(), Zone) == Zones.end()) Zones.push_back(Zone);
+        }
+        RadarPassages::Field Map;
+        if (Map.Build(Field->CubeSize, *Field->Zone, Zones))
+        {
+            FDUMP(0x100002, "HUD_RADAR passages: zones=%u levels=%u pitch=%d\n",
+                  unsigned(Zones.size()), unsigned(Map.levels.size()), Field->CubeSize);
+            RadarPassages::Fields.push_back(std::move(Map));
+        }
     }
 
 #ifdef FREELANCER_RP9
@@ -116,6 +169,20 @@ namespace
     // static was first constructed in game, after that registration, and was therefore already
     // destroyed when the teardown walked it.
     std::list<FCliAsteroid*> GCliAsteroidFields;
+
+    // Only opted-in fields have this client state. Keep FCliAsteroid's
+    // original layout and let Common own the actual set of broken rocks.
+    struct FDestructibleField
+    {
+        std::vector<RetailAsteroids::IndexRange> Slots;
+        unsigned Removed = 0;
+        unsigned SilentThrough = 0;
+        unsigned Token = 0;
+        DWORD LastRequest = 0;
+        bool Synced = false;
+    };
+    std::map<FCliAsteroid*, FDestructibleField> GDestructibleFields;
+    unsigned GFieldToken = 0;
 
     std::list<FCliAsteroid*>& Registry()
     {
@@ -878,6 +945,10 @@ namespace
                 Lod = FloatToIntTrunc(Reader.get_value_float(0));
             }
 #ifdef FREELANCER_RP9
+            else if (Reader.is_value("cube_fog_fade"))
+            {
+                NearBounds()[This].CubeFogFade = Reader.get_value_bool(0);
+            }
             else if (Reader.is_value("rock_normals"))
             {
                 // Opt out of the field-wide rock relief, e.g. for authored mine materials.
@@ -940,7 +1011,7 @@ FCliAsteroid* CliAsteroidConstruct(FCliAsteroid* This)
     return CliAsteroidConstructRetail(This);
 }
 
-void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel)
+void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel, char const* PassagePrefix)
 {
     // FUN_00520850. No entry test of `This` or the file name.
     // 0x00520875..0x0052087c: the INI_Reader is constructed first.
@@ -991,6 +1062,7 @@ void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel)
         INI_Reader::State Saved;
         Reader.get_state(Saved);
 
+        std::vector<Universe::IZone const*> Passages;
         // 0x00520a23..0x00521285: every header.
         while (Reader.read_header())
         {
@@ -1010,6 +1082,17 @@ void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel)
             else if (Reader.is_header("Field"))
             {
                 ParseFieldSection(This, Reader, Lod);
+            }
+            else if (*PassagePrefix && Reader.is_header("Exclusion Zones"))
+            {
+                while (Reader.read_value())
+                {
+                    if (!Reader.is_value("exclusion")) continue;
+                    char const* Name = Reader.get_value_string(0);
+                    if (!RadarPassages::Matches(Name, PassagePrefix)) continue;
+                    if (auto const* Zone = Universe::get_zone(StarSysGetActiveSystemId(), Name))
+                        Passages.push_back(Zone);
+                }
             }
             else if (Reader.is_header("Band"))
             {
@@ -1164,6 +1247,7 @@ void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel)
                 static_cast<double>(This->FillDistAt24) * static_cast<double>(This->Scale230)));
             This->CmnField->set_empty_freq(This->EmptyCubeFreq);
             This->ExclusionMgr = This->CmnField->ExclusionMgr;
+            FCliAsteroidExclusionInline::AddPassages(This, Passages);
         }
         else
         {
@@ -1260,7 +1344,7 @@ void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel)
     // 0x00521b0c..0x00521f96: the INI_Reader's destructor (Reader goes out of scope).
 }
 
-bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname)
+bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname, char const* PassagePrefix)
 {
     // FUN_0051ff50(file, zone) (cdecl).
     // 0x0051ff68..0x0051ffdf: operator new(0x238) + FUN_005201e0 (only on a non-null block),
@@ -1301,8 +1385,105 @@ bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname)
 
     // 0x00520084..0x00520095: FUN_00524880(DAT_00613844), then FUN_00520850(file); AL = 1.
     CliAsteroidApplyDetail(Obj, AsteroidDetailScalar());
-    CliAsteroidLoadFieldIni(Obj, FieldIniRel);
+    CliAsteroidLoadFieldIni(Obj, FieldIniRel, PassagePrefix);
     return true;
+}
+
+bool CliAsteroidReceiveDamage(unsigned Sender, unsigned Size, void const* Data)
+{
+    if (Sender != RetailAsteroids::Channel)
+        return false;
+    RetailAsteroids::Page Page;
+    if (SinglePlayer() || !RetailAsteroids::decode(Page, Data, Size))
+        return true;
+
+    for (auto& Item : GDestructibleFields)
+    {
+        auto* Field = Item.first->CmnField;
+        auto& Client = Item.second;
+        if (Page.Cursor.Token != Client.Token || Page.Cursor.System != Field->SystemId ||
+            !Field->Zone || Page.Cursor.Zone != Field->Zone->GetId())
+            continue;
+        auto& Damage = *Field->Damage;
+        if (Page.Cursor.First < Damage.Destroyed.size())
+            return true;
+        if (Page.Cursor.First > Damage.Destroyed.size())
+        {
+            Client.Synced = false;
+            return true;
+        }
+        // Validate the entire page before committing any new holes.
+        for (unsigned i = 0; i < Page.Count; ++i)
+        {
+            auto const Rock = Page.Entries[i];
+            if (!Rock.Cube || !Rock.Slot || Rock.Slot > Client.Slots.size() ||
+                Damage.remaining(Rock.Cube, Rock.Slot) == 0)
+                return true;
+            auto Entry = Field->ArchList.begin();
+            std::advance(Entry, Rock.Slot - 1);
+            if (Entry->bMine || Entry->bInstantKill)
+                return true;
+            for (unsigned j = 0; j < i; ++j)
+                if (Page.Entries[j].Cube == Rock.Cube && Page.Entries[j].Slot == Rock.Slot)
+                    return true;
+        }
+        if (!Client.Synced)
+            Client.SilentThrough = Page.Total;
+        for (unsigned i = 0; i < Page.Count; ++i)
+            Damage.record(Page.Entries[i].Cube, Page.Entries[i].Slot, 0);
+        Client.Synced = Damage.Destroyed.size() == Page.Total;
+        Client.LastRequest = GetTickCount();
+        return true;
+    }
+    return true;
+}
+
+static void CliAsteroidUpdateDamage(FCliAsteroid* Field, FDestructibleField& Client)
+{
+    auto* Cmn = Field->CmnField;
+    auto const& Damage = *Cmn->Damage;
+    if (!SinglePlayer() && G_ChatServer && Cmn->Zone)
+    {
+        DWORD const Now = GetTickCount();
+        // The server pushes changes. Reconfirm the cursor after inactivity
+        // and retry an interrupted snapshot without replaying older effects.
+        if (!Client.LastRequest || Now - Client.LastRequest >= (Client.Synced ? 15000u : 2500u))
+        {
+            RetailAsteroids::Request Request;
+            Request.System = Cmn->SystemId;
+            Request.Zone = Cmn->Zone->GetId();
+            Request.First = static_cast<unsigned>(Damage.Destroyed.size());
+            Request.Token = Client.Token;
+            Client.LastRequest = Now;
+            static_cast<IChatServer*>(G_ChatServer)->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffffu),
+                sizeof(Request), &Request, CHAT_ID(RetailAsteroids::Channel), -1);
+        }
+    }
+
+    auto& Cubes = CliAsteroidCubeMap(Field);
+    while (Client.Removed < Damage.Retired)
+    {
+        auto const Rock = Damage.Destroyed[Client.Removed++];
+        auto Cube = Cubes.find(Rock.Cube);
+        if (Cube == Cubes.end())
+            continue;
+        auto Object = Cube->second.Asteroids.find(Rock.Slot);
+        if (Object == Cube->second.Asteroids.end())
+            continue;
+        if (Client.Removed > Client.SilentThrough && Object->second->GetObject())
+        {
+            static unsigned const Effect = CreateID("dast_asteroid_explosion");
+            auto const& Pose = Object->second->get_transform();
+            FTransform World;
+            std::memcpy(&World, &Pose, sizeof(World));
+            float const Velocity[3] = {};
+            CliCreateEffectWorldOneShot(FindEffectArch(&Effect), &World, Velocity, nullptr);
+        }
+        CmnAsteroid::asteroid_marker Removal;
+        Removal.CubeId = Rock.Cube;
+        Removal.AsteroidId = Rock.Slot;
+        Cube->second.ApplyEvent(&Removal);
+    }
 }
 
 unsigned CliAsteroidRegistryCount()
@@ -1324,6 +1505,10 @@ void CliAsteroidUpdateFields(void* Camera, float Dt)
 
 void CliAsteroidDestroyAll()
 {
+    RadarPassages::Fields.clear();
+#ifdef FREELANCER_RP9
+    GasPuff::Shutdown();
+#endif
     // FUN_005200b0. 0x005200c0..0x005200e0: every non-null field gets FUN_005205d0 and
     // operator delete; 0x005200e2..0x0052011b: every node unlinked and freed (the count at
     // DAT_006753c8 decremented per node); AL = 1 (no caller reads it). An empty list (first node
@@ -1344,6 +1529,7 @@ void CliAsteroidDestroyAll()
 
 void CliAsteroidDestruct(FCliAsteroid* This)
 {
+    GDestructibleFields.erase(This);
     // FUN_005205d0 (thiscall).
     // 0x005205f2..0x00520609: the common field released (import), +4 = 0.
     if (This->CmnField != nullptr)
@@ -1939,6 +2125,8 @@ void CliAsteroidUpdate(FCliAsteroid* This, FSpaceCamera* Cam, float Dt)
     if (GetGameOption(kGameOptObjectsGroup) != 0 && This->CmnField != nullptr)
     {
         FCliAsteroidCubeMap& Cubes = CliAsteroidCubeMap(This);
+        if (This->CmnField->Damage)
+            CliAsteroidUpdateDamage(This, GDestructibleFields.at(This));
 
         // 0x0052215d..0x00522305: every change event of the common field, in list order.
         for (CmnAsteroid::asteroid_marker* Event = This->CmnField->get_changes();
@@ -2548,7 +2736,7 @@ namespace
         Desc->SrcCount = Count;
     }
 
-    // Stride-0x2C merged cube vertex (FVF 0x252): pos/nrm/diff/spec/uv.
+    // Stride-0x2C merged cube vertex (FVF 0x252): pos/nrm/diff/uv0/uv1.
     static unsigned const kCubeVertStride = 0x2C;
 
     // FUN_00520850's local std::list element (node+0x08..+0x14, node 0x18 bytes): the
@@ -2584,6 +2772,10 @@ namespace
     // absent); FieldIniRel is its file argument ([ESP+0x3b4c]), named by the WARNING FDUMP.
     void CliAsteroidMergeCubeMesh(FCliAsteroid* Field, int Lod, char const* FieldIniRel)
     {
+#ifdef FREELANCER_RP9
+        // A cube shares one material. Keep mixed fields on the original path.
+        bool gas = Field->ScaleCC < 1.f;
+#endif
         // 0x00521518..0x00521548: the chunk list (head node operator new(0x18)); the two
         // totals [ESP+0x34] / [ESP+0x18].
         std::list<FAsteroidMergeChunk> Chunks;
@@ -2593,6 +2785,15 @@ namespace
         // 0x00521537..0x0052154c: nothing is walked without the common field.
         if (Field->CmnField != nullptr)
         {
+            FDestructibleField* Destructible = nullptr;
+            if (Field->CmnField->Damage)
+            {
+                Destructible = &GDestructibleFields[Field];
+                Destructible->Slots.clear();
+                if (!++GFieldToken)
+                    ++GFieldToken;
+                Destructible->Token = GFieldToken;
+            }
             std::list<CmnAsteroid::AsteroidCubeArchEntry> const& ArchList =
                 Field->CmnField->ArchList;
 
@@ -2606,7 +2807,13 @@ namespace
                  EntryIt != ArchList.end(); ++EntryIt)
             {
                 CmnAsteroid::AsteroidCubeArchEntry const& Entry = *EntryIt;
+                // A missing mesh still occupies its original slot.
+                if (Destructible)
+                    Destructible->Slots.push_back({static_cast<unsigned>(TotalIdx), 0});
                 Archetype::Asteroid* const Arch = Entry.Arch;
+#ifdef FREELANCER_RP9
+                gas = gas && Entry.bMine && GasPuff::UsesModel(Arch->DaArchetype.Value);
+#endif
                 IMesh* Mesh = nullptr;
                 IRenderableMesh* RMesh = nullptr;
 
@@ -2676,6 +2883,8 @@ namespace
                         Chunk.Indices = static_cast<unsigned short*>(
                             operator new(static_cast<unsigned>(Chunk.IndexCount) * 2));
                         RMesh->CopyIndices(&Chunk.Indices, Chunk.IndexCount);
+                        if (Destructible)
+                            Destructible->Slots.back().Count = static_cast<unsigned>(Chunk.IndexCount);
                         TotalIdx += Chunk.IndexCount;
 
                         // 0x00521821..0x00521901: every vertex's position and normal through the
@@ -2752,7 +2961,10 @@ namespace
         CliAsteroidFillMeshDesc(&Field->MeshDesc, Field->MeshVerts,
                                 static_cast<unsigned short>(TotalVerts));
 #ifdef FREELANCER_RP9
-        NearFieldBounds bounds=NearBounds()[Field]; // retain the [Field] relief permission
+        NearFieldBounds& bounds=NearBounds()[Field]; // retain the [Field] options
+        bounds.Gas = gas && Field->Material && TotalIdx > 0;
+        if (bounds.Gas && GraphicsSettings::Get(GraphicsSettings::Nebulae) > 0)
+            GasPuff::Prepare();
         double radius2=0;
         for(int i=0;i<TotalVerts;++i) {
             const float* p=reinterpret_cast<const float*>(static_cast<const unsigned char*>(Field->MeshVerts)+i*kCubeVertStride);
@@ -2763,12 +2975,16 @@ namespace
         std::string path=FieldIniRel ? FieldIniRel : "";
         for(char& c:path) { if(c=='/') c='\\'; else c=static_cast<char>(tolower(static_cast<unsigned char>(c))); }
         bounds.Dyson=path=="solar\\asteroids_mod\\dyson\\sphere_field.ini";
-        // Port-only (IRPRockNormals): every ordinary rock and debris field gets relief normals. Nomad,
-        // lair, dyson and ice fields keep their own shaders. A field is judged by its ini name.
-        if(bounds.RockNormals && !bounds.Dyson && !RockNormalExcludedModel(path.c_str()) && path.find("_ice")==std::string::npos &&
-           path.find("ice_")==std::string::npos)
+        // Read the mesh finish once, after rebasing all slots. A partial replacement
+        // or a mixed mine field keeps the existing material selection.
+        const unsigned finish = AsteroidFieldSurface::Detect(Field->MeshVerts, TotalVerts,
+            static_cast<unsigned short const*>(Field->MeshIndices), TotalIdx);
+        const bool ordinary = !RockNormalExcludedModel(path.c_str()) &&
+            path.find("_ice")==std::string::npos && path.find("ice_")==std::string::npos;
+        if(bounds.RockNormals && !bounds.Dyson && (finish || ordinary))
         {
-            bounds.RockClass=path.find("debris")!=std::string::npos ? RPRockDebris : RPRockAsteroid;
+            bounds.RockClass = finish ? AsteroidFieldSurface::ScopeBase + finish :
+                (path.find("debris")!=std::string::npos ? RPRockDebris : RPRockAsteroid);
             double sumRadius=0;unsigned rocks=0;
             for(auto const& chunk:Chunks) {
                 if(chunk.VertCount<=3) continue;
@@ -2787,7 +3003,6 @@ namespace
             }
             bounds.RockRadius=rocks ? static_cast<float>(sumRadius/rocks) : bounds.Radius*0.1f;
         }
-        NearBounds()[Field]=bounds;
 #endif
         Field->MeshIndexCount = static_cast<unsigned>(TotalIdx);
     }
@@ -2881,6 +3096,29 @@ namespace
                static_cast<double>(D.y) * V.y;
     }
 
+#ifdef FREELANCER_RP9
+    // Same radial smoothstep as the local asteroid mesh layer. Scale both ends
+    // with the field detail slider, keeping the authored fill distance as the limit.
+    unsigned AsteroidCubeCoverage(Vector const& Offset, double Fill)
+    {
+        double const DistanceSquared = AsteroidPlaneDot(Offset, Offset);
+        if (Fill <= 0.0 || DistanceSquared >= Fill * Fill)
+            return 0;
+        double const Width = Fill * NebulaAsteroidMesh::FarFade / NebulaAsteroidMesh::Far;
+        if (DistanceSquared <= (Fill - Width) * (Fill - Width))
+            return 255;
+        double const T = (Fill - std::sqrt(DistanceSquared)) / Width;
+        return static_cast<unsigned>(255.0 * T * T * (3.0 - 2.0 * T) + 0.5);
+    }
+
+    // Native opaque surfaces use the existing solid-mesh fog mask. Only the
+    // visibility attachment fades; scene colour and depth describe the same rock.
+    unsigned AsteroidCubeFogScope(unsigned Coverage)
+    {
+        return 256u | 512u | 2048u | 1024u | (Coverage << 16);
+    }
+#endif
+
     // 0x00523e08..0x00523f38 (first cube) and 0x0052434b..0x00524496 (the camera's own cube): the
     // one upload of the field mesh. VertexBuffer +0x14 locks +0x98 (FVF) x +0x9c vertices into
     // Desc; a negative result FDUMPs the warning with the caller's line (0x524 / 0x580) and the
@@ -2901,6 +3139,11 @@ namespace
         }
         VbMgr->CopyVertexData(Desc->Vertices, Desc->Listing.Fvf, &Field->MeshDesc, 0, Field->MeshDesc.SrcCount);
         VbMgr->UnlockVertexMemory(Desc);
+        return true;
+    }
+
+    void AsteroidBindMaterial(FCliAsteroid* Field)
+    {
         if (Field->Material != nullptr)
         {
             Field->Material->Bind(nullptr);
@@ -2917,7 +3160,6 @@ namespace
             AsteroidApplyRs(Pipe, kRsAsteroidOpaque);
             Pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
         }
-        return true;
     }
 
     // 0x00523f3e..0x0052402f / 0x0052449c..0x0052457b: pipeline state 7, read into a local seeded
@@ -2949,7 +3191,7 @@ namespace
     // (+0xac) and, unless DAT_006753e4, DrawIndexedPrimitiveVb (+0x120): the primitive +0xb0, the
     // lock's buffer and start vertex, +0x9c vertices, the indices +0xa8, +0xac of them, 0.
     void AsteroidDrawCube(FCliAsteroid* Field, float const* Material, unsigned char* bBlendState,
-                          const FVertexMemoryLock* Desc)
+                          const FVertexMemoryLock* Desc, unsigned long CubeId)
     {
         IRenderPipeline* const Pipe = DALib::Pipeline;
         if (G_AsteroidAlphaSwitch != 0)
@@ -2973,6 +3215,22 @@ namespace
         Pipe->SetMaterial((const D3DMATERIAL8*)Material);
         if (G_AsteroidSkipDraw == 0)
         {
+            auto const* Damage = Field->CmnField->Damage;
+            if (Damage && !Damage->HitPoints.empty())
+            {
+                auto const It = Damage->HitPoints.find(CubeId);
+                if (It != Damage->HitPoints.end())
+                {
+                    auto const* Indices = static_cast<unsigned short const*>(Field->MeshIndices);
+                    RetailAsteroids::draw_survivors(GDestructibleFields.at(Field).Slots,
+                        Field->MeshIndexCount, It->second, [&](unsigned First, unsigned Count) {
+                            Pipe->DrawIndexedPrimitiveVb(Field->FieldB0, Desc->Listing.VertexBuffer,
+                                static_cast<unsigned>(Desc->Listing.BaseVertex),
+                                Field->MeshDesc.SrcCount, Indices + First, Count, 0);
+                        });
+                    return;
+                }
+            }
             Pipe->DrawIndexedPrimitiveVb(Field->FieldB0, Desc->Listing.VertexBuffer,
                                          static_cast<unsigned int>(Desc->Listing.BaseVertex),
                                          Field->MeshDesc.SrcCount, Field->MeshIndices,
@@ -2997,15 +3255,35 @@ namespace
         const float meshRadius=boundsIt!=NearBounds().end() && boundsIt->second.Radius>0 ?
             boundsIt->second.Radius : Field->CubeSize*0.866026f;
         const bool dyson=boundsIt!=NearBounds().end() && boundsIt->second.Dyson;
+        const bool gas = boundsIt != NearBounds().end() && boundsIt->second.Gas &&
+            GraphicsSettings::Get(GraphicsSettings::Nebulae) > 0 && GasPuff::Prepare();
         // Port-only: relief normals for the whole field's rocks while its cubes are drawn.
         struct RockFieldScope {
             IRPRockNormals* Rock=nullptr;
-            ~RockFieldScope() { if(Rock) { Rock->SetRockNormalScope(RPRockOff,0); Rock->Release(); } }
+            IRPLocalShadows* Fog=nullptr;
+            ~RockFieldScope() {
+                if(Fog) { Fog->SetLocalShadowReceiver(0); Fog->Release(); }
+                if(Rock) { Rock->SetRockNormalScope(RPRockOff,0); Rock->Release(); }
+            }
         } rockScope;
         if(boundsIt!=NearBounds().end() && boundsIt->second.RockClass!=0 && DALib::Pipeline &&
            DALib::Pipeline->QueryInterface(Iids::RPRockNormals,reinterpret_cast<void**>(&rockScope.Rock))>=0 && rockScope.Rock)
             rockScope.Rock->SetRockNormalScope(boundsIt->second.RockClass,boundsIt->second.RockRadius);
         else rockScope.Rock=nullptr;
+
+        // Only opted-in opaque cubes in a live foreground volume. Leave the
+        // Dyson wall, translucent fields and the native fallback on their own path.
+        if (boundsIt != NearBounds().end() && boundsIt->second.CubeFogFade &&
+            !dyson && Field->ScaleCC == 1.0f && NebulaVolume::ObjectFadeActive() &&
+            NebulaFogShapeScope(static_cast<FNebulaEffect*>(GetSpaceFieldController())) &&
+            DALib::Pipeline)
+        {
+            if (DALib::Pipeline->QueryInterface(Iids::RPLocalShadows,
+                    reinterpret_cast<void**>(&rockScope.Fog)) < 0)
+                rockScope.Fog = nullptr;
+        }
+#else
+        constexpr bool gas = false;
 #endif
 
         // 0x00522a89..0x00522aa7: camera slot 16 (+0x40), the view transform, twelve dwords.
@@ -3207,9 +3485,9 @@ namespace
         // the test always writes it first.
         double Depth = 0.0;
 #ifdef FREELANCER_RP9
-        struct VisibleCube {FTransform Transform;float Alpha;};
         std::vector<VisibleCube> visibleCubes;
         if(dyson) visibleCubes.reserve(2048);
+        if(gas) visibleCubes.reserve(128);
 #endif
 
         // 0x0052399f..0x00523bdd: X, Y, Z from the minimum to the maximum in steps of +0x20 (re-read
@@ -3273,6 +3551,15 @@ namespace
                         }
 #endif
                     }
+#ifdef FREELANCER_RP9
+                    unsigned Coverage = 255;
+                    if (rockScope.Fog)
+                    {
+                        Coverage = AsteroidCubeCoverage(AsteroidSub(CubePos, Eye), Fill);
+                        if (!Coverage)
+                            continue;
+                    }
+#endif
                     // 0x00523ccc..0x00523ce6: zone slot 0 (+0x00) strictly above 0.001f
                     // (DAT_005d1494), otherwise next cube.
                     if (!(Field->Zone->GetImmersion(CubePos) > 0.001f))
@@ -3317,8 +3604,9 @@ namespace
                     if (bFirst != 0)
                     {
                         bFirst = 0;
-                        if (!AsteroidUploadMesh(Field, &Desc, 0x524))
+                        if (!gas && !AsteroidUploadMesh(Field, &Desc, 0x524))
                             return;
+                        AsteroidBindMaterial(Field);
                     }
 
                     FTransform CubeXform;
@@ -3326,8 +3614,16 @@ namespace
                     CubeXform.Translation.X = CubePos.x;
                     CubeXform.Translation.Y = CubePos.y;
                     CubeXform.Translation.Z = CubePos.z;
-                    AsteroidBindCubeTransform(CubeXform, ViewXform);
+                    if (!gas) AsteroidBindCubeTransform(CubeXform, ViewXform);
 
+#ifdef FREELANCER_RP9
+                    if (rockScope.Fog)
+                    {
+                        rockScope.Fog->SetLocalShadowReceiver(AsteroidCubeFogScope(Coverage));
+                        Material[3] = 1.0f;
+                    }
+                    else
+#endif
                     // 0x00524032..0x005240b1: past the fade start (ordered less, TEST AH,5 / JP)
                     // the alpha is ((reach - depth) / half cube) * max_alpha, clamped to max_alpha
                     // above and to 0.0f below, stored in the material; at or under 0.001f (TEST
@@ -3351,10 +3647,10 @@ namespace
 
                     // 0x005240b8..0x005241d1: blend switch, material, draw; drawn += 1.
 #ifdef FREELANCER_RP9
-                    if(dyson) visibleCubes.push_back({CubeXform,Material[3]});
+                    if(dyson || gas) visibleCubes.push_back({CubeXform,Material[3],CubeId});
                     else
 #endif
-                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc);
+                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc, CubeId);
                     ++Drawn;
                 }
             }
@@ -3387,26 +3683,46 @@ namespace
                     CmnAsteroid::compute_cube_orientation(PlayerCubeId, &Orient, Cmn->Rotations,
                                                           Freq))
                 {
-                    if (bFirst != 0 && !AsteroidUploadMesh(Field, &Desc, 0x580))
-                        return;
+                    if (bFirst != 0)
+                    {
+                        if (!gas && !AsteroidUploadMesh(Field, &Desc, 0x580))
+                            return;
+                        AsteroidBindMaterial(Field);
+                    }
                     FTransform CubeXform;
                     memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
                     CubeXform.Translation.X = PlayerPos.x;
                     CubeXform.Translation.Y = PlayerPos.y;
                     CubeXform.Translation.Z = PlayerPos.z;
-                    AsteroidBindCubeTransform(CubeXform, ViewXform);
+                    if (!gas) AsteroidBindCubeTransform(CubeXform, ViewXform);
                     Material[3] = Field->ScaleCC;
 #ifdef FREELANCER_RP9
-                    if(dyson) visibleCubes.push_back({CubeXform,Material[3]});
+                    if (rockScope.Fog)
+                        rockScope.Fog->SetLocalShadowReceiver(AsteroidCubeFogScope(255));
+                    if(dyson || gas) visibleCubes.push_back({CubeXform,Material[3],PlayerCubeId});
                     else
 #endif
-                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc);
+                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc, PlayerCubeId);
                     ++Drawn;
                 }
             }
         }
 
 #ifdef FREELANCER_RP9
+        if (gas && !visibleCubes.empty() && !G_AsteroidSkipDraw &&
+            !GasPuff::Draw(Camera, Cmn->ArchList, visibleCubes, Material))
+        {
+            // The whole field uses the native material if the volume pass is unavailable.
+            if (AsteroidUploadMesh(Field, &Desc, __LINE__))
+            {
+                for (auto const& Cube : visibleCubes)
+                {
+                    AsteroidBindCubeTransform(Cube.Transform, ViewXform);
+                    Material[3] = Cube.Alpha;
+                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc, Cube.Id);
+                }
+            }
+        }
         if(dyson && !visibleCubes.empty()) {
             // Depth first: hidden wall layers execute only the cheap depth pass.
             // This is camera depth, not a shadow map or an occlusion-history guess.
@@ -3426,7 +3742,7 @@ namespace
             if(surface) surface->SetSurfaceShader(RPSurfaceDyson,0.48f,0);
             for(const auto& cube:visibleCubes) if(cube.Alpha>=1) {
                 AsteroidBindCubeTransform(cube.Transform,ViewXform);
-                Material[3]=1;AsteroidDrawCube(Field,Material,&bBlendState,&Desc);
+                Material[3]=1;AsteroidDrawCube(Field,Material,&bBlendState,&Desc,cube.Id);
             }
             Pipe->SetRenderState(D3DRS_COLORWRITEENABLE,colourWrite);
             // Opaque depth-equal pixels alone run the relief shader. The shader
@@ -3438,7 +3754,7 @@ namespace
                 Pipe->SetRenderState(D3DRS_ZFUNC,opaque?D3DCMP_EQUAL:D3DCMP_LESSEQUAL);
                 Pipe->SetRenderState(D3DRS_ZWRITEENABLE,opaque?0:SavedE);
                 Pipe->SetRenderState(D3DRS_ALPHATESTENABLE,opaque?0:alphaTest);
-                Material[3]=cube.Alpha;AsteroidDrawCube(Field,Material,&bBlendState,&Desc);
+                Material[3]=cube.Alpha;AsteroidDrawCube(Field,Material,&bBlendState,&Desc,cube.Id);
             }
             if(surface){surface->SetSurfaceShader(RPSurfaceAuto,0,-1);surface->Release();}
             Pipe->SetRenderState(D3DRS_ZFUNC,zfunc);

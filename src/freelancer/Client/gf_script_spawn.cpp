@@ -16,6 +16,7 @@
 #include "common_csys.h"
 #include "common_fuses.h"   // PetalInterfaceDatabase::get_category
 #include "common_goods.h"   // ThornGetUser*, ThornGetRenderType, RoomData, SetpointProperties
+#include "common_id.h"
 #include "common_misc.h"    // malloc_strcpy
 #include "graphics_settings.h"
 #include "common_newchar.h" // RtcSlider::is_enabled
@@ -33,12 +34,14 @@
 #include "gf_thorn_scene.h"
 #include "gf_thorn_sound.h"
 #include "nn_arrival_text.h"
+#include "nomad_config.h"
 #include "object_prop.h"
 #include "room_control.h"
 #include "thorn_iface.h"
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 namespace
 {
@@ -60,6 +63,124 @@ namespace
     FThornEntitySnap const* EntitySnap(IScriptEngine* Engine, int Index)
     {
         return static_cast<FThornEntitySnap const*>(Engine->Slot9Entity(Index));
+    }
+
+    // A chair or camera can use the same hardpoint. Only a spawned character
+    // attached by position needs to be drawn behind the ship's canopy.
+    void MarkPilotedShips(IScriptEngine* Engine, FThornComponent** Spawned, int Count)
+    {
+        int const EventCount = static_cast<int>(Engine->Slot14EventCount());
+        for (int Index = 0; Index < EventCount; ++Index)
+        {
+            auto const* Event = static_cast<FThornEventDesc const*>(Engine->Slot15EventByIndex(Index));
+            if (!Event || Event->Type != kThornTypeAttachEntity || (Event->Flags & 2) == 0) // POSITION
+                continue;
+            auto const* Attach = reinterpret_cast<FThornAttachEventDesc const*>(Event);
+            if (Attach->TargetType != 1 || !Attach->TargetPart || _stricmp(Attach->TargetPart, "HpPilot") != 0)
+                continue;
+            if (Event->PrimaryIndex < 0 || Event->PrimaryIndex >= Count ||
+                Event->SecondaryIndex < 0 || Event->SecondaryIndex >= Count)
+                continue;
+            if (!dynamic_cast<FThornDeformable*>(Spawned[Event->PrimaryIndex]))
+                continue;
+            auto* Compound = dynamic_cast<FThornCompound*>(Spawned[Event->SecondaryIndex]);
+            if (!Compound || !Compound->bUseScene)
+                continue;
+            auto* Ship = dynamic_cast<FObjectProp*>(Compound->Object);
+            if (Ship && Ship->Type == 1)
+                Ship->bHasPilot = 1;
+        }
+    }
+
+    // A ship can override its initial pose. Otherwise the first authored wing
+    // motion supplies its starting pose, even when it begins several seconds in.
+    bool InitialWingsExtended(IScriptEngine* Engine, int Index, FAnimScriptSet const& Scripts,
+                              bool SceneExtended)
+    {
+        char const* const Wings = ThornGetUserString(Engine, Index, "wings");
+        if (Wings && _stricmp(Wings, "folded") == 0)
+            return false;
+        if (Wings && _stricmp(Wings, "extended") == 0)
+            return true;
+
+        int First = -1;
+        int const Count = static_cast<int>(Engine->Slot14EventCount());
+        for (int I = 0; I < Count; ++I)
+        {
+            auto const* Event = static_cast<FThornEventDesc const*>(Engine->Slot15EventByIndex(I));
+            if (!Event || Event->Type != kThornTypeStartMotion || Event->PrimaryIndex != Index ||
+                (First >= 0 && Event->StartMs >= First))
+                continue;
+            char const* const Name = reinterpret_cast<FThornMotionEventDesc const*>(Event)->Animation;
+            if (!Name || Scripts.Find(Name) < 0)
+                continue;
+            bool const Fold = _stricmp(Name, "Sc_extend wing") == 0;
+            if (!Fold && _stricmp(Name, "Sc_launch extend") != 0 && _stricmp(Name, "Sc_force extend") != 0)
+                continue;
+            First = Event->StartMs;
+            SceneExtended = (Event->EventFlags & 1) ? !Fold : Fold;
+        }
+        return SceneExtended;
+    }
+
+    bool SceneWingsExtended(char const* File, char const* Wings, bool Traffic)
+    {
+        if (Wings && _stricmp(Wings, "folded") == 0)
+            return false;
+        if (Wings && _stricmp(Wings, "extended") == 0)
+            return true;
+
+        // Use the THN basename so a voice or difficulty overlay keeps the same setting.
+        char Pose[16] = {};
+        if (File && *File)
+        {
+            char const* Name = File;
+            for (char const* P = File; *P; ++P)
+                if (*P == '\\' || *P == '/')
+                    Name = P + 1;
+            NomadConfigString("ThornWings", Name, "", Pose, sizeof(Pose));
+        }
+        if (!Pose[0])
+            NomadConfigString("ThornWings", Traffic ? "traffic" : "default", "extended", Pose, sizeof(Pose));
+        return _stricmp(Pose, "folded") != 0;
+    }
+
+    void BindSceneWings(FGfScript& Script, char const* SceneWings)
+    {
+        FGfScriptSequence const* const Sequence = Script.Sequence;
+        if (!Sequence || Sequence->bShipDocking || Sequence->bPropsToRoom)
+            return;
+        if (!Sequence->bLetterbox && !Sequence->bTraffic)
+            return;
+
+        bool const SceneExtended = SceneWingsExtended(Script.ScriptFile, SceneWings, Sequence->bTraffic);
+        for (int Index = 0; Index < Script.SpawnedCount; ++Index)
+        {
+            auto* Compound = dynamic_cast<FThornCompound*>(Script.Spawned[Index]);
+            if (!Compound || !Compound->Object || Compound->Instance == -1)
+                continue;
+            FAnimScriptSet* Scripts;
+            if (auto* Player = dynamic_cast<FObjectShip*>(Compound->Object))
+            {
+                Scripts = Player->BeginSceneWings();
+                if (!Scripts)
+                    continue;
+                Compound->AnimScript = reinterpret_cast<void*>(Scripts->Script);
+            }
+            else
+            {
+                auto* Prop = dynamic_cast<FObjectProp*>(Compound->Object);
+                if (!Prop || Prop->Type != 1 || !Prop->Scripts.Count)
+                    continue;
+                // Retail traffic uses a separate cinematic archetype for the Valkyrie.
+                if (Prop->ShipId == CreateID("rh_elite") || Prop->ShipId == CreateID("rtcprop_r_elite"))
+                    continue;
+                Compound->bRestoreRoomWings = !Compound->bUseScene;
+                Scripts = &Prop->Scripts;
+            }
+            bool const Extended = InitialWingsExtended(Script.Engine, Index, *Scripts, SceneExtended);
+            Scripts->SetWingPose(Compound->GetEngineInstance(), Extended);
+        }
     }
 
     // The geo facet (+0x0c) slots 3 / 4 take non-const pointers; retail hands them the
@@ -99,6 +220,7 @@ void FGfScript::Spawn()
         Spawned[Index] = nullptr;
 
     FThornComponent* LastScene = nullptr;
+    char const* SceneWings = nullptr;
     for (Index = 0; Index < Count; ++Index)
     {
         FThornEntitySnap const* const Snap = EntitySnap(Engine, Index);
@@ -132,6 +254,7 @@ void FGfScript::Spawn()
             char const* const ScenePriority = ThornGetUserString(Engine, Index, "priority");
             if (ScenePriority != nullptr)
                 Priority = MsvcrtAtoi(ScenePriority);
+            SceneWings = ThornGetUserString(Engine, Index, "wings");
             Object = SpawnScene(Snap);
             LastScene = Object; // 0x0044ef12, null or not
             break;
@@ -191,6 +314,9 @@ void FGfScript::Spawn()
             Object->SetFlags(bFlagBit1, bFlagBit2, bFog, bRunningLights); // 0x0044f05c slot 20
         Spawned[Index] = Object;
     }
+
+    BindSceneWings(*this, SceneWings);
+    MarkPilotedShips(Engine, Spawned, Count);
 
     for (Index = 0; Index < Count; ++Index)
     {

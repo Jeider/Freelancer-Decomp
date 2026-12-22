@@ -1,5 +1,6 @@
 #pragma once
 #include "dacom.h"
+#include "AsteroidFieldSurface.h"
 #include <cstring>
 
 // Port-only, optional RP9 interface (no change to any retail or RP9Ex vtable).

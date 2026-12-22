@@ -34,6 +34,10 @@
 // Compiled only with FREELANCER_RP9 (src/Directory.Build.props).
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"
+#include "nebula_shell.h"
+#include "common_timing.h"
+#include "effect_surface.h"
+#include "x86math.h"
 #include "nebula_preload.h"
 #include "runtime_hitch_log.h"
 #include "graphics_settings.h"
@@ -65,11 +69,14 @@
 #include "render/IRPSceneCapture.h"
 #include "dacom_iids.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include <map>
+#include <string>
 #include <vector>
 #include <windows.h>
 
@@ -149,7 +156,7 @@ namespace
     const int kRegAlienVeins = 109; // alien_vein_colour rgb, w alien_veins (strength)
     const int kRegAlienShape = 110; // x 1 / alien_vein_scale_m, y sharpness, z stretch, w pulse phase
     const int kRegCloudDetail = 111; // x alien_vein_density, yzw bank_rim_colour
-    const int kCompositeRegisterCount = 29; // c24/25 core haze, c26 depth, c27 ramp, c28 surface layer
+    const int kCompositeRegisterCount = 30; // c28 surface layer, c29 enclosing wall in view space
     // Shadow steps grow by this ratio (short near the sample, long toward the light).
     const double kShadowStepGrowth = 1.6;
     // Nebulae drawn per frame at most ([Nebula] max_nebulae is clamped to this).
@@ -209,6 +216,10 @@ namespace
         float Enabled;
         float MinimumQuality; // per-profile opt-in; lower settings retain all retail layers
         float RenderInExclusion; // keep the volume running across exclusion boundaries
+        float ExclusionFadeInset;    // metres before the wall where the exterior starts appearing
+        float ExclusionFadeDistance; // metres beyond the wall to reach the ordinary exterior
+        float ExclusionMist; // cloud contribution over the interior's native distance fog
+        float InteriorMist;  // [Volumetric] same blend throughout the nebula
         float ResolutionScale;
         float MaxVolumeHeight;
         float StepCount;
@@ -220,6 +231,7 @@ namespace
         float ExclusionMarchDistance; // cap beyond the clear core, 0 keeps the normal budget
         float ExclusionTransitionFraction; // fraction of clear radius used to fade the skip, 0 = legacy
         float ExclusionCoreHaze; // opacity over one clear-core radius, analytical (no noise samples)
+        float ExclusionObjectFog; // let fog_far stretch the opaque fade in a clear exclusion
         float MarchEndTransmittance;
         float AutoMarchFogDistances;
         float EdgeSoftness;
@@ -237,6 +249,7 @@ namespace
         float RheinlandClouds; // dust banks with a bright rim (nebula_rheinland.hlsl)
         float BankClouds; // folded banks lit in the local palette (nebula_banks.hlsl)
         float BankRimColour[3];
+        float BankVortex[3]; // reach (m), bend, extra light in the folds
         float FibreClouds; // edge: cloud detail as fine fibres along the flow (nebula_edge_fibre.hlsl)
         float AlienVeins; // glowing vein filaments through the gas (nebula_alien.hlsl); strength, 0 = off
         float AlienVeinColour[3];
@@ -409,6 +422,9 @@ namespace
         {"enabled", &FNebulaVolumeSettings::Enabled},
         {"minimum_quality", &FNebulaVolumeSettings::MinimumQuality},
         {"render_in_exclusion", &FNebulaVolumeSettings::RenderInExclusion},
+        {"exclusion_fade_inset", &FNebulaVolumeSettings::ExclusionFadeInset},
+        {"exclusion_fade_distance", &FNebulaVolumeSettings::ExclusionFadeDistance},
+        {"exclusion_mist", &FNebulaVolumeSettings::ExclusionMist},
         {"resolution_scale", &FNebulaVolumeSettings::ResolutionScale},
         {"max_volume_height", &FNebulaVolumeSettings::MaxVolumeHeight},
         {"step_count", &FNebulaVolumeSettings::StepCount},
@@ -420,6 +436,7 @@ namespace
         {"exclusion_march_distance", &FNebulaVolumeSettings::ExclusionMarchDistance},
         {"exclusion_transition_fraction", &FNebulaVolumeSettings::ExclusionTransitionFraction},
         {"exclusion_core_haze", &FNebulaVolumeSettings::ExclusionCoreHaze},
+        {"exclusion_object_fog", &FNebulaVolumeSettings::ExclusionObjectFog},
         {"march_end_transmittance", &FNebulaVolumeSettings::MarchEndTransmittance},
         {"auto_march_fog_distances", &FNebulaVolumeSettings::AutoMarchFogDistances},
         {"edge_softness", &FNebulaVolumeSettings::EdgeSoftness},
@@ -584,6 +601,7 @@ namespace
         {"lightning_colour", &FNebulaVolumeSettings::LightningColour},
         {"alien_vein_colour", &FNebulaVolumeSettings::AlienVeinColour},
         {"bank_rim_colour", &FNebulaVolumeSettings::BankRimColour},
+        {"bank_vortex", &FNebulaVolumeSettings::BankVortex},
     };
 
     // Tuned so that Badlands (li01_badlands_nebula: [Fog] distance 1000, near 0, dark purple;
@@ -594,6 +612,10 @@ namespace
         S.Enabled = 1.0f;
         S.MinimumQuality = 0.0f;
         S.RenderInExclusion = 1.0f;
+        S.ExclusionFadeInset = 0.0f;
+        S.ExclusionFadeDistance = 0.0f;
+        S.ExclusionMist = 0.0f;
+        S.InteriorMist = 0.0f;
         S.ResolutionScale = 0.5f;
         S.MaxVolumeHeight = 0.0f;
         S.StepCount = 96.0f;
@@ -605,6 +627,7 @@ namespace
         S.ExclusionMarchDistance = 6000.0f;
         S.ExclusionTransitionFraction = 0.2f;
         S.ExclusionCoreHaze = 0.04f;
+        S.ExclusionObjectFog = 0.0f;
         S.MarchEndTransmittance = 0.02f;
         S.AutoMarchFogDistances = 3.0f;
         S.EdgeSoftness = 0.08f;
@@ -622,6 +645,7 @@ namespace
         S.RheinlandClouds = 0.0f;
         S.BankClouds = 0.0f;
         S.BankRimColour[0] = S.BankRimColour[1] = S.BankRimColour[2] = 1.0f;
+        S.BankVortex[0] = S.BankVortex[1] = S.BankVortex[2] = 0.0f;
         S.FibreClouds = 0.0f;
         S.AlienVeins = 0.0f;
         S.AlienVeinColour[0] = 0.3f;
@@ -797,13 +821,18 @@ namespace
         void const* RingOwner; // null for ordinary nebulae; owned companion otherwise
         bool Volumetric; // authored permission in system INI [Nebula], not a visual override
         bool CameraExcluded; // refreshed before selection; also gates volume-dependent lighting
+        bool RetailObjectFog = false; // resolved once per frame, shared by mesh draws
         bool Shadows = true; // [NebulaLight] shadows, independent of volumetric
+        bool AsteroidShadows = true;
+        char ShadowLight[64] = {};
         bool ExteriorBits = false;
         bool FillSheets = false;
+        float RefractionPx = 0.f;
         float CloudColourA[3] = {-1.0f, -1.0f, -1.0f};
         float CloudColourB[3] = {-1.0f, -1.0f, -1.0f};
         float FogColour[3] = {-1.0f, -1.0f, -1.0f};
         float ExclusionDensity = -1.0f;
+        float InteriorMist = 0.0f;
         float VolumeSaturation = 1.0f;
         float Brightness = 1.0f;
         float Contrast = 1.0f;
@@ -900,6 +929,7 @@ namespace
     // The noise volume's texels, kept after the upload: the lightning places its strikes in
     // the clouds by evaluating the shader's base shape on the CPU (WorldBaseCloud).
     std::vector<unsigned long> GNoiseTexels;
+    std::future<NebulaVolume::FNoiseData> GApproachNoise;
 
     // MaxPixelShaderInstructionsExecuted of the device (QueryCaps); 65535 when it reports 0.
     float GExecutedLimit = 65535.0f;
@@ -913,6 +943,9 @@ namespace
         float SurfaceDistance;          // camera to that bound (m), 0 inside it
         float Strength;                 // range weight for sampling and lighting
         float VolumeMix;                // visual crossfade with the retail exterior
+        float InteriorWeight;           // 1 in the pocket, 0 in the unmodified exterior
+        float Wall[4];                  // enclosing effect, centre relative to camera and radius squared
+        float WallInnerRadius;
         float ExteriorAlpha;            // multiplier for the native bits and fill sheets
         float MarchCap;                 // the march length from the ray's zone entry (m)
         float AsteroidHazeReach;        // haze length to asteroid_spawn_transmittance (m)
@@ -1116,8 +1149,10 @@ namespace
             settings.Enabled=0.0f;
     }
 
-    FNebulaVolumeSettings SettingsFor(FNebulaEffect const* Nebula)
+    FNebulaVolumeSettings SettingsFor(FNebulaEffect const* Nebula, bool* RetailObjectFog = nullptr)
     {
+        if (RetailObjectFog)
+            *RetailObjectFog = false;
         FNebulaVolumeSettings Settings = GSettings;
         for (size_t Registered = 0; Registered < GNebulae.size(); ++Registered)
         {
@@ -1157,6 +1192,14 @@ namespace
                 memcpy(Settings.FogColour, Entry.FogColour, sizeof(Entry.FogColour));
             if (Entry.ExclusionDensity >= 0.0f)
                 Settings.ExclusionDensity = Entry.ExclusionDensity;
+            if (Entry.InteriorMist > 0.0f)
+            {
+                // The interior composite already includes the native distance fog.
+                Settings.InteriorMist = Entry.InteriorMist;
+                Settings.ReplaceObjectFog = 1.0f;
+                Settings.ReplaceFogOverlay = 1.0f;
+                Settings.ReplaceFillSheets = 1.0f;
+            }
             Settings.VolumeSaturation = Entry.VolumeSaturation;
             // Local scales are relative to the selected profile, including
             // profiles edited during hot reload. A value of one is neutral.
@@ -1174,11 +1217,11 @@ namespace
             if (Settings.FibreClouds > 0.5f)
                 Settings.WarpScale /= Entry.VeinFrequency;
             Settings.ObjectFogScale = Entry.ObjectFogScale;
-            // Resolve the opt-in after style/override patches, but before user
-            // quality can re-enable an excluded instance. Density still follows
-            // the authored exclusion geometry in the ray marcher.
-            if (Entry.CameraExcluded && !(Settings.RenderInExclusion > 0.5f))
+            // An explicit opt-out still takes priority over user quality.
+            if (Entry.CameraExcluded && Settings.RenderInExclusion <= 0.5f)
             {
+                if (RetailObjectFog)
+                    *RetailObjectFog = true;
                 Settings.Enabled = 0.0f;
                 return Settings;
             }
@@ -1229,6 +1272,8 @@ namespace
                 continue;
             if (Reader.is_value("exclusion_density"))
                 Entry->ExclusionDensity = Clamp(Value, 0.0f, 1.0f);
+            else if (Reader.is_value("interior_mist"))
+                Entry->InteriorMist = Clamp(Value, 0.0f, 1.0f);
             else if (Reader.is_value("saturation"))
                 Entry->VolumeSaturation = Clamp(Value, 0.0f, 1.0f);
             else if (Reader.is_value("brightness"))
@@ -1272,13 +1317,25 @@ namespace
                         Entry->ExteriorBits = true;
                     else if (Reader.is_value("fill_shape"))
                         Entry->FillSheets = true;
+                    else if (Reader.is_value("refraction_px") && Reader.get_num_parameters() == 1)
+                        Entry->RefractionPx = Clamp(Reader.get_value_float(0), 0.f, 8.f);
                 }
             }
             else if (Reader.is_header("NebulaLight"))
             {
                 while (Reader.read_value())
+                {
                     if (Reader.is_value("shadows"))
                         Entry->Shadows = Reader.get_value_bool(0);
+                    else if (Reader.is_value("asteroid_shadows"))
+                        Entry->AsteroidShadows = Reader.get_value_bool(0);
+                    else if (Reader.is_value("shadow_light") && Reader.get_num_parameters())
+                    {
+                        const char* Name = Reader.get_value_string(0);
+                        if (Name && std::strlen(Name) < sizeof(Entry->ShadowLight))
+                            strcpy_s(Entry->ShadowLight, Name);
+                    }
+                }
             }
             else if (!FoundPuff && (Reader.is_header("Clouds") || Reader.is_header("TexturePanels")))
             {
@@ -1393,21 +1450,24 @@ namespace
         return Lerp(Lerp(X00, X10, V), Lerp(X01, X11, V), W);
     }
 
-    // One jittered feature point per cell (cell units, inside its cell) for a Worley octave.
+    // Pad the periodic lattice by one cell. Each of the 64^3 samples can
+    // then read its 27 neighbours directly, even across a tile boundary.
     void BuildWorleyPoints(std::vector<float>* Points, int Period, unsigned int Seed)
     {
-        Points->resize((size_t)(Period) * Period * Period * 3);
-        for (int Z = 0; Z < Period; ++Z)
+        const int Pitch = Period + 2;
+        Points->resize(size_t(Pitch) * Pitch * Pitch * 3);
+        size_t Base = 0;
+        for (int Z = -1; Z <= Period; ++Z)
         {
-            for (int Y = 0; Y < Period; ++Y)
+            for (int Y = -1; Y <= Period; ++Y)
             {
-                for (int X = 0; X < Period; ++X)
+                for (int X = -1; X <= Period; ++X)
                 {
-                    const unsigned int H = Hash3(X, Y, Z, Seed);
-                    const size_t Base = (((size_t)(Z) * Period + Y) * Period + X) * 3;
+                    const unsigned int H = Hash3(Wrap(X, Period), Wrap(Y, Period), Wrap(Z, Period), Seed);
                     (*Points)[Base + 0] = (float)(X) + (float)(H & 0x3ffu) / 1024.0f;
                     (*Points)[Base + 1] = (float)(Y) + (float)((H >> 10) & 0x3ffu) / 1024.0f;
                     (*Points)[Base + 2] = (float)(Z) + (float)((H >> 20) & 0x3ffu) / 1024.0f;
+                    Base += 3;
                 }
             }
         }
@@ -1419,27 +1479,19 @@ namespace
         const int Ix = (int)(std::floor(Px));
         const int Iy = (int)(std::floor(Py));
         const int Iz = (int)(std::floor(Pz));
+        const int Pitch = Period + 2;
         float Best = 1.0e9f;
-        for (int Dz = -1; Dz <= 1; ++Dz)
+        for (int Dz = 0; Dz < 3; ++Dz)
         {
-            for (int Dy = -1; Dy <= 1; ++Dy)
+            for (int Dy = 0; Dy < 3; ++Dy)
             {
-                for (int Dx = -1; Dx <= 1; ++Dx)
+                const int Row = ((Iz + Dz) * Pitch + Iy + Dy) * Pitch;
+                const float* Point = Points.data() + (Row + Ix) * 3;
+                for (int Dx = 0; Dx < 3; ++Dx, Point += 3)
                 {
-                    const int Cx = Ix + Dx;
-                    const int Cy = Iy + Dy;
-                    const int Cz = Iz + Dz;
-                    const size_t Base = (((size_t)(Wrap(Cz, Period)) * Period + Wrap(Cy, Period)) *
-                                             Period +
-                                         Wrap(Cx, Period)) *
-                                        3;
-                    // The stored point sits in the wrapped cell; move it to the unwrapped one.
-                    const float Qx = Points[Base + 0] + (float)(Cx - Wrap(Cx, Period));
-                    const float Qy = Points[Base + 1] + (float)(Cy - Wrap(Cy, Period));
-                    const float Qz = Points[Base + 2] + (float)(Cz - Wrap(Cz, Period));
-                    const float Ex = Qx - Px;
-                    const float Ey = Qy - Py;
-                    const float Ez = Qz - Pz;
+                    const float Ex = Point[0] - Px;
+                    const float Ey = Point[1] - Py;
+                    const float Ez = Point[2] - Pz;
                     const float DistSq = Ex * Ex + Ey * Ey + Ez * Ez;
                     if (DistSq < Best)
                         Best = DistSq;
@@ -2214,8 +2266,9 @@ namespace
     // The camera's distance to the zone surface scaled by Scale (1 = the surface itself; the
     // drawn bound is larger, the shell's half-density surface smaller) along the line to its
     // centre, as retail measures the immersion (FNebulaEffect::Update 0x0050706b..: length -
-    // GetRadiusAlong); 0 inside.
-    double SurfaceDistance(Universe::IZone const* Zone, double const* CamPos, double Scale)
+    // GetRadiusAlong); 0 inside. Inset moves only the camera's fade boundary.
+    double SurfaceDistance(Universe::IZone const* Zone, double const* CamPos, double Scale,
+                           double Inset = 0.0)
     {
         const Vector& Pos = Zone->GetPos();
         const double Dx = CamPos[0] - (double)(Pos.x);
@@ -2228,8 +2281,35 @@ namespace
         Dir.x = (float)(Dx / Length);
         Dir.y = (float)(Dy / Length);
         Dir.z = (float)(Dz / Length);
-        const double Outside = Length - Scale * (double)(Zone->GetRadiusAlong(Dir));
+        const double Radius = Scale * (double)(Zone->GetRadiusAlong(Dir));
+        const double Outside = Length - std::fmax(0.0, Radius - Inset);
         return Outside > 0.0 ? Outside : 0.0;
+    }
+
+    float InteriorMistWeight(FNebulaEffect const* Nebula, FNebulaVolumeSettings const& S,
+                             double const* CamPos, float Immersion)
+    {
+        if (S.InteriorMist > 0.0f)
+            return Clamp(Immersion, 0.0f, 1.0f);
+
+        auto const* Manager = Nebula->ExclusionMgr;
+        if (!Manager || S.ExclusionMist <= 0.0f || S.ExclusionFadeDistance <= 0.0f ||
+            S.RenderInExclusion <= 0.5f)
+            return 0.0f;
+
+        // One continuous blend across the wall. The actual exclusion still
+        // controls the gas density and the native fog_far inside the tunnel.
+        const double Inset = std::fmax(0.0f, S.ExclusionFadeInset);
+        const double Width = Inset + S.ExclusionFadeDistance;
+        double Gap = Width;
+        for (int I = 0; I < FNebulaVolumeExclusionAccess::Count(Manager); ++I)
+        {
+            auto const* Zone = FNebulaVolumeExclusionAccess::At(Manager, I);
+            if (Zone && Zone->ZonePtr)
+                Gap = std::fmin(Gap, SurfaceDistance(Zone->ZonePtr, CamPos, 1.0, Inset));
+        }
+        const float T = (float)(1.0 - Gap / Width);
+        return T * T * (3.0f - 2.0f * T) * Clamp(Immersion, 0.0f, 1.0f);
     }
 
     float MaxZoneRadius(Universe::IZone const* Zone)
@@ -2258,14 +2338,10 @@ namespace
     float CameraGasDensity(FNebulaEffect const* Nebula, FNebulaVolumeSettings const& S,
                            FMediumParams const& Medium)
     {
-        if (!Nebula->Field24)
+        if (!Nebula->CurrentExclusion)
             return 1.0f;
-        auto const* Excl = reinterpret_cast<Exclusion::NebulaExclusionZone const*>(
-            (uintptr_t)(Nebula->Field24));
-        float Immersion = 0.0f;
-        memcpy(&Immersion, &Nebula->Field28, sizeof(float));
-        const float Scale = ExclusionInsideScale(Excl, Medium, S);
-        return 1.0f + (Scale - 1.0f) * Clamp(Immersion, 0.0f, 1.0f);
+        const float Scale = ExclusionInsideScale(Nebula->CurrentExclusion, Medium, S);
+        return 1.0f + (Scale - 1.0f) * Clamp(Nebula->ExclusionImmersion, 0.0f, 1.0f);
     }
 
     // The haze length that leaves asteroid_spawn_transmittance.
@@ -2300,7 +2376,8 @@ namespace
         double DetailCell;    // the erosion cell (m)
         double Tiles[3];      // base, detail, warp tile (m)
         double DriftSpeed;    // m/s
-        double Time;          // SecondsNow
+        double Time;
+        double VortexCentre[3], InvReach, Bend;
         double WarpAmplitude; // m
         float Billow; // 0..1, rounded cellular lobes
         float RemapLow;       // coverage threshold of the base value
@@ -2360,7 +2437,18 @@ namespace
             Out->Up[2] = 0.0;
         }
 
+        Out->InvReach = 0;
         Out->Time = Time;
+        if (S.BankClouds > 0.5f && S.BankVortex[0] > 1.0f)
+        {
+            auto const& Centre = Zone->GetPos();
+            Out->VortexCentre[0] = Centre.x;
+            Out->VortexCentre[1] = Centre.y;
+            Out->VortexCentre[2] = Centre.z;
+            Out->InvReach = 1.0 / S.BankVortex[0];
+            Out->Bend = S.BankVortex[1];
+            Out->Time = Timing::GetGlobalTime();
+        }
         Out->Billow = Clamp(S.CloudBillow, 0.0f, 1.0f);
         Out->DriftSpeed = (double)(Clouds.Drift) * (double)(S.DriftScale);
         Out->WarpAmplitude = CloudScale * (S.Warp > 0.0f ? (double)(S.Warp) : 0.0);
@@ -2435,10 +2523,44 @@ namespace
         double Noise[3];
         for (int Axis = 0; Axis < 3; ++Axis)
             Noise[Axis] = World[Axis] + Frame.Up[Axis] * Along * (Frame.Stretch - 1.0);
+        // Match BankVortex about the zone's local up axis for lightning placement.
+        if (Frame.InvReach > 0)
+        {
+            double Offset[3], Tangent[3], DistanceSq = 0;
+            for (int I = 0; I < 3; ++I)
+            {
+                Offset[I] = World[I] - Frame.VortexCentre[I];
+                DistanceSq += Offset[I]*Offset[I];
+            }
+            double const Pull = 1.0 - DistanceSq*Frame.InvReach*Frame.InvReach;
+            if (Pull > 0)
+            {
+                double const Bend = Frame.Bend*Pull*Pull;
+                for (int I = 0; I < 3; ++I)
+                {
+                    int const J = (I+1)%3, K = (I+2)%3;
+                    Tangent[I] = Frame.Up[J]*Offset[K] - Frame.Up[K]*Offset[J];
+                }
+                for (int I = 0; I < 3; ++I)
+                {
+                    int const J = (I+1)%3, K = (I+2)%3;
+                    double const Inward = Frame.Up[J]*Tangent[K] - Frame.Up[K]*Tangent[J];
+                    Noise[I] += (Tangent[I] + Bend*Inward)*(2*Bend/(1+Bend*Bend));
+                }
+            }
+        }
         float Warp[4];
         SampleNoiseVolume(NoiseTileCoordinate(Frame, 2, 0, Noise[0]),
                           NoiseTileCoordinate(Frame, 2, 1, Noise[1]),
                           NoiseTileCoordinate(Frame, 2, 2, Noise[2]), Warp);
+        if (Frame.InvReach > 0)
+        {
+            float const X = Warp[0] - 0.5f + 0.12f*(Warp[1] - 0.5f);
+            float const Y = Warp[3] - 0.5f;
+            Warp[0] = 0.5f + X + 0.4f*Y;
+            Warp[1] = 0.5f + Y;
+            Warp[2] = 0.5f + 0.6f*Y - X;
+        }
         double Warped[3];
         for (int Axis = 0; Axis < 3; ++Axis)
             Warped[Axis] = Noise[Axis] + ((double)(Warp[Axis]) - 0.5) * Frame.WarpAmplitude;
@@ -2686,25 +2808,13 @@ namespace
         double Distance; // camera to the zone's bounding sphere surface
     };
 
-    // Fills the raymarch constants (layout: nebula_volume.hlsl) of one nebula and the
-    // composite's tonemap register. bIgnoreDepth: drawn before the opaque scene (the scene
-    // depth is not looked at). Returns false when the nebula cannot be drawn.
-    bool BuildRaymarchConstants(FVolumeEntry const& Entry, ICamera* Camera, float Near, float Far,
-                                unsigned long FullWidth, unsigned long FullHeight,
-                                unsigned long LowWidth, unsigned long LowHeight, bool bIgnoreDepth,
-                                float* OutUpsampleThreshold, float* OutTonemap, bool* OutFourShadows)
+    // Both volume and exclusion shaders reconstruct the same ray from scene depth.
+    // Fill c0..c5 and return the vertical projection scale (zero on failure).
+    float NebulaCameraConstants(float* Constants, ICamera* Camera, float Near, float Far,
+                                unsigned long FullWidth, unsigned long FullHeight)
     {
-        FNebulaEffect* const Nebula = Entry.Nebula;
-        FNebulaVolumeSettings const& S = Entry.Settings;
-        Universe::IZone const* const Zone = Nebula->Zone;
-        if (Zone == nullptr || FullWidth == 0 || FullHeight == 0)
-            return false;
-        memset(GRaymarchConstants, 0, sizeof(GRaymarchConstants));
-
-        // Camera: position, view rotation (world -> game view, column-vector convention:
+        // View rotation (world -> game view, column-vector convention:
         // v = R p + T), projection as Win3DSetPerspective / RP9 SetPerspective build it.
-        float const* const CamPosF = Camera->GetPosition();
-        const double CamPos[3] = {CamPosF[0], CamPosF[1], CamPosF[2]};
         float const* const View = Camera->GetViewTransform();
         const float FovDeg = Camera->GetFovYDeg();
         const float Aspect = Camera->GetAspect();
@@ -2715,28 +2825,87 @@ namespace
         const float ProjA = (float)((double)(Far) * (double)(InvDepth));
         const float ProjB = (float)(-(double)(Far) * (double)(Near) * (double)(InvDepth));
         if (!(ScaleX != 0.0f) || !(ScaleY != 0.0f))
-            return false;
+            return 0.0f;
 
         // c0 ProjZ (A, B, C, D): depth = (A z + B) / (C z + D).
-        Set4(RaymarchRegister(0), ProjA, ProjB, 1.0f, 0.0f);
+        Set4(Constants, ProjA, ProjB, 1.0f, 0.0f);
         // c1 the camera's viewport in target UV (ViewRect: left, top, right, bottom).
         int const* const Vp = Camera->GetViewport();
         const float VpW = (float)(Vp[2] - Vp[0]);
         const float VpH = (float)(Vp[3] - Vp[1]);
         if (VpW > 0.0f && VpH > 0.0f)
-            Set4(RaymarchRegister(1), (float)(Vp[0]) / (float)(FullWidth),
+            Set4(Constants + 4, (float)(Vp[0]) / (float)(FullWidth),
                  (float)(Vp[1]) / (float)(FullHeight), VpW / (float)(FullWidth),
                  VpH / (float)(FullHeight));
         else
-            Set4(RaymarchRegister(1), 0.0f, 0.0f, 1.0f, 1.0f);
+            Set4(Constants + 4, 0.0f, 0.0f, 1.0f, 1.0f);
         // c2 1/ScaleX, 1/ScaleY, half a full-resolution texel (the depth texel the low-res
         // pixel represents, sampled at its centre -- the composite uses the same one).
-        Set4(RaymarchRegister(2), 1.0f / ScaleX, 1.0f / ScaleY, 0.5f / (float)(FullWidth),
+        Set4(Constants + 8, 1.0f / ScaleX, 1.0f / ScaleY, 0.5f / (float)(FullWidth),
              0.5f / (float)(FullHeight));
         // c3..c5 view rotation rows.
         for (int Row = 0; Row < 3; ++Row)
-            Set4(RaymarchRegister(3 + Row), View[Row * 3 + 0], View[Row * 3 + 1],
+            Set4(Constants + 4 * (3 + Row), View[Row * 3 + 0], View[Row * 3 + 1],
                  View[Row * 3 + 2], 0.0f);
+        return ScaleY;
+    }
+
+    // Fills the raymarch constants (layout: nebula_volume.hlsl) of one nebula and the
+    // composite's tonemap register. bIgnoreDepth: drawn before the opaque scene (the scene
+    // depth is not looked at). Returns false when the nebula cannot be drawn.
+    bool BuildRaymarchConstants(FVolumeEntry const& Entry, ICamera* Camera, float Near, float Far,
+                                unsigned long FullWidth, unsigned long FullHeight,
+                                unsigned long LowWidth, unsigned long LowHeight, bool bIgnoreDepth,
+                                float* OutUpsampleThreshold, float* OutTonemap, bool* OutFourShadows,
+                                bool* OutBehindWall)
+    {
+        FNebulaEffect* const Nebula = Entry.Nebula;
+        FNebulaVolumeSettings const& S = Entry.Settings;
+        Universe::IZone const* const Zone = Nebula->Zone;
+        if (Zone == nullptr || FullWidth == 0 || FullHeight == 0)
+            return false;
+        memset(GRaymarchConstants, 0, sizeof(GRaymarchConstants));
+        float const ScaleY = NebulaCameraConstants(GRaymarchConstants, Camera, Near, Far, FullWidth, FullHeight);
+        if (ScaleY == 0.0f)
+            return false;
+        const bool bShaderView = GNebulaView == 1 || GNebulaView == 2;
+        const bool InWall = Entry.Wall[3] > 0.0f;
+        FMediumParams Medium;
+        ComputeMedium(Nebula, S, &Medium);
+        const float FogNear = Medium.FogNear;
+        // Only the gas around the camera can cover nearby surfaces. Distant zones
+        // still contribute their own integrated light along the ray.
+        if (Entry.bInside && !bIgnoreDepth && !bShaderView)
+        {
+            const float Immersion = Clamp(Nebula->GetFloat294(), 0.0f, 1.0f);
+            // In a wall the two surface passes count only metres of exterior gas.
+            const float Density = InWall ? 1.0f : CameraGasDensity(Nebula, S, Medium);
+            // The controller already interpolates fog_far across the exclusion edge.
+            // Keep opaque depth and the effects it occludes visible over the same range.
+            const bool ExclusionFog = !InWall && S.ExclusionObjectFog > 0.5f && Nebula->CurrentExclusion;
+            const float Span = Entry.InteriorWeight > 0.0f || ExclusionFog
+                ? std::fmax(1.0f, Nebula->GetFloat2B0() - FogNear) : Medium.FogDistance;
+            // SetObjectFadeRange uses the same weight. The interior already
+            // closes at fog_far, so the exterior veil must fade out with it.
+            Set4(&GCompositeConstants[28 * 4], FogNear, S.ObjectFogScale / Span,
+                 Immersion * Entry.VolumeMix * Density * (1.0f - Entry.InteriorWeight), Density);
+        }
+        if (InWall)
+        {
+            float* const Wall = &GCompositeConstants[29 * 4];
+            WallInViewSpace(Entry.Wall, RaymarchRegister(3), Wall);
+            if (GNebulaView == 0 && BehindOpaqueWall(Wall, Entry.WallInnerRadius, RaymarchRegister(2)))
+            {
+                // SetObjectFadeRange still needs the camera, wall and fog.
+                // No exterior density, shadow, exclusion or light data is needed.
+                std::memcpy(&GCompositeConstants[4 * 4], RaymarchRegister(1), 8 * sizeof(float));
+                GCompositeConstants[18 * 4 + 3] = bIgnoreDepth ? 0.0f : Entry.InteriorWeight;
+                *OutBehindWall = true;
+                return true;
+            }
+        }
+        float const* const CamPosF = Camera->GetPosition();
+        const double CamPos[3] = {CamPosF[0], CamPosF[1], CamPosF[2]};
 
         // c6..c9 the nebula zone. DrawEntry sets c6.w after comparing the two passes.
         const Vector& ZonePos = Zone->GetPos();
@@ -2783,13 +2952,13 @@ namespace
         // [NebulaLight] ambient / sun_burnthrough_intensity, [Clouds].
         float FogRgb[3];
         VolumeFogColour(Nebula, S, FogRgb);
-        FMediumParams Medium;
-        ComputeMedium(Nebula, S, &Medium);
-        const float FogNear = Medium.FogNear;
         FCloudParams Clouds;
         ReadCloudParams(Nebula, FogRgb, &Clouds);
 
         // Exclusion zones: the kMaxExclusions nearest to the camera.
+        // Sample real cloud noise inside the mist instead of skipping the
+        // clear core. Authored cloud floors still override the profile.
+        const float CloudFloor = S.ExclusionDensity >= 0.0f ? S.ExclusionDensity : Entry.InteriorWeight;
         bool bExclusionSkip = false;
         float CoreDensity = 0.0f;
         FExclusionPick Picks[kMaxExclusions];
@@ -2875,7 +3044,7 @@ namespace
             // that core and spends its steps (exclusion_step_fraction of them) on the dust
             // beyond. The composite integrates the skipped haze at full resolution.
             // A partially filled core needs the same cloud samples as its surroundings.
-            if (Pick == 0 && S.ExclusionDensity <= 0.0f)
+            if (Pick == 0 && CloudFloor <= 0.0f && Entry.Wall[3] == 0.0f)
             {
                 float const* const C = RaymarchRegister(kRegExclusionCentre);
                 double Local[3];
@@ -2909,10 +3078,13 @@ namespace
             CloudSigma = 0.0f;
         else if (GNebulaView == 4)
             HazeSigma = 0.0f;
-        const bool bShaderView = GNebulaView == 1 || GNebulaView == 2;
-
         // c10 march: steps, distance cap, step distribution, jitter.
         float* const Skip = RaymarchRegister(kRegExclusionSkip);
+        // Unlike an ordinary exclusion, the wall has its own extinction and
+        // lighting. Skip the whole sphere without the native edge taper or
+        // extra core haze. Keep the exterior march budget for outward views.
+        if (InWall)
+            std::memcpy(Skip, Entry.Wall, sizeof(Entry.Wall));
         const float SkipWeight = bExclusionSkip
             ? ExclusionSkipWeight(Skip, S.ExclusionTransitionFraction) : 0.0f;
         float StepCount = bExclusionSkip
@@ -2935,15 +3107,6 @@ namespace
         const float RampLength = HasRamp ? S.FogRampDistance : FogNear;
         Set4(&GCompositeConstants[27 * 4], HasRamp ? S.FogRampStart : 0.0f,
              RampLength, RampLength > 0.0f ? 1.0f / RampLength : 0.0f, 1.0f - S.VolumeSaturation);
-        // Only the gas around the camera can cover nearby surfaces. Distant zones
-        // still contribute their own integrated light along the ray.
-        if (Entry.bInside && !bIgnoreDepth && !bShaderView)
-        {
-            const float Immersion = Clamp(Nebula->GetFloat294(), 0.0f, 1.0f);
-            const float Density = CameraGasDensity(Nebula, S, Medium);
-            Set4(&GCompositeConstants[28 * 4], FogNear, S.ObjectFogScale / Medium.FogDistance,
-                 Immersion * Entry.VolumeMix * Density, Density);
-        }
         // Shorter distance alone would keep the same GPU sample count. Reduce both
         // to retain similar sample spacing while actually lowering the work.
         if (MarchScale < 1.0f)
@@ -2972,14 +3135,16 @@ namespace
              (float)(GFramePulseTime * S.AlienVeinPulseRate));
         Set4(RaymarchRegister(kRegCloudDetail), Clamp(S.AlienVeinDensity, 0.0f, 1.0f),
              S.BankRimColour[0], S.BankRimColour[1], S.BankRimColour[2]);
-        Set4(RaymarchRegister(kRegVeins), S.VeinEmission,
-             Clamp(S.VeinPulse, 0.0f, 1.0f),
-             (float)(GFramePulseTime * S.VeinPulseRate), 0.0f);
 
         // Cloud scales, noise space, drift and coverage cut (ComputeNoiseFrame, shared with the
         // lightning placement).
         FNoiseFrame Frame;
         ComputeNoiseFrame(Nebula, S, Medium, Clouds, GFrameNoiseTime, &Frame);
+        if (Frame.InvReach > 0)
+            Set4(RaymarchRegister(kRegVeins), S.VeinEmission, S.BankVortex[1], S.BankVortex[2], (float)Frame.InvReach);
+        else
+            Set4(RaymarchRegister(kRegVeins), S.VeinEmission, Clamp(S.VeinPulse, 0.0f, 1.0f),
+                 (float)(GFramePulseTime * S.VeinPulseRate), 0.0f);
         const double DetailCell = Frame.DetailCell;
         const double CloudScale = Frame.CloudScale;
         const double DetailTile = Frame.Tiles[1];
@@ -3274,8 +3439,7 @@ namespace
              bShaderTonemap ? Exposure : 1.0f);
         // c36 low-resolution target size (jitter pattern), Reinhard white.
         const float White = S.TonemapWhite > 0.01f ? S.TonemapWhite : 0.01f;
-        Set4(RaymarchRegister(36), (float)(LowWidth), (float)(LowHeight), White,
-             S.ExclusionDensity > 0.0f ? S.ExclusionDensity : 0.0f);
+        Set4(RaymarchRegister(36), (float)(LowWidth), (float)(LowHeight), White, CloudFloor);
 
         // c77 level of detail by the distance from the camera to the ray's zone entry (none
         // from inside: the entry is the camera): start, 1 / range (0 = off), the step fraction
@@ -3300,6 +3464,7 @@ namespace
         Set4(RaymarchRegister(kRegBudget),
              S.FacetedClouds > 0.5f ? 850.0f : S.IceCrystal > 0.5f ? 600.0f :
                  (S.RheinlandClouds > 0.5f || S.BankClouds > 0.5f ? 340.0f : kExecutedPerStep) +
+                 (Frame.InvReach > 0 ? 40.0f : 0.0f) +
                  kExecutedPerLightStep * (float)(LightCount),
              kExecutedPerExclusionStep,
              GExecutedLimit - kExecutedReserve,
@@ -3559,10 +3724,13 @@ namespace
         memset(GCompositeConstants, 0, sizeof(GCompositeConstants));
         float UpsampleThreshold = 0.1f;
         bool bFourShadows = false;
+        bool bBehindWall = false;
         if (!BuildRaymarchConstants(Entry, Camera, Near, Far, FullWidth, FullHeight, LowWidth,
                                     LowHeight, bIgnoreDepth, &UpsampleThreshold,
-                                    &GCompositeConstants[12], &bFourShadows))
+                                    &GCompositeConstants[12], &bFourShadows, &bBehindWall))
             return false;
+        if (bBehindWall)
+            return true;
         float Rect[4];
         if (!VolumeScreenRect(Rect))
             return true; // nothing of the zone on screen
@@ -3584,20 +3752,23 @@ namespace
         const FNebulaVolumeSettings& S = Entry.Settings;
         const bool CloseFog = S.VisibilityFadeEnd > S.VisibilityFadeStart &&
             !(S.BackdropRadius > 1.0f) && RaymarchRegister(11)[3] < 0.5f;
+        const float Interior = !bIgnoreDepth && RaymarchRegister(11)[3] < 0.5f ? Entry.InteriorWeight : 0.0f;
         Set4(&GCompositeConstants[18 * 4], S.VisibilityFadeStart,
             CloseFog ? 1.0f / (S.VisibilityFadeEnd - S.VisibilityFadeStart) : 0.0f,
-            Entry.VolumeMix, 0.0f);
+            Entry.VolumeMix, Interior);
         memcpy(&GCompositeConstants[19 * 4], RaymarchRegister(6), sizeof(float) * 16);
         GCompositeConstants[19 * 4 + 3] = 1.0f; // real zone, excluding the thin exterior halo
         float SimpleFogRgb[3];
         VolumeFogColour(Entry.Nebula, S, SimpleFogRgb);
+        const float Mist = S.InteriorMist > 0.0f ? S.InteriorMist : S.ExclusionMist;
         Set4(&GCompositeConstants[23 * 4], SimpleFogRgb[0], SimpleFogRgb[1], SimpleFogRgb[2],
              S.IceCrystal > 0.5f ? 1.0f : 0.0f);
         // A sky ray without a haze tail contains only the marched interval.
         // Do not spread its optical depth over the whole zone when repairing a thin mesh.
         Set4(&GCompositeConstants[26 * 4], !bIgnoreDepth &&
              NebulaVolume::UsesForegroundObjectFog(Entry.Nebula) ? 1.0f : 0.0f,
-             RaymarchRegister(kRegHalo)[3], S.HazeTail > 0.5f ? 0.0f : RaymarchRegister(10)[1], 0);
+             RaymarchRegister(kRegHalo)[3], S.HazeTail > 0.5f ? 0.0f : RaymarchRegister(10)[1],
+             Interior > 0.0f ? Clamp(Mist, 0.0f, 1.0f) : 0.0f);
 
         FRPExSamplerState Point;
         Point.MinMagFilter = RPExFilterPoint;
@@ -4420,6 +4591,28 @@ namespace
     }
 }
 
+#include "nebula_shell.inl"
+
+void NebulaVolume::PrepareApproach()
+{
+    if (GApproachNoise.valid() || GNoiseVolume || !GNoiseTexels.empty() || GbNoiseFailed ||
+        !(GSettings.Enabled > 0.5f) || !RenderEx::IsAvailable())
+        return;
+    try
+    {
+        GApproachNoise = std::async(std::launch::async, [] {
+            RuntimeHitchScope Bake("preload", "approach nebula noise");
+            FNoiseData Data;
+            GenerateNoise(&Data.Base, Data.Histogram);
+            return Data;
+        });
+    }
+    catch (std::exception const&)
+    {
+        // PrepareSystem can retry at entry.
+    }
+}
+
 std::future<NebulaVolume::FNoiseData> NebulaVolume::PrepareSystem()
 {
     if (GNebulae.empty() || !(GSettings.Enabled > 0.5f) || !RenderEx::IsAvailable() ||
@@ -4458,14 +4651,19 @@ std::future<NebulaVolume::FNoiseData> NebulaVolume::PrepareSystem()
     // needs a private copy of the existing base to derive its faceted noise.
     std::future<FNoiseData> Pending;
     const bool BakeFaceted = Faceted && !GFacetedNoiseVolume && !GbFacetedNoiseFailed;
-    if (!GNoiseVolume || BakeFaceted)
+    if (!GNoiseVolume && GApproachNoise.valid() && !BakeFaceted)
+        Pending = std::move(GApproachNoise);
+    else if (!GNoiseVolume || BakeFaceted)
     {
         try
         {
-            Pending = std::async(std::launch::async, [Base = GNoiseTexels, BakeFaceted]() {
+            Pending = std::async(std::launch::async, [Base = GNoiseTexels, BakeFaceted,
+                Approach = std::move(GApproachNoise)]() mutable {
                 RuntimeHitchScope Bake("preload", "nebula CPU noise");
                 FNoiseData Data;
-                if (Base.empty())
+                if (Base.empty() && Approach.valid())
+                    Data = Approach.get();
+                else if (Base.empty())
                     GenerateNoise(&Data.Base, Data.Histogram);
                 if (BakeFaceted)
                     NebulaFacetedNoise::Generate(Base.empty() ? Data.Base : Base, &Data.Faceted);
@@ -4559,6 +4757,17 @@ void NebulaVolume::RegisterNebula(FNebulaEffect* Nebula, char const* File, bool 
     GNebulae.push_back(Entry);
 }
 
+bool NebulaVolume::ExteriorSource(FNebulaEffect const* Nebula, FExteriorSource& Source)
+{
+    for (auto const& Entry : GNebulae)
+    {
+        if (Entry.Nebula != Nebula || Entry.RingOwner) continue;
+        Source = { Entry.File, Entry.Style, Entry.RefractionPx, Entry.ExteriorBits || Entry.FillSheets };
+        return true;
+    }
+    return false;
+}
+
 bool NebulaVolume::UsesMaterialFog(FNebulaEffect const* Nebula)
 {
     if(!Nebula) return false;
@@ -4567,10 +4776,19 @@ bool NebulaVolume::UsesMaterialFog(FNebulaEffect const* Nebula)
     return false;
 }
 
+bool NebulaVolume::UsesObjectFogShape(FNebulaEffect const* Nebula)
+{
+    if (!Nebula) return false;
+    for (auto const& Entry : GNebulae)
+        if (Entry.Nebula == Nebula)
+            return !Entry.RingOwner && !Entry.RetailObjectFog;
+    return false;
+}
+
 bool NebulaVolume::UsesPaintedAsteroidFog(FNebulaEffect const* Nebula)
 {
     static const bool Enabled=NomadConfigInt("Render","nebula_asteroid_fog_paint_test",1)!=0;
-    return Enabled && UsesMaterialFog(Nebula);
+    return Enabled && UsesObjectFogShape(Nebula);
 }
 
 float NebulaVolume::SolarMaterialFogEnd(FNebulaEffect* Nebula, float const* Eye, float const* Centre)
@@ -4621,9 +4839,18 @@ bool NebulaVolume::SimplifyObjectsAt(float const* Position, bool PreviouslySimpl
         if (Entry.RingOwner || !Nebula || !Nebula->FlagLoaded || !Nebula->Zone) continue;
         double Immersion=Nebula->Zone->GetImmersion(Point);
         if (!(Immersion>0.0)) continue;
-        // Any exclusion wins over overlapping nebulae, including its soft edge.
+        // Continuous mist keeps the exterior material tiers across the wall.
+        // A clear pocket in another overlapping nebula still wins.
         auto const* Manager=Nebula->ExclusionMgr;
         int Count=Manager ? FNebulaVolumeExclusionAccess::Count(Manager) : 0;
+        if (Count > 0)
+        {
+            const auto Settings = SettingsFor(Nebula);
+            if (Settings.Enabled > 0.5f && Settings.RenderInExclusion > 0.5f &&
+                (Settings.InteriorMist > 0.0f ||
+                 (Settings.ExclusionMist > 0.0f && Settings.ExclusionFadeDistance > 0.0f)))
+                Count = 0;
+        }
         for(int i=0;i<Count;++i) {
             auto const* Exclusion=FNebulaVolumeExclusionAccess::At(Manager,i);
             if(Exclusion && Exclusion->ZonePtr && Exclusion->ZonePtr->GetImmersion(Point)>0.0)
@@ -4635,20 +4862,25 @@ bool NebulaVolume::SimplifyObjectsAt(float const* Position, bool PreviouslySimpl
     return Inside;
 }
 
-bool NebulaVolume::ShadowsDisabledAt(float const* Position)
+NebulaVolume::FLocalShadows NebulaVolume::LocalShadowsAt(float const* Position)
 {
+    FLocalShadows Result;
     if(!Position || !std::isfinite(Position[0]) || !std::isfinite(Position[1]) ||
-       !std::isfinite(Position[2])) return false;
+       !std::isfinite(Position[2])) return Result;
     Vector Point;
     Point.x=Position[0];Point.y=Position[1];Point.z=Position[2];
     for(auto const& Entry:GNebulae)
     {
         auto const* Nebula=Entry.Nebula;
-        if(Entry.Shadows || Entry.RingOwner || !Nebula || !Nebula->FlagLoaded || !Nebula->Zone)
+        if(Entry.Shadows && Entry.AsteroidShadows && !Entry.ShadowLight[0]) continue;
+        if(Entry.RingOwner || !Nebula || !Nebula->FlagLoaded || !Nebula->Zone)
             continue;
-        if(Nebula->Zone->GetImmersion(Point)>0.0) return true;
+        if(!(Nebula->Zone->GetImmersion(Point)>0.0)) continue;
+        if(!Entry.Shadows) Result.Enabled=false;
+        if(!Entry.AsteroidShadows) Result.Asteroids=false;
+        if(!Result.Light && Entry.ShadowLight[0]) Result.Light=Entry.ShadowLight;
     }
-    return false;
+    return Result;
 }
 
 void NebulaVolume::UnregisterRingVolume(void const* Owner)
@@ -4732,6 +4964,7 @@ void NebulaVolume::LoadSettings(char const* IniPath)
     ApplyUserQuality(GSettings);
     GOverrides.clear();
     GStyles.clear();
+    NebulaShell::Defaults.clear();
     GNebulaView = 0;
     GbLightningForce = false;
     GbLightningShowPositions = false;
@@ -4742,7 +4975,10 @@ void NebulaVolume::LoadSettings(char const* IniPath)
     // SettingsFor layers them after loading, independently of section and key order.
     INI_Reader Reader;
     if (IniPath == nullptr || !Reader.open(IniPath, false))
+    {
+        NebulaShell::PrepareSystem();
         return;
+    }
     while (Reader.read_header())
     {
         if (Reader.is_header("Debug"))
@@ -4761,9 +4997,15 @@ void NebulaVolume::LoadSettings(char const* IniPath)
         if (!Reader.is_header("Nebula"))
             continue;
         while (Reader.read_value())
-            ApplySettingKey(&GSettings, Reader);
+        {
+            if (Reader.is_value("exclusion_shader"))
+                NebulaShell::ReadDefault(Reader);
+            else
+                ApplySettingKey(&GSettings, Reader);
+        }
     }
     Reader.close();
+    NebulaShell::PrepareSystem();
     ApplyUserQuality(GSettings);
 
     if (!Reader.open(IniPath, false))
@@ -4820,6 +5062,8 @@ void NebulaVolume::OnProgramsReloaded()
 
 void NebulaVolume::Shutdown()
 {
+    GApproachNoise = {};
+    NebulaShell::Shutdown();
     ShutdownObjectFade();
     GDiagnosticMask = 0;
     GFrameLightingCount = 0;
@@ -4957,6 +5201,8 @@ namespace
         GAsteroidFadeEnd = 0.0f;
         GAsteroidFadeBand = 0.0f;
         GAsteroidCubeSize = 0.0f;
+        for (auto& Entry : GNebulae)
+            Entry.RetailObjectFog = false;
         (void)Enclosure; // the controller's own immersion (+0x294) says the same, per nebula
         if (Camera == nullptr || GNebulae.empty()) return;
         if (!bNebulaOption || !(GSettings.Enabled > 0.5f))
@@ -4983,7 +5229,7 @@ namespace
                 continue;
             GNebulae[Index].CameraExcluded = GNebulae[Index].Volumetric &&
                 CameraInsideNebulaExclusion(Nebula, CamPosF);
-            FNebulaVolumeSettings const& Settings = SettingsFor(Nebula);
+            FNebulaVolumeSettings const& Settings = SettingsFor(Nebula, &GNebulae[Index].RetailObjectFog);
             if (!(Settings.Enabled > 0.5f))
                 continue;
             const float VisualScale = RenderZoneScale(Nebula->Zone, Settings);
@@ -5061,6 +5307,10 @@ namespace
             Entry.SurfaceDistance = (float)(Distance);
             Entry.Strength = Strength;
             Entry.VolumeMix = Strength;
+            Set4(Entry.Wall, 0, 0, 0, 0);
+            Entry.WallInnerRadius = 0;
+            Entry.InteriorWeight = bInside && GNebulae[Index].RingOwner == nullptr
+                ? InteriorMistWeight(Nebula, Settings, CamPos, Nebula->GetFloat294()) : 0.0f;
             Entry.ExteriorAlpha = Settings.ExteriorRadiusFraction > 0.0f ? 1.0f - Strength : 1.0f;
             const FRegisteredNebula& Registered = GNebulae[Index];
             const bool HasExterior = (Registered.ExteriorBits && Settings.ReplaceExteriorBits > 0.5f) ||
@@ -5514,7 +5764,7 @@ bool NebulaVolume::ShipAuraInfo(float* OutFogRgb, float* OutImmersion, float* Ou
     if (Best == nullptr)
         return false;
     VolumeFogColour(Best->Nebula, Best->Settings, OutFogRgb);
-    *OutImmersion = BestImmersion;
+    *OutImmersion = BestImmersion * (1.0f - Best->InteriorWeight);
     *OutStrength = Best->Settings.ShipHazeAura >= 0.0f ? Best->Settings.ShipHazeAura : DefaultStrength;
     *OutSize = Best->Settings.ShipHazeAuraSize >= 0.0f ? Best->Settings.ShipHazeAuraSize : DefaultSize;
     return true;
@@ -5674,6 +5924,16 @@ float NebulaVolume::ExteriorOpacity(FNebulaEffect const* Nebula, bool FillSheet)
     return Replaced ? Entry->ExteriorAlpha : 1.0f;
 }
 
+float NebulaVolume::ExteriorFillDetail(FNebulaEffect const* Nebula)
+{
+    // A retained sheet backs the fog. Fade only its ribbons with the clouds.
+    // Replaced sheets already fade through ExteriorOpacity.
+    FVolumeEntry const* Entry = FindEntry(Nebula);
+    if (!Entry || Entry->Settings.ReplaceFillSheets > 0.5f || Entry->Settings.ReplaceExteriorBits <= 0.5f)
+        return 1.0f;
+    return Entry->ExteriorAlpha;
+}
+
 bool NebulaVolume::IsHybridCloudPass() { return GbHybridCloudPass; }
 float NebulaVolume::HybridPuffOpacity() { return GHybridPuffAlpha; }
 
@@ -5792,6 +6052,51 @@ void NebulaVolume::ClearExteriorSpheres()
     GFarSphereCount = 0;
 }
 
+float NebulaVolume::ExteriorWallVisibility(float Gap)
+{
+    if (!GController || !GController->FlagLoaded || !(GController->GetFloat294() > 0.0f))
+        return 0.0f;
+    // Match the end of the exterior object veil. The much longer march budget
+    // also covers a view across the empty pocket and is only an upper limit.
+    const float Near = std::fmax(GController->FogNear, 0.0f);
+    const float Span = std::fmax(GController->FogDistance, 0.0f);
+    float End = Near + 1.75f * Span;
+    if (GControllerMarchCap > 0.0f)
+        End = std::fmin(End, GControllerMarchCap);
+    if (!(Gap < End)) return 0.0f;
+    const float Start = std::fmin(Near + Span, End / 1.75f);
+    if (Gap <= Start) return 1.0f;
+    const float T = (End - Gap) / (End - Start);
+    return T * T * (3.0f - 2.0f * T);
+}
+
+void NebulaVolume::NoteExteriorWall(float const* Centre, float const* Eye, float Radius,
+                                    float Gap, float Visibility)
+{
+    if (Visibility >= 1.0f || !(Gap > 0.0f) || GControllerMarchCap <= Gap)
+    {
+        NoteOpaqueSphere(Centre, Radius);
+        return;
+    }
+    // Restore the gas behind the fading wall continuously. Moving the ray
+    // limit about the eye preserves its silhouette. At zero visibility even
+    // the closest ray reaches the full march budget and the limit can go away.
+    const float Scale = 1.0f + (GControllerMarchCap / Gap - 1.0f) * (1.0f - Visibility);
+    float Limit[3];
+    for (int I = 0; I < 3; ++I)
+        Limit[I] = Eye[I] + (Centre[I] - Eye[I]) * Scale;
+    NoteOpaqueSphere(Limit, Radius * Scale);
+}
+
+void NebulaVolume::NoteEnclosingWall(float const* Centre, float const* Eye, float Radius, float InnerRadius)
+{
+    auto* Entry = FindEntry(GController);
+    if (!Entry || Entry->Wall[3] >= Radius * Radius)
+        return;
+    Set4(Entry->Wall, Centre[0]-Eye[0], Centre[1]-Eye[1], Centre[2]-Eye[2], Radius*Radius);
+    Entry->WallInnerRadius = InnerRadius;
+}
+
 void NebulaVolume::NoteOpaqueSphere(float const* WorldCentre, float Radius)
 {
     if (GEntryCount == 0 || WorldCentre == nullptr || !(Radius > 0.0f))
@@ -5887,6 +6192,9 @@ void NebulaVolume::BeginObjectFade(ICamera* Camera,float Far,bool SunHalo)
     // Nothing temporary touches scene depth. The snapshot retains previously drawn
     // celestial geometry; only the following local opaque objects are absent.
     if(GObjectCapture->CaptureSceneColor(GObjectSky)!=GR_OK) return;
+    // The background revealed by fading objects must contain the same
+    // boundary and foreground clouds as the depth-clipped scene.
+    NebulaShell::Draw(GController,Camera,Far,NebulaShellPass::OuterWall);
     bool Ok=true;
     for(int I=GEntryCount-1;I>=0 && Ok;--I) {
         auto& Entry=GEntries[I];
@@ -5900,7 +6208,10 @@ void NebulaVolume::BeginObjectFade(ICamera* Camera,float Far,bool SunHalo)
         StarSphereDrawNebulaHalo(Camera,Far);
         GEntryCount=Count;
     }
-    if(Ok) Ok=GObjectCapture->CaptureSceneColor(GObjectBackground)==GR_OK;
+    if(Ok) {
+        NebulaShell::Draw(GController,Camera,Far,NebulaShellPass::InnerWall);
+        Ok=GObjectCapture->CaptureSceneColor(GObjectBackground)==GR_OK;
+    }
     const bool Restored=DrawObjectFade(GObjectSky,false);
     if(!Ok || !Restored) return;
     FRPExPassDesc Clear={GObjectVisibility,RPExPassClearColor,0xffff0000}; // visibility=1, invalid depth=0

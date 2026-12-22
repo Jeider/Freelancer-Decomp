@@ -167,11 +167,11 @@ struct FNebulaEffect : INebula
     unsigned char ShapePadding[0x18 - sizeof(FShapeDB)];
     float FrameDelta;                                // +0x1c
     Universe::IZone* Zone;                            // +0x20
-    unsigned Field24;                                // +0x24 TODO: exclusion state
-    unsigned Field28;                                // +0x28 TODO: exclusion state
-    unsigned char Flag2C;                            // +0x2c
+    Exclusion::NebulaExclusionZone* CurrentExclusion; // +0x24
+    float ExclusionImmersion;                        // +0x28
+    unsigned char HasNativeShell;                    // +0x2c
     unsigned char Pad2D[3];
-    unsigned Field30;                                // +0x30 TODO: exclusion state
+    FNebulaZoneShell* NativeShell;                   // +0x30
     Exclusion::NebulaExclusionZoneMgr* ExclusionMgr;  // +0x34
     FNebulaZoneShellMap ZoneShells;                  // +0x38
     unsigned char MapPadding[0x14 - sizeof(FNebulaZoneShellMap)];
@@ -193,6 +193,9 @@ static_assert(offsetof(FNebulaEffect, FrameDelta) == 0x1c, "FrameDelta +0x1c");
 static_assert(offsetof(FNebulaEffect, Companion) == 0xe4, "Companion +0xe4");
 static_assert(offsetof(FNebulaEffect, Clouds) == 0xf4, "Clouds list +0xf4");
 static_assert(offsetof(FNebulaEffect, Zone) == 0x20, "Zone +0x20");
+static_assert(offsetof(FNebulaEffect, CurrentExclusion) == 0x24, "CurrentExclusion +0x24");
+static_assert(offsetof(FNebulaEffect, ExclusionImmersion) == 0x28, "ExclusionImmersion +0x28");
+static_assert(offsetof(FNebulaEffect, NativeShell) == 0x30, "NativeShell +0x30");
 static_assert(offsetof(FNebulaEffect, ExclusionMgr) == 0x34, "ExclusionMgr +0x34");
 static_assert(offsetof(FNebulaEffect, ZoneShells) == 0x38, "zone_shell map +0x38");
 static_assert(offsetof(FNebulaEffect, Clouds) + offsetof(FNebulaCloudsListStorage, Sentinel) == 0xf8, "CloudsList +0xf8");
@@ -221,7 +224,8 @@ void NebulaUpdate(FNebulaEffect* Nebula, void* Camera, float Dt);
 void NebulaOrientBolts(FNebulaEffect* Nebula, float Tx, float Ty, float Tz);
 
 // FUN_005074e0 — exclusion-shell fog frustum draw (+0x5c FTexShape*)
-void NebulaUpdateBoltCamera(FNebulaEffect* Nebula, float CamX, float CamY, float CamZ);
+struct ICamera;
+void NebulaUpdateBoltCamera(FNebulaEffect* Nebula, float CamX, float CamY, float CamZ, ICamera* Camera);
 
 // FUN_00507ed0 — bolt draw (Win3D quads + Pipeline RS 0x18)
 void NebulaDrawBolts(FNebulaEffect* Nebula, void* Camera);

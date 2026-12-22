@@ -1,5 +1,6 @@
 """Exercise the production terminal query/range/service code without launching the game."""
 from pathlib import Path
+import json
 import os
 import subprocess
 import sys
@@ -23,12 +24,15 @@ def block(source, marker):
 
 def main():
     source = (ROOT / 'src/Server/cargo_route_runtime.inl').read_text()
-    parts = ['#include "cargo_route_config.h"', '#include <map>',
+    parts = ['#include "cargo_route_history.h"', '#include "trade_access.h"', '#include <map>',
              block(source, 'struct RouteOffers {') + ';',
              source[source.index('constexpr char LicenseRoute'):source.index('std::string routeDirectory(')],
              '#include "service_fixture.h"',
              (ROOT / 'src/Server/cargo_shipyard_config.inl').read_text(),
              block(source, 'std::vector<std::string> routeFiles()'),
+             block(source, 'CargoRoute::Catalog const& routeCatalog()'),
+             block(source, 'bool routeLicense('),
+             block(source, 'bool routeFriendly('),
              block(source, 'bool readSavedRoute(')]
     for signature in ('bool routeInRange(', 'void routeCloseService()', 'void routeCheckService(',
                       'bool routeResumeJump(', 'bool routeWrongCargo(', 'void routeFillManifest(', 'void routeManifest(',
@@ -40,9 +44,14 @@ def main():
                       'bool routeCanRelease(', 'void routeRestoreOriginals('):
         parts.append(block(source, signature))
     parts.append((ROOT / 'src/Server/cargo_shipyard.inl').read_text())
+    parts.append(block(source, 'void routeReset()'))
     parts.append(block(source, 'int routeQueryTerminal('))
     parts.append('int queryTerminal(CargoRoute::Packet& p) {return routeQueryTerminal(p);}')
     dispatch = block(source, 'int routeDispatch(')
+    parts.append('int issueRequest(CargoRoute::Packet& p) {auto& r=routeRuntime();using CargoRoute::Command;using CargoRoute::Result;'
+                 + block(dispatch, 'if(p.command==Command::Available)') + '\n'
+                 + block(dispatch, 'if(p.command==Command::Load)') + '\n'
+                 + block(dispatch, 'if(p.command==Command::Issue)') + 'return 0;}')
     parts.append('int shipRequest(CargoRoute::Packet& p) {auto& r=routeRuntime();using CargoRoute::Command;using CargoRoute::Result;'
                  + block(dispatch, 'if(p.command==Command::Ships ||') + 'return 0;}')
     parts.append('int routeDispatch(CargoRoute::Packet& p) {\n'
@@ -77,7 +86,8 @@ def main():
     parts.append('using FMissionScript = FMissionObject;')
     parts.append('struct RouteMission : FMissionScript { unsigned objectiveObject=0;\n' + binding + '};')
     for signature in ('Vector GetMarkerPosition(', 'void FillPathObjective(', 'bool IsAxisClose(',
-                      'bool FMissionObject::BuildPathObjectives(', 'void DestroyAndZero(', 'void BuildType56('):
+                      'bool FMissionObject::BuildPathObjectives(', 'void DestroyAndZero(',
+                      'bool FNNObjectiveNavMarker::BuildDescription(', 'void BuildType56('):
         parts.append(block(mission, signature))
     for signature in ('FmtStr::Val const* FindObjectToken(', 'IObjRW* ResolveObjectToken(',
                       'IObjRW* BestPathWaypointResolveObject(', 'bool BestPathWaypointResolvePosition('):
@@ -128,6 +138,16 @@ def main():
         (catalog / 'disabled.ini.bak').write_text(other)
         (catalog / 'broken.ini').write_text('[Route]\n')
         (catalog / 'folder.ini').mkdir()
+        generated = work / 'generated'
+        generated.mkdir()
+        source = ROOT / 'out/cargo_loading/economy/contracts/catalog.txt'
+        if source.exists():
+            (generated / 'contracts.ini').write_bytes(source.read_bytes())
+            (generated / 'route.ini').write_text(local)
+            report = json.loads(source.with_name('offers.json').read_text(encoding='utf-8'))
+            with (generated / 'expected.txt').open('w', encoding='ascii') as expected:
+                for row in report['offers']:
+                    print(row['nickname'], row['jumps'], row['stops'], row['peak'], int(row['returns']), file=expected)
         for name, args in [('compile', command), ('run', [str(work / 'check.exe'), *contracts, *sys.argv[1:]])]:
             result = subprocess.run(args, cwd=work, env=env, capture_output=True)
             (OUT / ('service_' + name + '.log')).write_bytes(result.stdout + result.stderr)

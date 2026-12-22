@@ -105,15 +105,16 @@ DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 
 Если любое из значений пусто, секция молча пропускается. Неизвестная зона пишет в лог «AsteroidField linked to missing Zone (%s)», после чего сервер разыменовывает её (поведение retail).
 
-Затем `FSrvAsteroidField::load` ([server_classes.cpp:5668](../../../src/Server/server_classes.cpp#L5668)) открывает файл поля и делает первый проход по его секции(ям) `[Field]`, читая эти ключи как **целые числа** (число разбирается как float и усекается, так что `0.5` становится 0):
+`FSrvAsteroidField::load` читает размеры поля и долю пустых кубиков из `[Field]`. При повторном проходе `CAsteroidField::load` читает флаг разрушения.
 
 | Ключ | Тип | По умолчанию | Значение | Источник |
 |---|---|---|---|---|
 | `cube_size` | int | 250 (или текущий размер поля) | Длина ребра кубика сетки. | [L5685](../../../src/Server/server_classes.cpp#L5685) |
 | `fill_dist` | int | 0 | Расстояние вокруг игрока, в пределах которого заполняются кубики. (Значение из файла применяется всегда, поэтому отсутствующий ключ даёт 0.) | [L5687](../../../src/Server/server_classes.cpp#L5687) |
-| `empty_cube_frequency` | int | 0 | Доля пустых кубиков; на сервере усекается до целого. | [L5689](../../../src/Server/server_classes.cpp#L5689) |
+| `empty_cube_frequency` | float | 0 | Для разрушаемых полей сервер сохраняет дробную долю пустых кубиков, как на клиенте. В остальных полях значение усекается до целого. | [FSrvAsteroidField::load](../../../src/Server/server_classes.cpp#L5833) |
+| `destructible` | bool | false | Включает разрушение обычных камней `[Cube]` этого поля от попаданий и взрывов, пока у них есть физическое тело. Мины и `instant_kill` исключены. | [CAsteroidField::load](../../../src/Common/common_casteroidfield.cpp#L99) |
 
-а затем перечитывает файл с начала через `CAsteroidField::load` для секций `[Cube]`, `[Exclusion Zones]` и `[LootableZone]` ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#файлы-полей-астероидов-casteroidfieldload)).
+В том же проходе Common читает секции `[Cube]`, `[Exclusion Zones]` и `[LootableZone]` ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#файлы-полей-астероидов-casteroidfieldload)).
 
 ---
 

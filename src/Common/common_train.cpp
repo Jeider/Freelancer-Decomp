@@ -648,6 +648,21 @@ bool Bounds(CObject const* o,float& radius,Vector& center) {
     }
     return true;
 }
+bool WithinHullRange(CObject const* head,Vector const& position,float range) {
+    auto it=registry().find(head);
+    if(it==registry().end() || it->second->objects[0]!=head)return false;
+    // Test the individual hulls, including welded cargo. A sphere around the
+    // whole train would send fighters away even on a clear broadside approach.
+    for(auto* part:it->second->objects) {
+        if(!part->BodyPtr)continue;
+        IVP_U_Point center;
+        part->BodyPtr->get_core_position_ws(&center);
+        const auto delta=vec(position)-vec(center);
+        const double limit=range+part->BodyPtr->get_upper_limit_radius();
+        if(delta.dot(delta)<=limit*limit)return true;
+    }
+    return false;
+}
 bool IsWagon(CObject const* o) {
     if(!trainModel(o) || o->EngineInstanceId==-1)return false;
     FEngineName name;DALib::Engine->GetInstanceName(&name,(void*)o->EngineInstanceId);

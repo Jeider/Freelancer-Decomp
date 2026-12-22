@@ -70,29 +70,12 @@ namespace RadarWireframe
         return true;
     }
 
-    struct Point { float x, y; };
-    inline bool ClipToDish(RadarProjection::Layout const& layout, float& ax, float& ay, float& bx, float& by)
+    struct Point
     {
-        double const rx = layout.radius, ry = layout.radius * layout.ellipse;
-        if (!std::isfinite(rx) || !std::isfinite(ry) || rx <= 0 || ry <= 0 ||
-            !RadarSymbols::Clip(layout, ax, ay, bx, by)) return false;
-        // Normalize the saucer ellipse to a unit circle. Clip the segment itself,
-        // so a model need not fit entirely inside the dish to remain visible.
-        double const x = (double(ax) - layout.x) / rx, y = (double(ay) - layout.y) / ry;
-        double const dx = (double(bx) - ax) / rx, dy = (double(by) - ay) / ry;
-        double const a = dx*dx + dy*dy, b = x*dx + y*dy, c = x*x + y*y - 1;
-        if (a == 0) return c <= 0;
-        double const discriminant = b*b - a*c;
-        if (discriminant < 0) return false;
-        double const root = std::sqrt(discriminant);
-        double const lo = (std::max)(0.0, (-b-root)/a);
-        double const hi = (std::min)(1.0, (-b+root)/a);
-        if (lo > hi) return false;
-        double const sx = double(bx)-ax, sy = double(by)-ay;
-        bx = float(ax + hi*sx); by = float(ay + hi*sy);
-        ax = float(ax + lo*sx); ay = float(ay + lo*sy);
-        return true;
-    }
+        float x, y;
+        double dx, dy, dz; // Player-relative metres, before the projection loses depth.
+    };
+    using RadarSymbols::ClipToDish;
 
     inline Point Project(Vec3 const& v, float const* model, Vec3 origin, float const rotation[3][3],
                          float range, RadarProjection::Layout const& layout)
@@ -109,22 +92,51 @@ namespace RadarWireframe
             for (int row = 0; row < 3; ++row) local[axis] += delta[row] * rotation[row][axis];
         double const scale = double(layout.radius) / range;
         return {float(layout.x + local[0]*scale),
-                float(layout.y + (local[2]*layout.ellipse - local[1]*layout.elevation)*scale)};
+                float(layout.y + (local[2]*layout.ellipse - local[1]*layout.elevation)*scale),
+                delta[0], delta[1], delta[2]};
+    }
+
+    // Intersect the actual edge with the range sphere. Projection is affine,
+    // so the same two fractions trim the cached screen coordinates exactly.
+    inline bool ClipToRange(Point& a, Point& b, double radiusSquared)
+    {
+        double const a2 = a.dx*a.dx + a.dy*a.dy + a.dz*a.dz;
+        double const b2 = b.dx*b.dx + b.dy*b.dy + b.dz*b.dz;
+        if (a2 <= radiusSquared && b2 <= radiusSquared) return true;
+        double const x = b.dx-a.dx, y = b.dy-a.dy, z = b.dz-a.dz;
+        double const length2 = x*x + y*y + z*z;
+        if (!(length2 > 0)) return false;
+        double const t = -(a.dx*x + a.dy*y + a.dz*z) / length2;
+        if ((t <= 0 && a2 > radiusSquared) || (t >= 1 && b2 > radiusSquared)) return false;
+        double const px = a.dx+t*x, py = a.dy+t*y, pz = a.dz+t*z;
+        double const remaining = radiusSquared - (px*px + py*py + pz*pz);
+        if (!(remaining > 0)) return false;
+        double const half = std::sqrt(remaining / length2);
+        double const lo = (std::max)(0., t-half), hi = (std::min)(1., t+half);
+        if (lo >= hi) return false;
+        double const sx = double(b.x)-a.x, sy = double(b.y)-a.y;
+        b.x = float(a.x+hi*sx); b.y = float(a.y+hi*sy);
+        a.x = float(a.x+lo*sx); a.y = float(a.y+lo*sy);
+        return true;
     }
 
     template<class DrawLine>
     unsigned Emit(Geometry const& geometry, float const* model, Vec3 origin, float const rotation[3][3],
                   float range, RadarProjection::Layout const& layout, unsigned color,
-                  std::vector<Point>& scratch, DrawLine draw)
+                  std::vector<Point>& scratch, DrawLine draw, bool limitRange = true)
     {
         if (!model || !std::isfinite(range) || range <= 0) return 0;
         scratch.clear();
         for (auto const& v : geometry.vertices) scratch.push_back(Project(v, model, origin, rotation, range, layout));
+        // The extra depth is for projected architecture only. Keep the same
+        // metres per pixel as contacts and the same screen boundary in both views.
+        double const wireRange = double(range)*1.5;
+        double const radiusSquared = wireRange*wireRange;
         unsigned emitted = 0;
         for (size_t i = 0; i + 1 < geometry.indices.size(); i += 2)
         {
             auto a = scratch[geometry.indices[i]], b = scratch[geometry.indices[i+1]];
-            // No object-centre/range rejection: a long corridor may cross the entire radar.
+            if (limitRange && !ClipToRange(a, b, radiusSquared)) continue;
             if (ClipToDish(layout, a.x, a.y, b.x, b.y))
             {
                 draw(a.x, a.y, b.x, b.y, color, 1.f);

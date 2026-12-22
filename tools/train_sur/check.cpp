@@ -7,6 +7,7 @@
 #include "../../src/IVP/ivp_compact_builder/ivp_compact_ledge.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <set>
 #include <cmath>
 #include <algorithm>
@@ -19,6 +20,7 @@ static const char* beginSurface;
 static size_t surfaceSize;
 static std::set<const void*> visited;
 static size_t hullCount, triangleCount;
+static bool allowSheets = false;
 static LONG WINAPI fault(EXCEPTION_POINTERS* e) {
     HMODULE module=nullptr; char name[MAX_PATH]={};
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -47,7 +49,9 @@ static void walk(const IVP_Compact_Ledgetree_Node* node) {
         auto* h = node->get_compact_ledge();
         need(inside(h,16) && (reinterpret_cast<uintptr_t>(h)%16)==0,"aligned hull");
         const int count = h->GetNTriangles();
-        need(count >= 4 && count < 4096 && count%2==0 && inside(h,16+count*16),"triangle count");
+        // A two-sided solar skin can have a terminal ledge with one triangle per side.
+        const bool sheet = allowSheets && !node->offset_right_node && count == 2;
+        need((sheet || count >= 4) && count < 4096 && count%2==0 && inside(h,16+count*16),"triangle count");
         std::set<unsigned> points;
         auto* first = h->GetFirstTriangle();
         for(int i=0;i<count;++i) {
@@ -104,7 +108,10 @@ int main(int argc,char** argv) {
     std::puts("ReadFile loaded");
     DALib::OpenData(".");
     need(DALib::Data!=nullptr,"DOS filesystem");
-    for(int i=1;i<argc;++i) {
+    allowSheets = std::strcmp(argv[1],"--allow-sheets")==0;
+    const int firstFile = allowSheets ? 2 : 1;
+    need(argc>firstFile,"supply SUR paths");
+    for(int i=firstFile;i<argc;++i) {
         std::map<unsigned,PhyArch::Part> parts;
         std::printf("Loading %s\n",argv[i]);
         need(PhyArch::LoadSurfaces(argv[i],parts) && !parts.empty(),"Common.dll LoadSurfaces");

@@ -28,6 +28,7 @@ enum ERPSurfaceShader : unsigned long
     RPSurfaceLairMembrane = 16, // native alpha/UVs plus animated surface sheen
     RPSurfaceBeast = 17, // single-layer static bump on BEAST's Dyson atlas; no parallax
     RPSurfaceObsidian = 18, // Badlands volcanic glass; opaque, with light-dependent glints
+    RPSurfaceLairColumn = 19, // M08, the flowing toroid inside the Lair
 };
 
 inline bool IsObsidianTexture(const char* Name)
@@ -38,7 +39,8 @@ inline bool IsObsidianTexture(const char* Name)
 
 inline bool IsNomadEnergy(unsigned long Profile)
 {
-    return Profile == RPSurfaceLairEnergy || Profile == RPSurfaceLairMembrane;
+    return Profile == RPSurfaceLairEnergy || Profile == RPSurfaceLairMembrane ||
+           Profile == RPSurfaceLairColumn;
 }
 
 inline bool IsNomadSurface(unsigned long Profile)

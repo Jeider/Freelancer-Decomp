@@ -8,6 +8,7 @@
 #include "campaign_server.h"
 #include "base_interior_profiles.h"
 #include "equipment_slots.h"
+#include "launch_equipment.h"
 #include "../include/common_server.h"
 #ifdef FREELANCER_MOD_PLUGINS
 #include "../include/nomad_config.h" // Nomad Legacy Engine mod server patches
@@ -1479,6 +1480,10 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         if ((p->ship_object_id & 0x3fffffff) != 0) return; // Already in ship
         if ((p->created_ship_id & 0x3fffffff) == 0) return; // No ship reserved
         if (ship_id != p->created_ship_id) return; // Ship ID mismatch
+        // PlayerLaunch also restores a save made in space, with no departure base.
+        if ((p->exited_base_id || p->current_base) &&
+            LaunchEquipment::Missing(session_id, p->equipment) != LaunchEquipment::Device::None)
+            return;
 
         // .text:06cefbb6 .. 06cefbcb -- FUN_06d00280 on the slot's system (+0x3e0);
         // no system, no launch. Kept at [ESP+0x34].
@@ -1774,6 +1779,28 @@ void IServerImpl::SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsi
             return;
         if (Sys == nullptr)
             return;
+        // Field rocks use static ids. For a remote beam, bind the report to
+        // the session's actual ship, system and the live collision volume.
+        // Server-simulated projectiles call StarSystem directly.
+        CObject const* Body = Obj->cobject();
+        if (Body && Body->ObjectClass == CObject::ClassAsteroid && !SinglePlayer())
+        {
+            auto const* Rock = static_cast<CAsteroid const*>(Body);
+            if (Rock->OwnerField && Rock->OwnerField->Damage && !Rock->bMine && !Rock->bInstantKill)
+            {
+                if (p->system_id != Rock->OwnerField->SystemId || p->ship_object_id != info.Field_0x04)
+                    return;
+                auto const* Ammo = Archetype::GetEquipment(info.Field_0x00);
+                if (!Ammo || Ammo->get_class_type() != Archetype::AClassMunition)
+                    return;
+                Vector Pos, Center;
+                std::memcpy(&Pos, &info.Field_0x10, sizeof(Pos));
+                float const Radius = Rock->get_physical_radius_r(Center) + 1.0f;
+                float const X = Pos.x - Center.x, Y = Pos.y - Center.y, Z = Pos.z - Center.z;
+                if (!(X * X + Y * Y + Z * Z <= Radius * Radius))
+                    return;
+            }
+        }
         Sys->munition_collision(info);
     }
 

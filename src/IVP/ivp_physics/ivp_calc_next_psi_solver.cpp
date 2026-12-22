@@ -60,6 +60,19 @@ namespace
         return std::sqrt(QuadLength(V));
     }
 
+    // Apply after forces and contacts, before deriving the movement and collision bounds.
+    void LimitLinearSpeed(Vector& Speed, float Limit)
+    {
+        double const Length = RealLength(Speed);
+        if (Length > Limit)
+        {
+            double const Scale = Limit / Length;
+            Speed.x = (float)(Speed.x * Scale);
+            Speed.y = (float)(Speed.y * Scale);
+            Speed.z = (float)(Speed.z * Scale);
+        }
+    }
+
     // FUN_0628be60 (thiscall, RET 0xc): this = A + B * Scale, each component rounded at its
     // own FSTP dword.
     void AddMultiple(Vector* Out, const Vector* A, const Vector* B, float Scale)
@@ -207,6 +220,9 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
             Core->Environment->anomaly_manager->MaxVelocityExceeded(Limits, Core, &Core->Speed);
         }
     }
+
+    if (Core->LinearSpeedLimit > 0.0f)
+        LimitLinearSpeed(Core->Speed, Core->LinearSpeedLimit);
 
     // :06351449-:06351471 -- current_speed, i_delta_time.
     Core->Margin = (float)(RealLength(Core->Speed));

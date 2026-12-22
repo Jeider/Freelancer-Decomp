@@ -53,6 +53,9 @@ void NnSystemShutdown();
 // clears it). The class is NeuroNetMissionMessage (nn_mission_message.h).
 extern WinControl* G_NnMissionMessage;
 
+// Mission pop-ups sit over the flight HUD. They still own input via G_bNnScreenUp.
+bool NnScreenHidesFlightHud();
+
 // FUN_0048a130 (cdecl) -- with a NeuroNetMissionMessage window: DAT_0067dcc8 = 0 and the
 // window's subtree deleted (FUN_0043d2a0 per child, slot 10, deleting dtor).
 void NnMissionMessageDestroy();

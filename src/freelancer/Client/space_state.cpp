@@ -64,6 +64,7 @@
 #include "star_sys.h"
 #include "tradelane_fx.h"
 #include "win3d.h"                  // Win3DDrawAll (FUN_0059e300)
+#include "runtime_hitch_log.h"
 #include "win3d_renderables.h"
 #include "common_animdb.h"
 #include "common_iface.h"
@@ -744,6 +745,7 @@ void EnterBaseFromDock(unsigned const* BaseId)
 
 void SetPendingJumpSystem(unsigned const* SystemId, bool bFlag)
 {
+    StarSysPrepareDestination(*SystemId);
     // FUN_00548ed0 (cdecl): DAT_0067977c = *SystemId (no null test), DAT_00679780 = the byte
     // argument zero-extended (MOVZX).
     G_PendingJumpSystem = *SystemId;
@@ -1168,7 +1170,10 @@ int UpdateSpaceState(SpaceApp* State, float DeltaSeconds)
         Win3DImmedBatchFlushAll();    // FUN_005a2a20
         ButtonMontageFlushBatch();    // FUN_00559c20
         UiOverlayPrepPipeline();      // FUN_00417f10
-        Win3DDrawAll();               // FUN_0059e300 (NN_Pause is one of its roots)
+        {
+            RuntimeHitchScope Hitch("render_phase", "space HUD");
+            Win3DDrawAll();           // FUN_0059e300 (NN_Pause is one of its roots)
+        }
 
         // 0x0054b128..0x0054b158: with Dt > 0 (FCOMP 0.0f / TEST AH,0x41 / JNZ) and the server
         // tick not paused (FUN_0042d730), the fade: FUN_00412360(Dt), FUN_00412430(camera).

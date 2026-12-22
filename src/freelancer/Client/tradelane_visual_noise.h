@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 
 constexpr unsigned TradeLaneNoiseSize = 64;
 
@@ -65,4 +66,16 @@ inline void BuildTradeLaneNoise(std::uint32_t* Texels)
                 Texels[(Z * TradeLaneNoiseSize + Y) * TradeLaneNoiseSize + X] =
                     (Byte(A) << 24) | (Byte(R) << 16) | (Byte(G) << 8) | Byte(B);
             }
+}
+
+// All systems use the same seed. Only the immutable 1 MiB CPU field is
+// shared. Every renderer still owns its device texture and reset lifecycle.
+inline std::vector<std::uint32_t> const& TradeLaneNoiseTexels()
+{
+    static auto const Data = [] {
+        std::vector<std::uint32_t> Texels(TradeLaneNoiseSize * TradeLaneNoiseSize * TradeLaneNoiseSize);
+        BuildTradeLaneNoise(Texels.data());
+        return Texels;
+    }();
+    return Data;
 }

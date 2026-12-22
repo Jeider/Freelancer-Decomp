@@ -1,10 +1,14 @@
 // Port radar with vector geometry extracted from the Beta radar ring.
 #include "hud_radar.h"
+#include "runtime_hitch_log.h"
 #include "native_subtitles.h"
 #include "radar_projection.h"
 #include "radar_frame.h"
 #include "radar_contacts.h"
 #include "radar_symbols.h"
+#include "radar_danger.h"
+#include "player_spawn.h"
+#include "missile_marks.h"
 #include "hud_status_core.h"
 #include "globals.h"
 #include "input_manager.h"
@@ -36,6 +40,7 @@
 #include <cmath>
 #include <cstring>
 #include "radar_wireframe.h"
+#include "radar_passages.h"
 
 namespace
 {
@@ -66,7 +71,8 @@ namespace
             SensorDetection::IsValuable(contact->cobject());
     }
 
-    bool MiningInRange(IObjRW* contact,CEScanner const* scanner,Vector const& origin,float range)
+    bool MiningInRange(IObjRW* contact,CEScanner const* scanner,Vector const& origin,float range,
+                       SensorDetection::Radar const& radar)
     {
         auto const* arch=contact ? SolarArch(contact->cobject()) : nullptr;
         if(!arch || arch->bRadarHidden ||
@@ -75,8 +81,7 @@ namespace
         if (!arch->bRadarMining) return false;
         // Unlike the shared CEScanner filter this deliberately accepts explicitly
         // tagged NON_TARGETABLE solars. Detection distance/interference still apply.
-        float const interference=contact->get_scanner_interference();
-        float const detection=(1.f-interference)*scanner->ScannerArch()->RadarRange;
+        float const detection=radar.AtTarget(contact->get_scanner_interference());
         if(!std::isfinite(detection) || detection<=0) return false;
         double const reach=(std::min)(range,detection);
         Vector const& pos=contact->get_position();
@@ -91,19 +96,40 @@ namespace
         bool selected;
         RadarSymbols::Kind kind;
         float physicalRadius;
-        bool incoming = false;
-        bool hostile = false;
-        unsigned id = 0;
+        bool incoming;
+        bool hostile;
+        unsigned id;
+        bool marked;
+        RadarProjection::Direction direction;
     };
 
     bool BlipBefore(Blip const& a,Blip const& b)
     {
         if(a.incoming!=b.incoming) return a.incoming;
+        if(a.marked!=b.marked) return a.marked;
         if(a.selected!=b.selected) return a.selected;
         return a.point.distanceSquared<b.point.distanceSquared;
     }
 
-    bool MissileBlip(IObjRW* contact,IObjDB* db,CEScanner const* scanner,IObjRW* player,
+    bool IsRadarTorpedo(Archetype::Munition const* ammo)
+    {
+        if (!ammo) return false;
+        if (ammo->HpType == HpTypeTorpedo || ammo->HpType == HpTypeTorpedoSpecial1 ||
+            ammo->HpType == HpTypeTorpedoSpecial2) return true;
+
+        // The gunboat and player torpedoes also use hp_gun. They share the
+        // torpedoes model directory, even when mission marking is switched off.
+        char const* path = ammo->DaArchetype.Value;
+        if (!path) return false;
+        for (auto p = path; *p; ++p)
+        {
+            if (p != path && p[-1] != '\\' && p[-1] != '/') continue;
+            if (!_strnicmp(p, "torpedoes", 9) && (p[9] == '\\' || p[9] == '/')) return true;
+        }
+        return false;
+    }
+
+    bool MissileBlip(IObjRW* contact,IObjDB* db,SensorDetection::Radar const& radar,IObjRW* player,
                      IObjRW* selected,float range,RadarProjection::Layout const& layout,float phase,Blip& blip)
     {
         auto const* object=contact ? contact->cobject() : nullptr;
@@ -111,7 +137,7 @@ namespace
            !contact->is_targetable()) return false;
         auto const* missile=static_cast<CGuided const*>(object);
         if(!missile->is_alive()) return false;
-        float const detection=(1.f-contact->get_scanner_interference())*scanner->ScannerArch()->RadarRange;
+        float const detection=radar.AtTarget(contact->get_scanner_interference());
         if(!std::isfinite(detection)||detection<=0) return false;
         auto const& transform=player->get_transform();
         auto const& position=contact->get_position();
@@ -122,18 +148,38 @@ namespace
             transform.Rotation.E,range,layout,point) ||
             point.distanceSquared>double(detection)*detection) return false;
         IObjRW* target=nullptr;
-        bool const incoming=contact->get_target(target)==0 && target && target->get_id()==player->get_id();
+        if (contact->get_target(target) != 0) target = nullptr;
+        bool const incoming=target && target->get_id()==player->get_id();
         unsigned const ownerId=missile->get_owner();
         int const attitude=ownerId==player->get_id() ? 1 : GetAttitudeClass(player,db->FindById(&ownerId));
         blip={point,RadarSymbols::MissileColor(attitude,incoming,phase),contact==selected,
-              RadarSymbols::Kind::Missile,0,incoming,incoming || attitude == -1};
+              RadarSymbols::Kind::Missile,0,incoming,incoming || attitude == -1,0,false,{}};
+        blip.marked = IsAutoMarkedMissile(contact);
+        if (blip.marked && !incoming)
+            blip.color = 0xffe35bu;
+        if (IsRadarTorpedo(missile->munitionarch()))
+        {
+            blip.kind = RadarSymbols::Kind::Torpedo;
+            if (target && !target->is_dying())
+            {
+                auto const& aim = target->get_position();
+                blip.direction = RadarProjection::ProjectDirection(
+                    {aim.x-position.x, aim.y-position.y, aim.z-position.z}, transform.Rotation.E, layout);
+            }
+            if (blip.direction.x == 0 && blip.direction.y == 0)
+            {
+                auto const velocity = contact->get_velocity();
+                blip.direction = RadarProjection::ProjectDirection(
+                    {velocity.x, velocity.y, velocity.z}, transform.Rotation.E, layout);
+            }
+        }
         return true;
     }
 
-    int CollectMissiles(IObjDB* db,CEScanner const* scanner,IObjRW* player,IObjRW* selected,
+    int CollectMissiles(IObjDB* db,SensorDetection::Radar const& radar,IObjRW* player,IObjRW* selected,
                         float range,RadarProjection::Layout const& layout,float phase,Blip* blips,int capacity)
     {
-        if(!db || !scanner || range<=0 || capacity<=0) return 0;
+        if(!db || radar.range<=0 || range<=0 || capacity<=0) return 0;
         // A dedicated walk avoids the shared 256-contact cache hiding incoming missiles.
         // Keep only the best `capacity` contacts, with bounded storage even in large battles.
         struct {void* cursor;void* head;unsigned mask;} iter={nullptr,nullptr,RadarSymbols::MissileMask};
@@ -141,7 +187,7 @@ namespace
         for(auto* contact=db->GetNext(&iter);contact;contact=db->GetNext(&iter))
         {
             Blip blip;
-            if(!MissileBlip(contact,db,scanner,player,selected,range,layout,phase,blip)) continue;
+            if(!MissileBlip(contact,db,radar,player,selected,range,layout,phase,blip)) continue;
             if(used<capacity)
             {
                 blips[used++]=blip;
@@ -157,16 +203,31 @@ namespace
         return used;
     }
 
-    int CollectContacts(IObjRW* player, CShip const* ship, CEScanner* scanner, float range,
-                        RadarProjection::Layout const& layout, bool showSolars, int maxContacts,
-                        float missileBlinkPhase, Blip* blips)
+    struct MissionRadarFilter : ScanList::Filter
     {
+        IObjRW* player;
+        SensorDetection::Radar const& radar;
+
+        MissionRadarFilter(IObjRW* player, SensorDetection::Radar const& radar)
+            : player(player), radar(radar) {}
+
+        bool add_obj(IObjRW* contact) override
+        {
+            if (!contact || contact->get_id()==player->get_id() ||
+                !contact->is_targetable() || contact->is_dying()) return false;
+            float const reach=radar.AtTarget(contact->get_scanner_interference());
+            return SensorDetection::InRange(player->get_position(),contact->get_position(),reach);
+        }
+    };
+
+    int CollectContacts(IObjRW* player, CShip const* ship, CEScanner* scanner, float displayRange,
+                        RadarProjection::Layout layout, bool showSolars, int maxContacts,
+                        float missileBlinkPhase, Blip* blips, MissionRadar::View const& mission)
+    {
+        SensorDetection::Radar const radar(scanner, mission.detection);
+        float const range = RadarDanger::ScanRange(radar.range, displayRange, layout);
+        if (range <= 0) return 0;
         unsigned const mask = RadarSymbols::ShipMask | RadarSymbols::LootMask | (showSolars ? RadarSymbols::SolarMask : 0);
-        // Add only the requested types to the native cache. Never clear it: other
-        // HUD consumers share it. Its own filter applies scanner interference.
-        if (scanner && range > 0) scanner->scan_for_types(mask);
-        ScanList const* const scans = scanner && range > 0 ? &scanner->Scans : nullptr;
-        int const count = scans ? (std::max)(0, (std::min)(256, scans->Count)) : 0;
         int used = 0;
         IObjRW* selected = nullptr;
         player->get_target(selected);
@@ -176,6 +237,8 @@ namespace
         {
             if (!contact || IsParentedSolar(contact->cobject()))
                 return;
+            for (auto const& zone : mission.contacts)
+                if (contact->get_id() == zone.id) return;
             auto const* solar=SolarArch(contact->cobject());
             if(solar && (solar->GetRadarWireframe() || solar->bRadarHidden || (!mining && solar->bRadarMining))) return;
             bool const valuable = ValuableInRange(contact,scanner,transform.Translation,range);
@@ -208,10 +271,26 @@ namespace
             // Match native HUD: the contact's attitude towards the player matters.
             int const attitude = mining ? 0 : GetAttitudeClass(player, contact);
             unsigned const color = RadarSymbols::ContactColor(kind,attitude);
-            blips[used++] = {point, color, contact == selected, kind,physicalRadius,false,attitude == -1,contact->get_id()};
+            blips[used++] = {point, color, contact == selected, kind,physicalRadius,false,attitude == -1,contact->get_id(),false,{}};
         };
-        for (int i = 0; i < count; ++i)
-            append(ObjRwFromWatchable(const_cast<Watchable*>(scans->Entries[i].target())),false);
+        auto appendScan=[&](ScanList const& scans)
+        {
+            for (int i=0; i<scans.Count && i<256; ++i)
+                append(ObjRwFromWatchable(const_cast<Watchable*>(scans.Entries[i].target())),false);
+        };
+        if (mission.detection > 0 && ship->ObjectDb)
+        {
+            // Keep mission-only contacts out of the scanner cache shared by other HUDs.
+            MissionRadarFilter filter(player,radar);
+            ScanList scan;
+            scan.add_in_range(transform.Translation,range,ship->ObjectDb,mask,&filter);
+            appendScan(scan);
+        }
+        else
+        {
+            scanner->scan_for_types(mask);
+            appendScan(scanner->Scans);
+        }
         if(showSolars && range>0 && ship->ObjectDb)
         {
             auto* bucket=static_cast<ISpatialPartition*>(ship->ObjectDb->GetBucket(0xfdffu));
@@ -226,13 +305,36 @@ namespace
                     for(unsigned i=0;i<(std::min)(query.Count,query.Capacity);++i)
                     {
                         auto* contact=static_cast<IObjRW*>(query.Items[i]);
-                        if(MiningInRange(contact,scanner,sphere.Center,range)) append(contact,true);
+                        if(MiningInRange(contact,scanner,sphere.Center,range,radar)) append(contact,true);
                     }
             }
         }
-        used+=CollectMissiles(ship->ObjectDb,scanner,player,selected,range,layout,missileBlinkPhase,
+        used+=CollectMissiles(ship->ObjectDb,radar,player,selected,range,layout,missileBlinkPhase,
                               blips+used,maxContacts);
         return used;
+    }
+
+    float DisplayRange(CEScanner const* scanner, MissionRadar::View const& mission, float factor)
+    {
+        if (mission.range > 0) return RadarProjection::EffectiveRange(mission.range, factor);
+        return scanner && scanner->IsFunctioning() ? RadarProjection::EffectiveRange(scanner->GetRadarRange(),factor) : 0;
+    }
+
+    std::vector<RadarDanger::Zone> ProjectZones(IObjRW* player, MissionRadar::View const& mission,
+                                                float range, RadarProjection::Layout const& layout)
+    {
+        std::vector<RadarDanger::Zone> zones;
+        if (mission.contacts.empty()) return zones;
+        auto const& transform = player->get_transform();
+        auto const& p = transform.Translation;
+        zones.reserve(mission.contacts.size());
+        for (auto const& contact : mission.contacts)
+        {
+            RadarDanger::Zone zone;
+            if (RadarDanger::Project(contact,{p.x,p.y,p.z},transform.Rotation.E,range,layout,zone))
+                zones.push_back(zone);
+        }
+        return zones;
     }
 
     void Line(float ax, float ay, float bx, float by, unsigned color, float width = 1.0f)
@@ -247,7 +349,8 @@ namespace
 
     void DrawBlip(Blip const& b, float alpha, float size,float range,RadarProjection::Layout const& layout)
     {
-        RadarSymbols::Emit(b.point,b.kind,b.physicalRadius,range,layout,b.color,b.selected,alpha,size,Line);
+        if (b.marked) size *= 1.7f;
+        RadarSymbols::Emit(b.point,b.kind,b.physicalRadius,range,layout,b.color,b.selected,alpha,size,Line,b.direction);
     }
 }
 
@@ -324,29 +427,32 @@ bool HUD_Radar::Init()
     // HUDItem::Render remains a no-op; no immediate early-camera flush occurs.
     if (!Win3D::Create(nullptr, nullptr)) return false;
     float const zero[3] = {}, half[3] = {.022f,.022f,0};
+    float const rangeHalf[3] = {RadarProjection::RangeButtonHalfWidth,.022f,0};
     background=CreateStaticControl("RadarBackground", "Interface\\HUD\\HUD_radar_background.3db",
         zero,nullptr,zero,0,0,0,1,0,0,1,0,0,0,zero);
     if (!background || !ClientMeshHolderHasInstance(&background->MeshHolder)) return false;
     background->Flags &= ~kWin3DPickable;
-    char const* const paths[] = {"Interface\\HUD\\HUD_radar_zoomin.3db",
-                                "Interface\\HUD\\HUD_radar_zoomout.3db",
+    char const* const paths[] = {"Interface\\HUD\\HUD_radar_range1.3db",
+                                "Interface\\HUD\\HUD_radar_range2.3db",
+                                "Interface\\HUD\\HUD_radar_range3.3db",
                                 "Interface\\HUD\\HUD_radar.3db",
                                 "Interface\\HUD\\HUD_target_view1.3db",
                                 "Interface\\HUD\\HUD_target_view2.3db"};
-    char const* const names[] = {"RadarZoomIn", "RadarZoomOut", "RadarToggle", "RadarProjection1", "RadarProjection2"};
-    int const tips[] = {0x4d5, 0x4d6, 1444, HudIds::TargetVanilla, HudIds::TargetTop};
-    for (int i=0;i<5;++i)
+    char const* const names[] = {"RadarRange1", "RadarRange2", "RadarRange3", "RadarToggle", "RadarProjection1", "RadarProjection2"};
+    int const tips[] = {0, 0, 0, 1444, HudIds::TargetVanilla, HudIds::TargetTop};
+    for (int i=0;i<6;++i)
     {
         auto* control = CreateButtonControl(names[i],
-            paths[i], nullptr, "ui_select_item", nullptr, zero, nullptr, half,
+            paths[i], nullptr, "ui_select_item", nullptr, zero, nullptr, i<3 ? rangeHalf : half,
             0, 0, 0, 0, tips[i], 0, 0);
         if (!control) return false;
-        if (i<2) zoomButtons[i]=control; else if(i==2) toggleButton=control; else projectionButtons[i-3]=control;
+        if (i<3) rangeButtons[i]=control;
+        else if(i==3) toggleButton=control;
+        else projectionButtons[i-4]=control;
         auto* button = static_cast<NnButtonControl*>(control);
-        // Use the real NavMap +/- meshes, with independent transforms and native input.
         button->SetMesh(paths[i], nullptr);
         button->MontageTile = nullptr;
-        if (i>=3) button->SetProperty(0x36,0,0);
+        if (i!=3) button->SetProperty(0x36,0,0);
         if (ClientMeshHolderHasInstance(&button->MeshHolder))
         {
             float extent=0, origin[3]={};
@@ -366,7 +472,8 @@ bool HUD_Radar::Init()
 
 bool HUD_Radar::IsOpen() const
 {
-    return GetSavedRadarEnabled() || (GetSavedRadarAutoMode() && autoState.Open());
+    return GetSavedRadarEnabled() ||
+        (autoRevision == GetGameSessionLoadRevision() && GetSavedRadarAutoMode() && autoState.Open());
 }
 
 void HUD_Radar::UpdateAutoVisibility(float dt)
@@ -374,6 +481,7 @@ void HUD_Radar::UpdateAutoVisibility(float dt)
     unsigned const mode = GetSavedRadarAutoMode(), revision = GetGameSessionLoadRevision();
     if (mode != autoMode || revision != autoRevision)
     {
+        if (revision != autoRevision) deployment = {};
         autoMode = mode; autoRevision = revision;
         autoState = {}; autoPoll = 0;
     }
@@ -395,12 +503,18 @@ void HUD_Radar::UpdateAutoVisibility(float dt)
         {
             auto const* ship = static_cast<CShip const*>(object);
             auto* scanner = CEScanner::cast(const_cast<CEquip*>(ship->EquipManager.FindFirst(EquipTypeScanner)));
-            float const range = scanner && scanner->IsFunctioning() ?
-                RadarProjection::EffectiveRange(scanner->GetRadarRange(),ranges[GetSavedRadarRange(defaultRangeIndex)]) : 0;
+            float const range = DisplayRange(scanner,missionRadar,ranges[rangeIndex]);
+            autoState.match = !ProjectZones(player,missionRadar,range,layout).empty();
             Blip blips[256+0x800+256];
-            int const count = CollectContacts(player,ship,scanner,range,layout,showSolars,maxContacts,missileBlinkPhase,blips);
+            int const count = CollectContacts(player,ship,scanner,range,layout,showSolars,maxContacts,missileBlinkPhase,blips,missionRadar);
             for (int i=0; i<count; ++i)
-                if (mode == 1 || blips[i].hostile) { autoState.match = true; break; }
+                if (mode == 1 || blips[i].hostile || blips[i].marked) { autoState.match = true; break; }
+            // A manual close lasts through a reload until the contacts clear.
+            if (GetSavedRadarSuppressed())
+            {
+                if (autoState.match) autoState.Close();
+                else if (range > 0) SetSavedRadarEnabled(false);
+            }
         }
     }
     autoState.Step(dt);
@@ -410,15 +524,21 @@ void HUD_Radar::Update()
 {
     if (IsSpaceInitInProgress() || WireframeLayer.system != StarSysGetActiveSystemId()) WireframeLayer.Clear();
     float const dt=static_cast<float>(GetClientFrameTimeCapped());
+    auto* player=static_cast<IObjRW*>(GetPlayerObjRW());
+    auto const* object=player && player!=reinterpret_cast<IObjRW*>(static_cast<intptr_t>(-0xc))
+        ? player->cobject() : nullptr;
+    float const previousRange = missionRadar.range;
+    MissionRadar::Read(GetPlayerConnectionId(), object ? player->get_id() : 0, StarSysGetActiveSystemId(), missionRadar);
+    if (missionRadar.range <= 0)
+        rangeIndex = static_cast<int>(GetSavedRadarRange(defaultRangeIndex));
+    else if (missionRadar.range != previousRange || autoRevision != GetGameSessionLoadRevision())
+        rangeIndex = 2;
     UpdateAutoVisibility(dt);
     deployment.Step(IsOpen(), dt);
     bool const running=deployment.Running(IsOpen());
     if(std::isfinite(dt) && dt>0) missileBlinkPhase=std::fmod(missileBlinkPhase+dt,.5f);
     if (running) sweepAngle = std::fmod(sweepAngle + sweepSpeed * 0.01745329252f *
                          dt, 6.28318530718f);
-    auto* player=static_cast<IObjRW*>(GetPlayerObjRW());
-    auto const* object=player && player!=reinterpret_cast<IObjRW*>(static_cast<intptr_t>(-0xc))
-        ? player->cobject() : nullptr;
     if (running && object && (object->ObjectClass & CObject::ClassShip)==CObject::ClassShip && !IsSpaceInitInProgress())
     {
         unsigned const system=StarSysGetActiveSystemId();
@@ -447,14 +567,14 @@ void HUD_Radar::Update()
 bool HUD_Radar::CanShow() const
 {
     return enabled && GetGameOption(kGameOptInterfaceGroup) && GetGameOption(kGameOptHud) &&
-        !G_bNnScreenUp && !IsLetterboxVisible() && !IsSpaceInitInProgress() &&
+        !NnScreenHidesFlightHud() && !IsLetterboxVisible() && !IsSpaceInitInProgress() &&
         GetClientMouseCursorDrawFlag() && GetPlayerObjRW();
 }
 
 void HUD_Radar::UpdateButtons()
 {
     // Re-read after loading another save even if this HUD instance survived.
-    rangeIndex = static_cast<int>(GetSavedRadarRange(defaultRangeIndex));
+    if (missionRadar.range <= 0) rangeIndex = static_cast<int>(GetSavedRadarRange(defaultRangeIndex));
     auto* camera = Win3DGetCamera();
     RadarProjection::Layout layout = {};
     auto const* view = camera ? camera->GetViewport() : nullptr;
@@ -465,10 +585,10 @@ void HUD_Radar::UpdateButtons()
     if (visible) deployment.Apply(layout, view[3]);
     if(toggleButton)
     {
-        toggleButton->SetProperty(1,visible ? 0 : 1,0);
+        HudShowPanelButton(toggleButton, visible);
         toggleButton->SetProperty(0xc,on ? 1 : 0,0);
         // In the gap between Targeting and HUD_Core's 100% indicator.
-        toggleButton->SetOffset(-.195f,-.37f,0);
+        toggleButton->SetOffset(-.189f,-.37f,0);
     }
     if (background)
     {
@@ -483,16 +603,14 @@ void HUD_Radar::UpdateButtons()
                                   (layout.y-camera->ScreenCenterY)/camera->YScale,-1.0f);
         }
     }
-    for(int i=0;i<2;++i)
+    for(int i=0;i<3;++i)
     {
-        auto* button = static_cast<NnButtonControl*>(zoomButtons[i]);
+        auto* button = rangeButtons[i];
         if (!button) continue;
-        button->SetProperty(1,visible && deployment.Running(on) ? 0 : 1,0);
-        bool const usable = RadarProjection::ZoomIndex(rangeIndex,i==0)!=rangeIndex;
-        button->SetFlags331(static_cast<unsigned char>((button->GetFlags331() & ~2u) | (usable ? 2u : 0u)));
+        HudShowPanelButton(button, visible && deployment.Running(on));
+        button->SetProperty(0xc,rangeIndex==i,0);
         if (!visible) continue;
-        float const spacing=camera->XScale*.045f;
-        float const x=layout.x+layout.radius*(layout.topDown ? 1.26f : .63f)+(i==1 ? spacing : 0);
+        float const x=RadarProjection::RangeButtonX(layout,camera->XScale,i);
         float const y=layout.y+layout.radius*(layout.topDown ? .55f : layout.ellipse);
         button->SetOffset((x-camera->ScreenCenterX)/camera->XScale,
                           (y-camera->ScreenCenterY)/camera->YScale,0);
@@ -501,7 +619,7 @@ void HUD_Radar::UpdateButtons()
     {
         auto* button=projectionButtons[i];
         if (!button) continue;
-        button->SetProperty(1,visible && deployment.Running(on) ? 0 : 1,0);
+        HudShowPanelButton(button, visible && deployment.Running(on));
         button->SetProperty(0xc,GetSavedRadarTopView()==(i==1) ? 1 : 0,0);
         if (!visible) continue;
         // Keep compact-view controls beside the circle, above HUD_Core's bars.
@@ -518,10 +636,9 @@ intptr_t HUD_Radar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         if (a && a==reinterpret_cast<uintptr_t>(toggleButton))
         {
-            SetSavedRadarRange(static_cast<unsigned>(rangeIndex));
             bool const open = IsOpen();
             if (open) autoState.Close();
-            SetSavedRadarEnabled(!open);
+            SetSavedRadarEnabled(!open, open && GetSavedRadarAutoMode() != 0);
             UpdateButtons();
             return 1;
         }
@@ -534,16 +651,16 @@ intptr_t HUD_Radar::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     UpdateButtons();
                     return 1;
                 }
+            for (int i=0;i<3;++i)
+                if (a && a==reinterpret_cast<uintptr_t>(rangeButtons[i]))
+                {
+                    rangeIndex=i;
+                    if (missionRadar.range <= 0) SetSavedRadarRange(static_cast<unsigned>(i));
+                    autoPoll=0;
+                    UpdateButtons();
+                    return 1;
+                }
         }
-        if (deployment.Running(IsOpen()))
-        for(int i=0;i<2;++i)
-            if (a==reinterpret_cast<uintptr_t>(zoomButtons[i]))
-            {
-                rangeIndex=RadarProjection::ZoomIndex(rangeIndex,i==0);
-                SetSavedRadarRange(static_cast<unsigned>(rangeIndex));
-                UpdateButtons();
-                return 1;
-            }
     }
     return WinControl::SetProperty(msg,a,b);
 }
@@ -560,19 +677,15 @@ void HUD_Radar::ReportOnce(unsigned bit, char const* reason)
 void HUD_Radar::Draw()
 {
     if (!CanShow()) return;
+    RuntimeHitchScope RadarTime("hud_phase", "radar", 0.1);
     if (toggleButton && (toggleButton->Flags & kWin3DVisible)) toggleButton->Draw();
     // The model slides below the screen; only the toggle remains when closed.
     if (!deployment.Visible()) return;
     bool const running=deployment.Running(IsOpen());
     if (background && (background->Flags & kWin3DVisible)) background->Draw();
     FSpaceCamera* const camera = Win3DGetCamera();
-    if (!enabled || GetGameOption(kGameOptInterfaceGroup)==0 || GetGameOption(kGameOptHud)==0)
-        return;
     if (!camera || !DALib::Pipeline)
     { ReportOnce(1, "skip: UI camera/pipeline unavailable"); return; }
-    if (G_bNnScreenUp || IsLetterboxVisible() || IsSpaceInitInProgress() ||
-        !GetClientMouseCursorDrawFlag())
-    { ReportOnce(2, "skip: NeuroNet/letterbox overlay"); return; }
     if (!G_ImmedBatchB.Vb || !G_ImmedBatchB.Ib || !G_ImmedBatchB.Draw || !G_ImmedBatchB.VertCursor)
     { ReportOnce(4, "skip: native HUD batch unavailable"); return; }
     IObjRW* const player = static_cast<IObjRW*>(GetPlayerObjRW());
@@ -583,11 +696,10 @@ void HUD_Radar::Draw()
     { ReportOnce(16, "skip: player is not a ship"); return; }
     CShip const* const ship = static_cast<CShip const*>(object);
     CEScanner* const scanner = CEScanner::cast(const_cast<CEquip*>(ship->EquipManager.FindFirst(EquipTypeScanner)));
-    float const range = scanner && scanner->IsFunctioning()
-        ? RadarProjection::EffectiveRange(scanner->GetRadarRange(), ranges[rangeIndex]) : 0;
-    if (!scanner || range <= 0)
+    float const range = DisplayRange(scanner,missionRadar,ranges[rangeIndex]);
+    if (range <= 0)
         ReportOnce(32, "scanner absent/suppressed: drawing empty dimmed frame");
-    float const frameOpacity = opacity * deployment.Opacity() * (scanner && range > 0 ? 1.0f : 0.55f);
+    float const frameOpacity = opacity * deployment.Opacity() * (range > 0 ? 1.0f : 0.55f);
     int const* const view = camera->GetViewport();
     if (!view)
     { ReportOnce(64, "skip: camera viewport unavailable"); return; }
@@ -597,11 +709,17 @@ void HUD_Radar::Draw()
     deployment.Apply(layout, view[3]);
     NativeSubtitles::SetRadarPosition(layout.x, layout.y - layout.radius * layout.ellipse);
 
+    // Keep the frame and button anchors fixed. The mission map ends at the grid rim.
+    auto const frameLayout = layout;
+    if (missionRadar.range > 0 || !missionRadar.contacts.empty()) layout.radius *= RadarFrame::GridRadius;
+    // Both collectors assign complete records. Leave the unused tail untouched.
+    RuntimeHitchScope ScanTime("hud_phase", "radar scan", 0.1);
     Blip blips[256+0x800+256];
     int used = running ? CollectContacts(player,ship,scanner,range,layout,showSolars,
-                                         maxContacts,missileBlinkPhase,blips) : 0;
+                                         maxContacts,missileBlinkPhase,blips,missionRadar) : 0;
     std::sort(blips, blips + used, BlipBefore);
     used = (std::min)(used, maxContacts);
+    ScanTime.Stop();
     float const blipSize = (std::max)(2.0f, layout.radius * 0.022f);
     // The shared line batch uses Win3D camera's zero-origin ortho, whereas its
     // device viewport can have an offset or different size. Convert absolute
@@ -615,6 +733,7 @@ void HUD_Radar::Draw()
     if (!ortho || DALib::Pipeline->GetViewportRect(&left,&top,&width,&height)!=0 || width<=0 || height<=0 || width>32768 || height>32768 ||
         !RadarProjection::MakeBatchSpace({left,top,left+width-1,top+height-1}, {ortho[0],ortho[1],ortho[2],ortho[3]}, DrawSpace))
     { ReportOnce(256, "skip: device viewport/batch mapping invalid"); return; }
+    auto const zones = running ? ProjectZones(player,missionRadar,range,layout) : std::vector<RadarDanger::Zone>{};
     // Back-to-front within each layer; incoming/selected/nearest blips draw last.
     if (running)
     {
@@ -623,14 +742,28 @@ void HUD_Radar::Draw()
         float const wireRange = range > 0 ? range : scanner
             ? RadarProjection::EffectiveRange(scanner->ScannerArch()->RadarRange, ranges[rangeIndex])
             : RadarProjection::EffectiveRange(10000.f, ranges[rangeIndex]);
-        WireframeLayer.Draw(ship->ObjectDb, player->get_transform(), StarSysGetActiveSystemId(),
+        auto const& transform = player->get_transform();
+        auto const& p = transform.Translation;
+        for (auto const& field : RadarPassages::Fields)
+            field.Draw({p.x,p.y,p.z}, transform.Rotation.E, wireRange, layout, opacity * deployment.Opacity(), Line);
+        for (auto const& zone : zones)
+            RadarDanger::Emit(zone,layout,frameOpacity,Line);
+        WireframeLayer.Draw(ship->ObjectDb, transform, StarSysGetActiveSystemId(),
                             wireRange, layout, opacity * deployment.Opacity(), Line);
     }
     else WireframeLayer.Clear();
     for (int i = used - 1; i >= 0; --i)
         if (blips[i].point.below) DrawBlip(blips[i], frameOpacity * 0.72f, blipSize,range,layout);
 
-    RadarFrame::Emit(layout, rangeIndex, frameOpacity, Line, sweepAngle, layout.topDown ? 0.f : ringMotion.angle, running);
+    RadarFrame::Emit(frameLayout, rangeIndex, frameOpacity, Line, sweepAngle, layout.topDown ? 0.f : ringMotion.angle, running);
+    if (!zones.empty())
+    {
+        IObjRW* selected = nullptr;
+        player->get_target(selected);
+        for (auto const& zone : zones)
+            RadarSymbols::Emit(zone.point,RadarSymbols::Kind::Diamond,0,range,layout,zone.color,
+                               selected && selected->get_id()==zone.id,frameOpacity,blipSize*1.6f,Line);
+    }
     for (int i = used - 1; i >= 0; --i)
         if (!blips[i].point.below) DrawBlip(blips[i], frameOpacity, blipSize,range,layout);
     if (!reportedDraw)
@@ -639,7 +772,7 @@ void HUD_Radar::Draw()
         FDUMP(0x100002, "HUD_RADAR first UI draw: contacts=%d scanner=%d range=%.1f viewport=%d,%d,%d,%d center=%.1f,%.1f radius=%.1f queued_vertices=%d\n",
               used, scanner ? 1 : 0, range, left, top, width, height, layout.x, layout.y, layout.radius, G_ImmedBatchB.VertCount);
     }
-    for (auto* button : zoomButtons)
+    for (auto* button : rangeButtons)
         if (button && (button->Flags & kWin3DVisible)) button->Draw();
     for (auto* button : projectionButtons)
         if (button && (button->Flags & kWin3DVisible)) button->Draw();

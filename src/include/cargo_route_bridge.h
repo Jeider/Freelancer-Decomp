@@ -63,6 +63,11 @@ struct Itinerary {
     unsigned count=0;
     Stop stops[32]{};
 };
+struct BoardInfo {
+    Itinerary trip;
+    unsigned cargoType=0, workType=0, peak=0, capacity=0;
+    bool returns=false;
+};
 using MapLine = void (__cdecl*)(void* context, Vector const& from, Vector const& to, bool route);
 using Preview = bool (__cdecl*)(unsigned system, Itinerary const* trip, MapLine line, void* context);
 constexpr char PreviewExport[]="CargoRoutePreview";

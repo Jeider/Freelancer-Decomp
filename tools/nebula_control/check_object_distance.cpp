@@ -5,7 +5,7 @@
 #include <cstring>
 #include <cstdio>
 
-float GCompositeConstants[29*4]={}, GObjectFadeRange[8]={};
+float GCompositeConstants[30*4]={}, GObjectFadeRange[16]={};
 void Set4(float* p,float x,float y,float z,float w){p[0]=x;p[1]=y;p[2]=z;p[3]=w;}
 #include "object_range.inl"
 
@@ -86,7 +86,7 @@ int main(int argc,char** argv)
         Set4(GCompositeConstants+112,200,1.f/2500,density,density);
         SetObjectFadeRange();
         check(d->SetPixelShaderConstantF(0,projection,1));
-        check(d->SetPixelShaderConstantF(1,GObjectFadeRange,2));
+        check(d->SetPixelShaderConstantF(1,GObjectFadeRange,4));
         check(d->Clear(0,nullptr,D3DCLEAR_TARGET,0xff000000,1,0));
         check(d->BeginScene());check(d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,quad,sizeof(quad[0])));check(d->EndScene());
         check(d->GetRenderTargetData(target,read));
@@ -110,4 +110,68 @@ int main(int argc,char** argv)
         check(read->UnlockRect());
     }
     puts("PASS monotone radial fade, full coverage, stale mask, spawn, sky and empty pocket");
+
+    // Look across the wall. The same range sphere is in clear space on the
+    // right and behind several kilometres of foreground gas on the left.
+    Set4(GCompositeConstants+112,0,1.f/3000,1,1);
+    Set4(GCompositeConstants+29*4,9000,2500,0,11400.f*11400.f);
+    SetObjectFadeRange();
+    check(d->SetPixelShaderConstantF(1,GObjectFadeRange,4));
+    check(d->Clear(0,nullptr,D3DCLEAR_TARGET,0xff000000,1,0));
+    check(d->BeginScene());check(d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,quad,sizeof(quad[0])));check(d->EndScene());
+    check(d->GetRenderTargetData(target,read));
+    D3DLOCKED_RECT wall;
+    check(read->LockRect(&wall,nullptr,D3DLOCK_READONLY));
+    int clear=0,covered=0,partial=0;
+    for(unsigned y=0;y<H;++y){
+        auto row=(DWORD*)((char*)wall.pBits+y*wall.Pitch);
+        for(unsigned x=0;x<W;++x){
+            float u=((x+.5f)*2/W-1)*.93361f,v=(1-(y+.5f)*2/H)*.52516f;
+            float b=(9000*u+2500*v)/sqrtf(1+u*u+v*v);
+            float exit=b+sqrtf(b*b+11400.f*11400.f-9000.f*9000.f-2500.f*2500.f);
+            float gas=1000+y*250.f-exit;
+            float t=fminf(1,fmaxf(0,(gas-1350)/3900));
+            float expected=y==2?.5f:t*t*(3-2*t);
+            assert(fabsf(float(row[x]&255)-255*expected)<2);
+            if(t==0)++clear;else if(t==1)++covered;else ++partial;
+        }
+    }
+    check(read->UnlockRect());
+    assert(clear && covered && partial);
+    Set4(GCompositeConstants+29*4,0,0,0,0);
+    puts("PASS oblique wall exit, partial gas and unchanged spawn mask on the same frame");
+
+    // Lair and Sphere: a dark wall cuts the noise ray short even when it contributes
+    // no surface colour. Beyond fog_far every pixel must match the varying
+    // sky capture exactly, both on axis and near the screen edges.
+    for(float fogFar:{1000.f,8000.f,9000.f,10000.f}){
+        Set4(GCompositeConstants+18*4,0,0,1,1);
+        Set4(GCompositeConstants+28*4,0,1/fogFar,0,.8f);
+        SetObjectFadeRange();
+        check(d->SetPixelShaderConstantF(1,GObjectFadeRange,4));
+        for(int i=0;i<3;++i)check(textures[i]->LockRect(0,locks+i,nullptr,0));
+        for(unsigned y=0;y<H;++y)for(unsigned x=0;x<W;++x){
+            float z=fogFar*(.5f+y/32.f);
+            float mask[]={1.f,0.f};
+            auto pixel=[&](int i){return (char*)locks[i].pBits+y*locks[i].Pitch+x*4;};
+            *(DWORD*)pixel(0)=0xff1e3700u|(x%256);
+            D3DXFloat32To16Array((D3DXFLOAT16*)pixel(1),mask,2);
+            *(float*)pixel(2)=projection[0]+projection[1]/z;
+        }
+        for(auto t:textures)check(t->UnlockRect(0));
+        check(d->Clear(0,nullptr,D3DCLEAR_TARGET,0xff000000,1,0));
+        check(d->BeginScene());check(d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,quad,sizeof(quad[0])));check(d->EndScene());
+        check(d->GetRenderTargetData(target,read));
+        D3DLOCKED_RECT l;check(read->LockRect(&l,nullptr,D3DLOCK_READONLY));
+        for(unsigned y=0;y<H;++y){
+            auto row=(DWORD*)((char*)l.pBits+y*l.Pitch);
+            for(unsigned x=0;x<W;++x){
+                if(y<=8) assert((row[x]&0xffffffu)==0);
+                if(y==12) assert(abs(int(row[x]&255)-int(x%256)/2)<=1);
+                if(y>=16) assert((row[x]&0xffffffu)==(0x1e3700u|(x%256)));
+            }
+        }
+        check(read->UnlockRect());
+    }
+    puts("PASS Lair and Sphere fog_far 1/8/9/10 km with exact sky behind opaque walls, midpoint and near detail");
 }

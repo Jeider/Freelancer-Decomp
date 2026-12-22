@@ -166,17 +166,12 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06220020 (RET 0x10: this, Param1, Key, Out), 0x06220020..0x0622012f:
-    //   operator_new(0x24) and the effect constructor inline (count +0x20 = 1) come FIRST;
-    //   this->+0x2C FindByHash(Key as a raw dword, &Archetype); non-zero -> Release the
-    //   archetype if one came back, return -8 -- the new effect is not released (retail
-    //   leaks it on this path).
-    //   Otherwise Desc = {8, "FxEffect" (0x06256054), Archetype, Param1}; Result = effect
-    //   +0x48 Initialize(&Desc); if Out != 0, *Out = effect -- whatever Result is; the
-    //   archetype reference is released; return Result.
+    // FUN_06220020. Retail publishes the effect even when Initialize fails.
+    // Room particles store Out directly and draw any non-null effect next frame.
     GENRESULT DACOM_API FFxEffectLibrary::CreateEffect(void* Param1, void* Key, IFxEffect** Out)
     {
-        FFxEffectObject* const Effect = new FFxEffectObject();
+        if (Out != nullptr)
+            *Out = nullptr;
         IFxEffectArchetype* Archetype = nullptr;
         const unsigned long Hash = static_cast<unsigned long>(reinterpret_cast<unsigned int>(Key));
         if (FindByHash(Hash, &Archetype) != GR_OK)
@@ -191,11 +186,13 @@ namespace AlchemyImpl
         Desc.NameAt4 = "FxEffect";
         Desc.Archetype = Archetype;
         Desc.RootParent = static_cast<IDAComponent*>(Param1);
+        FFxEffectObject* const Effect = new FFxEffectObject();
         const GENRESULT Result = Effect->Initialize(reinterpret_cast<AGGDESC*>(&Desc));
-        if (Out != nullptr)
+        Archetype->Release();
+        if (Result == GR_OK && Out != nullptr)
             *Out = Effect;
-        if (Archetype != nullptr)
-            Archetype->Release();
+        else
+            Effect->Release();
         return Result;
     }
 

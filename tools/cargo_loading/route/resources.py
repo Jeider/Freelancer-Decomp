@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[3]
 GAME = Path('D:/Games/FL_MOD')
 SOURCE = GAME / 'Assets/Pythonlancer'
 OUT = ROOT / 'out/cargo_loading/route/resources'
-IDS = [*range(238441, 238488), *range(239330, 239455), *range(239464, 239489)]
+FILTER_IDS = list(range(239500, 239533))
+IDS = [*range(238441, 238488), *range(239330, 239455), *range(239464, 239489), *FILTER_IDS]
 sys.path.insert(0, str(ROOT / 'tools/targeting_hud'))
 sys.path.insert(0, str(ROOT / 'tools/train_courier'))
 sys.path.insert(0, str(ROOT / 'tools/shader_startup'))

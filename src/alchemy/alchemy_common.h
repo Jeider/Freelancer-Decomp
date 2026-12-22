@@ -140,6 +140,9 @@ namespace AlchemyImpl
 
     extern unsigned long G_MaxVertices; // FUN_06202260 / DAT_06255064
     extern unsigned long G_MaxIndices;  // FUN_06202270 / DAT_06255068
+    extern unsigned long G_DrawMaxVertices;
+    extern unsigned long G_DrawMaxIndices;
+    void EndCameraRibbons();
 
     extern bool G_bInDraw;              // DAT_06257918
     extern IAlchemy* G_EffectAlchemy;             // DAT_06257a3c

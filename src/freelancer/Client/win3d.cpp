@@ -615,42 +615,12 @@ void Win3DSetKeyFocus(Win3D* Focus)
 
 void Win3DPushCapture(Win3D* Object)
 {
-    // FUN_0059d8d0. A non-zero +0x38 means the object may already be on the stack: find it
-    // (keeping the previous entry) and move it to the head. A zero +0x38 means it is either
-    // the tail or absent -- either way it is pushed without a search, as retail does.
-    Win3D* const OldNext = Object->CaptureNext;
-    if (OldNext == nullptr)
-    {
-        Object->CaptureNext = G_CaptureHead;
-        G_CaptureHead = Object;
+    // FUN_0059d8d0. The tail has a null CaptureNext too. Pushing it twice
+    // without unlinking it first would make the capture chain cyclic.
+    if (G_CaptureHead == Object)
         return;
-    }
-
-    Win3D* const Head = G_CaptureHead;
-    Win3D* Walk = Head;
-    Win3D* Prev = nullptr;
-    while (Walk != nullptr)
-    {
-        if (Walk == Object)
-        {
-            if (Prev != nullptr)
-            {
-                Prev->CaptureNext = OldNext;
-                Object->CaptureNext = nullptr;
-                Object->CaptureNext = G_CaptureHead;
-                G_CaptureHead = Object;
-                return;
-            }
-            G_CaptureHead = OldNext;
-            Object->CaptureNext = nullptr;
-            Object->CaptureNext = G_CaptureHead;
-            G_CaptureHead = Object;
-            return;
-        }
-        Prev = Walk;
-        Walk = Walk->CaptureNext;
-    }
-    Object->CaptureNext = Head;
+    Win3DRemoveCapture(Object);
+    Object->CaptureNext = G_CaptureHead;
     G_CaptureHead = Object;
 }
 

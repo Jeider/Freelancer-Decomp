@@ -21,6 +21,7 @@
 #include "common_timing.h"     // Timing::init
 #include "dacom.h"
 #include "dataconfig_progress.h"
+#include "menu_sound_arch.h"
 #include "font_atlas.h"
 #include "font_string.h"   // FHudWideText, WideTextReserve / WideTextFree
 #include "gameflow.h"
@@ -42,7 +43,6 @@
 #include "texture_shapes.h"
 #include "menu_universe_base.h"
 #include "mission_briefing.h"
-#include "nn_preferences.h"
 #include "perf_options.h"
 #include "space_camera.h"
 #include "win3d.h"                // Win3DStartupManager (FUN_0059d5a0)
@@ -822,11 +822,10 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     if (!SelectInitialRenderMode(g_client.window, &Mode, Mode.fullscreen))
         ShowEngineFatalError(0xc9);
 
+    // The menu lists only a subset of the 36 settings. Use the complete
+    // registry defaults when there is no usable saved profile.
     if (!bPerfOptionsCurrent)
-    {
-        NnPreferences::SeedGraphicsDefaults(); // FUN_004a9380 (result not read, 0x005b1876)
         ApplyChangedPerfOptions(); // FUN_005b40f0
-    }
     // 0x005b1885: FUN_005b3ec0 writes [Display] from the options object (DAT_00679bc8..bd4).
     SavePerfOptions("PerfOptions.ini");
     DALib::Alchemy->CreateVertexBuffer(); // +0x34, no null check (retail)
@@ -834,23 +833,20 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     if (!PlayStartupMovies())
         return false;
 
-    // 0x005b19c8..0x005b1a06: the startup picture -- CMP [DAT_00679bc8],0x500 / JC (width,
-    // unsigned) and CMP [DAT_00679bd0],0x20 (colour bits) pick one of four .rdata strings.
+    // 0x005b19c8..0x005b1a06: the startup picture. Only the large BMP has the
+    // widescreen artwork and a bit depth supported by Image::LoadBmp.
     char const* SplashPath = nullptr;
-    if (static_cast<unsigned>(g_display.width) >= 0x500u)
+    if (g_display.color_bpp != 0x20)
     {
-        if (g_display.color_bpp == 0x20)
-            SplashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga"; // 0x005e6b90
-        else
-            SplashPath = "../Data/Interface/Intro/images/startupscreen_1280_16.bmp"; // 0x005e6b54
+        SplashPath = "../Data/Interface/Intro/images/startupscreen_1280_16.bmp"; // 0x005e6b54
     }
-    else if (g_display.color_bpp == 0x20)
+    else if (static_cast<unsigned>(g_display.width) >= 0x500u)
     {
-        SplashPath = "../Data/Interface/Intro/images/startupscreen.tga"; // 0x005e6b20
+        SplashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga"; // 0x005e6b90
     }
     else
     {
-        SplashPath = "../Data/Interface/Intro/images/startupscreen_16.bmp"; // 0x005e6aec
+        SplashPath = "../Data/Interface/Intro/images/startupscreen.tga"; // 0x005e6b20
     }
 
     // 0x005b1a06..0x005b1a11: the loading screen DAT_0067c3b8 is registered with Common.dll,
@@ -870,14 +866,14 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
         if (BeginClientRenderFrame()) // FUN_00424f30
         {
             ClearWin3DBuffers(0x4100); // FUN_004215e0
-            Splash.Draw();             // FUN_00565a10
+            Splash.DrawStartupScreen();
             EndClientRenderScene();    // FUN_00425080
             PresentClientRenderFrame(); // FUN_00425140
         }
         if (BeginClientRenderFrame())
         {
             ClearWin3DBuffers(0x4100);
-            Splash.Draw();
+            Splash.DrawStartupScreen();
             EndClientRenderScene();
             PresentClientRenderFrame();
         }
@@ -920,6 +916,7 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     // 0x005b1ca5..0x005b1caf: FUN_005b0c30(DAT_00679d04) -- freelancer.ini's client [Data]
     // keys, its [Resources] DLLs and audio\SoundCFG.ini; the result is not read.
     LoadClientIniData(g_display.ini_path.c_str());
+    PrepareEquipmentSounds();
     if (!PumpInitMessages())
         return false;
 

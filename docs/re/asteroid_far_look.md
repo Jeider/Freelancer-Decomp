@@ -6,6 +6,38 @@ into vertex colours and hidden when you look along it. Every FL_MOD field zone i
 cylinder wall around a blob reads wrong, and at Freelancer's scale (fields 15-25 km across, seen from 5-70 km)
 the big rocks are resolvable points: 100 m at 20 km is about 10 px.
 
+## Exterior depth and small rocks (2026-12-22)
+
+In the Sigma-8 capture the crater moon is about 26 km away and the fifth field
+is about 56 km away. Bucket 2 draws that moon without writing Z. The previous
+rock projection also assigned a single Z value to all geometry beyond the
+scene far plane. This left the moon unprotected and even the front and back
+faces of a single rock could overwrite each other in submission order.
+
+The exterior field list is prepared once. Before the scene writes depth, the
+distant slice projects with `z/w = 1 - sceneFar / viewDepth` and clears only Z
+when finished. The ordinary slice follows opaque objects and clips any remaining
+fragments beyond the same plane. Both slices test the camera-to-fragment
+segment against up to 16 visible distant planets and moons, nearest first.
+The local fog composite retains its original projection and draw order.
+
+The Tagaki capture includes two overlapping fields at roughly 60 and 82 km.
+Fixed-scale mesh decorations below three pixels of projected bounding radius
+use a filtered, lit quad with the same placement stream. The mesh returns
+between three and four pixels and the quad fades out between four and five.
+The full mesh remains available if the small shader or buffers cannot load.
+The shader pair is registered for startup precompilation and can also compile
+on demand when the system is prepared.
+
+Run `python tools/nebula_control/check_far_depth.py` for the hidden D3D9 probe.
+It checks order reversal, partial occultation, the 21 km crossing, and the
+edge of the small LOD. It compares a one-pixel pan over 17 frames with 465
+instances of the Tagaki A mesh, controlled lighting and white albedo.
+The RTX 5080 run measured normalized frame differences of 0.19195 and 0.06999
+with a total intensity ratio of 0.999. This is a controlled motion metric.
+Actual in-game appearance and frame time still require a flight check.
+Update the client and the three shader sources together.
+
 ## Server asteroid navigation follow-up (2026-12-02)
 
 ### Native obstacle priority and small asteroid turns (3 December, later)

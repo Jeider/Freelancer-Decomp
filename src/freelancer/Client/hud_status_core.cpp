@@ -43,6 +43,7 @@ namespace { WinControl* CourierTimer=nullptr; WinControl* CourierReturnTimer=nul
 #include "hud_health.h"
 #include "hud_skills.h"
 #include "hud_targeting.h"
+#include "player_magnet.h"
 #include "player_turret_hud.h"
 #include "hud_radar.h"
 #include "ids_strings.h"
@@ -665,6 +666,7 @@ HUD_Status::HUD_Status(INI_Reader& /*Reader*/)
     }
     // Native rebindable cloak command; the hardware bar uses the same activate path.
     RegisterEvent(0x8e);
+    RegisterEvent(kKeyCmdTractorMagnet);
 }
 
 HUD_Status::~HUD_Status()
@@ -2397,6 +2399,16 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case 0x6f:
         TractorInAllLoot(); // 0x004dbae3, FUN_004de4c0
         return true;
+
+    case kKeyCmdTractorMagnet:
+        if (HudGetInputFocus() || IsLetterboxVisible() || !HudCommandRecord()->Byte18 || HudCommandRecord()->Byte19)
+            return false;
+        if (auto* Tractor = PlayerMagnet::Find(Ship))
+        {
+            PlayerMagnet::Toggle(*Tractor);
+            return true;
+        }
+        return false;
 
     case 0x8e:
     {

@@ -325,7 +325,7 @@ struct FGfScriptSequence
     unsigned char bPropsToRoom;    // +0x14 -> FGfScript +0x5c
     unsigned char Field_0x15;      // +0x15 1 TODO: gates +0x2e with +0x16 (0x00455085, 0x00456866)
     unsigned char Field_0x16;      // +0x16 TODO: see +0x15
-    unsigned char Pad17;
+    unsigned char bShipDocking = 0; // +0x17 landing or launch controls the ship pose
     FStopCallback Callback;        // +0x18 called at the stop with (+0x1c, +0x20, bArg)
     void* CallbackA;               // +0x1c
     void* CallbackB;               // +0x20
@@ -350,7 +350,8 @@ struct FGfScriptSequence
     float CameraZFar;              // +0xa8
     unsigned char bHasAmbient;     // +0xac a script plays BackgroundAmbient
     unsigned char bHasMusic;       // +0xad a script plays BackgroundMusic
-    unsigned char PadAE[2];
+    unsigned char bTraffic = 0;    // +0xae includes ambient scenes with TRAFFIC_PRIORITY
+    unsigned char PadAF;
     FRoomRuntime* Room;            // +0xb0
     FGfScriptEntry* Entries;       // +0xb4 new[0x20]
     int Capacity;                  // +0xb8 0x20

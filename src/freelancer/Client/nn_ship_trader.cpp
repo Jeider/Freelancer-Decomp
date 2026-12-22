@@ -309,6 +309,8 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         ShipView = static_cast<ShipViewControl*>(CreateShipViewControl(
             "ShipTrader3DShip", RotSpeed, ViewOffset, Ypr, ViewSize, nullptr, false, false,
             &RectColor, &WireColor));
+        if (ShipView)
+            ShipView->CreateWingButtons();
     }
 
     // 004b7ba4..004b7c36: the view's name and class.

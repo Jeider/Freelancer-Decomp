@@ -75,6 +75,38 @@ int main()
     assert(Emit(corridor,model,{0,0,0},rotation,1000,layout,0,scratch,line)==0);
     model[10]=0;
 
+    // Without depth clipping this distant edge would cross the entire dish.
+    model[10]=16000; model[11]=47000;
+    assert(Emit(corridor,model,{0,0,0},rotation,10000,layout,0,scratch,line)==0);
+    assert(Emit(corridor,model,{0,0,0},rotation,10000,layout,0,scratch,line,false)==1);
+    model[10]=model[11]=0;
+    auto top=layout;top.topDown=true;top.ellipse=1;top.elevation=0;
+    for (float range : {2500.f,5000.f,10000.f})
+    {
+        // A chord 1.4 R above the ship uses the additional depth but keeps
+        // the normal pixels-per-metre scale and the original screen radius.
+        model[10]=range*1.4f;
+        auto chord=[](float x,float y,float a,float b,unsigned,float) {
+            double const half=200*std::sqrt(1.5*1.5-1.4*1.4);
+            assert(std::abs(x-(500-half))<.001 && std::abs(a-(500+half))<.001);
+            assert(y==400 && b==400);
+        };
+        assert(Emit(corridor,model,{0,0,0},rotation,range,top,0,scratch,chord)==1);
+        model[10]=range*1.5f-1;
+        assert(Emit(corridor,model,{0,0,0},rotation,range,top,0,scratch,line)==1);
+        model[10]=range*1.5f+1;
+        assert(Emit(corridor,model,{0,0,0},rotation,range,top,0,scratch,line)==0);
+        assert(Emit(corridor,model,{0,0,0},turned,range,top,0,scratch,line)==0);
+    }
+    model[10]=0;
+    for (int degree=0; degree<360; ++degree)
+    {
+        float const a = degree * .017453292f, c = std::cos(a), s = std::sin(a);
+        float const pitch[3][3]={{1,0,0},{0,c,-s},{0,s,c}};
+        assert(Emit(corridor,model,{0,0,-50000},pitch,10000,layout,0,scratch,line)==0);
+    }
+    puts("PASS: 150% range sphere, 360 pitch angles, three zoom levels, partial edges, tunnel overlay");
+
     std::ifstream fixtures("fixtures.txt");assert(fixtures);
     std::string name;unsigned parts=0,edges=0;
     while(std::getline(fixtures,name))

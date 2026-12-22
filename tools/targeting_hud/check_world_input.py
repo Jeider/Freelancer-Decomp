@@ -84,7 +84,7 @@ bool IsArchGroupID(unsigned short id) {return id>=0x8000;}
 bool IsEquipID(unsigned short id) {return id>1&&id<0x8000;}
 }
 struct Hover {CEqObj* object=nullptr;CArchGroup* group=nullptr;CEGun* turret=nullptr;long root=-1;unsigned short subId=0;};
-struct WireState {bool capturedLeft=false;Hover drawn;void ClearWire(){drawn={};}} state,selectedState;
+struct HighlightState {bool capturedLeft=false;Hover drawn;void ClearHighlight(){drawn={};}} state,selectedState;
 struct {void* window=reinterpret_cast<void*>(1);} g_client;
 constexpr int kGameOptInterfaceGroup=6,kGameOptHud=10;
 bool savedAutoselect=true;

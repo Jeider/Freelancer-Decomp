@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сириус А · Ореол</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e3f3ff;background:#040914;font:15px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{position:fixed;left:0;right:0;justify-content:space-between;padding:18px 3.5vw}
+header{top:0;background:linear-gradient(#010611ba,transparent)}
+footer{bottom:0;background:linear-gradient(transparent,#010611e0)}
+h1{font-size:21px;font-weight:500;letter-spacing:.03em;margin:0}
+small{font-size:11px;letter-spacing:.18em;color:#a6c8e8}
+button{color:#dbeeff;background:#08121f98;border:1px solid #97c5eb45;border-radius:20px;cursor:pointer;padding:8px 17px;font:inherit}
+button[aria-pressed=true]{color:#09192c;background:#c7e9ff}
+button:hover{border-color:#caecff}
+input{width:clamp(115px,15vw,260px);accent-color:#bdeaff;cursor:pointer}
+output{min-width:55px}
+#km{min-width:68px}
+#failure{background:#42151a;padding:20px;position:fixed;inset:25%;white-space:pre-wrap}
+@media(max-width:850px){footer{justify-content:center;gap:8px}header,footer{padding:10px 12px}.row{gap:7px}button{padding:7px 12px}body{font-size:14px}}
+@media(max-width:540px){h1{font-size:17px}small{font-size:9px}header{justify-content:center}footer input{width:36vw}footer .row{justify-content:center}}
+</style>
+<canvas id="space" aria-label="Сириус А на фоне туманности Сигмы-42"></canvas>
+<header>
+<div><small>СИГМА-42</small><h1>Сириус А</h1></div>
+<div class="row">
+<button id="base" title="Клавиша 1">Основа</button>
+<button id="halo" title="Клавиша 2">С ореолом</button>
+<button id="pause">Пауза</button>
+</div>
+</header>
+<footer>
+<div class="row">
+<button data-km="159.8">Врата</button>
+<button data-km="105.1">Процион</button>
+<button data-km="50">Вблизи</button>
+<input id="distance" aria-label="Дистанция в километрах" type="range" min="40" max="160" value="105.1" step="0.1">
+<output id="km" for="distance"></output>
+</div>
+<div class="row"><label for="power">Ореол</label>
+<input id="power" type="range" min="0" max="160" value="100">
+<output id="percent" for="power"></output>
+</div>
+</footer>
+<pre id="failure" hidden></pre>
+<script id="source" type="text/plain">/*SIRIUS_SHADER*/</script>
+<script>
+/*SIRIUS_SKY*/
+const query=new URLSearchParams(location.search);
+let enabled=!query.has('base');
+let paused=query.has('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+let time=Number(query.get('time')||0);
+if(query.has('km'))$('distance').value=query.get('km');
+if(query.has('gain'))$('power').value=query.get('gain');
+const stops=document.querySelectorAll('[data-km]');
+const sun=program(full,'#define PREVIEW_GL 1\n'+$('source').textContent);
+gl.useProgram(sun);
+gl.uniform1i(loc(sun,'Sky'),0);
+gl.uniform1i(loc(sun,'Flow'),1);
+gl.uniform1i(loc(sun,'Profiles'),2);
+const view=loc(sun,'View'),gain=loc(sun,'Gain');
+gl.activeTexture(gl.TEXTURE2);
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,512,1,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes(assets.profiles));
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+gl.activeTexture(gl.TEXTURE0);
+
+function frame(){
+    gl.useProgram(sun);
+    gl.uniform4f(view,w,h,+$('distance').value,time);
+    gl.uniform4f(gain,enabled?$('power').value/100:0,0,0,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function controls(){
+    $('base').setAttribute('aria-pressed',String(!enabled));
+    $('halo').setAttribute('aria-pressed',String(enabled));
+    $('pause').textContent=paused?'Запустить':'Пауза';
+    $('km').textContent=Number($('distance').value).toLocaleString('ru')+' км';
+    $('percent').textContent=(enabled?$('power').value:0)+' %';
+    stops.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.km===$('distance').value)));
+    frame();
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Ошибка WebGL');
+}
+function resize(){drawSky();controls()}
+$('base').onclick=()=>{enabled=false;controls()};
+$('halo').onclick=()=>{enabled=true;controls()};
+$('pause').onclick=()=>{paused=!paused;controls()};
+$('distance').oninput=controls;
+$('power').oninput=()=>{enabled=true;controls()};
+stops.forEach(b=>b.onclick=()=>{$('distance').value=b.dataset.km;controls()});
+window.onkeydown=e=>{
+    if(e.key==='1')$('base').click();
+    if(e.key==='2')$('halo').click();
+};
+window.onresize=resize;
+resize();
+let previous=performance.now();
+function animate(now){
+    if(now-previous>=32){
+        if(!paused&&enabled){time+=Math.min(.1,(now-previous)/1000);frame()}
+        previous=now;
+    }
+    requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</html>

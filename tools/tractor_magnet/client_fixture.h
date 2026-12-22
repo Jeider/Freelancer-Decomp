@@ -9,6 +9,18 @@ void* GetPlayerObjRW(){return player;}
 bool letterbox=false;
 bool IsLetterboxVisible(){return letterbox;}
 bool IsFirstPersonCameraCurrent(){return false;}
+namespace PlayerCargoLoading {bool StarterContact(Vector&){return false;}}
+struct ID_String {unsigned id;};
+struct ISoundSource {
+    void Stop(){}
+    void Release(){}
+    void SetPose(int,float const*){}
+    void SetLooping(int){}
+    void Start(void*,int){}
+};
+void* LookupClientSoundArch(ID_String*){return nullptr;}
+void* CreateClientEquipSoundEmitter(void*){return nullptr;}
+void* GetClientEquipSoundEmitterArch(ISoundSource*){return nullptr;}
 struct ClientDb {
     std::vector<IObjRW*> objects;
     struct Iterator {void* cursor;void* list;unsigned mask;};

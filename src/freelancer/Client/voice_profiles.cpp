@@ -277,6 +277,7 @@ int LoadClientVoicesIni(char const* FullPath)
                 {
                     FVoiceMsg Msg;
                     Msg.Owner = Current;
+                    bool Combat = false;
 
                     if (Reader.read_value())
                     {
@@ -302,7 +303,9 @@ int LoadClientVoicesIni(char const* FullPath)
                             }
                             else if (Reader.is_value("msg"))
                             {
-                                Msg.Id.Id = CreateID(Reader.get_value_string(0));
+                                char const* Name = Reader.get_value_string(0);
+                                Msg.Id.Id = CreateID(Name);
+                                Combat = !_strnicmp(Name, "gcs_combat_", 11);
                             }
                             else
                             {
@@ -325,6 +328,8 @@ int LoadClientVoicesIni(char const* FullPath)
                     }
                     else if (Current->Messages.find(Msg.Id.Id) == Current->Messages.end())
                     {
+                        if (Combat && Current->UtfPath.empty())
+                            RegisterCombatVoice(Current->GetSoundFile(Msg.Id.Id));
                         // Retail inserts a default-constructed VoiceMsg, then FUN_00431690
                         // copies +4..+0x13 over it. First entry wins; duplicates are dropped.
                         Current->Messages.insert(

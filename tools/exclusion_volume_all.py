@@ -282,6 +282,9 @@ def constants(case,common,styles,overrides,stars):
     if v('faceted_clouds')>.5:cost=850
     elif v('ice_crystal')>.5:cost=600
     elif v('rheinland_clouds')>.5 or v('bank_clouds')>.5:cost=340
+    reach,bend,light=map(float,s.get('bank_vortex','0,0,0').split(','))
+    vortex=v('bank_clouds')>.5 and reach>1
+    if vortex:cost+=40
     interleave=v('interleave_steps')>.5
     C(79,cost,16,64535);C(80,0,1/v('cloud_distance_fade') if v('cloud_distance_fade')>1 else 0,float(interleave))
     width=max(.001,v('shell_width',.35));amp=v('shell_noise',.05);extent=max(.001,v('halo_extent',.02))
@@ -298,7 +301,8 @@ def constants(case,common,styles,overrides,stars):
     else:im=Image.new('RGBA',(1,1),'white')
     texture_path=OUT/'textures'/f'{case["id"]}.png';im.save(texture_path);case['texture']=str(texture_path)
     C(105,.2,.4,.6,v('cloud_billow'));C(106,v('fog_ramp_start'),1/v('fog_ramp_distance') if v('fog_ramp_distance')>1 else 0)
-    C(107,v('vein_emission'),v('vein_pulse'),0)
+    if vortex:C(107,v('vein_emission'),bend,light,1/reach)
+    else:C(107,v('vein_emission'),v('vein_pulse'),0)
     if v('alien_veins')>0:
         C(109,*[float(x) for x in s.get('alien_vein_colour','.3,.9,1').split(',')],v('alien_veins'))
         C(110,1/max(10,v('alien_vein_scale_m',1500)),v('alien_vein_sharpness',6),v('alien_vein_stretch',.85))

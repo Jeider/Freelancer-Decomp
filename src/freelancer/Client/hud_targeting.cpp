@@ -4,6 +4,7 @@
 #include "common_ini.h"
 #include "common_misc.h"
 #include "game_options.h"
+#include "globals.h"
 #include "hud_status_core.h"
 #include "hud_vulnerable.h"
 #include "input_manager.h"
@@ -186,7 +187,7 @@ FVector HUD_Targeting::IconHome() const
         expanded = (std::max)(0.f, (std::min)(1.f,
             (source->ToggleButton->Offset[0] - source->HomePosition.X) / (-.375f - source->HomePosition.X)));
     // Beside the minimized list button, or just beyond the expanded frame.
-    return {-.262f + .029f * expanded, -.370f, 0};
+    return {-.254f + .029f * expanded, -.370f, 0};
 }
 
 void HUD_Targeting::ReconcileVisibility()
@@ -197,6 +198,7 @@ void HUD_Targeting::ReconcileVisibility()
     if (savedStateRevision != revision)
     {
         savedStateRevision = revision;
+        blinkingTarget = 0;
         windowState.Restore(GetSavedTargetingWindowOpen(), GetSavedTargetingWindowLocked());
     }
     windowState.SetLocked(GetSavedTargetingWindowLocked());
@@ -406,7 +408,7 @@ bool HUD_Targeting::BindContent()
 bool HUD_Targeting::CanShow() const
 {
     return enabled && GetGameOption(kGameOptInterfaceGroup) && GetGameOption(kGameOptHud) &&
-        !IsSpaceInitInProgress() && !G_bNnScreenUp && !IsLetterboxVisible() &&
+        !IsSpaceInitInProgress() && !NnScreenHidesFlightHud() && !IsLetterboxVisible() &&
         GetPlayerObjRW() && GetClientMouseCursorDrawFlag();
 }
 
@@ -421,7 +423,6 @@ void HUD_Targeting::UpdateHostButtons()
     std::memcpy(teamSlot->AttachPosition, anchor->AttachPosition, sizeof(anchor->AttachPosition));
     teamSlot->SetOffset(anchor->Offset[0], anchor->Offset[1], anchor->Offset[2]);
     teamSlot->SetProperty(1, 1, 0);
-    source->ContactListButton->SetProperty(1, 1, 0);
     source->TargetButton->SetProperty(1, 1, 0);
     if (source->bExpanded && !moving)
     {
@@ -476,7 +477,8 @@ void HUD_Targeting::Draw()
 
 bool HUD_Targeting::HitTest(float const* ray)
 {
-    if (collapsed || IsAnimating() || !windowState.targetId || !CanShow() || !Source() || !ray || !std::isfinite(ray[2]) || ray[2] >= 0.0f)
+    if (G_bNnScreenUp || collapsed || IsAnimating() || !windowState.targetId || !CanShow() ||
+        !Source() || !ray || !std::isfinite(ray[2]) || ray[2] >= 0.0f)
         return false;
     float const x = -ray[0] / ray[2], y = -ray[1] / ray[2];
     return std::fabs(x - viewCenter.X) <= ViewHalfWidth &&
@@ -486,7 +488,8 @@ bool HUD_Targeting::HitTest(float const* ray)
 bool HUD_Targeting::MouseEvent(FWin3DMouseEvent const* event)
 {
     HudTarget* source = Source();
-    return !collapsed && !IsAnimating() && windowState.targetId && CanShow() && source && source->MouseEvent(event);
+    return !G_bNnScreenUp && !collapsed && !IsAnimating() && windowState.targetId &&
+        CanShow() && source && source->MouseEvent(event);
 }
 
 void HUD_Targeting::UpdateButtons()
@@ -496,27 +499,37 @@ void HUD_Targeting::UpdateButtons()
     // Read session state even if the HUD already exists when another save loads.
     projection = static_cast<TargetingProjection>(GetSavedTargetingProjection());
     bool const visible = CanShow();
-    windowButton->SetProperty(1, !(visible && collapsed && !IsAnimating()), 0);
-    windowButton->SetProperty(0xc, windowState.open, 0);
+    bool const showButton = visible && collapsed && !IsAnimating();
     bool const expanded = visible && windowState.targetId && !collapsed && !IsAnimating();
     HudTarget* const source = Source();
     bool const hasTarget = source && source->ViewObject.target();
+    HudShowPanelButton(windowButton, showButton);
+    // Start on yellow when selecting a marked target or closing its panel.
+    unsigned const blink = showButton && hasTarget && source->TargetingBlinkEnabled() ? windowState.targetId : 0;
+    if (blink != blinkingTarget)
+    {
+        blinkingTarget = blink;
+        blinkStart = GetClientAccumulatedTime();
+    }
+    bool const yellow = blink && std::fmod(GetClientAccumulatedTime() - blinkStart, 0.8) < 0.4;
+    windowButton->SetProperty(0xc, yellow, 0);
     for (auto const& saved : subtargetButtons)
         if (saved.button) saved.button->SetProperty(1, 1, 0);
     for (int i = 0; i < ProjectionCount; ++i)
     {
-        projections[i]->SetProperty(1, expanded && hasTarget ? 0 : 1, 0);
+        HudShowPanelButton(projections[i], expanded && hasTarget);
         projections[i]->SetProperty(0xc, static_cast<int>(projection) == i ? 1 : 0, 0);
     }
     openButton->SetProperty(1, visible && ButtonMover::IsActive() ? 0 : 1, 0);
     // Keep it drawable throughout the move, without accepting mouse input.
     openButton->Flags &= ~kWin3DPickable;
-    closeButton->SetProperty(1, visible && !collapsed && !IsAnimating() ? 0 : 1, 0);
+    HudShowPanelButton(closeButton, visible && !collapsed && !IsAnimating());
     UpdateHostButtons();
 }
 
 intptr_t HUD_Targeting::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
+    if (msg == 0x26 && G_bNnScreenUp) return 1;
     if (msg == 0x26 && windowButton && a == reinterpret_cast<uintptr_t>(windowButton) &&
         CanShow() && collapsed && !IsAnimating())
     {

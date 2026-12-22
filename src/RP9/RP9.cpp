@@ -2003,7 +2003,11 @@ void FDirectX9::PopulateFormatCatalog()
     const unsigned int kKeyDXT4 = 0x34545844; // "DXT4"
     const unsigned int kKeyDXT5 = 0x35545844; // "DXT5"
 
+    // Prefer full colour for uncompressed artwork. X8 keeps opaque textures
+    // opaque to GetTextureFormat callers. The hardware gates and profile
+    // overrides still apply, and supported DXT textures stay compressed.
     FormatClassNode* Node = FindOrInsertFormatClass(kKeyDAOP);
+    AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 0));  // X8R8G8B8
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(8, 0, 0, 0, 0));     // P8
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));  // R5G6B5
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 0));  // X1R5G5B5
@@ -2012,6 +2016,7 @@ void FDirectX9::PopulateFormatCatalog()
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));  // A8R8G8B8
 
     Node = FindOrInsertFormatClass(kKeyDAOT);
+    AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 0));  // X8R8G8B8
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 0));
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
@@ -2019,13 +2024,13 @@ void FDirectX9::PopulateFormatCatalog()
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
 
     Node = FindOrInsertFormatClass(kKeyDAA1);
+    AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-    AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
 
     Node = FindOrInsertFormatClass(kKeyDAA4);
-    AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
+    AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
     AppendFormatCandidate(Node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
 
     Node = FindOrInsertFormatClass(kKeyDAA8);

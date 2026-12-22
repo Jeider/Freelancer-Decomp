@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Прометей · Генераторы и туманность</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f8f2f7;background:#100c17;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1500px,100%);margin:auto;padding:16px clamp(14px,2.4vw,36px)}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.2;font-weight:550;margin:0 auto 0 0}
+small,output{color:#f3b49c;font:14px Consolas,monospace}
+nav{margin:12px 0}
+a{color:inherit;text-decoration:none}
+nav a{font-size:14px;border:1px solid #49344c;padding:6px 11px;background:#1e1727;border-radius:6px}
+nav a:hover,nav a:focus-visible{border-color:#f8c3a9}
+nav a[aria-current]{background:#ffd2af;color:#250e26}
+figure{margin:0}
+img,video{display:block;width:100%;height:min(59vw,68vh);object-fit:contain;background:#08060d}
+[hidden]{display:none}
+footer{justify-content:space-between;margin:9px 0}
+footer a{text-decoration:underline;text-underline-offset:3px}
+p{color:#c5b4ce;font-size:14px;max-width:107ch;margin:6px 0}
+</style>
+<main>
+<header><h1>Прометей · Генераторы</h1><small>МИССИЯ 12 &nbsp; / &nbsp; ЭСКИЗ · D3D9</small></header>
+<nav aria-label="Генераторы">
+<a href="generators.mp4" data-note="Первые три секунды камера стоит на месте. Затем она облетает нижний генератор.">▶ Облёт · 10 с</a>
+<a href="generator.png" data-note="Генератор без молний и плазменных петель.">Вблизи</a>
+<a href="pulse.png" data-note="Та же камера спустя 1,2 секунды.">Через 1,2 с</a>
+<a href="arm.png" data-note="Вид на опору и соседние генераторы.">Вдоль опоры</a>
+</nav>
+<nav aria-label="Маршрут к станции">
+<a href="approach.mp4" data-note="Сквозь стенку к центру. Камера движется со скоростью 530 м/с по расстоянию до станции.">▶ Влёт · 16 с</a>
+<a href="in_18200.png" data-note="Снаружи видны медленные складки туманности. Между камерой и плазмой ещё 9,7 км газа.">18,2 км · Туманность</a>
+<a href="in_12300.png" data-note="На подходе видны крупные складки туманности. Между камерой и стенкой ещё 3,8 км газа.">12,3 км</a>
+<a href="in_10000.png" data-note="Миссия создаёт флот и «Логос». Стенка закрывает их от игрока.">10 км · Флот</a>
+<a href="in_8500.png" data-note="Внешняя кромка плазмы. До этой точки игрок уже прошёл минный коридор.">8,5 км · Кромка</a>
+<a href="in_7750.png" data-note="Вторая цель навигации находится внутри стенки. Первые проблески воронок видны сквозь плазму.">7,75 км · Маяк</a>
+<a href="in_7300.png" data-note="Впереди ещё 300 м плазмы. Она одновременно ослабляет свет ядра, воронок и силуэт станции.">7,3 км</a>
+<a href="in_6500.png" data-note="Начало боя. За кормой уже 500 м свободного пространства до стенки.">6,5 км · Бой</a>
+<a href="in_4700.png" data-note="Боковые струи сходятся вдоль горизонтальной оси станции. Слева от неё видны линкоры.">4,7 км</a>
+</nav>
+<figure>
+<video controls playsinline preload="metadata" poster="in_6500.png" hidden></video>
+<img src="in_6500.png" alt="Прометей и флот у внутреннего края стенки">
+<figcaption><footer><output></output><a id="open" href="in_6500.png">Открыть файл ↗</a></footer>
+<span id="caption"></span></figcaption>
+</figure>
+<nav aria-label="Ракурсы">
+<a href="profile.png" data-note="Станция без флота. Обе воронки проходят через центральный канал вдоль оси X.">Ось воронок</a>
+<a href="focus.png" data-note="В центре встречаются две струи. Ядро светится вишнёвым и медным.">Ядро</a>
+<a href="logos.png" data-note="У «Логоса». Проверка читаемости надстроек на фоне стенки.">«Логос»</a>
+<a href="hull.png" data-note="На корпусе видны отблески среды. Рисунок привязан к координатам зоны.">Свет на корабле</a>
+</nav>
+<p>Клавиши ← и → переключают ракурсы. Видеоряд и кадры получены на отдельном стенде с игровыми моделями и шейдерами.
+Освещение и материалы упрощены. Корабли стоят в начальных позициях. Мины, штатные частицы реакторов и боевые эффекты в показ не входят.</p>
+</main>
+<script>
+const views=[...document.querySelectorAll("nav a")];
+const video=document.querySelector("video"),image=document.querySelector("img");
+const label=document.querySelector("output");
+let current;
+function show(link){
+  if(current)current.removeAttribute("aria-current");
+  current=link;
+  link.setAttribute("aria-current","true");
+  video.pause();
+  const movie=link.href.endsWith(".mp4");
+  video.hidden=!movie;
+  image.hidden=movie;
+  if(movie){
+    video.poster=link.href.endsWith("generators.mp4")?"generator.png":"in_6500.png";
+    if(video.src!==link.href)video.src=link.href;
+    video.play().catch(()=>{});
+  }else{
+    image.src=link.href;
+    image.alt=link.dataset.note;
+  }
+  document.getElementById("open").href=link.href;
+  document.getElementById("caption").textContent=link.dataset.note;
+  label.textContent=link.textContent;
+}
+video.ontimeupdate=()=>{
+  if(video.hidden)return;
+  if(current.href.endsWith("generators.mp4")){
+    label.textContent=video.currentTime<3?"Неподвижная камера":"Облёт генератора";
+    return;
+  }
+  const distance=12300-530*video.currentTime;
+  const stage=distance>8500?"Подлёт":distance>7000?"Внутри стенки":"Внутри аномалии";
+  label.textContent=stage+"  /  "+(distance/1000).toFixed(2).replace(".",",")+" км";
+};
+for(const link of views)link.onclick=event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey)return;
+  event.preventDefault();
+  show(link);
+};
+document.onkeydown=event=>{
+  if(event.target===video||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+  event.preventDefault();
+  show(views[(views.indexOf(current)+(event.key==="ArrowLeft"?-1:1)+views.length)%views.length]);
+};
+show(views.find(link=>link.href.endsWith("generator.png")));
+</script>
+</html>

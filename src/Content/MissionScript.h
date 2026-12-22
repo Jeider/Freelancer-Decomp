@@ -118,6 +118,13 @@ struct FMissionScript : FMissionObject
     // Slot 1, FUN_06eb79d0 -> FUN_06eb7d30 (member teardown) -> operator delete.
     ~FMissionScript() override;
 
+    void SetPlayer(unsigned int InPlayerId) override;
+    void ClearEquipmentRestrictions();
+    void SetRadarRange(float Range);
+    void SetRadarDetection(float Range);
+    void SetRadarDangerZone(TString<0x30> const& Label, float Danger, float Warning);
+    void UpdateMissionRadar();
+    void ClearMissionRadar();
     // Slot 19, LAB_06eba010: the TU38 objective timer only while the NN path is idle.
     void UpdateObjectiveTimer(pub::Controller::EMessage MessageId, void const* MessageParms) override;
     // Slot 21, FUN_06eb8f50: the TU21 message dispatcher (calls the TU38 body directly).
@@ -258,6 +265,9 @@ bool IsSameCostume(Costume const* A, Costume const* B);
 // The unique push_back of a speaker costume into mission +0x31c (FUN_06eb8ef0 test,
 // FUN_06ed1d30 insert), inlined by FUN_06eb84c0 [Dialog] and the comm Acts.
 void AddDialogCostume(FMissionScript* Script, Costume const* SpeakerCostume);
+
+// Resolve player parts on a copy for a preload hint or a single transmission.
+void ResolvePlayerDialogCostume(Costume& Speaker);
 
 // FUN_06ebb850 (thiscall on the trigger, RET 4): reads the rest of the [Trigger] section
 // into Trigger (Cnd_* / Act_* objects, InitState, repeatable).

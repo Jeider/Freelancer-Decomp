@@ -1,5 +1,29 @@
 # Configurable cloaking
 
+## Mission actions
+
+The [mission reference](../../docs/ini/missions-actions.md) covers `Act_PlayerCanCloak`,
+`Act_Cloak` on the player, `Act_DestroyCloak` and `Act_RequireCloakForLaunch`.
+The engine always requires a mounted tractor at launch. Build and test the four modules together.
+
+```powershell
+python -B tools/cloak/build_actions.py
+python -B tools/cloak/check_actions.py
+```
+
+These commands stage Common, Server, Content and the client under `out/cloak/mission/build/bin`.
+They leave game files and mission templates untouched. The older two-module
+condition build below predates the new Common APIs.
+
+The fixture runs the action and save code with native equipment, logical slot
+bindings, INI parsing and sub-object destruction. It checks both launch requirements
+and their warnings with basic and magnet-enabled tractors. It substitutes mission lookup,
+server damage delivery and network notifications. Single-player uses the same
+Common instance for HUD and mission input checks. Remote multiplayer clients
+receive state corrections, with no new packet for the button's appearance.
+
+## Device configuration
+
 Add these keys to a `[CloakingDevice]` equipment definition (seconds):
 
 ```ini

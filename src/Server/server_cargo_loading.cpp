@@ -18,6 +18,9 @@
 #include "nomad_config.h"
 #include "cargo_route_bridge.h"
 #include "cargo_route_config.h"
+#include "cargo_route_catalog.h"
+#include "cargo_route_history.h"
+#include "trade_access.h"
 #include "cargo_route_save.h"
 #include "train_courier_bridge.h"
 #include "readfile.h"
@@ -659,7 +662,7 @@ bool CargoRouteProtectHull(CShip* locomotive,float& hitpoints) {
 bool CargoRoutePrepareSave(unsigned player) {
     auto& r=routeRuntime();if(r.owner!=player)return true;
     routeCapture();r.snapshot.clear();
-    if(!CargoRoute::save(r.saved,r.snapshot) || r.snapshot.size()>=262144) {
+    if(!CargoRoute::saveSnapshot(r.saved,r.history,r.snapshot)) {
         FDUMP(0x100001,"CargoRoute: save refused before opening file, player=%u stage=%u",player,r.saved.stage);
         r.snapshot.clear();return false;
     }

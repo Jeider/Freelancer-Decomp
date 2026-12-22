@@ -91,6 +91,11 @@ def main():
         exports[project] = abi.pin_exports(project + '.dll', project, compiler, env)
         print('Built:', project, flush=True)
     dependencies, count = abi.verify_imports(compiler, env)
+    # Exercise the linked server with the real DATA before marking the pair ready.
+    probe = Path(__file__).with_name('check_runtime.py')
+    subprocess.run([sys.executable, '-B', str(probe), '--data', str(GAME.parent / 'DATA'),
+                    '--server', str(binary / 'Server.dll'), '--report', str(BUILD / 'runtime_candidate.json')],
+                   cwd=ROOT, check=True)
     assert before == {name: abi.digest(GAME / name) for name in FILES}, 'Installed binaries changed'
     assert all(abi.digest(p) == h for p, h in inputs.items()), 'Sources changed during build'
     (OUT / 'trader_prepared.json').write_text(json.dumps({

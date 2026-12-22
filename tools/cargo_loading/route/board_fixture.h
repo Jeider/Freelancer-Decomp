@@ -10,9 +10,11 @@
 #include <vector>
 #include <cstdint>
 #include "cargo_route_ids.h"
+#include "cargo_loading_ids.h"
 #include "cargo_route_bridge.h"
 
 constexpr unsigned kWin3DActive=1, kWin3DVisible=2, kWin3DPickable=8;
+constexpr unsigned VK_F4=0x73, VK_ESCAPE=27;
 struct FWin3DMouseEvent {int Field0, Field1;};
 struct FmtStr {
     unsigned Id=0;
@@ -34,7 +36,7 @@ struct Win3D {
     Win3D* ChildHead=nullptr;
     Win3D* NextSibling=nullptr;
     unsigned Flags=7, DrawLayer=0;
-    float Position[3]{}, Offset[3]{}, HalfExtents[3]{}, HitOffset[3]{};
+    float Position[3]{}, Offset[3]{}, HalfExtents[3]{}, HitOffset[3]{}, AttachPosition[3]{};
     float Orientation[9]{1,0,0,0,1,0,0,0,1};
     std::string Name;
     char const* ClassName=nullptr;
@@ -48,6 +50,8 @@ struct Win3D {
     virtual void Draw() {}
     virtual intptr_t SetProperty(int,uintptr_t,uintptr_t) {return 0;}
     virtual bool OnEvent(unsigned) {return false;}
+    virtual bool KeyEvent(unsigned,unsigned char*) {return false;}
+    virtual void SetPosition(float const* P){memcpy(Position,P,sizeof(Position));}
     virtual bool MouseEvent(FWin3DMouseEvent const*) {return false;}
     WinControl* AsWinControl();
     void SetName(char const* Value) {Name=Value;}
@@ -60,6 +64,9 @@ struct Win3D {
     bool IsDescendantOf(Win3D* Up) {for(auto* P=Parent;P;P=P->Parent)if(P==Up)return true;return false;}
     void CaptureMouse();
     void* AsHudCmdHandler() {return this;}
+    bool Registered=false;
+    void RegisterEvent(unsigned id){assert(id==1 && !Registered);Registered=true;}
+    void UnregisterEvent(unsigned id){assert(id==1 && Registered);Registered=false;}
 };
 struct WinControl : Win3D {
     unsigned char bCaptured=0;
@@ -141,6 +148,11 @@ WinControl* WinControl::CreateShipViewControl(char const* name,float const*,floa
     memcpy(view->ViewOffset,pos,sizeof(view->ViewOffset));view->SetViewSize(half);return view;
 }
 struct NnTextControl : WinControl {
+    struct MockFont {
+        int ProbeString(int width,wchar_t const*,int len){return (std::min)(width,len);}
+    } Face;
+    struct FontData { MockFont* FontIface; int ScaleKey; wchar_t const* Text; } Font;
+    FontData* GetFontString(){Font={&Face,int(Width*100),Text.c_str()};return &Font;}
     void SetIds(unsigned Id) {TextIds=Id;}
     void SetText(wchar_t const* value) {Text=value;}
 };
@@ -152,6 +164,47 @@ struct UiScroll : WinControl {
     }
 };
 struct RichTextWin : WinControl {};
+using WireButtonControl=WinControl;
+struct PatternWireButtonControl : WireButtonControl {
+    unsigned ButtonState=0,WireState=0;
+    virtual void Activate() {}
+    void Init(char const*,float*,float*,int,int,unsigned,int,int) {}
+};
+struct ButtonMover {bool moving=false;bool IsActive() const {return moving;}};
+struct ButtonScaler {bool scaling=false;bool IsActive() const {return scaling;}};
+struct HudTarget : WinControl, ButtonMover, ButtonScaler {
+    WinControl* CommButton=nullptr;
+    unsigned target=0;
+    bool bExpanded=true;
+    unsigned TargetingObjectId() const {return target;}
+};
+namespace PlayerCargoLoading {bool Service(CargoLoadingTest::Packet&) {return false;}}
+namespace HudTilt {struct DrawScope {explicit DrawScope(HudTarget*) {}};}
+constexpr int kGameOptDrawButtonControls=0x14;
+bool GetGameOption(int option) {return option==kGameOptDrawButtonControls;}
+bool IsSpaceInitInProgress() {return false;}
+bool HudIsMousePickBlocked() {return false;}
+void NnArrivalTextShowCaption(wchar_t const*) {}
+void DrawNnDropdownCaret(WireButtonControl*) {}
+struct NnDropdownPopup : WinControl {
+    std::vector<std::wstring> Items;
+    bool Open(float,float,float,std::vector<std::wstring> const& items,int selected) {
+        assert(selected>=0 && selected<int(items.size()));
+        Items=items;
+        return true;
+    }
+    bool IsOpen() const {return !Items.empty();}
+    void Close(){Items.clear();}
+};
+NnDropdownPopup* CreateNnDropdownPopup(WinControl* owner) {
+    return owner->Add<NnDropdownPopup>("FilterPopup",owner->Position);
+}
+Win3D* TestFocus=nullptr;
+void Win3DSetKeyFocus(Win3D* win) {TestFocus=win;}
+struct KeyRecord {unsigned Key;unsigned char Mods;} TestKey;
+KeyRecord* HudCommandRecord(){return &TestKey;}
+bool Win3DDispatchKey(KeyRecord* record){return TestFocus && TestFocus->KeyEvent(record->Key,&record->Mods);}
+std::wstring TypedCharacters(unsigned Key){return {wchar_t(Key)};}
 WinControl* WinControl::CreateTextControl(char const* Name,char const*,float const* Pos,char const*,
     float W,float H,float,unsigned Id,int,int,int) {
     auto* C=Add<NnTextControl>(Name,Pos);C->Width=W;C->Height=H;C->TextIds=Id;return C;
@@ -174,10 +227,43 @@ void Win3DRemoveCapture(Win3D* C) {if(C==Capture)Capture=nullptr;}
 void WinControl::CaptureMouse() {if(!bCaptured){bCaptured=1;Win3D::CaptureMouse();}}
 void WinControl::ReleaseMouse() {if(bCaptured){bCaptured=0;Win3DRemoveCapture(this);}}
 int FocusCount=0,CancelCount=0,Reveals=0,BaseLookups=0,Accepts=0;
+struct IBehaviorManager {bool LockManeuversByte=false;};
+struct CShip {
+    bool launch=false, lane=false;
+    IBehaviorManager behavior;
+    bool is_launching(){return launch;}
+    bool is_using_tradelane(){return lane;}
+    IBehaviorManager* get_behavior_interface(){return &behavior;}
+} ship;
+struct IObjRW {} pilot;
+IObjRW* GetPlayerObjRW(){return &pilot;}
+IObjRW* WatchedObjRw(IObjRW* p){return p;}
+CShip* PlayerShip(IObjRW*){return &ship;}
+struct HUDItem {IObjRW* Target=&pilot;};
+struct HUD_Maneuvers : HUDItem {
+    float ThrottleRate=1;
+    int requests=0;
+    bool RequestManeuver(int id,bool flag) {
+        assert(!FocusCount && id==0x13 && !flag);
+        ++requests;
+        return true;
+    }
+    void StopForMenu();
+} maneuvers;
+HUD_Maneuvers* GetHudManeuvers(){return &maneuvers;}
+bool mouseFlying=true,boosting=true,reversing=true,engaged=false;
+int strafe=2;
+float throttle=1;
+void ResetMouseFlightState(){mouseFlying=false;}
+void SetPlayerAfterburner(bool on){boosting=on;}
+void SetPlayerBrakeReverse(bool on){reversing=on;}
+void SetPlayerStrafeBurst(int dir){strafe=dir;}
+void SetPlayerEngageEngine(bool on){engaged=on;}
+void SetPlayerThrottle(float value){throttle=value;}
 void HudPushInputFocus(void*) {++FocusCount;}
 void HudPopInputFocus(void*) {--FocusCount;}
-void HudPushCancelHandler(void*,int) {++CancelCount;}
-void HudRemoveCancelHandler(void*,int) {--CancelCount;}
+void HudPushCancelHandler(void*,int) {CancelCount=1;}
+void HudRemoveCancelHandler(void*,int) {CancelCount=0;}
 unsigned Revision=1;
 unsigned GetGameSessionLoadRevision() {return Revision;}
 CargoRoute::Packet Response;
@@ -188,6 +274,17 @@ unsigned ExtraCount=0;
 unsigned selectedShip=0;
 bool Exchanging=false;
 bool CargoRouteRequest(CargoRoute::Packet& P) {
+    if(P.buffer && P.bufferSize==sizeof(CargoRoute::BoardInfo)) {
+        auto& info=*reinterpret_cast<CargoRoute::BoardInfo*>(P.buffer);
+        P.buffer=reinterpret_cast<char*>(&info.trip);
+        P.bufferSize=sizeof(info.trip);
+        bool ok=CargoRouteRequest(P);
+        info.cargoType=P.offer%2?239520:239521;
+        info.workType=P.offer%2?239526:239528;
+        info.peak=P.offer%2?2:4;
+        info.capacity=4;
+        return ok;
+    }
     if(P.command==CargoRoute::Command::Ships) {
         auto& fleet=*reinterpret_cast<CargoRoute::ShipList*>(P.buffer);
         fleet.count=12;fleet.selected=selectedShip;
@@ -333,7 +430,10 @@ namespace Universe {
     System* GetNextSystem() {return ++Cursor<3?Systems+Cursor:nullptr;}
     System const* get_system(unsigned Id) {for(auto const& S:Systems)if(S.NicknameId==Id)return &S;return nullptr;}
 }
-void GetPlayerVisitFlagsRetail(unsigned,unsigned char* Visit,int,int) {*Visit=0;}
+unsigned char SystemVisits[] = {0, 0, 0, 1};
+void GetPlayerVisitFlagsRetail(unsigned Id,unsigned char* Visit,int,int) {
+    if(Id<std::size(SystemVisits))*Visit=SystemVisits[Id];
+}
 
 template<class T> struct MetaNode {T* Data;};
 template<class T> struct TMirrorPropertyBucket {

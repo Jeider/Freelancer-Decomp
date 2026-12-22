@@ -271,10 +271,11 @@ static_assert(offsetof(FCliDynamicAsteroid, InvDetailScale) == 0xE4, "Dyn InvDet
 
 FCliAsteroid* CliAsteroidConstruct(FCliAsteroid* This);
 // FUN_0051ff50(file, zone) — caller: the [Asteroids] arm of the system INI load FUN_00553740.
-bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname);
+bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname, char const* PassagePrefix);
 // FUN_00520130(cam, dt) — StarSys tick: with ASTEROIDS on, FUN_00522070 (CliAsteroidUpdate)
 // on every field. Camera is the FSpaceCamera FUN_0040f130 hands out.
 void CliAsteroidUpdateFields(void* Camera, float Dt);
+bool CliAsteroidReceiveDamage(unsigned Sender, unsigned Size, void const* Data);
 // FUN_005200b0 — every registered field destroyed (FUN_005205d0 + free), then the list
 // emptied. Caller: the StarSys system unload (0x00554b7e).
 void CliAsteroidDestroyAll();
@@ -295,7 +296,7 @@ I3DMathEngine* CliAsteroidMathEngine();
 // LAB_005267f0 — Asteroids perf option (IDS 0x57c).
 void CliAsteroidApplyGlobalDetail(float Detail);
 // FUN_00520850 (thiscall, RET 4). Resolves zones against FUN_00554e90's system itself.
-void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel);
+void CliAsteroidLoadFieldIni(FCliAsteroid* This, char const* FieldIniRel, char const* PassagePrefix);
 unsigned CliAsteroidRegistryCount();
 
 // FUN_00524730 — BandBlob[0x16] (+0x154) + BandVertSum (+0x194).

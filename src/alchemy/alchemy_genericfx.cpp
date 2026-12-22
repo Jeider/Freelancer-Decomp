@@ -127,6 +127,11 @@ namespace AlchemyImpl
         };
     } // namespace
 
+    bool PrepareNodeMath()
+    {
+        return NodeTransformMath() != nullptr;
+    }
+
     // ---- FFxHashedName ----
 
     FFxHashedName::FFxHashedName() : Hash(HashNameCrc(nullptr)), Buffer(nullptr), Length(0), Capacity(0)

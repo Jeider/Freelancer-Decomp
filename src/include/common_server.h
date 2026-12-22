@@ -533,6 +533,7 @@ namespace SrvAsteroid {
         friend int SrvAsteroid_UnloadSystem(unsigned int SystemId);
         friend void SrvAsteroid_UpdateSystem(IObjDB* Db);
         friend void SrvAsteroid_MapSystem(unsigned int SystemId);
+        friend void RequestFieldDamage(unsigned player, unsigned size, void const* data);
     };
 
     // -- Server.dll-internal (not exported) free functions over the per-system
@@ -543,6 +544,7 @@ namespace SrvAsteroid {
     // after CmnAsteroid::Load. Existing entry -> ++RefCount, return 2; otherwise
     // insert a default entry, ++RefCount, SystemId = id, load(Path), return 1.
     int SrvAsteroid_LoadSystem(unsigned int SystemId, const char* Path);
+    void RequestFieldDamage(unsigned player, unsigned size, void const* data);
 
     // FUN_06d03410 (cdecl). StarSystem::unload's helper FUN_06d075f0
     // (.text:06d075fd). Missing -> 0; --RefCount != 0 -> 2; else erase -> 1.

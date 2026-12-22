@@ -64,15 +64,13 @@
 namespace
 {
     // Nomad Legacy Engine (FLSharp flash_particle_fix): the flashes of barrels 1..n-1 per launcher.
-    std::map<FCliLauncherFx const*, std::vector<void*>>& FlsharpExtraMuzzleMap()
-    {
-        static std::map<FCliLauncherFx const*, std::vector<void*>> s_Map;
-        return s_Map;
-    }
+    // Construct before WinMain registers ClientAtExitTeardown. Its launcher destructors
+    // still release flashes after function-local statics created in flight have gone.
+    std::map<FCliLauncherFx const*, std::vector<void*>> G_FlsharpExtraMuzzleMap;
 
     std::vector<void*>& FlsharpExtraMuzzleEffects(FCliLauncherFx const* Launcher)
     {
-        return FlsharpExtraMuzzleMap()[Launcher];
+        return G_FlsharpExtraMuzzleMap[Launcher];
     }
 
     // The launcher's teardown of +0x28 for each extra flash (FLSharp's three clean-up hooks):
@@ -337,6 +335,19 @@ void CliEffectCompanionArmStop(void* Companion16)
         GameLightAnimDetach(Light);
         GameLightVirtualDisable((FGameLight*)Slots[3]);
     }
+}
+
+bool CliHasAttachedEffect(FClientGameobj const* Host, FEffectArch const* Arch)
+{
+    auto const* Head = static_cast<FEffectListNode const*>(Host->EffectList.Head);
+    for (auto const* Node = Head->Next; Node != Head; Node = Node->Next)
+    {
+        auto const* Effect = Node->Effect;
+        if (Node->Slot0 == Arch && Effect && !(Effect->Flags08 & 2u) &&
+            Effect->EngineIndex != -1 && EffectWatchedObject(Effect) == Host)
+            return true;
+    }
+    return false;
 }
 
 unsigned char CliEffectListRemove(void* ListOwnerPlus28, void* Payload16)
@@ -2107,9 +2118,8 @@ namespace
 {
     void FlsharpReleaseExtraMuzzleEffects(FCliLauncherFx const* Launcher, bool bDetach)
     {
-        std::map<FCliLauncherFx const*, std::vector<void*>>& Map = FlsharpExtraMuzzleMap();
-        std::map<FCliLauncherFx const*, std::vector<void*>>::iterator const It = Map.find(Launcher);
-        if (It == Map.end())
+        auto const It = G_FlsharpExtraMuzzleMap.find(Launcher);
+        if (It == G_FlsharpExtraMuzzleMap.end())
             return;
         for (size_t Index = 0; Index < It->second.size(); ++Index)
         {
@@ -2124,7 +2134,7 @@ namespace
             Effect->Kill();
             EffectRelease(Effect);
         }
-        Map.erase(It);
+        G_FlsharpExtraMuzzleMap.erase(It);
     }
 }
 #endif

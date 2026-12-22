@@ -13,7 +13,9 @@ namespace NebulaVolume
         unsigned long Histogram[256] = {};
     };
 
-    // StarSysEnter keeps the job local to this load, across the other graphics warmups.
+    // The base noise doesn't depend on a particular destination. A cancelled
+    // approach can leave it ready for the next system that actually needs it.
+    void PrepareApproach();
     std::future<FNoiseData> PrepareSystem();
     void FinishSystemPreparation(std::future<FNoiseData>& Pending);
 }

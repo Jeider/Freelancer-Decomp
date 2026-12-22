@@ -221,6 +221,9 @@ void CliEffectCompanionInit(void* Companion16, void* Arch, FEffectBase* Particle
 // Payload layout matches FUN_004fd480: [0] arch/slot0, [1] sound, [2] particle/beam, [3] light.
 void CliEffectListInsert(void* ListOwnerPlus28, void const* Payload16);
 
+// Attached particles remain on the host's list even when outside the view.
+bool CliHasAttachedEffect(FClientGameobj const* Host, FEffectArch const* Arch);
+
 // FUN_004fcef0 — find matching payload in list at ListOwner+0x28, ArmDeath/stop/release,
 // clear companion (FUN_00502d90), return 1 if found.
 unsigned char CliEffectListRemove(void* ListOwnerPlus28, void* Payload16);

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sphere · Энергоблоки у лаборатории</title>
+<style>
+*{box-sizing:border-box}
+body{background:#091217;color:#e4eeef;font:15px/1.45 "Segoe UI",sans-serif;margin:0}
+main{width:min(96%,1660px);margin:auto}
+header,nav,footer,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+header{margin:18px 0 16px}
+h1{font-size:clamp(22px,2.1vw,34px);line-height:1.24;font-weight:550;letter-spacing:-.03em;margin:4px 0}
+small,footer,code{font:14px/1.45 Consolas,monospace;color:#98b3ba}
+small{color:#7fd2c2;letter-spacing:.13em}
+button,select,a{font:inherit;color:#c6d9dd;background:#122229;border:1px solid #2e444c;cursor:pointer;padding:8px 13px;border-radius:6px;text-decoration:none}
+button:hover,a:hover,select:hover{border-color:#9cbdc0}
+[aria-pressed=true]{background:#153633;border-color:#76cfba;color:#c3f4e3}
+section{border:1px solid #29444e;border-radius:9px;overflow:hidden;background:radial-gradient(ellipse,#243b45,#0b161d 80%)}
+canvas,#photo{width:100%;height:clamp(360px,calc(100dvh - 308px),1050px);display:block}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#photo{border-radius:0;padding:0;border:none;background:#070f14;cursor:zoom-in}
+#photo img{width:100%;height:100%;object-fit:contain;display:block}
+.row{min-height:56px;padding:10px 14px;background:#0e1e25;border-top:1px solid #29444e}
+#strip{flex-wrap:nowrap;overflow-x:auto;padding:8px;scrollbar-color:#2e5660 #0c171c;scrollbar-width:thin}
+#strip button{padding:3px;flex:0 0 102px;font-size:12px}
+#strip img{width:100%;height:48px;display:block;object-fit:cover;border-radius:3px;margin-bottom:3px}
+footer{padding:10px 0}#info{overflow-wrap:anywhere}select{max-width:100%}
+[hidden]{display:none!important}
+@media(max-width:750px){button,select,a{padding:6px 9px;font-size:14px}header{margin:11px 0}nav{gap:5px}
+canvas,#photo{height:clamp(245px,50dvh,520px)}.row{padding:9px}footer,code{font-size:12px}}
+</style>
+<main>
+<header>
+ <div><small>SPHERE　/　DYSON　·　__VERSION__</small><h1>Энергоблоки у лаборатории</h1></div>
+ <nav id="modes"><button aria-pressed="true">Зона боя</button><button>Расстановка</button><button>Модели</button><button>Вращать в 3D</button></nav>
+</header>
+<section>
+ <a id="photo" href="review/Combat.png" target="_blank"><img id="image" src="review/Combat.png" alt="Боковой блок и средний узел у лаборатории"></a>
+ <canvas id="view" hidden></canvas>
+ <div class="row"><span id="title"></span><code id="info"></code></div>
+ <nav id="strip"></nav>
+ <div class="row" id="controls" hidden>
+  <nav><select id="part" aria-label="Секция"><option value="all">Вся сборка</option><option value="k">K · Весь пролёт</option><option value="m">M · Средний узел</option><option value="b">B · Боковой блок</option></select>
+  <nav id="levels" aria-label="Детализация"></nav><button id="sur" aria-pressed="false">Коллизии</button><button id="reset">Сбросить</button></nav>
+  <code>Мышь вращает · Shift с мышью сдвигает · Колесо приближает</code>
+ </div>
+</section>
+<footer><span id="legend"></span><nav><a href="placement.csv">Координаты</a><a href="sphere_kmb.blend">Blender</a><a href="manifest.json">Сетки и материалы</a></nav></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), modes=[...document.querySelectorAll('#modes button')];
+const canvas=$('#view'), data=/*MODEL*/;
+const views=[
+ [['Combat','Бой · LOD 0','Зона боя между боковым блоком B слева и средним узлом M справа'],
+ ['Combat_lod1','Бой · LOD 1','Тот же вид от лаборатории. Средняя детализация всех секций.'],
+ ['Combat_lod2','Бой · LOD 2','Тот же вид от лаборатории. Дальняя детализация всех секций.'],
+ ['Approach','Вход','Подлёт от верхнего тоннеля к лаборатории через пролёт K'],
+ ['Entry','Подлёт','Нижний отвод K проходит под входом'],
+ ['Departure','Отлёт','Вид в сторону выхода от места старта после уничтожения лаборатории'],
+ ['Leaving','Выход','Вход в выходной коридор. За границей собранного поля виден фон.'],
+ ['Exit','Назад','Вид от выхода на средний узел и дальний пролёт'],
+ ['GateView','Шлюз','Взгляд из зала на входные шлюзы']],
+ [['Proposed','Три блока','Новая расстановка. Слева B, в центре M, справа K.'],
+ ['Baseline','Исходная','Семь исходных секций с той же камеры. Шлюзы, лаборатория и аванпост на своих местах.'],
+ ['Clearance','План','Вид сверху. От оси лаборатории до новых коллизий минимум 2321 м.'],
+ ['Plan','Проекция','Три новых узла в параллельной проекции'],
+ ['OldPlan','Было','Исходные объёмы в той же проекции']],
+ [['Mhero','M · Узел','Две камеры с наклонными рёбрами и спаренными стояками · 5 секций'],
+ ['Bhero','B · Колено','Изогнутый подвод с двумя выходами в заднюю стену · 3 секции'],
+ ['K','K · LOD 0','Компрессор, распределитель и две петли K с отводами в обход входа · 8 секций'],
+ ['K_lod1','K · LOD 1','Пролёт с упрощёнными муфтами и рёбрами · 3 480 треугольников'],
+ ['K_lod2','K · LOD 2','Дальний вид пролёта · 1 592 треугольника'],
+ ['Mdetail','M · Детали','Переход между камерами и внешний обход'],
+ ['Bdetail','B · Детали','Изгиб широкой трубы и отвод в боковую стену'],
+ ['Whole','Все · LOD 0','Ближний уровень всех трёх групп · 17 132 треугольника'],
+ ['Medium','Все · LOD 1','Средний уровень всех трёх групп · 7 660 треугольников'],
+ ['Distant','Все · LOD '+(data.models[0].levels.length-1),'Дальний уровень всех трёх групп · 3 592 треугольника']]
+].map(group=>group.filter(([id])=>data.views.includes(id)));
+const labels=['Подвод','Компрессор','Распределитель','Нижняя петля','Верхняя петля','Верхний отвод','Нижний отвод','Спуск','Камера','Головка','Стояки','Обходы','Боковой подвод','Нижняя камера','Два колена','Обратная труба'];
+data.models.forEach((m,i)=>$('#part').add(new Option(m.name[4].toUpperCase()+' · '+labels[i],m.name)));
+let mode=0,index=0,viewer;
+function photo(i){
+ const list=views[mode]; index=(i+list.length)%list.length;
+ const [id,label,desc]=list[index],b=$('#strip').children[index];
+ $('#image').src=$('#photo').href=b.firstChild.src;
+ $('#image').alt=desc;$('#title').textContent=desc;
+ $('#info').textContent=(id==='Clearance'?'SVG':(['Bhero','Mhero'].includes(id)?'1600 × 1400':'1600 × 1080'))+'  /  '+(index+1)+' из '+list.length;
+ [...$('#strip').children].forEach((el,j)=>el.setAttribute('aria-pressed',j===index));
+ $('#strip').scrollLeft=b.offsetLeft-$('#strip').offsetLeft-$('#strip').clientWidth/2+50;
+}
+async function choose(i){
+ mode=i;modes.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('#strip').hidden=$('#photo').hidden=i===3;
+ canvas.hidden=$('#controls').hidden=i!==3;
+ $('#strip').replaceChildren();
+ $('#legend').textContent=['Cycles · Свет для осмотра · Стрелки листают виды','Стрелки для сравнения · Нажмите на вид для увеличения','Cycles · Внешний вид секций без стен','WebGL · Геометрия 3DB и цветовые карты Dyson'][i];
+ if(i===3){
+   $('#title').textContent='Загрузка материалов…';$('#info').textContent='';
+   try {viewer??=init();await viewer;if(mode===3)reset()}
+   catch(e){$('#title').textContent='Для вращения требуется WebGL. Рендеры доступны в соседних вкладках.';console.error(e)}
+   return;
+ }
+ views[i].forEach(([id,label],j)=>{
+   const b=document.createElement('button'),img=new Image();
+   img.src='review/'+id+(id==='Clearance'?'.svg':'.png'); img.alt='';
+   b.append(img,label);b.onclick=()=>photo(j);$('#strip').append(b);
+ });
+ photo(0);
+}
+modes.forEach((b,i)=>b.onclick=()=>choose(i));
+document.onkeydown=e=>{
+ if(mode!==3&&['ArrowLeft','ArrowRight'].includes(e.key))photo(index+(e.key==='ArrowRight'?1:-1));
+};
+choose(0);
+let gl,program,selected,focus,yaw,pitch,distance,zoom=1,pan=[0,0],level=0,sur=false;
+const skins={};
+async function init(){
+ gl=canvas.getContext('webgl',{antialias:true,alpha:true});
+ if(!gl)throw Error('WebGL');
+ program=gl.createProgram();
+ function shader(kind,source){
+   const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+   gl.attachShader(program,s);
+ }
+ shader(gl.VERTEX_SHADER,`
+ attribute vec3 p,n;attribute vec2 tex;
+ uniform vec4 camera;uniform vec3 focus;uniform vec2 pan;
+ varying vec3 normal,eye;varying vec2 uv;
+ void main(){
+  float a=cos(camera.x),b=sin(camera.x),c=cos(camera.y),d=sin(camera.y);
+  mat3 r=mat3(1.,0.,0.,0.,c,d,0.,-d,c)*mat3(a,0.,b,0.,1.,0.,-b,0.,a);
+  normal=r*n;eye=r*(p-focus)-vec3(0.,0.,camera.z);uv=tex;
+  gl_Position=vec4(eye.x*camera.w*2.6,eye.y*2.6,-1.00003*eye.z-4.,-eye.z);
+  gl_Position.xy+=pan*gl_Position.w;
+ }`);
+ shader(gl.FRAGMENT_SHADER,`
+ precision highp float;uniform sampler2D skin;uniform bool wire;
+ varying vec3 normal,eye;varying vec2 uv;
+ void main(){
+  if(wire){gl_FragColor=vec4(.98,.72,.28,.84);return;}
+  vec3 N=normalize(normal),V=normalize(-eye);
+  float lighting=.44+.55*max(dot(N,normalize(vec3(-.44,.78,.62))),0.)+.21*max(dot(N,V),0.);
+  vec3 color=texture2D(skin,uv).rgb*lighting;
+  color+=vec3(.07,.14,.19)*max(0.,dot(N,normalize(vec3(.6,.4,-.8))));
+  gl_FragColor=vec4(color,1.);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);gl.enable(gl.CULL_FACE);
+ function buffer(raw,size){
+  const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,bytes,gl.STATIC_DRAW);
+  return {buf,count:bytes.length/size};
+ }
+ for(const m of data.models){
+   m.mesh=m.levels.map(list=>list.map(g=>({...buffer(g.data,32),mat:g.material})));
+   m.lines=buffer(m.lines,12);
+ }
+ await Promise.all(Object.entries(data.textures).map(async ([id,src])=>{
+   const img=new Image();img.src=src;await img.decode();
+   const t=skins[id]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ }));
+ $('#part').onchange=reset;$('#reset').onclick=canvas.ondblclick=reset;
+ data.models[0].levels.forEach((_,i)=>{
+   const b=document.createElement('button');
+   b.textContent='LOD '+i;
+   b.onclick=()=>{level=i;draw()};
+   $('#levels').append(b);
+ });
+ $('#sur').onclick=()=>{sur=!sur;draw()};
+ canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+ canvas.onpointermove=e=>{
+   if(!canvas.hasPointerCapture(e.pointerId))return;
+   if(e.shiftKey){pan[0]+=2*e.movementX/canvas.clientWidth;pan[1]-=2*e.movementY/canvas.clientHeight}
+   else{yaw-=e.movementX*.006;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*.006))}
+   draw();
+ };
+ canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(5,Math.max(.03,zoom*Math.exp(e.deltaY*.001)));draw()};
+ window.onresize=()=>{if(mode===3)draw()};
+}
+function reset(){
+ const part=$('#part').value;
+ selected=data.models.filter(m=>part==='all'||m.name[4]===part||m.name===part);
+ const lo=[0,1,2].map(i=>Math.min(...selected.map(m=>m.lo[i])));
+ const hi=[0,1,2].map(i=>Math.max(...selected.map(m=>m.hi[i])));
+ focus=hi.map((v,i)=>(lo[i]+v)/2);
+ const [x,y,z]=hi.map((v,i)=>v-lo[i]);
+ yaw=part==='all'?-1.17:part==='b'?-.59:part==='m'?-2.65:part==='k'?2.97:-.58;
+ pitch=part==='all'?.42:.17;zoom=1;pan=[0,0];
+ const a=Math.abs(Math.cos(yaw)),b=Math.abs(Math.sin(yaw)),c=Math.sin(pitch);
+ const width=x*a+z*b,depth=x*b+z*a;
+ distance=Math.max(1.40*width*canvas.clientHeight/canvas.clientWidth,1.37*(y+c*depth))+.48*depth;
+ draw();
+}
+function draw(){
+ const s=Math.min(devicePixelRatio,2),w=Math.round(canvas.clientWidth*s),h=Math.round(canvas.clientHeight*s);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const uniform=k=>gl.getUniformLocation(program,k);
+ gl.uniform4f(uniform('camera'),yaw,pitch,distance*zoom,h/w);
+ gl.uniform3fv(uniform('focus'),focus);gl.uniform2fv(uniform('pan'),pan);
+ const attrs=['p','n','tex'].map(k=>gl.getAttribLocation(program,k));
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+ gl.uniform1i(uniform('wire'),0);
+ let count=0;
+ for(const m of selected)for(const g of m.mesh[level]){
+   gl.bindTexture(gl.TEXTURE_2D,skins[g.mat]);gl.bindBuffer(gl.ARRAY_BUFFER,g.buf);
+   attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===2?2:3,gl.FLOAT,false,32,i*12)});
+   gl.drawArrays(gl.TRIANGLES,0,g.count);count+=g.count/3;
+ }
+ if(sur){
+   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+   gl.uniform1i(uniform('wire'),1);
+   gl.disableVertexAttribArray(attrs[1]);gl.disableVertexAttribArray(attrs[2]);
+   for(const m of selected){
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.lines.buf);gl.vertexAttribPointer(attrs[0],3,gl.FLOAT,false,12,0);
+    gl.drawArrays(gl.LINES,0,m.lines.count);
+   }
+ }
+ [...$('#levels').children].forEach((b,i)=>b.setAttribute('aria-pressed',level===i));
+ $('#sur').setAttribute('aria-pressed',sur);
+ $('#title').textContent=selected.length===1?selected[0].name+'.3db  ·  XYZ  '+selected[0].pos.join('  '):$('#part').selectedOptions[0].text;
+ $('#info').textContent='LOD '+level+'  ·  '+count.toLocaleString('ru')+' треуг.  ·  3DB × '+selected.length+(sur?'  ·  SUR':'');
+}
+</script>
+</html>

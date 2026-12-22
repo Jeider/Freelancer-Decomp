@@ -82,6 +82,22 @@ void Win3DSetPipelineClearColor(float R, float G, float B, float A);
 // FUN_00421690. Ends the primitive and issues the draw.
 void Win3DEnd();
 
+struct FWin3DVertex
+{
+    float X, Y, Z;
+    unsigned long Diffuse;
+    float U, V;
+};
+static_assert(sizeof(FWin3DVertex) == 0x18, "the FVF 0x142 vertex is 24 bytes");
+
+// An explicit material for one unlocked quad batch. Returning false keeps the
+// ordinary indexed draw, including its already prepared texture and render state.
+struct IWin3DQuadPass
+{
+    virtual bool Draw(FWin3DVertex const* Vertices, unsigned Count, void* Texture) = 0;
+};
+void Win3DEndQuads(IWin3DQuadPass* Pass);
+
 // The GL capability names glEnable/glDisable understand: five for glEnable, and GL_FOG as a
 // sixth for glDisable only. Anything else warns and does nothing.
 enum EWin3DCapability

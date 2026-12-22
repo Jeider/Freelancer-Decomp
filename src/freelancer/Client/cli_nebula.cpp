@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "cli_nebula.h"
+#include "nebula_shell.h"
 
 #include "cli_projectile_fx.h" // CliEffectCompanionArmStop / CliEffectCompanionClear (+0xe4)
 #include "client_mesh_load.h"
@@ -18,6 +19,7 @@
 #include "engine_light.h"
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h" // Nomad Legacy Engine Direct3D 9 volumetric nebula gates
+#include "nebula_exterior.h"
 #include "space_scene_obj_draw.h"
 #endif
 #ifdef FREELANCER_RP9
@@ -68,13 +70,11 @@ struct FNebulaZoneShell
 {
     FMeshHolder Handle;   // +0x00
     float UserData[5];    // +0x10 colour r, g, b; +0x1c; +0x20 alpha
-    float ShellScalar;    // +0x24
-    float MaxAlpha;       // +0x28
-    float Tint[3];        // +0x2c
+    FNebulaShellLook Look; // +0x24
 };
 static_assert(sizeof(FNebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
-static_assert(offsetof(FNebulaZoneShell, ShellScalar) == 0x24, "zone_shell +0x24");
-static_assert(offsetof(FNebulaZoneShell, Tint) == 0x2c, "zone_shell +0x2c");
+static_assert(offsetof(FNebulaZoneShell, Look) == 0x24, "zone_shell +0x24");
+static_assert(offsetof(FNebulaShellLook, Tint) == 8, "zone_shell +0x2c");
 
 
 namespace
@@ -1906,7 +1906,11 @@ namespace
             Nebula->ExclusionMgr = new Exclusion::NebulaExclusionZoneMgr();
 
         int ZonesAdded = 0;
-        FNebulaZoneShell* Shell = nullptr;
+        FNebulaShellLook* Shell = nullptr;
+#ifdef FREELANCER_RP9
+        bool const Native = NebulaShell::UseNative();
+        bool ValidZone = false;
+#endif
         while (Reader.read_value())
         {
             if (Reader.is_value("exclusion"))
@@ -1914,6 +1918,12 @@ namespace
                 // 0x00505b42..0x00505b97: an unknown zone is an FDUMP and nothing else.
                 char const* const Nick = Reader.get_value_string();
                 Universe::IZone const* const Z = Universe::get_zone(SystemId, Nick);
+#ifdef FREELANCER_RP9
+                // A new or unresolved exclusion must never edit the previous replacement.
+                ValidZone = Z != nullptr;
+                if (!Native)
+                    Shell = nullptr;
+#endif
                 if (Z == nullptr)
                 {
                     FDUMP(0x100001,
@@ -1940,7 +1950,18 @@ namespace
                     continue;
                 Exclusion::NebulaExclusionZone* const Back = Nebula->ExclusionMgr->back();
                 char const* const Name = Reader.get_value_string();
+#ifdef FREELANCER_RP9
+                if (!Native && !ValidZone)
+                    continue;
+#endif
                 Back->set_zone_shell_name(Name);
+#ifdef FREELANCER_RP9
+                if (!Native)
+                {
+                    Shell = NebulaShell::Add(Nebula, Name);
+                    continue;
+                }
+#endif
                 unsigned const Key = CreateID(Name);
 
                 // 0x00505c38..0x00505c73: a mesh this nebula already loaded is reused.
@@ -1948,7 +1969,7 @@ namespace
                 FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
                 if (Found != Shells.end())
                 {
-                    Shell = Found->second;
+                    Shell = &Found->second->Look;
                     continue;
                 }
 
@@ -1957,8 +1978,8 @@ namespace
                 FNebulaZoneShell* const NewShell = new FNebulaZoneShell;
                 for (int I = 0; I < 5; ++I)
                     NewShell->UserData[I] = 1.0f;
-                NewShell->ShellScalar = 1.0f;
-                NewShell->MaxAlpha = 1.0f;
+                NewShell->Look.ShellScalar = 1.0f;
+                NewShell->Look.MaxAlpha = 1.0f;
 
                 // 0x00505cb9..0x00505d08: FUN_00420dd0(Name, 0); on failure the shell is
                 // destroyed (FUN_00420f70, FUN_00420d10, free) and there is no current shell.
@@ -1980,8 +2001,14 @@ namespace
                 // 0x00505d2f..0x00505e35: a unique insert keyed by the zone's shell id (the
                 // same CreateID), result discarded.
                 Shells.insert(FNebulaZoneShellMap::value_type(Back->ZoneShellName.Id, NewShell));
-                Shell = NewShell;
+                Shell = &NewShell->Look;
             }
+#ifdef FREELANCER_RP9
+            else if (!Native && Shell && Reader.is_value("shell_shader"))
+            {
+                NebulaShell::SetShader(Nebula, Reader);
+            }
+#endif
             else if (Reader.is_value("shell_scalar"))
             {
                 // 0x00505e5d..0x00505e90: FST +0x24; TEST AH,5 / JP -- raised to 1.0 only on an
@@ -2355,10 +2382,10 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
         reinterpret_cast<float*>(B + 0x80)[I] = 1.0f;
     This->FogDistance = 10000.0f;
     *reinterpret_cast<int*>(B + 0x29c) = 0;
-    *reinterpret_cast<int*>(B + 0x24) = 0;
-    *reinterpret_cast<int*>(B + 0x28) = 0;
-    B[0x2c] = 0;
-    *reinterpret_cast<int*>(B + 0x30) = 0;
+    CurrentExclusion = nullptr;
+    ExclusionImmersion = 0.0f;
+    HasNativeShell = 0;
+    NativeShell = nullptr;
     *reinterpret_cast<float*>(B + 0x258) = -1.0f;
     *reinterpret_cast<int*>(B + 0xbc) = 1;
 
@@ -2617,7 +2644,7 @@ void FNebulaEffect::DrawFogShell(void* Camera)
     // takes without a fill shape; the states around it stay as retail.
     if (!NebulaVolume::ReplacesFillSheets(This))
 #endif
-        NebulaUpdateBoltCamera(This, Xform[9], Xform[10], Xform[11]);
+        NebulaUpdateBoltCamera(This, Xform[9], Xform[10], Xform[11], Cam);
 
     // 0x00508db5..0x00508deb: batcher slot8(1, 1); RS 0x89 = 1; DepthWrite 1; Enable 0xb71.
     SetMaterialBatchBinOrder(1u, 1);
@@ -2670,10 +2697,7 @@ void FNebulaEffect::DrawExclusionShell(void* Camera)
     FNebulaEffect* const This = this;
     // LAB_00508f20 (thiscall, RET 4), 0x00508f20..0x00509192. Drawn only while loaded and
     // while Update found a shell for the current exclusion zone (+0x2c / +0x30).
-    if (This->FlagLoaded == 0)
-        return;
-    unsigned char* const B = reinterpret_cast<unsigned char*>(This);
-    if (B[0x2c] == 0)
+    if (This->FlagLoaded == 0 || !HasNativeShell)
         return;
 
     // 0x00508f3f..0x00508fb3: batcher slot 8 (1, -1); RS 0x89 = 0; every registered light
@@ -2690,26 +2714,18 @@ void FNebulaEffect::DrawExclusionShell(void* Camera)
 
     // 0x00508fb8..0x00508ff0: (immersion +0x28 - 0.2f) * 1.25f, kept on the FPU; below
     // 0.0 (TEST AH,5 / JP) -> 0.0f, else above 1.0 (TEST AH,0x41 / JNZ) -> 1.0f.
-    double Alpha = (static_cast<double>(*reinterpret_cast<float*>(B + 0x28)) - 0.2f) * 1.25f;
-    if (Alpha < 0.0)
-        Alpha = 0.0f;
-    else if (Alpha > 1.0)
-        Alpha = 1.0f;
-
     // 0x00508ff6..0x00509017: the shell's user data gets the tint and alpha * max_alpha.
-    FNebulaZoneShell* const Shell = *reinterpret_cast<FNebulaZoneShell**>(B + 0x30);
-    Shell->UserData[0] = Shell->Tint[0];
-    Shell->UserData[1] = Shell->Tint[1];
-    Shell->UserData[2] = Shell->Tint[2];
-    Shell->UserData[4] = static_cast<float>(Alpha * Shell->MaxAlpha);
+    FNebulaZoneShell* const Shell = NativeShell;
+    Shell->UserData[0] = Shell->Look.Tint[0];
+    Shell->UserData[1] = Shell->Look.Tint[1];
+    Shell->UserData[2] = Shell->Look.Tint[2];
+    Shell->UserData[4] = NebulaShellAlpha(ExclusionImmersion, Shell->Look.MaxAlpha);
 
     // 0x0050901a..0x0050909d: a scale transform, identity rotation times
     // zone radius (vt+0x30) * shell_scalar * 0.001f on the diagonal, zero translation.
-    Exclusion::NebulaExclusionZone* const Excl =
-        *reinterpret_cast<Exclusion::NebulaExclusionZone**>(B + 0x24);
-    Universe::IZone const& Zone = *Excl->ZonePtr;
+    Universe::IZone const& Zone = *CurrentExclusion->ZonePtr;
     float const Scale = static_cast<float>(
-        static_cast<double>(Zone.GetRadius()) * Shell->ShellScalar * 0.001f);
+        static_cast<double>(Zone.GetRadius()) * Shell->Look.ShellScalar * 0.001f);
     FTransform ScaleXf;
     memset(&ScaleXf, 0, sizeof(ScaleXf));
     ScaleXf.Rotation.D[0][0] = Scale;
@@ -2916,8 +2932,7 @@ float FNebulaEffect::FogFactor(float const* CamPos3)
     FNebulaEffect* const This = this;
     unsigned char* const B = reinterpret_cast<unsigned char*>(This);
     float const FarZ = *reinterpret_cast<float*>(B + 0x2b0);
-    Exclusion::NebulaExclusionZone* const Excl =
-        *reinterpret_cast<Exclusion::NebulaExclusionZone**>(B + 0x24);
+    Exclusion::NebulaExclusionZone* const Excl = CurrentExclusion;
     if (Excl != nullptr)
     {
         // .text:0050968a-005096b6: the exclusion zone's slot +0x00 on the camera position
@@ -2965,8 +2980,7 @@ float FNebulaEffect::FogFarClamp(float Unused)
     // 0x0050973a..0x0050975f: with an exclusion zone at +0x24 (only that pointer is tested),
     // R = its zone's GetRadius (IZone vt+0x30) * 2 + 500.0 (double .rdata 0x005db0c0).
     // FCOMP V against R, TEST AH,0x41 / JNZ: V <= R or unordered returns R, else V.
-    Exclusion::NebulaExclusionZone* const Excl =
-        *reinterpret_cast<Exclusion::NebulaExclusionZone**>(B + 0x24);
+    Exclusion::NebulaExclusionZone* const Excl = CurrentExclusion;
     if (Excl != nullptr)
     {
         const double Radius = static_cast<double>(Excl->ZonePtr->GetRadius());
@@ -3039,7 +3053,7 @@ FNebulaCloudsListStorage::~FNebulaCloudsListStorage()
 }
 
 FNebulaEffect::FNebulaEffect()
-    : Field24(0), Field28(0), Flag2C(0), Field30(0)
+    : CurrentExclusion(nullptr), ExclusionImmersion(0.0f), HasNativeShell(0), NativeShell(nullptr)
 {
     FNebulaEffect* const This = this;
     // FUN_00504970: member construction registers the native cleanup order for exceptions.
@@ -3277,6 +3291,11 @@ void NebulaRebuild(FNebulaEffect* Nebula)
     operator delete(*reinterpret_cast<void**>(B + 0xe0));
     *reinterpret_cast<void**>(B + 0xe0) = nullptr;
     *reinterpret_cast<int*>(B + 0xdc) = 0;
+
+    // An [Exterior] with only refraction_px has no cloud geometry. Neither
+    // the bit radius nor the min/max counts are supplied in that case.
+    if (*reinterpret_cast<int*>(B + 0xa0) == 0)
+        return;
 
     // 0x00506629..0x00506648: the detail DAT_006132dc FCOMP double 0.05 (0x005d5b58), TEST AH,5
     // / JNP -- only an ordered "less" returns; then the zone (+0x20) is the one pointer tested.
@@ -3608,18 +3627,17 @@ void FNebulaEffect::Update(void* Camera, float Dt)
         // 00507194..005071bc: the current exclusion zone (+0x24) is dropped when the camera's
         // immersion in its zone (IZone vt+0x00) falls below 1e-4 (TEST AH,0x5 / JP keeps >=
         // and unordered); +0x28 keeps that immersion.
-        Exclusion::NebulaExclusionZone** const ExclSlot =
-            reinterpret_cast<Exclusion::NebulaExclusionZone**>(B + 0x24);
+        Exclusion::NebulaExclusionZone** const ExclSlot = &Nebula->CurrentExclusion;
         if (*ExclSlot != nullptr)
         {
             float const Immersion = (*ExclSlot)->ZonePtr->GetImmersion(CamPos);
-            *reinterpret_cast<float*>(B + 0x28) = Immersion;
+            Nebula->ExclusionImmersion = Immersion;
             if (Immersion < 9.999999747378752e-05f) // DAT_005db098
             {
                 *ExclSlot = nullptr;
-                *reinterpret_cast<unsigned*>(B + 0x28) = 0;
-                B[0x2c] = 0;
-                *reinterpret_cast<void**>(B + 0x30) = nullptr;
+                Nebula->ExclusionImmersion = 0.0f;
+                Nebula->HasNativeShell = 0;
+                Nebula->NativeShell = nullptr;
             }
         }
 
@@ -3630,16 +3648,16 @@ void FNebulaEffect::Update(void* Camera, float Dt)
         if (*ExclSlot == nullptr && Nebula->ExclusionMgr != nullptr)
         {
             Nebula->ExclusionMgr->is_in_exclusion_zone(
-                CamPos, ExclSlot, reinterpret_cast<float*>(B + 0x28), true);
-            if (*ExclSlot != nullptr)
+                CamPos, ExclSlot, &Nebula->ExclusionImmersion, true);
+            if (*ExclSlot != nullptr && !Nebula->ZoneShells.empty())
             {
                 unsigned const Key = (*ExclSlot)->ZoneShellName.Id;
                 FNebulaZoneShellMap& Shells = NebulaZoneShells(Nebula);
                 FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
                 if (Found != Shells.end())
                 {
-                    B[0x2c] = 1;
-                    *reinterpret_cast<FNebulaZoneShell**>(B + 0x30) = Found->second;
+                    Nebula->HasNativeShell = 1;
+                    Nebula->NativeShell = Found->second;
                 }
             }
         }
@@ -3648,12 +3666,12 @@ void FNebulaEffect::Update(void* Camera, float Dt)
         // fog_far (+0x08) is beyond the near value, the far distance blends toward it:
         // +0x2b0 = (1 - f) * +0x2b0 + fog_far * f.
         Exclusion::NebulaExclusionZone* const Excl = *ExclSlot;
-        if (Excl != nullptr && *reinterpret_cast<float*>(B + 0x28) > 0.0f)
+        if (Excl != nullptr && Nebula->ExclusionImmersion > 0.0f)
         {
             float const FogFar = Excl->FogFar;
             if (FogFar > *reinterpret_cast<float*>(B + 0x2ac))
             {
-                float const F = *reinterpret_cast<float*>(B + 0x28);
+                float const F = Nebula->ExclusionImmersion;
                 *reinterpret_cast<float*>(B + 0x2b0) = static_cast<float>(
                     (1.0f - static_cast<double>(F)) * *reinterpret_cast<float*>(B + 0x2b0) +
                     static_cast<double>(FogFar) * F);
@@ -3762,7 +3780,7 @@ namespace
     }
 }
 
-void NebulaUpdateBoltCamera(FNebulaEffect* Nebula, float CamX, float CamY, float CamZ)
+void NebulaUpdateBoltCamera(FNebulaEffect* Nebula, float CamX, float CamY, float CamZ, ICamera* Camera)
 {
     // FUN_005074e0 (thiscall, RET 0xc), 0x005074e0..0x00507e63: two crossing fog sheets through
     // the zone, textured with the fill shape (+0x5c). Only +0x5c is tested; the arguments are the
@@ -3967,7 +3985,11 @@ void NebulaUpdateBoltCamera(FNebulaEffect* Nebula, float CamX, float CamY, float
 
     // 0x00507e2f..0x00507e54: End, depth test on, depth write on, blending off, culling on
     // (lighting is left off).
+#ifdef FREELANCER_RP9
+    NebulaExterior::EndFill(Nebula, Camera);
+#else
     Win3DEnd();
+#endif
     Win3DEnable(kWin3DDepthTest);
     Win3DSetDepthWrite(1);
     Win3DDisable(kWin3DBlend);
@@ -4236,7 +4258,14 @@ void NebulaDrawBolts(FNebulaEffect* Nebula, void* Camera)
 
     // 0x00508a82..0x00508ac2: End, render state 0x18 restored, then depth test ON, depth write
     // on, blending off, culling on.
+#ifdef FREELANCER_RP9
+    if (bHasAlpha)
+        NebulaExterior::EndClouds(Nebula, Cam);
+    else
+        Win3DEnd();
+#else
     Win3DEnd();
+#endif
     DALib::Pipeline->SetRenderState(D3DRS_ALPHAREF, SavedRs18);
     Win3DEnable(kWin3DDepthTest);
     Win3DSetDepthWrite(1);
@@ -4294,6 +4323,9 @@ void FNebulaEffect::Shutdown()
 
     if (Nebula->ExclusionMgr != nullptr)
     {
+#ifdef FREELANCER_RP9
+        NebulaShell::Forget(Nebula);
+#endif
         delete Nebula->ExclusionMgr;
         Nebula->ExclusionMgr = nullptr;
     }

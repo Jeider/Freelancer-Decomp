@@ -43,10 +43,13 @@ def solar_catalog():
                 systems.append(context)
             obj = object.__new__(factory)
             obj.system = context
+            obj.key = SimpleNamespace(get_equip_name=lambda: 'test_satellite_key')
             plants.append(obj)
             name = obj.get_space_object_name()
             assert obj.get_loadout() == obj.LOADOUT and obj.LOADOUT in loadouts, name
-            assert not obj.get_loadouts(), name
+            # The generated key belongs to a satellite. The plant retains its static cargo.
+            satellite, = obj.get_loadouts()
+            assert satellite.get_loadout_nickname() == obj.get_ultra_loadout_name() != obj.LOADOUT, name
             references[name] = obj.LOADOUT
 
     assert references['rh_stut_61'] == 'solar_plant_rh'

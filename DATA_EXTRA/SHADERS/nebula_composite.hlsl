@@ -20,6 +20,7 @@
 // See docs/re/rp9.md, "Volumetric nebula".
 
 #include "nebula_volume.hlsli"
+#include "nebula_wall.hlsli"
 
 // s0: the INTZ scene depth (point, clamp). s1: the ray-march target (linear, clamp).
 sampler2D SceneDepth : register(s0);
@@ -39,15 +40,16 @@ float4 StarGlow[3] : register(c9); // camera-relative world centre, inverse radi
 float4 StarWeight : register(c12); // xyz sprite weight, w minimum transmission
 float4 StarDistance : register(c13);
 float4 FarSphere[4] : register(c14); // depthless far planets: centre, centre^2 - radius^2
-float4 VisibilityFade : register(c18); // start/inverse width in metres, exterior strength
+float4 VisibilityFade : register(c18); // start/inverse width in metres, exterior strength, interior weight
 float4 FadeZoneCentre : register(c19); // xyz centre, w bound radius squared in zone space
 float4 FadeZoneRow[3] : register(c20);
 float4 SimpleFogColour : register(c23); // fog colour; w = close ice sky behind existing scatter
 float4 ExclusionCoreHaze : register(c24); // rgb interior colour, w extinction / metre
 float4 ExclusionCoreSphere : register(c25); // camera-relative faded skip centre, radius squared
-float4 ObjectDepthRepair : register(c26); // x enable, y outer bound squared, z finite cap (0 with tail)
+float4 ObjectDepthRepair : register(c26); // repair, outer bound squared, finite cap, interior cloud strength
 float4 CoreRamp : register(c27); // x haze start, y length, z inverse length, w volume desaturation
-float4 ObjectLayer : register(c28); // clear radius, inverse fog distance, local gas weight, unused
+float4 ObjectLayer : register(c28); // near, scaled inverse fog distance, local gas weight, local density
+float4 EnclosingWall : register(c29); // view-space centre, radius squared or zero
 
 float4 ApplyExclusionCoreHaze(float4 Value, float Distance)
 {
@@ -113,11 +115,20 @@ float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
             if (FarSphere[I].w < 1.0e29 && D >= 0.0 && Hit > 0.0)
                 SceneT = min(SceneT, Hit);
         }
+        // A low-resolution sky sample can miss thin station geometry. Check
+        // its true depth before applying any background gas to the hull.
+        float GasStart = 0.0;
+        if (EnclosingWall.w > 0.0)
+        {
+            GasStart = NebulaWallExit(ViewXY, EnclosingWall);
+            if (SceneT <= GasStart)
+                return float4(0, 0, 0, 1);
+        }
         if (VisibilityFade.y > 0.0 && Value.a < 0.99999)
         {
             float2 Span = NebulaZoneSpan(Dir, FadeZoneCentre.xyz, FadeZoneRow[0].xyz,
                 FadeZoneRow[1].xyz, FadeZoneRow[2].xyz, FadeZoneCentre.w);
-            float FogLength = max(min(Span.y, SceneT) - max(Span.x, 0.0), 0.0);
+            float FogLength = max(min(Span.y, SceneT) - max(Span.x, GasStart), 0.0);
             // Ordinary linear distance fog: blend towards the authored fog colour.
             // Never divide by the current opacity or amplify a nearly clear sample:
             // that promoted sun scattering into bright asteroid silhouettes.
@@ -166,7 +177,7 @@ float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
             // In thin gas keep a soft layer even on unlit faces. Let the volume
             // take over smoothly as it thickens, preserving its local variations.
             // ONE/SRCALPHA places this layer over the hull, beneath the lit volume.
-            float Distance = (SceneT - ObjectLayer.x) * ObjectLayer.y;
+            float Distance = (SceneT - GasStart - ObjectLayer.x) * ObjectLayer.y;
             float Coverage = 0.48 * ObjectLayer.z * smoothstep(0.0, 0.65, Distance);
             LayerOpacity = Coverage * smoothstep(0.25, 1.0, Value.a);
         }
@@ -176,7 +187,20 @@ float4 FinishVolume(float4 Value, float2 Uv, float DeviceDepth)
     float3 Colour = RPExTonemap(Value.rgb * Tonemap.x, Tonemap.y, Tonemap.z);
     float Luma = dot(Colour, float3(0.2126, 0.7152, 0.0722));
     Colour = lerp(Colour, Luma.xxx, CoreRamp.w);
-    return float4(Colour + SimpleFogColour.rgb * LayerOpacity, Value.a - LayerOpacity);
+    float4 Result = float4(Colour + SimpleFogColour.rgb * LayerOpacity, Value.a - LayerOpacity);
+    if (VisibilityFade.w > 0.0)
+    {
+        // Keep the full exterior result. In the pocket, lay a small fraction
+        // of the depth-clipped cloud light over linear fog, closing at fog_far.
+        float Z = RPExLinearDepth(DeviceDepth, ProjZ);
+        float Fog = DeviceDepth < 1.0 ? saturate((Z - ObjectLayer.x) * ObjectLayer.y) : 1.0;
+        float Mist = ObjectDepthRepair.w * smoothstep(0.0, 0.35, Fog);
+        float Transmission = lerp(1.0, Result.a, Mist);
+        float4 Interior = float4(Result.rgb * Mist + SimpleFogColour.rgb * Fog * Transmission,
+                                 (1.0 - Fog) * Transmission);
+        Result = lerp(Result, Interior, VisibilityFade.w);
+    }
+    return Result;
 }
 
 // Interleaved rays use four bilinear taps at +/- half a low-res texel.

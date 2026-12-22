@@ -70,6 +70,10 @@ Written by `FMissionScript::SaveMissionState` ([MissionScript.cpp:1696](../../sr
 | `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Whether the player has this mission as his live mission; `true` on load re-joins the mission as a group and notifies the story. | [L1808](../../src/Content/MissionScript.cpp#L1808) |
 | `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1825](../../src/Content/MissionScript.cpp#L1825) |
 | `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1831](../../src/Content/MissionScript.cpp#L1831) |
+| `radar_range` | 0 | float > 0 | absent | Mission display radius in metres on radar button 3. Written while `Act_RadarRange` is active. | [Load](../../src/Content/MissionScript.cpp) |
+| `radar_detection` | 0 | float > 0 | absent | Mission detection range in metres, stored independently of display scale. Omitted values use the normal scanner range. | [Load](../../src/Content/MissionScript.cpp) |
+| `player_can_cloak` | 0 | bool | `true` | Written as `false` while this mission locks manual cloak control. Older saves allow input. | [Load](../../src/Content/MissionScript.cpp#L1904) |
+| `require_cloak_for_launch` | 0 | bool | `false` | Written when this mission requires a mounted cloak to launch. Older saves have no requirement. | [Load](../../src/Content/MissionScript.cpp#L1909) |
 | `scan_clamp` | 0 | bool | - | Scan clamp. | [L1836](../../src/Content/MissionScript.cpp#L1836) |
 | `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1841](../../src/Content/MissionScript.cpp#L1841) |
 | `random_pop` | 0 | bool | - | Random population enabled. | [L1846](../../src/Content/MissionScript.cpp#L1846) |

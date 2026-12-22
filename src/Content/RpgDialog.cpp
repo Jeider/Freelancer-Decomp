@@ -299,10 +299,11 @@ bool StartScript(Choice const& Pick, unsigned SessionId)
     {
         if (!BaseId) return false;
         auto const Offer = CargoRouteOffer(BaseId);
-        Route = Offer == CargoRoute::Result::Ready;
+        // A choice with a wagon count explicitly requests the older courier job.
+        Route = !Pick.FirstWagons && Offer == CargoRoute::Result::Ready;
         if (Route)
             Kind = "CargoRoute";
-        else if (Offer == CargoRoute::Result::None && Pick.FirstWagons && TrainCourierCanStart(BaseId))
+        else if (Offer != CargoRoute::Result::Invalid && Pick.FirstWagons && TrainCourierCanStart(BaseId))
         {
             Kind = "TrainCourier";
             FirstWagons = Pick.FirstWagons;

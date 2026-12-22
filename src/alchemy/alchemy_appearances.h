@@ -189,6 +189,7 @@
 // future wave without new evidence from a DIFFERENT module.
 namespace AlchemyImpl
 {
+    struct FCameraRibbon;
     __declspec(noinline) double ForwardAppearanceSingleEval(
         INestedSingleRamp* Ramp, const float& OuterTime, const float& InnerTime);
     __declspec(noinline) unsigned long ForwardAppearanceColorEval(
@@ -262,6 +263,8 @@ namespace AlchemyImpl
     public:
         FFxBillboardAppearance(const char* PrimaryIid, const char* FactoryName,
                                const FBillboardPropertyClass* PropertyClass);
+        virtual void UpdateTexture(float Dt) = 0;
+        void TickTexture(float Dt);
 
     protected:
         void OnPropertySetChanged() override;
@@ -282,6 +285,7 @@ namespace AlchemyImpl
     public:
         FxBasicAppearance(const char* PrimaryIid, const char* FactoryName);
         ~FxBasicAppearance() override;
+        unsigned PrepareSprites();
 
         GENRESULT DACOM_API Pad47(const float* Six, float Age, float Duration) override;
 
@@ -294,6 +298,7 @@ namespace AlchemyImpl
         GENRESULT DACOM_API EndBatchedDraw() override;
 
         // Outer +0x14 (FUN_06216420), +0x8C (FUN_06216090). See the .cpp.
+        void UpdateTexture(float Dt) override;
         GENRESULT DACOM_API Pad5(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
 
@@ -307,6 +312,13 @@ namespace AlchemyImpl
     private:
         // FUN_06216550 (descriptor flag 2 set) and FUN_06216f20 (clear): one camera-space
         // quad / triangle per particle of this appearance's list into the open draw context.
+        struct FSprite
+        {
+            float Time, Alpha, Size, Aspect, Trig[2];
+            unsigned long Colour;
+        };
+        std::vector<FSprite> Sprites_;
+        FSprite SampleSprite(const FPooledParticle& Particle, float Scale);
         void FillQuadGeometry();
         void FillTriangleGeometry();
     };
@@ -422,6 +434,7 @@ namespace AlchemyImpl
         GENRESULT DACOM_API FillBatchedGeometry() override;
 
         // Outer +0x14 (FUN_06238780), +0x8C (FUN_06238280). See the .cpp.
+        void UpdateTexture(float Dt) override;
         GENRESULT DACOM_API Pad5(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
         // FUN_0623b2c0, outer +0xA8: fixed unsupported result, no side effects.
@@ -471,6 +484,7 @@ namespace AlchemyImpl
         GENRESULT DACOM_API FillBatchedGeometry() override;
 
         // Outer +0x14 (FUN_06233040), +0x8C (FUN_06232cc0). See the .cpp.
+        void UpdateTexture(float Dt) override;
         GENRESULT DACOM_API Pad5(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
 
@@ -566,6 +580,7 @@ namespace AlchemyImpl
         // are basic/rect/perp/beam). See the .cpp.
         GENRESULT DACOM_API DrawOrEnqueue() override;
         // Outer +0x14 (FUN_0622c3d0), +0x8C (FUN_0622bed0 via FUN_0622eca0). See the .cpp.
+        void UpdateTexture(float Dt) override;
         GENRESULT DACOM_API Pad5(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
 
@@ -602,6 +617,7 @@ namespace AlchemyImpl
         FLDustAppearance(const char* PrimaryIid, const char* FactoryName);
 
         // Outer +0x14 -> FUN_0620fb70, the per-node update. See the .cpp.
+        void UpdateTexture(float Dt) override;
         GENRESULT DACOM_API Pad5(float Dt) override;
         // Outer +0xBC FUN_06212700, the spawn. See the .cpp.
         GENRESULT DACOM_API Pad47(const float* Six, float Age, float Duration) override;
@@ -655,6 +671,8 @@ namespace AlchemyImpl
         // IGenericFx::Pad5 slot, reproducing retail FUN_0620de30 (decomp-tracker
         // item 132227): the appearance per-node update on outer +0x14, run by
         // the IAlchemy Slot16 walk every frame. `*(outer+0x90) += Dt` is Age_.
+        void UpdateTexture(float Dt) override;
+        unsigned PrepareRibbon();
         GENRESULT DACOM_API Pad5(float Dt) override;
         // Outer +0x8C FUN_0620e1b0 (`ADD [ESP+4],0xc; JMP`) -> FUN_062050c0. See the .cpp.
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
@@ -690,6 +708,7 @@ namespace AlchemyImpl
             float Xform[12];        // +0x10
             float PrevPos[3];       // +0x40
             std::vector<FRPVolumeBeamPoint>* VolumePoints; // port-only stack state
+            float EffectScale;
         };
 
         // FUN_06206850: blend, texture, fill mode (scoped) and the node's view transform.
@@ -697,6 +716,8 @@ namespace AlchemyImpl
         // FUN_06205720: the ribbon over the particle list (newest first).
         void FillRibbon(std::vector<FRPVolumeBeamPoint>* VolumePoints = nullptr);
         void FillCameraRibbon();
+        bool QueueCameraRibbon();
+        FCameraRibbon CameraRibbonFrame();
         bool DrawVolume();
         // FUN_06205f00: half width, {R, G, B, A} and the ring's V for particle P.
         void EvalRingParams(const FBeamRingState& State, const FPooledParticle* P, float* OutHalfWidth,
@@ -714,6 +735,8 @@ namespace AlchemyImpl
         // (FUN_0620e430 / 0x06205606); FUN_06205f00 / FUN_06206020 pick V0 or V1 by
         // comparing it with the ring counter's low bit.
         bool bRibbonParity_;
+        unsigned PreparedCount_ = 0;
+        std::vector<FRPVolumeBeamPoint> PreparedPoints_;
     };
 
 } // namespace AlchemyImpl

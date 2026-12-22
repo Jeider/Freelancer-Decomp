@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Газовые мины · Объёмный прототип</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0 auto; max-width:1376px; padding:5vh 3vw; background:#080f18; color:#e7f2ff; font:16px/1.5 "Segoe UI",sans-serif}
+h1 {font-size:clamp(23px,3vw,34px); font-weight:550; margin:0}
+p {color:#b4c6dd; margin:.45em 0 1.25em}
+nav {display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px}
+button {font:inherit; font-size:14px; cursor:pointer; padding:7px 14px; border:1px solid #334964; background:#101f31; color:#c0d3eb; border-radius:6px}
+button:hover {border-color:#95b9e2}
+button[aria-pressed=true] {background:#143631; color:#abffed; border-color:#53b298}
+figure {margin:0; border:1px solid #314663; border-radius:9px; overflow:hidden; background:#0b1524}
+figcaption {display:grid; grid-template-columns:1fr 1fr; text-align:center; font-size:clamp(12px,1.3vw,15px)}
+span {padding:9px 5px}
+span+span {color:#94f3db; border-left:1px solid #314663}
+video,img {width:100%;display:block; aspect-ratio:8 / 3}
+[hidden] {display:none}
+footer {font-size:14px; color:#9fb3cf; margin:14px 0}
+</style>
+<main>
+<h1>Газовые мины</h1>
+<p>Одна камера и одинаковые цвета поля. У каждой мины свой интервал между разрядами от 40 до 120 секунд.</p>
+<nav aria-label="Сценарий сравнения">
+<button data-file="gas_puff.mp4" aria-pressed="true" data-note="В этом фрагменте разряд виден на пятой секунде.">▶ Облёт</button>
+<button data-file="field.mp4" data-note="В тестовом поле 100 мин. Положение и поворот каждой мины совпадают в обеих половинах кадра.">▶ 100 мин</button>
+<button data-file="near.png">Сигма-13 · 121 м</button>
+<button data-file="far.png">Сигма-13 · 780 м</button>
+<button data-file="flash.png">Разряд</button>
+<button data-file="amber.png">Омега-15</button>
+<button data-file="green.png">Тау-31</button>
+<button data-file="grey.png">Тау-23</button>
+</nav>
+<figure>
+<figcaption><span>Предыдущий шейдер</span><span>Объёмный газ</span></figcaption>
+<video src="gas_puff.mp4" controls autoplay muted playsinline poster="near.png"></video>
+<img src="near.png" hidden alt="Предыдущий шейдер слева и объёмный газ справа">
+</figure>
+<p id="note" aria-live="polite">В этом фрагменте разряд виден на пятой секунде.</p>
+<footer>Автономный рендер Direct3D 9 · Высокое качество · Однотонный фон без тумана системы</footer>
+</main>
+<script>
+const video = document.querySelector("video");
+const image = document.querySelector("img");
+const buttons = document.querySelectorAll("button");
+for (const item of buttons) item.onclick = () => {
+    for (const button of buttons) button.setAttribute("aria-pressed", String(item === button));
+    const file = item.dataset.file;
+    document.getElementById("note").textContent = item.dataset.note || "";
+    video.pause();
+    video.hidden = !file.endsWith(".mp4");
+    image.hidden = !video.hidden;
+    if (video.hidden) image.src = file;
+    else {
+        video.poster = file === "field.mp4" ? "field.png" : "near.png";
+        video.src = file;
+        video.play();
+    }
+};
+</script>
+</html>

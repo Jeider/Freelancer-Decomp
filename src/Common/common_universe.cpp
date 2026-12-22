@@ -22,6 +22,7 @@
 #include "dacom.h"
 #include "readfile.h"
 
+#include <cmath>
 #include <list>
 #include <map>
 #include <math.h>
@@ -353,7 +354,7 @@ namespace
 
     // FUN_06337250 .text:06337711-06337d77: the value loop of one [Zone] block, into the stack
     // ZONE (constructor .text:063375cd-06337710; the system id at 063376ed is set by the caller).
-    void ReadZoneValues(INI_Reader& Reader, ZONE& Zone)
+    void ReadZoneValues(INI_Reader& Reader, ZONE& Zone, float& CruiseSpeedLimit)
     {
         Universe::IZone* const Record = &Zone;
         if (!Reader.read_value())
@@ -456,6 +457,11 @@ namespace
                 // unordered; only a value above 1.0 sets 0x80000.
                 if (Value > 1.0f)
                     Record->PropertyFlags |= 0x80000;
+            }
+            else if (Reader.is_value("cruise_speed_limit"))
+            {
+                float const Speed = (float)Reader.get_value_float(0);
+                CruiseSpeedLimit = Speed > 0.0f && std::isfinite(Speed) ? Speed : 0.0f;
             }
             else if (Reader.is_value("damage"))
             {
@@ -861,12 +867,15 @@ namespace
                 // system id is the SYSTEM's nickname id so far (+0x4c).
                 ZONE Stack;
                 Stack.SystemId = System.NicknameId;
-                ReadZoneValues(Reader, Stack);
+                float CruiseSpeedLimit = 0.0f;
+                ReadZoneValues(Reader, Stack, CruiseSpeedLimit);
                 Universe::IZone* const Inserted = InsertZone(Stack);
                 if (Inserted != nullptr)
                 {
                     Entry.Zone = Inserted;
                     System.Zones.push_back(Entry);      // FUN_0633e920
+                    if (CruiseSpeedLimit > 0.0f)
+                        System.CruiseLimits.push_back({Inserted, CruiseSpeedLimit});
                 }
                 // 06337e2d-06337e84: the stack ZONE's destructor (inline ~ZONE).
             }

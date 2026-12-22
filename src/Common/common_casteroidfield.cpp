@@ -73,6 +73,7 @@ CAsteroidField::~CAsteroidField()
     Cubes.clear();
     LootZones.clear();
     flush_changes();
+    delete Damage;
     if (ExclusionMgr != nullptr)
         delete ExclusionMgr;
 }
@@ -88,13 +89,22 @@ void CAsteroidField::load(INI_Reader& Reader, int CubeSizeParm)
     ArchCubeSize = CubeSizeParm;
 
     static const float kDegToRad = 0.017453292f;
+    bool Destructible = false;
 
     if (!Reader.read_header())
         return;
 
     do
     {
-        if (Reader.is_header("Cube"))
+        if (Reader.is_header("Field"))
+        {
+            while (Reader.read_value())
+            {
+                if (Reader.is_value("destructible"))
+                    Destructible = Reader.get_value_bool(0);
+            }
+        }
+        else if (Reader.is_header("Cube"))
         {
             if (Reader.read_value())
             {
@@ -440,6 +450,18 @@ void CAsteroidField::load(INI_Reader& Reader, int CubeSizeParm)
         // plain-text paths), so simply not matching a header here does not desync the
         // parser.
     } while (Reader.read_header());
+
+    if (Destructible && !Damage)
+    {
+        for (auto const& Entry : ArchList)
+        {
+            if (!Entry.bMine && !Entry.bInstantKill)
+            {
+                Damage = new RetailAsteroids::Damage;
+                break;
+            }
+        }
+    }
 }
 
 namespace
@@ -491,6 +513,27 @@ Vector CAsteroidField::closest_cube_pos(Vector const& Pos)
 
 void CAsteroidField::update(float Dt)
 {
+    // Between physics steps, retire the cube's reference before producing
+    // far markers. Both wrappers still own their CObject::Find references.
+    // A whole cube leaving on this step must not retire a rock twice.
+    while (Damage && Damage->Retired < Damage->Destroyed.size())
+    {
+        auto const Rock = Damage->Destroyed[Damage->Retired++];
+        CAsteroidCube* Cube = find_cube(Rock.Cube);
+        if (!Cube)
+            continue;
+        for (auto It = Cube->Asteroids.begin(); It != Cube->Asteroids.end(); ++It)
+        {
+            CAsteroid* Body = static_cast<CAsteroid*>(*It);
+            if (Body->AsteroidId != Rock.Slot || Body->bMine || Body->bInstantKill)
+                continue;
+            Body->enable_collisions_r(false);
+            Cube->Asteroids.erase(It);
+            Body->Release();
+            break;
+        }
+    }
+
     // .text:062a52a0-062a52f8. Every cube (tree order) still in CubeStateUnknown (node+0x50 ==
     // cube+0x40 == 0) accumulates Dt into StateTimer (cube+0x00) and becomes CubeStateFar when
     // the timer is above 3.0f (DAT_0639dfd4), CubeStateNear otherwise: FCOMP + TEST AH,0x41 +

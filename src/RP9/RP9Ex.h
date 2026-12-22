@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <tuple>
 #include <array>
 #include <set>
 #include <cstdint>
@@ -257,6 +258,7 @@ struct FRp9ExState
 
     // Explicit code_beam batch only; hardware depth test, no depth texture or extra pass.
     bool bCodeBeamRequested = false, bCodeBeamEnabled = true;
+    float CodeBeamPhase = 0.0f;
     float CodeBeamStrength = 1.0f, CodeBeamRipple = 0.045f;
     IDirect3DVertexShader9* CodeBeamVs = nullptr;
     IDirect3DPixelShader9* CodeBeamPs = nullptr;
@@ -391,6 +393,8 @@ struct FRp9ExState
     float DysonRelief=1.0f;
     IDirect3DVertexShader9* NomadEnergyVs = nullptr;
     IDirect3DPixelShader9* NomadEnergyPs = nullptr;
+    IDirect3DVertexShader9* LairColumnVs = nullptr;
+    IDirect3DPixelShader9* LairColumnPs = nullptr;
     IDirect3DStateBlock9* NomadEnergySaved = nullptr;
     bool bNomadEnergyPrepared = false, bNomadEnergyEnabled = true;
     float NomadEnergyStrength = 0.7f;
@@ -402,9 +406,19 @@ struct FRp9ExState
     std::uint32_t SurfaceShaderWrites = 0, SurfacePsWrites = 0, SurfaceSamplerWrites = 0;
     IDirect3DVertexShader9* SurfaceBoundVs = nullptr;
     IDirect3DPixelShader9* SurfaceBoundPs = nullptr;
-    std::map<std::string, IDirect3DPixelShader9*> SurfaceQualityPs;
+    enum class SurfaceMask { None, Coverage, Composite };
+    using SurfaceKey = std::tuple<std::uintptr_t, int, int, bool, SurfaceMask>;
+    std::map<SurfaceKey, IDirect3DPixelShader9*> SurfaceQualityPs;
+    IDirect3DPixelShader9*& SurfacePixel(IDirect3DPixelShader9*& Base, int Relief,
+        int Highlights, bool Paint, SurfaceMask Mask)
+    {
+        if (Relief == 3 && Highlights == 3 && !Paint && Mask == SurfaceMask::None)
+            return Base;
+        // The member slot identifies the program even before compilation.
+        return SurfaceQualityPs[{reinterpret_cast<std::uintptr_t>(&Base), Relief, Highlights, Paint, Mask}];
+    }
     float SurfacePsMirror[113 * 4] = {};
-    bool SurfacePsMirrorValid[113] = {};
+    unsigned char SurfacePsBlockLength[113] = {};
     IDirect3DBaseTexture9* SurfaceSamplerTexture[7] = {};
     unsigned long SurfaceSamplerStates[7][8] = {};
     bool SurfaceSamplerValid[7] = {};

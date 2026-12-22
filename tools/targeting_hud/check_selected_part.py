@@ -4,7 +4,7 @@ import check_world_input as world
 stub = world.stub + r'''
 struct FSpaceCamera:ICamera {};
 ICamera* AsCamera(FSpaceCamera* p){return p;}
-void DrawPartWire(FSpaceCamera*,Hover const& part,WireState& cache){cache.drawn=part;}
+void DrawPartHighlight(FSpaceCamera*,Hover const& part,HighlightState& cache){cache.drawn=part;}
 struct HudTarget {IObjRW* ViewObject=nullptr;bool TargetingShowsAutoselect() const;};
 IObjRW* WatchedObjRw(IObjRW* p){return p;}
 CObject* CObjectOfObjRw(IObjRW* p){return p?p->ship:nullptr;}

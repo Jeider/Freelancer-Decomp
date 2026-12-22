@@ -45,6 +45,7 @@
 
 struct RoomButtonInfo;
 struct FCharacterObject;
+class FObjectShip;
 
 // Retail 0x34-byte list element (ctor FUN_0043fd00).
 struct FNavBarButton
@@ -171,7 +172,13 @@ public:
     FNavBarButton* QueuedClose;             // +0x3f0
     FNavBarButton* QueuedOpen;              // +0x3f4
 
+    WinControl* WingTab = nullptr;
+    WinControl* WingButton = nullptr;
+    bool bWingTabPlaced = false;
+
 private:
+    FObjectShip* EquipmentWingShip() const;
+
     NavBar(NavBar const&) = delete;
     NavBar& operator=(NavBar const&) = delete;
 };
@@ -202,3 +209,6 @@ void NavBarRefreshRepairTab(bool bForce);
 bool NavBarCharacterClicked(FCharacterObject* Character, int Role);
 // FUN_00442850 -- FUN_00441a40(0) on the bar.
 void NavBarShowDealerTab();
+
+// Shared by the launch tab and the room's launch hotspot, before starting the fade.
+bool CheckTractorAndCloakForLaunch();

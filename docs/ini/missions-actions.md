@@ -2,9 +2,37 @@
 
 Reference for every action a `[Trigger]` section can contain. A trigger may hold any number of `Act_*` lines; they run in file order when the trigger's condition becomes true. Parameters are read **positionally** from the comma-separated values of the line by each action's `Parse` function.
 
+## Story mission launch requirements and cloak controls
+
+Every departure from a base requires a mounted, undestroyed `Tractor`, even outside missions.
+Any tractor qualifies regardless of `magnet_force`. A missing tractor triggers
+`must_have_mounted_tractor_to_launch` and shows IDS 239490 for eight seconds.
+This warning takes priority over the cloak warning. Restoring a save in space is unaffected.
+
+Use `Act_RequireCloakForLaunch = true` on a base to additionally require a mounted, undestroyed
+`CloakingDevice` in any slot. Cargo does not count. A failed launch attempt plays
+`must_have_mounted_cloak_to_launch` and shows IDS 239489 for eight seconds. The next
+attempt checks the current equipment again. Keep the launch button available.
+`Act_PlayerCanLaunch = false` hides it. To restrict just the next launch, use
+`Act_RequireCloakForLaunch = false` in a trigger with `Cnd_PlayerLaunch = no_params`.
+The cloak requirement persists through saves and ship changes until released or the mission ends.
+
+`Act_PlayerCanCloak = false` locks both directions of the keyboard and HUD toggle. The device keeps its current state and its timer keeps running. Use `true` to release this mission's lock. The lock follows the player across launches and saves until released or the mission ends.
+
+```ini
+[Trigger]
+nickname = lock_after_cloak
+Cnd_ActCloak = Player, true
+Act_PlayerCanCloak = false
+```
+
+Arm this trigger before activation. Scripted `Act_Cloak = Player, false` and `Act_Cloak = Player, true` bypass the input lock, fade and cooldown restrictions. The [switch event](missions-conditions.md) occurs at the start of the fade.
+
+Use `Act_DestroyCloak = Player` alone to turn off and destroy the mounted device without loot. For a full reveal animation, switch it off first and delay destruction by `cloakin_time`. The action accepts one ship nickname or `Player` and finds the device by type on the live ship. Cargo and neighboring modules are unaffected. A missing ship or device has no effect. Removing the device leaves the input lock in place.
+
 ## File location / how it is found
 
-`Act_*` lines are keys inside `[Trigger]` sections of mission script files (see [missions.md](missions.md#file-location--how-it-is-found)); the files are opened through `OpenContentDataIni` relative to the Data path. Key names are matched case-insensitively against the factory table `GActFactory` ([MissionScript.cpp:143](../../src/Content/MissionScript.cpp#L143)); the classes are in [MissionAct.cpp](../../src/Content/MissionAct.cpp). Actions have no state in save games (a save only records which triggers are active, see [missions-saves.md](missions-saves.md)).
+`Act_*` lines are keys inside `[Trigger]` sections of [mission script files](missions.md#file-location--how-it-is-found). The engine opens them through `OpenContentDataIni` relative to the Data path. It matches key names case-insensitively against `GActFactory` in [MissionScript.cpp](../../src/Content/MissionScript.cpp#L151). The classes are in [MissionAct.cpp](../../src/Content/MissionAct.cpp). Missions [save](missions-saves.md) active triggers and selected action results, including the cloak input lock.
 
 ## Conventions
 
@@ -38,6 +66,9 @@ Reference for every action a `[Trigger]` section can contain. A trigger may hold
 | `Act_NNIds` | 0: string id<br>1: kind (optional) | int<br>str | 1<br>9 | Shows a text to the player: `OBJECTIVE` = message type 7, `HISTORY` = 8, `OBJECTIVE_HISTORY` = 9 (default 9). | [L1077](../../src/Content/MissionAct.cpp#L1077) |
 | `Act_NNPath` | 0: travel string id<br>1: target string id<br>2,3,4: x,y,z (form A)<br>5: system nickname (form A, optional)<br>2: object label (form B)<br>3: system nickname (form B) | int<br>int<br>float<br>str<br>str (47)<br>str | 0<br>0<br>0,0,0<br>current system | Starts the "NN path": a guided route with objective text. **Form A** (value 4 present): the target is the position `x,y,z`; value 5, if present, names its system, else the player's current system. **Form B** (value 4 empty, value 2 present): value 2 is an object label; if value 3 (system) is present the object's position is looked up by enumerating that system (0,0,0 if not found), otherwise the position is left at 0,0,0 and resolved from the label while the path runs. `Act_SetNNObj` and `Act_SetNNHidden` (non-`all`) cancel the path. | [L3740](../../src/Content/MissionAct.cpp#L3740) |
 | `Act_MarkObj` | 0: label<br>1: mode | str (47)<br>int | empty<br>0 | `pub::Player::MarkObj` on the object(s) with that label: mode 1 marks (and remembers the name for saves), 0 unmarks; other values are passed to the engine and the bookkeeping returns failure. | [L2985](../../src/Content/MissionAct.cpp#L2985) |
+| `Act_RadarRange` | 0: display range | metres > 0 or `default` | required | Sets the displayed radius on button 3. Buttons 1 and 2 default to 25% and 50% of that distance. Detection range is independent. | [hud_radar.cpp](../../src/freelancer/Client/hud_radar.cpp) |
+| `Act_RadarDetection` | 0: detection range | metres > 0 or `default` | required | Overrides the working scanner's nominal range for radar contacts and auto-marked missile selection with R. Interference applies at both ends. Scale, cargo scans and the regular contact list stay unchanged. `default` restores scanner range. | [MissionAct.cpp](../../src/Content/MissionAct.cpp), [sensor_detection.h](../../src/include/sensor_detection.h) |
+| `Act_AutoMarkMissiles` | 0: enabled | bool | required | Controls marks on guided munitions with `auto_mark = true`, including those in flight. `USER_CLOSEST_ENEMY` (R) first selects the nearest such projectile in detection range regardless of radar zoom, excluding the player’s own shots. Setting this to `false` restores the usual targeting priority. | [MissionAct.cpp](../../src/Content/MissionAct.cpp), [client_gameobj.cpp](../../src/freelancer/Client/client_gameobj.cpp) |
 | `Act_PopUpDialog` | 0: title string id<br>1: text string id<br>2: buttons (optional) | int<br>int<br>str | 1<br>1<br>0 | Shows a pop-up. Buttons: `YES_NO` = 3, `YES_NO_LATER` = 7, `CLOSE` = 8; absent/other = 0. The player's answer is tested with `Cnd_PopUpDialog`. | [L2572](../../src/Content/MissionAct.cpp#L2572) |
 | `Act_RepChangeRequest` | 0: system nickname<br>1...49: faction nicknames | str | 0 | Arms the "reputation changed" pop-up for the system and faction list (duplicates removed). | [L3599](../../src/Content/MissionAct.cpp#L3599) |
 
@@ -64,7 +95,10 @@ Reference for every action a `[Trigger]` section can contain. A trigger may hold
 | `Act_SetLifeTime` | 0: NPC name or label<br>1: seconds | str (47)<br>float | -<br>1.0 | Sets the NPC's remaining lifetime (a named NPC, else every NPC carrying the label). | [L2738](../../src/Content/MissionAct.cpp#L2738) |
 | `Act_Invulnerable` | 0: label (or `Player`)<br>1: invulnerable<br>2: flag (optional)<br>3: duration (optional) | str (47)<br>bool<br>bool<br>float | -<br>false<br>false<br>0.0 | Makes the object(s) invulnerable (`pub::SpaceObj::SetInvincible`); the state is remembered for saves. Meaning of the second flag is passed straight to the engine. | [L2887](../../src/Content/MissionAct.cpp#L2887) |
 | `Act_AdjHealth` | 0: label<br>1: delta | id<br>float | 0<br>0.0 | Adds `delta` to the relative health (0..1) of every object with the label, clamped to [0, 1]. | [L2081](../../src/Content/MissionAct.cpp#L2081) |
-| `Act_Cloak` | 0: label<br>1: cloak | str (47)<br>bool | -<br>false | Activates (`true`) / deactivates (`false`) the cloak equipment on every object with the label; decloaked names are remembered for saves. | [L2197](../../src/Content/MissionAct.cpp#L2197) |
+| `Act_Cloak` | 0: label or `Player`<br>1: cloak | str (47)<br>bool | -<br>false | Switches the player's cloak or every object with the label. Decloaked NPC names are remembered for saves. | [ActCloak](../../src/Content/MissionAct.cpp#L2247) |
+| `Act_DestroyCloak` | 0: ship | str (47) | - | Destroys one ship's mounted cloaking device. | [ActDestroyCloak](../../src/Content/MissionAct.cpp#L2295) |
+| `Act_PlayerCanCloak` | 0: allow | bool | - | Controls the player's manual cloak toggle. | [ActPlayerCanCloak](../../src/Content/MissionAct.cpp#L2321) |
+| `Act_RequireCloakForLaunch` | 0: require | bool | - | Requires an installed cloak before launch. | [ActRequireCloakForLaunch](../../src/Content/MissionAct.cpp#L2335) |
 | `Act_SetShipAndLoadout` | 0: ship archetype nickname or `none`<br>1: loadout nickname or `none` (optional) | str | 0 | Changes the player's ship archetype and loadout (`pub::GetShipID` / `pub::GetLoadoutID`; `none` skips that part). A loadout name is resolved only if value 1 is present. Does not cache the previous hull. | [L3912](../../src/Content/MissionAct.cpp#L3912) |
 | `Act_CacheShipAndSetLoadout` | 0: cache id (`[A-Za-z0-9_]`)<br>1: ship archetype nickname or `none`<br>2: loadout nickname or `none` (optional) | str | - | Single-player only. Stores the current hull, equipment, hull health and collision groups under the cache id, then applies the new ship the same way as `Act_SetShipAndLoadout`. An existing id is replaced. No current ship means nothing is stored. | [L3958](../../src/Content/MissionAct.cpp#L3958) |
 | `Act_RestoreCachedShip` | 0: cache id | str | - | Single-player only. Installs the cached hull and removes that cache entry. The ship the player was flying is discarded. | [L3992](../../src/Content/MissionAct.cpp#L3992) |
@@ -120,6 +154,7 @@ A "nag" is a mission-owned watcher object, keyed by its nag id, that plays NPC/N
 | `Act_EtherComm` | 0: voice nickname<br>1: comm type<br>2: receiver label<br>3: comm text nickname<br>4: duration<br>5: head (or `NO_HEAD`)<br>6: body<br>7...: accessories | str<br>int<br>str (47)<br>nick<br>int<br>str | 0<br>0<br>empty<br>0<br>-1 | A comm that comes from nowhere (no sender ship). All values are read (none optional); the duration rule is as for `Act_SendComm`. | [L3255](../../src/Content/MissionAct.cpp#L3255) |
 | `Act_PlayNN` | 0: message nickname | nick | 0 | Plays a navigation-network voice message. | [L495](../../src/Content/MissionAct.cpp#L495) |
 | `Act_PlaySoundEffect` | 0: sound nickname | nick | 0 | Plays a sound effect for the player. | [L515](../../src/Content/MissionAct.cpp#L515) |
+| `Act_PreloadSystem` | System nickname or `none` | nick | — | In a single-player story mission, start preparing the destination when the door opens, before `Act_DockRequest`. Another request replaces the destination. Use `none` to resume automatic selection. | [D:\work\Freelancer-Decomp\src\Content\MissionAct.cpp](D:/work/Freelancer-Decomp/src/Content/MissionAct.cpp#L552) |
 | `Act_PlayMusic` | 0,1,2,3: track nicknames<br>4: float (optional)<br>5: bool (optional) | nick<br>float<br>bool | 0,0,0,0<br>-1.0<br>false | Sets the player's music (`pub::Audio::SetMusic`, a 4-id + float + flag record). A value that is empty or the word `none` leaves its slot unchanged. If value 0 is empty or the word `no_params` the music is cancelled instead (`pub::Audio::CancelMusic`). The roles of the four track slots, of the float and of the flag are not named in the source. | [L1130](../../src/Content/MissionAct.cpp#L1130) |
 | `Act_AddAmbient` | 0: ambient script file<br>1: room name<br>2: base nickname | str (127)<br>str<br>str | empty | Starts an ambient (background) bar scene in that room of the base; remembered in `[MissionState]`. | [L2411](../../src/Content/MissionAct.cpp#L2411) |
 | `Act_RemoveAmbient` | 0: ambient script file | str (127) | empty | Stops the scene started by `Act_AddAmbient` with that file name. | [L2446](../../src/Content/MissionAct.cpp#L2446) |

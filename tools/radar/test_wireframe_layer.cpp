@@ -10,7 +10,11 @@
 #include <cstring>
 
 struct Transform {struct {float E[3][3]={{1,0,0},{0,1,0},{0,0,1}};} Rotation;struct {float x=0,y=0,z=0;} Translation;};
-struct SolarArch {bool flag=true;bool GetRadarWireframe()const{return flag;}};
+struct SolarArch {
+    bool flag=true;
+    struct { char const* Value="solar\\misc\\rmbase_core\\doors.3db"; } DaArchetype;
+    bool GetRadarWireframe()const{return flag;}
+};
 struct CObject {enum{ClassSolar=0x303};unsigned ObjectClass=ClassSolar;};
 struct CSolar:CObject {SolarArch arch;SolarArch const* solararch()const{return &arch;}};
 struct IObjRW {
@@ -64,6 +68,22 @@ int main(){
     layer.Draw(&db,player,1,20000,layout,1,draw);
     assert(count>0&&layer.cache.size()==1&&wire.refs==2);
     unsigned full=count;
+    // Both parts overlap the player on the top view. Only the root is in range.
+    auto top=layout;top.topDown=true;top.ellipse=1;top.elevation=0;
+    count=0;layer.Draw(&db,player,1,20000,top,1,draw);
+    auto const both=count;assert(both>0);
+    engine.child[10]=50000;count=0;
+    layer.Draw(&db,player,1,20000,top,1,draw);assert(2*count==both);
+    engine.root[10]=50000;count=0;
+    layer.Draw(&db,player,1,20000,top,1,draw);assert(count==0);
+    auto& model=db.contacts[0].object.arch.DaArchetype.Value;
+    model="SOLAR/MISC/DYSON/Sphere_Dyson_Tunnel_Short.3DB";
+    layer.Draw(&db,player,1,20000,top,1,draw);assert(count==both);
+    model="solar\\dockable\\nomad_tunnel01.cmp";count=0;
+    layer.Draw(&db,player,1,20000,top,1,draw);assert(count==both);
+    model="solar\\dockable\\nomad_platform.3db";count=0;
+    layer.Draw(&db,player,1,20000,top,1,draw);assert(count==0);
+    engine.root[10]=engine.child[10]=0;
     engine.child[9]=10000000;count=0;
     layer.Draw(&db,player,1,20000,layout,1,draw);
     assert(count*2==full); // Live child transform, not cached world coordinates.

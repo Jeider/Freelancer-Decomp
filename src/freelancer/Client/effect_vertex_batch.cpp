@@ -6,11 +6,13 @@
 
 #include "effect_vertex_batch.h"
 #include "code_beam_flow.h"
+#include "runtime_hitch_log.h"
 
 #include "DALib.h"
 #include "beam_effect.h"
 #include "common_csys.h"
 #include "common_misc.h"   // ICamera (EffectVertexBatchFlush, vt+0x40)
+#include "common_timing.h"
 #include "render/shading.h"
 #include "render/IRPCodeBeam.h"
 #include "dacom_iids.h"
@@ -18,6 +20,7 @@
 #include "x86math.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <new>
 #include <vector>
@@ -30,6 +33,7 @@ I3DMathEngine* G_EffectMathEngine = nullptr; // DAT_00674f50 (Effect.cpp math ca
 namespace
 {
     std::vector<FCodeBeamVertex> G_CodeBeamVertices;
+    std::vector<CodeBeamFlow::Segment> G_CodeBeams;
     struct FEffectVertexBatchAutoInit
     {
         FEffectVertexBatchAutoInit()
@@ -328,11 +332,12 @@ void EffectVertexBatchSetColor(FEffectVertexBatch* Batch, float R, float G, floa
 void EffectVertexBatchSetBeamFrame(int FirstVertex, const FTransform& Transform, unsigned Seed)
 {
     const int End=G_EffectVertexBatch.VertCount;
-    if(FirstVertex==0) G_CodeBeamVertices.clear();
+    if(FirstVertex==0) G_CodeBeams.clear();
     if(End<=FirstVertex) return;
-    G_CodeBeamVertices.resize(End);
-    CodeBeamFlow::Fill(G_EffectVertexBatch.Vertices+FirstVertex, G_CodeBeamVertices.data()+FirstVertex,
-        End-FirstVertex, reinterpret_cast<const float*>(&Transform), Seed);
+    // The native vertex buffer may still grow. Only retain offsets and values.
+    CodeBeamFlow::Segment beam{FirstVertex, End-FirstVertex, Seed};
+    std::memcpy(beam.Transform, &Transform, sizeof(beam.Transform));
+    G_CodeBeams.push_back(beam);
 }
 
 void EffectVertexBatchFlush(ICamera* Cam)
@@ -389,9 +394,29 @@ void EffectVertexBatchFlush(ICamera* Cam)
     if (Batch->Pipeline != nullptr)
     {
         IRPCodeBeam* BeamShader = nullptr;
-        Batch->Pipeline->QueryInterface(Iids::RPCodeBeam, reinterpret_cast<void**>(&BeamShader));
-        const bool Animated=BeamShader && G_CodeBeamVertices.size()==static_cast<size_t>(Batch->VertCount);
-        if (Animated) BeamShader->SetCodeBeamEnabled(1);
+        if (Batch->VertCount > 0 && Batch->IndexCount > 0 && !G_CodeBeams.empty() &&
+            G_CodeBeams.back().First + G_CodeBeams.back().Count == Batch->VertCount)
+            Batch->Pipeline->QueryInterface(Iids::RPCodeBeam, reinterpret_cast<void**>(&BeamShader));
+        // TickClientFrame advances global time under the same pause gate as FBeamEffect.
+        const bool Animated = BeamShader &&
+            BeamShader->SetCodeBeamEnabled(1, CodeBeamFlow::AnimationPhase(Timing::GetGlobalTime())) == GR_OK;
+        if (Animated)
+        {
+            static unsigned tick = 0;
+            bool sample = (++tick % 120) == 1;
+            LONGLONG start = sample ? RuntimeHitchNow() : 0;
+            G_CodeBeamVertices.resize(Batch->VertCount);
+            unsigned offThread = CodeBeamFlow::Build(Batch->Vertices, G_CodeBeamVertices.data(),
+                G_CodeBeams.data(), G_CodeBeams.size(), Batch->VertCount);
+            if (sample)
+            {
+                LONGLONG end = RuntimeHitchNow();
+                char info[112];
+                std::snprintf(info, sizeof(info), "code_beam beams=%u vertices=%d worker_groups=%u",
+                              unsigned(G_CodeBeams.size()), Batch->VertCount, offThread);
+                if (auto sink = RuntimeHitchGetSink()) sink("effect_work", info, start, end);
+            }
+        }
         Batch->Pipeline->DrawIndexedPrimitiveUp(
             4u, Animated ? RPCodeBeamFvf : Batch->Fvf,
             Animated ? static_cast<const void*>(G_CodeBeamVertices.data()) : Batch->Vertices,
@@ -399,7 +424,7 @@ void EffectVertexBatchFlush(ICamera* Cam)
             Batch->Indices, static_cast<unsigned>(Batch->IndexCount), 0u);
         if (BeamShader != nullptr)
         {
-            BeamShader->SetCodeBeamEnabled(0);
+            BeamShader->SetCodeBeamEnabled(0, 0.0f);
             BeamShader->Release();
         }
         if (Batch->Pipeline != nullptr)

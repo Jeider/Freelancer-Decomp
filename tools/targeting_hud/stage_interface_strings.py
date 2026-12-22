@@ -17,6 +17,11 @@ REPO = Path(__file__).resolve().parents[2]
 GAME = Path('D:/games/FL_MOD')
 STAGE = REPO / 'src/obj/hud_saved_tooltips/install'
 ROWS = [
+    ('PreviewWingsFolded', 'Сложить крылья', 'Fold wings'),
+    ('PreviewWingsExtended', 'Разложить крылья', 'Extend wings'),
+    ('TractorMagnetKey', 'Магнит', 'Tractor magnet'),
+    ('TractorMagnetKeyInfo', 'Включить магнит. Повторное нажатие выключает магнит и отпускает груз.',
+     'Turn on the tractor magnet. Press again to switch it off and release the cargo.'),
     ('GraphicsTradeLane', 'Качество торговых путей', 'Trade lane quality'),
     ('GraphicsHyperspace', 'Качество гиперпрыжка', 'Hyperspace quality'),
     ('CutsceneSubtitles', 'Субтитры в катсценах', 'Cutscene subtitles'),
@@ -139,6 +144,9 @@ ROWS = [
     ('ShipStatusButtons', 'Кнопки в статусе корабля', 'Ship status buttons'),
     ('CapshipAutoselect', 'Автовыбор элементов крупных кораблей', 'Capship subtarget autoselect'),
     ('CruiseWingAnimation', 'Анимация крыльев на круизе', 'Wing animation in cruise'),
+    ('BaseShipView', 'Вид корабля на базе', 'Ship view at base'),
+    ('BaseShipFolded', 'Сложенный', 'Folded'),
+    ('BaseShipExtended', 'Разложенный', 'Extended'),
     ('ShipAnimation', 'Анимация корабля', 'Ship animation'),
     ('WeaponGroups', 'Группы орудий', 'Weapon groups'),
     ('Standard', 'Стандартный', 'Standard'),

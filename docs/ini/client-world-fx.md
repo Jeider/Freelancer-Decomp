@@ -136,6 +136,9 @@ After the keys the object looks up the nebula that contains it (no key involved)
 |---|---|---|---|---|
 | `file` | str (whole value), max 255 chars | empty | Asteroid field INI (section 3), data-path relative. | [L423](../../src/freelancer/Client/star_sys.cpp#L423) |
 | `zone` | str (whole value), max 63 chars | empty | Nickname of the zone of this system that the field fills. The last `file` and the last `zone` of the section are used, so one section creates exactly one field. | [L425](../../src/freelancer/Client/star_sys.cpp#L425) |
+| `radar_passage_prefix` | str | empty | Shows boundaries of permanent passages in this field. Selects `exclusion` entries from `[Exclusion Zones]` by case-insensitive nickname prefix. An empty value disables the layer. | [star_sys.cpp](../../src/freelancer/Client/star_sys.cpp), [radar_passages.h](../../src/freelancer/Client/radar_passages.h) |
+
+The Sphere source template `sphere_dev.ini` uses `radar_passage_prefix = Zone_sphere_CORE_` to leave `Zone_sphere_OPTIMIZATION_` zones hidden. At field load the client samples cube centres, combines overlapping passages and retains exterior walls. The radar shows a cross-section at ship altitude with chevrons for shafts and narrow openings one level above or below. This represents asteroid field clearances only. Separate models and door states are outside this layer.
 
 The first `[Asteroids]` section of a load also loads Common's asteroid data for the system (`CmnAsteroid::Load`). A zone that does not exist logs the error "AsteroidField (%s) linked to missing Zone (%s)" and the field is not loaded. The server and Common read the same section ([server.md](server.md), [world-data.md](world-data.md)).
 
@@ -286,6 +289,7 @@ Behaviour:
 | `ambient_color` | float x3 (0..255) | `1, 1, 1` | Ambient tint only. | [L820](../../src/freelancer/Client/cli_asteroid.cpp#L820) |
 | `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient added to bands (each /255 when applied). | [L826](../../src/freelancer/Client/cli_asteroid.cpp#L826) |
 | `empty_cube_frequency` | float | 0 | Fraction of cubes left empty; handed to the common field after loading (`set_empty_freq`). Not validated. | [L832](../../src/freelancer/Client/cli_asteroid.cpp#L832) |
+| `destructible` | bool | false | Allows shots and explosions to destroy ordinary `[Cube]` rocks in this field while their physics bodies are active. Excludes mines and `instant_kill`. | [CAsteroidField::load](../../src/Common/common_casteroidfield.cpp#L99) |
 | `max_alpha` | float | 1.0 | Maximum alpha of the field's asteroids (the "full" alpha before fading). Not validated. | [L836](../../src/freelancer/Client/cli_asteroid.cpp#L836) |
 | `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once ([L2616](../../src/freelancer/Client/cli_asteroid.cpp#L2616)): the cube asteroids are not drawn (a placement-debug switch). | [L840](../../src/freelancer/Client/cli_asteroid.cpp#L840) |
 | `contains_fog_zone` | presence only | off | The value is ignored. When present and the camera is inside a nebula, the field's ambient pass takes its fog factor from that nebula ([L2131](../../src/freelancer/Client/cli_asteroid.cpp#L2131)). | [L844](../../src/freelancer/Client/cli_asteroid.cpp#L844) |
@@ -481,13 +485,14 @@ Whole-nebula lightning ([LightningLoadIni, L1575](../../src/freelancer/Client/cl
 
 ### 4.9 `[Exclusion Zones]`
 
-[ParseExclusionZonesSection, L1408](../../src/freelancer/Client/cli_nebula.cpp#L1408). This section header has exactly this spelling (with the space). The keys form a small state machine: `exclusion` adds a zone, and the keys that follow it (`fog_far`, `zone_shell`, then the three shell keys) describe that zone. Those keys are **ignored** if no `exclusion` has been accepted in the current section, and the three shell keys are ignored unless a `zone_shell` has produced a shell.
+In `[Exclusion Zones]`, start each zone with `exclusion`. Put `fog_far` and the optional `zone_shell` after it, then any shell properties. Disabling a shell preserves the zone, its fog range and its effect on gas density.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `exclusion` | str (whole value) | - | Zone nickname of this system. An unknown zone logs "AsteroidField linked to missing Exclusion Zone (%s)" (the text says AsteroidField; it is the nebula reader) and is skipped. | [L1418](../../src/freelancer/Client/cli_nebula.cpp#L1418) |
 | `fog_far` | float | unset | Far fog distance inside this exclusion zone. | [L1433](../../src/freelancer/Client/cli_nebula.cpp#L1433) |
-| `zone_shell` | str (whole value) | none | Mesh name (model archetype) of the shell drawn around the zone. A shell mesh already loaded for this nebula is reused; a mesh that cannot be loaded leaves no shell. | [L1441](../../src/freelancer/Client/cli_nebula.cpp#L1441) |
+| `zone_shell` | str | none | Native mesh at nebula quality 0 or on RP8. RP9 levels 1–3 match its case-insensitive filename including extension against repeated `[Nebula] exclusion_shader = remora.3db, nebula_shell_sample.hlsl` entries in `volumetric.ini`. | `ParseExclusionZonesSection` |
+| `shell_shader` | HLSL filename or `off` | filename rule or off | Overrides the rule for this exclusion only. The file in `DATA_EXTRA\SHADERS` supplies `VSMain` and `PSMain`. Missing depth or an initial compilation failure leaves the shell off. | `NebulaShell::PrepareSystem` |
 | `shell_scalar` | float | 1.0 | Scale of the shell; values below 1.0 are raised to 1.0. | [L1491](../../src/freelancer/Client/cli_nebula.cpp#L1491) |
 | `max_alpha` | float | 1.0 | Maximum alpha of the shell; values above 1.0 are lowered to 1.0. | [L1501](../../src/freelancer/Client/cli_nebula.cpp#L1501) |
 | `exclusion_tint` | float x3 (/255) | `1, 1, 1` | Tint of the shell; each channel is capped at 1.0. | [L1511](../../src/freelancer/Client/cli_nebula.cpp#L1511) |
@@ -519,29 +524,36 @@ color = 40, 30, 60
 
 ### Nebula source permission for local shadows (RP9)
 
-The nebula source INI supports this optional key in its existing lighting section:
+Sphere uses these optional settings in the source nebula's lighting section.
 
 ```ini
 [NebulaLight]
-shadows = false
+shadows = true
+asteroid_shadows = false
+shadow_light = sphere_system_light
 ```
 
-`true` (also `1`) is the default; `false` (`0`) disables scene local shadow processing
-while the camera is inside this nebula's original zone. This is an authored source
-parameter, not a `NebulaOverride`. It works independently of the volumetric toggle,
-graphics nebula visibility, and exclusion holes; leaving the zone restores normal
-shadow processing. Any containing nebula with `shadows = false` suppresses local
+`shadows` defaults to `true` (`1`). Setting it to `false` (`0`) disables local shadow
+processing while the camera is inside the nebula's original zone. This setting
+works independently of the volumetric toggle, graphics nebula visibility, and
+exclusion holes. Any containing nebula with `shadows = false` suppresses local
 shadows, even when another overlapping nebula permits them. Decorative ring-volume
 companions are excluded. Reload the system/restart after editing the source INI.
 
-The client exits before collecting shadow casters or drawing near/far/static-cache
-maps. It clears previous-frame readiness/receiver/eclipse inputs, and objects use
-non-shadow surface variants. Ordinary lighting/materials remain; this key controls
-local object shadow maps, not separate planetary-atmosphere or cloud self-shading
-implementations. Sphere uses `shadows = false` in
-`DATA/SOLAR/NEBULA_MOD/sphere_nebula.ini` for the performance comparison.
+With shadows disabled, the client clears the previous frame's shadow state before
+collecting casters. Ordinary lighting, planetary atmosphere and cloud self-shading
+remain independent. With shadows enabled, `asteroid_shadows` (default `true`)
+controls whether dynamic and server asteroids cast shadows. Other casters and
+receivers retain their usual settings. Any containing nebula can disable asteroid casters.
+
+`shadow_light` names a positional directional `[LightSource]` in the current
+system. The first containing nebula with a nonempty name supplies the choice.
+An absent or unresolved name falls back to the visible star. In Sphere the
+named source lies 40 km below the star. Aligning the shadow camera with this
+light keeps the direction within the surface shader's angular tolerance.
 
 `tools/nebula_control/check.py` exercises the production parser/query and defaults,
 zone boundaries, independent volumetric/exclusion state and reloads. The RP9 fixture
 in `tools/nomad_surfaces/route.cpp` verifies stale shadow state is cleared without
-building maps. Deploy via `tools/nebula_control/install_shadows.py` (verified backup).
+building maps. The historical `install_shadows.py` performance comparison
+disables all local shadows in Sphere and would undo its current lighting.

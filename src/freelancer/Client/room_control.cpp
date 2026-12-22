@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "room_control.h"
+#include "room_doors.h"
 #include "room_draw_layers.h"
 #include "misc_util.h"
 #include "base_interior_profiles.h"
@@ -38,6 +39,7 @@
 #include "mirror_property_bucket.h"
 #include "nn_main_button.h"     // G_bNnKeepPanelOpen (DAT_0066d359)
 #include "room_camera.h"
+#include "widescreen.h"
 #include "room_control_hotspot.h" // RoomButton family (Client\Gf\RoomControlHotspot.cpp)
 #include "client_cliobj.h"
 #include "engine_light.h"
@@ -79,6 +81,18 @@ namespace
 {
 #ifdef FREELANCER_RP9
     bool G_RoomSilhouettePass=false;
+    // Deformable2 classifies each body part before submitting it. Keep the room
+    // view and LOD inputs, but let the shadow map clip the complete silhouette.
+    struct FRoomShadowCamera final : FRoomCamera
+    {
+        explicit FRoomShadowCamera(FRoomCamera const& Camera) : FRoomCamera(Camera) {}
+
+        int DACOM_API ClassifySphere(float const*, float) override
+        {
+            return 4; // inside
+        }
+    };
+
     // Reuse storage between frames; clear identities at both frame boundaries.
     std::vector<unsigned long> G_RoomSilhouetteInstances;
 #endif
@@ -86,16 +100,56 @@ namespace
     char const kRoomControlCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\RoomControl.cpp";
 
 
+    // Only the landing area's main view has scenery built to the edges of a 4:3 frame.
+    // The intro reuses a city set without a ship pad. Keep its camera and scripted
+    // cameras (landing, launch, story) independent of the room's framing.
+    float RoomCameraTargetFov(FRoomCamera const* Camera, RoomData const& Room,
+                              RoomCameraInfo const& Info)
+    {
+#ifdef FREELANCER_WIDESCREEN_SUPPORT
+        double const Scale = WidescreenHorPlusScale(static_cast<long long>(Camera->Viewport[2]) -
+                                                    Camera->Viewport[0] + 1);
+        if (Scale == 1.0 || !Room.Nickname || _stricmp(Room.Nickname, "Cityscape") != 0 ||
+            Room.ShipPlacements.empty() || !Info.Name || !Room.CameraName ||
+            _stricmp(Info.Name, Room.CameraName) != 0)
+            return Info.Fov;
+
+        static char const* const CitySets[] = {
+            "br_01_cityscape", "br_02_cityscape", "br_03_cityscape",
+            "li_01_cityscape", "li_02_cityscape", "li_03_cityscape", "li_04_cityscape",
+            "rh_01_cityscape", "rh_02_cityscape", "rh_03_cityscape",
+            "ku_01_cityscape", "ku_02_cityscape", "ku_03_cityscape"
+        };
+        for (RoomPropInfo const* Prop : Room.Props)
+        {
+            if (!Prop->bRoomMain || !Prop->Template)
+                continue;
+            for (char const* Set : CitySets)
+            {
+                if (_stricmp(Prop->Template, Set) != 0)
+                    continue;
+
+                // Fov is a horizontal half-angle. The room camera applies Hor+ to
+                // its tangent, so divide the tangent by the same factor here.
+                double const Radians = 0.017453292519943295;
+                return static_cast<float>(atan(tan(Info.Fov * Radians) / Scale) / Radians);
+            }
+        }
+#endif
+        return Info.Fov;
+    }
+
     // FUN_00449796..0x00449800 (RoomObject init): FUN_00447bb0 packs RoomData's camera
     // frame (+0x1d8 orientation, +0x1cc position) into one transform for FUN_00556cd0, then
     // FUN_00556ce0 / 556e00 / 556f10 take +0x1fc / +0x200 / +0x204 as they are.
-    void InstallRoomDataCamera(FRoomCamera* Camera, RoomCameraInfo const& Info)
+    void InstallRoomDataCamera(FRoomCamera* Camera, RoomData const& Room)
     {
+        RoomCameraInfo const& Info = Room.Camera;
         float Transform[12];
         memcpy(Transform, &Info.Frame.Orient, sizeof(float) * 9);
         memcpy(Transform + 9, &Info.Frame.Pos, sizeof(float) * 3);
         RoomCameraSetTransform(Camera, Transform);
-        RoomCameraSetHalfFovX(Camera, Info.Fov);
+        RoomCameraSetHalfFovX(Camera, RoomCameraTargetFov(Camera, Room, Info));
         RoomCameraSetZNear(Camera, Info.NearPlane);
         RoomCameraSetZFar(Camera, Info.FarPlane);
     }
@@ -270,6 +324,8 @@ struct FRoomRuntime : public FRoomObject, public EventHandler
     // +0x13a8 -- a dword FUN_0044ceb0 (0x0044cec8) and FUN_0044ced0 (0x0044cef0) zero; no
     // [reg+0x13a8] read anywhere in the listing. TODO: meaning not recovered.
     int Field_0x13a8;                   // +0x13a8
+
+    FRoomDoors Doors;                   // Port extension after the retail fields.
 };
 
 static_assert(offsetof(FRoomObject, bNoUpdate) == 0x04, "RoomObject +0x04");
@@ -318,7 +374,7 @@ static_assert(offsetof(FRoomRuntime, CameraToQuat) == 0x1348, "FRoomRuntime +0x1
 static_assert(offsetof(FRoomRuntime, CameraFromQuat) == 0x1370, "FRoomRuntime +0x1370");
 static_assert(offsetof(FRoomRuntime, CameraDone) == 0x1398, "FRoomRuntime +0x1398");
 static_assert(offsetof(FRoomRuntime, Field_0x13a4) == 0x13a4, "FRoomRuntime +0x13a4");
-static_assert(sizeof(FRoomRuntime) == 0x13AC, "FRoomRuntime sizeof 0x13AC");
+static_assert(offsetof(FRoomRuntime, Doors) == 0x13AC, "FRoomRuntime retail prefix 0x13AC");
 #endif
 
 // DAT_00679a10 (list head DAT_00679a14, size DAT_00679a18) -- every RoomObject, in
@@ -671,6 +727,7 @@ FRoomRuntime::~FRoomRuntime()
     // count re-read each pass and never written. 0x004494e6: FUN_0044d1c0 (the room buttons
     // deleted).
     G_GfScriptManager.DestroyAll();
+    Doors.Release();
     int SceneIndex = 0;
     for (SceneIndex = 0; SceneIndex < SceneAmbientCount; ++SceneIndex)
         malloc_strfree(&SceneAmbient[SceneIndex]);
@@ -907,7 +964,7 @@ namespace
         RoomCameraMath()->MatrixToQuaternion(Runtime->CameraToQuat,
                                              *reinterpret_cast<FMatrix const*>(&Info->Frame.Orient));
         memcpy(Runtime->CameraToPos, &Info->Frame.Pos, sizeof(Runtime->CameraToPos));
-        Runtime->CameraToHalfFovX = Info->Fov;
+        Runtime->CameraToHalfFovX = RoomCameraTargetFov(Runtime->Camera, *Runtime->Room, *Info);
         Runtime->CameraToZNear = Info->NearPlane;
         Runtime->CameraToZFar = Info->FarPlane;
 
@@ -971,7 +1028,7 @@ namespace
         return CameraMoveNear(Info->Frame.Pos.x, FromPos[0], kCameraPosEps) &&
                CameraMoveNear(Info->Frame.Pos.y, FromPos[1], kCameraPosEps) &&
                CameraMoveNear(Info->Frame.Pos.z, FromPos[2], kCameraPosEps) &&
-               CameraMoveNear(Info->Fov, FromHalfFovX, kCameraFovEps) &&
+               CameraMoveNear(RoomCameraTargetFov(Camera, *Runtime->Room, *Info), FromHalfFovX, kCameraFovEps) &&
                CameraMoveNear(Info->NearPlane, FromZNear, kCameraPosEps) &&
                CameraMoveNear(Info->FarPlane, FromZFar, kCameraPosEps) &&
                CameraMoveNear(ToQuat.W, FromQuat.W, kCameraQuatEps) &&
@@ -1379,7 +1436,7 @@ namespace
     // 0x0044a872, +0x10dc at 0x0044a8f7, +0x1130 at 0x0044a990), hence the reference.
     void PlayRoomSceneList(FRoomRuntime* Runtime, char* const* Paths,
                            unsigned char const* Flags, int const& Count, unsigned char bFindable,
-                           int Kind, unsigned char bLoop)
+                           int Kind, unsigned char bLoop, bool const* Traffic = nullptr)
     {
         int Index = 0;
         for (Index = 0; Index < Count; ++Index)
@@ -1389,6 +1446,7 @@ namespace
             Csys Frame;
             Frame.set_identity();
             Sequence->AddScript(Paths[Index], Kind, &Frame, nullptr);
+            Sequence->bTraffic = Kind == 5 || (Traffic && Traffic[Index]);
             Sequence->BindMode = 0;
             Sequence->bLoop = bLoop;
             Sequence->bLetterbox = 0;
@@ -1513,6 +1571,10 @@ static void RoomControlRunStartScript(FRoomRuntime* Runtime, int CharacterKey, i
 static void RoomControlStartScenes(FRoomRuntime* Runtime)
 {
     RoomData* const Room = Runtime->Room;
+    // Modern room files use looping ambient scripts with TRAFFIC_PRIORITY.
+    // Keep their normal scheduling and pass the traffic role to the scene.
+    bool AmbientTraffic[_countof(Runtime->SceneAmbient)] = {};
+    unsigned const TrafficPriority = CreateID("TRAFFIC_PRIORITY");
     int RecordIndex = 0;
     for (RecordIndex = 0; RecordIndex < static_cast<int>(Room->AmbientScripts.size());
          ++RecordIndex)
@@ -1522,6 +1584,7 @@ static void RoomControlStartScenes(FRoomRuntime* Runtime)
             continue;
         if (Record.Type == 1)
         {
+            AmbientTraffic[Runtime->SceneAmbientCount] = Record.Priority == TrafficPriority;
             malloc_strcpy(&Runtime->SceneAmbient[Runtime->SceneAmbientCount], Record.Path);
             Runtime->SceneAmbientFlag[Runtime->SceneAmbientCount] = 1;
             ++Runtime->SceneAmbientCount;
@@ -1587,7 +1650,7 @@ static void RoomControlStartScenes(FRoomRuntime* Runtime)
     }
 
     PlayRoomSceneList(Runtime, Runtime->SceneAmbient, Runtime->SceneAmbientFlag,
-                      Runtime->SceneAmbientCount, 1, 0, 1);
+                      Runtime->SceneAmbientCount, 1, 0, 1, AmbientTraffic);
     PlayRoomSceneList(Runtime, Runtime->SceneTraffic, Runtime->SceneTrafficFlag,
                       Runtime->SceneTrafficCount, 0, 5, 0);
     PlayRoomSceneList(Runtime, Runtime->SceneOnce, Runtime->SceneOnceFlag,
@@ -1595,15 +1658,22 @@ static void RoomControlStartScenes(FRoomRuntime* Runtime)
 
     int StartCharacterKey = 0;
     int StartBehaviorKey = -1;
-    if (RoomControlFindStartScript(Runtime, &StartCharacterKey, &StartBehaviorKey))
+    bool const HasStartScript = RoomControlFindStartScript(Runtime, &StartCharacterKey, &StartBehaviorKey);
+    // A landing owns the folded pose until its stop callback (also on skip).
+    // With no landing, set the room pose before a cinematic can borrow the ship.
+    if (!HasStartScript && Runtime->ShipPads.PlayLanding())
+        Runtime->Flags514[1] = 1;
+    else if (FObjectShip* const Ship = GfObjectShip())
+    {
+        if (Ship->Owner == Runtime)
+            Ship->ApplyBaseWings(false);
+    }
+
+    if (HasStartScript)
     {
         RoomControlSetLandingPending(0);
         return;
     }
-
-    // 0x0044a9b1..0x0044a9c0: FUN_00448a20.
-    if (Runtime->ShipPads.PlayLanding())
-        Runtime->Flags514[1] = 1;
 
     if (GfObjectShip() != nullptr && Room->GoodscartScript != nullptr &&
         RtcSlider::is_enabled(static_cast<unsigned long>(Room->GoodscartPriorityId)))
@@ -1945,6 +2015,24 @@ bool RoomControlHasLandingScript(FRoomRuntime* Runtime)
     return Runtime->ShipPads.HasLandingScript();
 }
 
+void RoomControlStartLanding(FRoomRuntime* Runtime)
+{
+    if (Runtime)
+        Runtime->Doors.StartLanding();
+}
+
+void RoomControlFinishLanding(FRoomRuntime* Runtime)
+{
+    if (Runtime)
+        Runtime->Doors.FinishLanding();
+}
+
+void RoomControlStartLaunch(FRoomRuntime* Runtime)
+{
+    if (Runtime)
+        Runtime->Doors.StartLaunch();
+}
+
 void ClearRoomObjectList()
 {
     // FUN_00559380: every node unlinked and freed, the size decremented per node.
@@ -1970,6 +2058,12 @@ static void RoomControlStartAnimations(FRoomRuntime* Runtime)
                   kRoomControlCpp, 0xed, Name);
             continue;
         }
+        // Only a prepared deck replaces the legacy one-shot. Fans and
+        // other ambient animations keep their own room playback.
+        if (!Room->AnimationLoop[Index] && strcmp(Name, "Sc_no loop") == 0 &&
+            Runtime->Doors.Bind(Runtime->Scripts, Runtime->MainInstance))
+            continue;
+
         // 0x004498ec..0x004498f8: FUN_00555c70 on +0x44.
         unsigned long const Playback = Runtime->Scripts.Play(Runtime->MainInstance, Script);
         Runtime->Handles64[Index] = Playback;
@@ -2163,7 +2257,7 @@ FRoomRuntime* CreateRoomRuntime(RoomData* Room)
     // (0x0044979c..0x00449800).
     FRoomCamera* Cam = RoomCameraCreate();
     Runtime->Camera = Cam;
-    InstallRoomDataCamera(Cam, Room->Camera);
+    InstallRoomDataCamera(Cam, *Room);
 
     // 0x00449805..0x00449818: FUN_004356d0 on +0x504 with RoomData+0x174.
     BuildCharacterPlacements(Runtime->Placements, Room->CharacterPlacements);
@@ -2465,13 +2559,14 @@ namespace
     // The FUN_0044b570 layer walk: every object of Room in DAT_00679a10 order whose layer byte
     // is Layer.
     template <typename FVisit>
-    void ForEachRoomObjectInLayer(FRoomRuntime* Room, unsigned char Layer, FVisit Visit)
+    void ForEachRoomObjectInLayer(FRoomRuntime* Room, unsigned char Layer,
+                                  FRoomObject* Hidden, FVisit Visit)
     {
         std::list<FRoomObject*>::iterator It = G_RoomObjects.begin();
         for (; It != G_RoomObjects.end(); ++It)
         {
             FRoomObject* Object = *It;
-            if (Object->Owner != Room)
+            if (Object->Owner != Room || Object == Hidden)
                 continue;
             if (Object->Layer != Layer)
                 continue;
@@ -2480,7 +2575,7 @@ namespace
     }
 }
 
-void RoomControlDrawObject(FRoomRuntime* Room, FRoomObject* Object)
+void RoomControlDrawObject(FRoomRuntime* Room, FRoomObject* Object, FRoomPilot* Pilot)
 {
     // FUN_0044af60. 0x0044af7e..0x0044af91: nothing without an engine instance.
     void* const Instance = Object->GetEngineInstance();
@@ -2538,6 +2633,9 @@ void RoomControlDrawObject(FRoomRuntime* Room, FRoomObject* Object)
     int const Mode = Object->RenderMode;
     if (Mode == 0)
     {
+        if (Pilot)
+            Pilot->Draw(Room->Camera);
+
         // 0x0044b111..0x0044b1f3: envmap only with +0x13 and a positive perf slot 0
         // (FUN_005b3510(0) > 0.0f, DAT_005c7474): appearance slot 8(4, &value) and, when that
         // succeeds, slot 3(instance, "envmapbasic").
@@ -2567,7 +2665,13 @@ void RoomControlDrawObject(FRoomRuntime* Room, FRoomObject* Object)
             }
         }
         // 0x0044b1f7..0x0044b216: renderer slot 7 (camera, instance, 1.0f, 8, 0, env value).
-        DALib::Renderer->RenderInstance(Room->Camera, Instance, 1.0f, 8u, nullptr, EnvValue);
+        unsigned long Flags = 8u;
+#ifdef FREELANCER_RP9
+        // A hull or attached part outside the camera can still shadow a visible floor.
+        if (G_RoomSilhouettePass)
+            Flags |= 0x100u; // RenderManager kDrawNoCull, inherited by children
+#endif
+        DALib::Renderer->RenderInstance(Room->Camera, Instance, 1.0f, Flags, nullptr, EnvValue);
     }
     else if (Mode == 1)
     {
@@ -2737,18 +2841,34 @@ void RoomControlDraw(FRoomRuntime* Runtime)
     // Room rendering already has frame-global batch/shadow state and is not
     // recursive. Retain capacity, never retain object pointers between frames.
     static std::vector<FRoomObject*> DeferredCharacters;
+    static std::vector<FRoomObject*> PilotedShips;
     DeferredCharacters.clear();
+    PilotedShips.clear();
+    // Keep the placement alive for Thorn's pose restore. Exclude the local
+    // player before either the room draw or the shadow pass can queue it.
+    FCharacterObject* HiddenPlayer = nullptr;
+    FObjectShip* const PlayerShip = GfObjectShip();
+    if (PlayerShip && PlayerShip->Owner == Runtime && PlayerShip->ScriptState != 0)
+    {
+        FCharacterObject* const Player = RoomControlPlayerCharacter(Runtime);
+        if (Player && (Player->Props.SessionId == 0 || Player->Props.SessionId == GetPlayerConnectionId()))
+            HiddenPlayer = Player;
+    }
     // 0x0044b66c..0x0044b6e6: slot 7, each object tagged into the batcher records.
     auto LayerIt = Layers.begin();
     for (; LayerIt != Layers.end(); ++LayerIt)
     {
-        ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), [Runtime, SeparateCharacters](FRoomObject* Object) {
+        ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), HiddenPlayer, [Runtime, SeparateCharacters](FRoomObject* Object) {
             FObjectProp* const Prop = dynamic_cast<FObjectProp*>(Object);
-            bool const PropShadow = Prop != nullptr && Prop->bCastShadow != 0 && Prop->bDetached == 0 &&
-                                    Prop->bRoomMain == 0;
+            bool const SceneProp = Prop != nullptr && !Prop->bDetached && !Prop->bRoomMain;
+            if (SeparateCharacters && SceneProp && Prop->bHasPilot)
+            {
+                PilotedShips.push_back(Prop);
+                return;
+            }
             if (SeparateCharacters && (dynamic_cast<FCharacterObject*>(Object) != nullptr ||
                 dynamic_cast<FObjectShip*>(Object) != nullptr || dynamic_cast<FDealerShipObject*>(Object) != nullptr ||
-                PropShadow))
+                (SceneProp && Prop->bCastShadow)))
             {
                 DeferredCharacters.push_back(Object);
                 return;
@@ -2764,6 +2884,8 @@ void RoomControlDraw(FRoomRuntime* Runtime)
     // depth writes hide the actors drawn later. AO needs opaque depth only.
     if (SeparateCharacters)
     {
+        // Keep the normal silhouette pass for ships that request cast_shadow.
+        DeferredCharacters.insert(DeferredCharacters.end(), PilotedShips.begin(), PilotedShips.end());
         if (DALib::MaterialBatcher)
             DALib::MaterialBatcher->FlushBin(0, 1);
     }
@@ -2776,6 +2898,7 @@ void RoomControlDraw(FRoomRuntime* Runtime)
 
     // Characters must use the deformable draw: RenderInstance alone does not
     // submit the skinned body. Keep native blobs only if the silhouette fails.
+    FRoomShadowCamera ShadowCamera(*Runtime->Camera);
     if(GetGameOption(kGameOptShadows)!=0)
     for(FRoomObject* Object : DeferredCharacters)
     {
@@ -2789,7 +2912,6 @@ void RoomControlDraw(FRoomRuntime* Runtime)
             if(GetGameOption(kGameOptObjectsGroup)==0 || GetGameOption(kGameOptCharacters)==0 ||
                GetGameOption(kGameOptLikePetal)!=0 || !DALib::Deform)continue;
             DALib::Deform->GetBoundSphere(Character->Lod.Instance,&Radius,Center);
-            if(!MiscUtilSphereInView(Runtime->Camera,Center,Radius))continue;
         }
         else if(Prop)
         {
@@ -2814,7 +2936,7 @@ void RoomControlDraw(FRoomRuntime* Runtime)
         if(DALib::MaterialBatcher)DALib::MaterialBatcher->SetBinOrder(1,-1);
         if(Prop && DALib::MaterialBatcher)DALib::MaterialBatcher->SetBinOrder(2,1);
         RoomBatcherTagObject(Runtime,Object);
-        if(Character)Character->DrawShadowGeometry(Runtime->Camera);
+        if(Character)Character->DrawShadowGeometry(&ShadowCamera);
         else RoomControlDrawObject(Runtime,Object);
         RoomBatcherUntagObject();
         if(DALib::MaterialBatcher)
@@ -2833,6 +2955,10 @@ void RoomControlDraw(FRoomRuntime* Runtime)
     {
         for (FRoomObject* Object : DeferredCharacters)
         {
+            // Both the plain and envmapped canopy can write depth immediately.
+            // Finish opaque pilots first, leaving the sorted alpha bin intact.
+            if (!PilotedShips.empty() && Object == PilotedShips.front() && DALib::MaterialBatcher)
+                DALib::MaterialBatcher->FlushBin(0, 1);
             RoomBatcherTagObject(Runtime, Object);
             Object->DrawOpaque(Runtime->Camera);
             RoomBatcherUntagObject();
@@ -2846,7 +2972,7 @@ void RoomControlDraw(FRoomRuntime* Runtime)
     // 0x0044b6ed..0x0044b744: slot 8.
     for (LayerIt = Layers.begin(); LayerIt != Layers.end(); ++LayerIt)
     {
-        ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), [Runtime](FRoomObject* Object) {
+        ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), HiddenPlayer, [Runtime](FRoomObject* Object) {
             Object->DrawTranslucent(Runtime->Camera);
         });
     }
@@ -2886,7 +3012,7 @@ void RoomControlDraw(FRoomRuntime* Runtime)
     {
         for (LayerIt = Layers.begin(); LayerIt != Layers.end(); ++LayerIt)
         {
-            ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), [Runtime](FRoomObject* Object) {
+            ForEachRoomObjectInLayer(Runtime, static_cast<unsigned char>(*LayerIt), HiddenPlayer, [Runtime](FRoomObject* Object) {
                 Object->DrawEffects(Runtime->Camera);
             });
         }

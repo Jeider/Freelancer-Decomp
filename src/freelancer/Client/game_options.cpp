@@ -7,6 +7,8 @@
 // FUN_005792b0 and the option-table scatter loop at 0x005621c0 (inside FUN_005621a0).
 
 #include "game_options.h"
+#include "space_benchmark.h"
+#include "hud_session_flags.h"
 #include "globals.h"
 #include "login_mgr.h"    // G_Server (DAT_0067ecd0)
 #include "player_spawn.h" // GetPlayerConnectionId (DAT_00673344)
@@ -134,6 +136,8 @@ static_assert(sizeof(GGameOptionDescs) / sizeof(GGameOptionDescs[0]) == 0x470 / 
 // front of the array, exactly as retail does. No caller in the PE passes one.
 int GetGameOption(int Index)
 {
+    if (Index == kGameOptNebula && G_SpaceBenchmark.SkipNebula)
+        return 0;
     if (Index >= kGameOptCount)
         return 0;
 
@@ -155,7 +159,7 @@ char const* GetGameOptionName(int Index)
 namespace
 {
     // .data:00612274. See the header's "Session/game-mode flags word" section. Its initialised
-    // value in the PE is 3 (masks 1 and 2 set). Only native flags remain in saves.
+    // value in the PE is 3 (masks 1 and 2 set). Saves also retain manual radar visibility.
     unsigned GSessionFlags = 3;
 
     // Port-only: bits 0..3 retain their native HUD meanings. Bits 4..5 store
@@ -173,7 +177,7 @@ namespace
     constexpr unsigned WeaponGroupMask = 7u << WeaponGroupShift;
     constexpr unsigned HealthVisibilitySaved = 1u << 15;
     constexpr unsigned TargetingVisibilitySaved = 1u << 16;
-    constexpr unsigned RadarEnabled = 1u << 17; // New/legacy saves default to off.
+    constexpr unsigned LegacyRadarEnabled = 1u << 17;
     constexpr unsigned RadarRangeShift = 18;
     constexpr unsigned RadarRangeMask = 3u << RadarRangeShift; // 0 unset; 1..3 range index + 1.
     constexpr unsigned RadarAutoMask = 3u << 20;
@@ -186,6 +190,7 @@ namespace
     constexpr unsigned WeaponGroupsHidden = 1u << 29;
     constexpr unsigned WingCruiseAnimationOff = 1u << 31;
     unsigned GHudPreferences = 0;
+    bool GBaseShipExtended = false;
     bool GHudLoaded = false, GHudStored = false, GHudSaveOk = true;
     char GHudPath[MAX_PATH] = {};
 
@@ -195,6 +200,7 @@ namespace
         {
             GHudLoaded = true;
             strcat_s(GHudPath, "\\hud_preferences.ini");
+            GBaseShipExtended = GetPrivateProfileIntA("HUD", "base_ship_extended", 0, GHudPath) != 0;
             char text[32] = {};
             GetPrivateProfileStringA("HUD", "flags", "", text, sizeof(text), GHudPath);
             char* end = nullptr;
@@ -215,6 +221,14 @@ namespace
     }
 }
 
+static void SendGameSessionFlags()
+{
+    if (!G_Server) return;
+    unsigned char buffer[sizeof(GSessionFlags)];
+    memcpy(buffer, &GSessionFlags, sizeof(GSessionFlags));
+    G_Server->SetInterfaceState(GetPlayerConnectionId(), buffer, sizeof(buffer));
+}
+
 static void SetGameSessionFlagValue(unsigned Mask, unsigned Value)
 {
     if (Mask & HudPreferencesMask)
@@ -225,16 +239,9 @@ static void SetGameSessionFlagValue(unsigned Mask, unsigned Value)
         else GHudSaveOk = true;
         return;
     }
-    Mask &= 0xfu;
+    Mask &= HudSession::Native;
     GSessionFlags = (GSessionFlags & ~Mask) | (Value & Mask);
-
-    // 0x004c815a..0x004c817e: the new word in the first dword of a 0x80-byte local, sent with
-    // IServer slot 77 (+0x134) SetInterfaceState(DAT_00673344, &local, 4) when DAT_0067ecd0 is
-    // set. The rest of the local is never written.
-    unsigned char Buffer[0x80];
-    memcpy(Buffer, &GSessionFlags, sizeof(GSessionFlags));
-    if (G_Server != nullptr)
-        G_Server->SetInterfaceState(GetPlayerConnectionId(), Buffer, 4);
+    SendGameSessionFlags();
 }
 
 void SetGameSessionFlags(unsigned Mask, bool bSet)
@@ -323,15 +330,26 @@ void SetSavedWeaponGroup(unsigned group)
         SetGameSessionFlagValue(WeaponGroupMask, group << WeaponGroupShift);
 }
 unsigned GetGameSessionLoadRevision() { return GSessionLoadRevision; }
-bool GetSavedRadarEnabled() { return (HudPreferencesFlags() & RadarEnabled) != 0; }
+bool GetSavedRadarEnabled()
+{
+    if (!HudSession::HasRadar(GSessionFlags))
+        return (HudPreferencesFlags() & LegacyRadarEnabled) != 0;
+    return (GSessionFlags & HudSession::RadarEnabled) != 0;
+}
+bool GetSavedRadarSuppressed() { return (GSessionFlags & HudSession::RadarSuppressed) != 0; }
 bool GetSavedRadarTopView() { return (HudPreferencesFlags() & RadarTopView) != 0; }
 void SetSavedRadarTopView(bool top)
 {
     SetGameSessionFlagValue(RadarTopView, top ? RadarTopView : 0);
 }
-void SetSavedRadarEnabled(bool enabled)
+void SetSavedRadarEnabled(bool enabled, bool suppressAuto)
 {
-    SetGameSessionFlagValue(RadarEnabled, enabled ? RadarEnabled : 0);
+    unsigned flags = (GSessionFlags & HudSession::Native) | HudSession::RadarSaved;
+    if (enabled) flags |= HudSession::RadarEnabled;
+    else if (suppressAuto) flags |= HudSession::RadarSuppressed;
+    if (flags == GSessionFlags) return;
+    GSessionFlags = flags;
+    SendGameSessionFlags();
 }
 unsigned GetSavedRadarRange(unsigned defaultRange)
 {
@@ -352,8 +370,10 @@ void SetSavedRadarAutoMode(unsigned mode)
 {
     if (mode > 2) return;
     // Choosing automation hands visibility to contacts; manual mode preserves the toggle.
-    unsigned const mask = RadarAutoMask | (mode ? RadarEnabled : 0);
+    unsigned const mask = RadarAutoMask | (mode ? LegacyRadarEnabled : 0);
     SetGameSessionFlagValue(mask, mode << 20);
+    if (GHudSaveOk && HudSession::HasRadar(GSessionFlags) && (mode || GetSavedRadarSuppressed()))
+        SetSavedRadarEnabled(false, false);
 }
 bool GetSavedAutoTurretsEnabled(bool fallback)
 {
@@ -378,8 +398,8 @@ void AssignGameSessionFlags(unsigned Value)
 {
     // Import legacy HUD choices once. Loading another character never replaces the profile.
     HudPreferencesFlags();
-    if (!GHudStored) SaveHudPreferences(Value & HudPreferencesMask);
-    GSessionFlags = Value & 0xfu;
+    if (!GHudStored && !HudSession::HasRadar(Value)) SaveHudPreferences(Value & HudPreferencesMask);
+    GSessionFlags = HudSession::SaveFlags(Value);
     ++GSessionLoadRevision;
 }
 
@@ -396,6 +416,21 @@ bool GetWingCruiseAnimationEnabled()
 void SetWingCruiseAnimationEnabled(bool enabled)
 {
     SetGameSessionFlagValue(WingCruiseAnimationOff, enabled ? 0 : WingCruiseAnimationOff);
+}
+
+bool GetBaseShipExtended()
+{
+    HudPreferencesFlags();
+    return GBaseShipExtended;
+}
+
+bool SetBaseShipExtended(bool extended)
+{
+    HudPreferencesFlags();
+    if (!GHudLoaded || !WritePrivateProfileStringA("HUD", "base_ship_extended", extended ? "1" : "0", GHudPath))
+        return false;
+    GBaseShipExtended = extended;
+    return true;
 }
 
 bool TestGameSessionFlags(unsigned Mask)

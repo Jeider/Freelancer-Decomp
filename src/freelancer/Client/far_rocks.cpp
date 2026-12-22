@@ -267,6 +267,9 @@ namespace
     FRPExProgram* G_DebrisProgram = nullptr;
     bool G_bDebrisProgramTried = false;
     FRPExProgram* G_SimpleProgram=nullptr;
+    FRPExProgram* G_SmallProgram = nullptr;
+    FRPExBuffer* G_SmallQuad = nullptr;
+    FRPExBuffer* G_SmallIndices = nullptr;
     FRPExProgram* G_FogCompositeProgram=nullptr;
     bool G_bFogCompositeTried=false;
     bool G_bSimpleProgramTried=false;
@@ -1213,6 +1216,25 @@ namespace
         return Program != nullptr;
     }
 
+    // One screen-facing quad shares the native meshes' immutable placement streams.
+    // Failure leaves the full geometry active at every distance.
+    void PrepareSmallRocks(IRenderPipelineEx* Ex)
+    {
+        const FMeshVertex Quad[] = {
+            {{-1,-1,0}, {}, {}}, {{-1,1,0}, {}, {}}, {{1,1,0}, {}, {}}, {{1,-1,0}, {}, {}}};
+        const unsigned long Indices[] = {0,1,2, 0,2,3};
+        if (Ex->CreateExVertexBuffer(sizeof(Quad), Quad, &G_SmallQuad) != GR_OK ||
+            Ex->CreateExIndexBuffer(6, Indices, &G_SmallIndices) != GR_OK)
+            return;
+        if (Ex->CreateExProgram(RenderEx::GetExtraData(), "SHADERS\\asteroid_simple.hlsl",
+                                "VSSmall", "PSSmall", &G_SmallProgram) != GR_OK)
+        {
+            if (G_SmallProgram)
+                Ex->DestroyExProgram(G_SmallProgram);
+            G_SmallProgram = nullptr;
+        }
+    }
+
     bool UseSimple(FFarField const& F)
     {
         // Fixed instanced geometry; high adds the shared native relief map.
@@ -1222,7 +1244,7 @@ namespace
             G_bSimpleProgramTried=true;
             if(Ex->CreateExProgram(RenderEx::GetExtraData(),"SHADERS\\asteroid_simple.hlsl","VSLite","PSLite",&G_SimpleProgram)!=GR_OK){
                 if(G_SimpleProgram)Ex->DestroyExProgram(G_SimpleProgram);G_SimpleProgram=nullptr;
-            }
+            } else PrepareSmallRocks(Ex);
         }
         return G_SimpleProgram!=nullptr;
     }
@@ -1404,6 +1426,11 @@ void FarRocksShutdown()
     G_DebrisProgram = nullptr;
     G_bDebrisProgramTried = false;
     if(Ex&&G_SimpleProgram)Ex->DestroyExProgram(G_SimpleProgram);
+    if (Ex && G_SmallProgram) Ex->DestroyExProgram(G_SmallProgram);
+    if (Ex && G_SmallQuad) Ex->DestroyExVertexBuffer(G_SmallQuad);
+    if (Ex && G_SmallIndices) Ex->DestroyExVertexBuffer(G_SmallIndices);
+    G_SmallProgram = nullptr;
+    G_SmallQuad = G_SmallIndices = nullptr;
     if(Ex&&G_FogCompositeProgram)Ex->DestroyExProgram(G_FogCompositeProgram);
     G_FogCompositeProgram=nullptr;G_bFogCompositeTried=false;
     G_SimpleProgram=nullptr;G_bSimpleProgramTried=false;
@@ -1434,25 +1461,126 @@ void FarRocksPrepareSystem()
 
 bool FarRocksProceduralAvailable(){return GatesPass();}
 
-void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPass)
+namespace
+{
+    struct FDraw
+    {
+        FFarField* Far;
+        int Rocks;
+        double MinDepth, MaxDepth;
+    };
+
+    // Both exterior slices use the same instances, LODs, fades and frame budget.
+    void PrepareDraws(std::vector<FDraw>& Draws, int& RemainingRocks, FarRocksPass DrawPass,
+                      int Enclosure, const double* CamPos, const float* View, float Near,
+                      double ScaleX, double ScaleY, double PxPerUnit)
+    {
+        // The fields in reach, the nearest first.
+        static std::vector<FCandidate> S_Fields;
+        S_Fields.clear();
+        FVisit Visit = {{CamPos[0], CamPos[1], CamPos[2]}, Enclosure, DrawPass, &S_Fields};
+        CliAsteroidForEach(&Collect, &Visit);
+        if (S_Fields.empty())
+            return;
+        std::sort(S_Fields.begin(), S_Fields.end(),
+                  [](FCandidate const& A, FCandidate const& B) { return A.Distance < B.Distance; });
+
+        for(auto& entry:G_Fields)entry.second->NearReady=false;
+        long long Requested = 0;
+        for (FCandidate const& Candidate : S_Fields)
+        {
+            FFarField& F = *Candidate.Far;
+            if (!F.bBuilt || !EnsureProgram(F.P.bDebris))
+            {
+                if(F.P.bNebulaLocal)ProceduralAsteroidClientRenderer(F.ZoneId,false);
+                continue;
+            }
+            if(F.P.bNebulaLocal && !UpdateLocalMeshes(Candidate.Field,F,CamPos)){
+                ProceduralAsteroidClientRenderer(F.ZoneId,false);continue;
+            }
+            // Reject a whole field before it spends the shared budget. The shader still clips
+            // individual quads. Include their corners in the conservative sphere.
+            double Centre[3];
+            for (int Row = 0; Row < 3; ++Row)
+                Centre[Row] = (F.Anchor[0] - CamPos[0]) * View[Row * 3] +
+                              (F.Anchor[1] - CamPos[1]) * View[Row * 3 + 1] +
+                              (F.Anchor[2] - CamPos[2]) * View[Row * 3 + 2];
+            double const Radius = F.MaxRadius + F.MaxRockRadius * 2.0;
+            double const Depth = -Centre[2];
+            if (Depth + Radius < Near ||
+                std::fabs(Centre[0]) * ScaleX - Depth > Radius * std::sqrt(ScaleX * ScaleX + 1.0) ||
+                std::fabs(Centre[1]) * ScaleY - Depth > Radius * std::sqrt(ScaleY * ScaleY + 1.0))
+                continue;
+            double const ToRim = Candidate.Distance - F.MaxRadius;
+            if (ToRim > F.FarDist)
+                continue;
+            // The size classes that can be seen from this near: a rock under a quarter of min_pixels
+            // across is not worth its vertices.
+            double const DNear = (std::max)(1.0, ToRim);
+            int Include = 0;
+            for (FClassRange const& Class : F.Classes)
+            {
+                if (Class.RadiusHi * PxPerUnit / DNear < 0.25 * F.P.MinPixels)
+                    break;
+                Include = Class.End;
+            }
+            int const Rocks = Include;
+            if (Rocks <= 0)
+                continue;
+            FDraw Item = {&F, Rocks, Depth - Radius, Depth + Radius};
+            Draws.push_back(Item);
+            Requested += Rocks;
+        }
+        if (Draws.empty())
+            return;
+        // Share an overloaded budget proportionally instead of dropping all later fields.
+        int Remaining = RemainingRocks;
+        for (FDraw& Item : Draws)
+        {
+            int const Want = Item.Rocks;
+            // Procedural proxies are the authoritative field visual, including its
+            // collidable bodies. Never drop a prefix of those to share decoration budget.
+            Item.Rocks = !Item.Far->P.bNebulaLocal && Requested > Remaining ? static_cast<int>(static_cast<long long>(Want) * Remaining / Requested)
+                                              : Want;
+            Requested -= Want;
+            Remaining = (std::max)(0,Remaining-Item.Rocks);
+        }
+        RemainingRocks = Remaining;
+        // All buffer preparation happens outside the render pass. A distant field
+        // cannot hide itself on behalf of an unprepared local renderer.
+        for(auto& item:Draws){auto& f=*item.Far;
+            if(f.P.bDebris && !UsesFixedAsteroidLod(f.P) && !PrepareLocalLods(f,CamPos,PxPerUnit,unsigned(item.Rocks))){
+                item.Rocks=0;ProceduralAsteroidClientRenderer(f.ZoneId,false);continue;
+            }
+            if(f.P.bNebulaLocal)f.NearReady=true;
+        }
+        for(auto const& c:S_Fields)if(!c.Far->P.bNebulaLocal){
+            auto* localCache=EntryFor(c.Field,false,true);c.Far->HasNear=localCache!=nullptr;
+            c.Far->NearReady=localCache && localCache->NearReady;
+        }
+    }
+}
+
+void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPass,
+                     const FarRockPlanets* Planets)
 {
     RuntimeHitchScope Hitch("render_phase", "FarRocks");
-    if(DrawPass==FarRocksPass::Background)ProceduralAsteroidClientTick(StarSysGetActiveSystemId());
+    static std::vector<FDraw> Draws;
+    if (DrawPass != FarRocksPass::Background)
+        Draws.clear();
+    if (DrawPass == FarRocksPass::Distant)
+        ProceduralAsteroidClientTick(StarSysGetActiveSystemId());
     if (Cam == nullptr || DALib::Pipeline == nullptr || !GatesPass())
         return;
     // Fields only take part when one has [FarRocks] or the auto switch can give one a default.
     static int const S_MaxTotal = NomadConfigInt("Render", "far_rocks_max_total", 24000);
     static unsigned S_Frame = 0;
     static int S_RemainingRocks = 0;
-    if (DrawPass == FarRocksPass::Background)
+    if (DrawPass == FarRocksPass::Distant)
     {
         ++S_Frame;
         S_RemainingRocks = (std::max)(0, S_MaxTotal);
-    }
-
-    // Every field is built as soon as it is known, within a time budget a frame.
-    if (DrawPass == FarRocksPass::Background)
-    {
+        // Build pending fields only once per frame, even when both slices are visible.
         static double S_BuildTotalMs = 0.0;
         static int S_BuiltTotal = 0;
         FBuildVisit Build = {0.0, 0, 0};
@@ -1494,96 +1622,21 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
     float const VpH = static_cast<float>(Vp[3] - Vp[1]);
     double const PxPerUnit = ScaleY * (VpH > 0.0f ? VpH : static_cast<float>(FullHeight)) * 0.5;
 
-    // The fields in reach, the nearest first.
-    static std::vector<FCandidate> S_Fields;
-    S_Fields.clear();
-    FVisit Visit = {{CamPos[0], CamPos[1], CamPos[2]}, Enclosure, DrawPass, &S_Fields};
-    CliAsteroidForEach(&Collect, &Visit);
-    if (S_Fields.empty())
-        return;
-    std::sort(S_Fields.begin(), S_Fields.end(),
-              [](FCandidate const& A, FCandidate const& B) { return A.Distance < B.Distance; });
+    if (DrawPass != FarRocksPass::Background)
+        PrepareDraws(Draws, S_RemainingRocks, DrawPass, Enclosure, CamPos, View, Near,
+                     ScaleX, ScaleY, PxPerUnit);
 
-    struct FDraw
-    {
-        FFarField* Far;
-        int Rocks;
+    const bool Distant = DrawPass == FarRocksPass::Distant;
+    const bool Local = DrawPass == FarRocksPass::LocalObjects;
+    auto InSlice = [=](const FDraw& Item) {
+        if (Local)
+            return true;
+        if (Distant)
+            return !Item.Far->P.bNebulaLocal && Item.MaxDepth > Far;
+        return Item.Far->P.bNebulaLocal || Item.MinDepth <= Far;
     };
-    static std::vector<FDraw> Draws;
-    Draws.clear();
-    for(auto& entry:G_Fields)entry.second->NearReady=false;
-    long long Requested = 0;
-    for (FCandidate const& Candidate : S_Fields)
-    {
-        FFarField& F = *Candidate.Far;
-        if (!F.bBuilt || !EnsureProgram(F.P.bDebris))
-        {
-            if(F.P.bNebulaLocal)ProceduralAsteroidClientRenderer(F.ZoneId,false);
-            continue;
-        }
-        if(F.P.bNebulaLocal && !UpdateLocalMeshes(Candidate.Field,F,CamPos)){
-            ProceduralAsteroidClientRenderer(F.ZoneId,false);continue;
-        }
-        // Reject a whole field before it spends the shared budget. The shader still clips
-        // individual quads. Include their corners in the conservative sphere.
-        double Centre[3];
-        for (int Row = 0; Row < 3; ++Row)
-            Centre[Row] = (F.Anchor[0] - CamPos[0]) * View[Row * 3] +
-                          (F.Anchor[1] - CamPos[1]) * View[Row * 3 + 1] +
-                          (F.Anchor[2] - CamPos[2]) * View[Row * 3 + 2];
-        double const Radius = F.MaxRadius + F.MaxRockRadius * 2.0;
-        double const Depth = -Centre[2];
-        if (Depth + Radius < Near ||
-            std::fabs(Centre[0]) * ScaleX - Depth > Radius * std::sqrt(ScaleX * ScaleX + 1.0) ||
-            std::fabs(Centre[1]) * ScaleY - Depth > Radius * std::sqrt(ScaleY * ScaleY + 1.0))
-            continue;
-        double const ToRim = Candidate.Distance - F.MaxRadius;
-        if (ToRim > F.FarDist)
-            continue;
-        // The size classes that can be seen from this near: a rock under a quarter of min_pixels
-        // across is not worth its vertices.
-        double const DNear = (std::max)(1.0, ToRim);
-        int Include = 0;
-        for (FClassRange const& Class : F.Classes)
-        {
-            if (Class.RadiusHi * PxPerUnit / DNear < 0.25 * F.P.MinPixels)
-                break;
-            Include = Class.End;
-        }
-        int const Rocks = Include;
-        if (Rocks <= 0)
-            continue;
-        FDraw Item = {&F, Rocks};
-        Draws.push_back(Item);
-        Requested += Rocks;
-    }
-    if (Draws.empty())
+    if (std::none_of(Draws.begin(), Draws.end(), InSlice))
         return;
-    // Share an overloaded budget proportionally instead of dropping all later fields.
-    int Remaining = S_RemainingRocks;
-    for (FDraw& Item : Draws)
-    {
-        int const Want = Item.Rocks;
-        // Procedural proxies are the authoritative field visual, including its
-        // collidable bodies. Never drop a prefix of those to share decoration budget.
-        Item.Rocks = !Item.Far->P.bNebulaLocal && Requested > Remaining ? static_cast<int>(static_cast<long long>(Want) * Remaining / Requested)
-                                          : Want;
-        Requested -= Want;
-        Remaining = (std::max)(0,Remaining-Item.Rocks);
-    }
-    S_RemainingRocks = Remaining;
-    // All buffer preparation happens outside the render pass. A distant field
-    // cannot hide itself on behalf of an unprepared local renderer.
-    for(auto& item:Draws){auto& f=*item.Far;
-        if(f.P.bDebris && !UsesFixedAsteroidLod(f.P) && !PrepareLocalLods(f,CamPos,PxPerUnit,unsigned(item.Rocks))){
-            item.Rocks=0;ProceduralAsteroidClientRenderer(f.ZoneId,false);continue;
-        }
-        if(f.P.bNebulaLocal)f.NearReady=true;
-    }
-    for(auto const& c:S_Fields)if(!c.Far->P.bNebulaLocal){
-        auto* localCache=EntryFor(c.Field,false,true);c.Far->HasNear=localCache!=nullptr;
-        c.Far->NearReady=localCache && localCache->NearReady;
-    }
 
     // Camera-independent vertex constants.
     float V[9 * 4];
@@ -1593,6 +1646,10 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
     Set4(&V[16], static_cast<float>(ScaleX), static_cast<float>(ScaleY),
          static_cast<float>(static_cast<double>(Far) * InvDepth),
          static_cast<float>(-static_cast<double>(Far) * Near * InvDepth));
+    // Infinite perspective with the scene far plane as its near plane.
+    // z/w = 1 - Far/depth keeps the order even on the back of a rock.
+    if (Distant)
+        Set4(&V[16], static_cast<float>(ScaleX), static_cast<float>(ScaleY), 1.0f, -Far);
     if (VpW > 0.0f && VpH > 0.0f)
     {
         float const Sx = VpW / FullWidth;
@@ -1617,6 +1674,32 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         for(auto const& Item:Draws)if(Item.Far->P.bNebulaLocal)ProceduralAsteroidClientRenderer(Item.Far->ZoneId,false);
         return;
     }
+    // The local fog pass uses its own coverage and depth convention.
+    float Limits[4] = {0, 0, 0, 0};
+    if (Planets && Planets->Count)
+    {
+        // Pack four bodies per vector group for the ps_3_0 segment tests.
+        float Packed[16][4] = {};
+        unsigned Count = 0;
+        for (unsigned I = 0; I < Planets->Count; ++I)
+        {
+            const float* Body = Planets->Sphere[I];
+            // Usually no distant planet reaches into the ordinary scene.
+            if (!Distant && -Body[2] - Body[3] > Far)
+                continue;
+            unsigned Base = (Count / 4) * 4;
+            for (unsigned Axis = 0; Axis < 3; ++Axis)
+                Packed[Base + Axis][Count % 4] = Body[Axis];
+            Packed[Base + 3][Count % 4] = Body[3] * Body[3];
+            ++Count;
+        }
+        Limits[0] = static_cast<float>(Count);
+        if (Count)
+            Ex->SetExPixelConstants(16, Packed[0], (Count + 3) & ~3u);
+    }
+    if (DrawPass == FarRocksPass::Background)
+        Limits[1] = Far;
+    Ex->SetExPixelConstants(15, Limits, 1);
     IRPRockNormals* RockMaterial=nullptr;
     Pipe->QueryInterface(Iids::RPRockDecorations,reinterpret_cast<void**>(&RockMaterial));
     IRPSurfaceShader* SurfaceMaterial=nullptr;
@@ -1639,6 +1722,8 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         for(size_t DrawIndex=0;DrawIndex<Draws.size();++DrawIndex)
         {
             FDraw const& Item=Draws[Kind==0?DrawIndex:Draws.size()-1-DrawIndex];
+            if (!InSlice(Item))
+                continue;
             FFarField& F = *Item.Far;
             FFarParams const& P = F.P;
             bool const Simple=UseSimple(F);
@@ -1657,7 +1742,7 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
             Set4(&V[0], static_cast<float>(CamPos[0] - F.Anchor[0]), static_cast<float>(CamPos[1] - F.Anchor[1]),
                  static_cast<float>(CamPos[2] - F.Anchor[2]), 0.0f);
             Set4(&V[24], static_cast<float>(Far), static_cast<float>(PxPerUnit), P.MinPixels,
-                 1.0f - 1.0f / 4194304.0f);
+                 Local ? 1.0f - 1.0f / 4194304.0f : 0.0f);
             Set4(&V[28], F.StartDist, 1.0f / (std::max)(1.0f, F.StartFade), F.FarDist - F.FarFade,
                  1.0f / F.FarFade);
             // The pixel constants: the field's light (the sun's direction in view space, made here
@@ -1736,7 +1821,11 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
             Pipe->SetRenderState(D3DRS_CULLMODE, RockMesh && Kind==1 ? D3DCULL_CW : D3DCULL_NONE);
             {
                 Pipe->SetRenderState(D3DRS_ZWRITEENABLE, Kind == 0 ? 1 : 0);
-                Set4(&V[32], static_cast<float>(Kind), P.SolidPixels, P.bDebris ? 1.0f : 0.0f, P.bNebulaLocal ? 1.0f : 0.0f);
+                const bool SmallLod = Simple && G_SmallProgram && P.ModelScale > 0 && !P.bNebulaLocal && !Local;
+                float Geometry = P.bDebris ? 1.f : 0.f;
+                if (SmallLod)
+                    Geometry = 2.f;
+                Set4(&V[32], static_cast<float>(Kind), P.SolidPixels, Geometry, P.bNebulaLocal ? 1.f : 0.f);
                 Ex->SetExVertexConstants(0, V, 9);
                 if (P.bDebris)
                 {
@@ -1759,6 +1848,28 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
                         if(Simple && SurfaceMaterial) SurfaceMaterial->SetSurfaceShader(RPSurfaceAuto,0,-1);
                         Ex->SetExPixelConstants(0, &Ps[I * 4], 1);
                         Ex->BindExPipelineTexture(0, TexShapeGetGpuHandle(&F.Tex[I], 0), &Sampler);
+                        if (SmallLod)
+                        {
+                            // Skip the native batch altogether if even the nearest
+                            // possible instance only covers the small-LOD range.
+                            const double Projected = M.SourceRadius * P.ModelScale * PxPerUnit;
+                            if (Projected < 5.0 * Item.MaxDepth)
+                            {
+                                Ex->BindExProgram(G_SmallProgram);
+                                Pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+                                GENRESULT Result = DrawEx->DrawExIndexedMeshInstances(
+                                    G_SmallQuad, G_SmallIndices, M.Placement, 4, 6, 0, Count);
+                                Pipe->SetRenderState(D3DRS_CULLMODE, Kind ? D3DCULL_CW : D3DCULL_NONE);
+                                Ex->BindExProgram(G_SimpleProgram);
+                                if (Result != GR_OK)
+                                {
+                                    F.bFailed = true;
+                                    break;
+                                }
+                                if (Projected <= 3.0 * Item.MinDepth)
+                                    continue;
+                            }
+                        }
                         if(DrawMeshBatch(DrawEx,M,UsesFixedAsteroidLod(P),unsigned(Count))!=GR_OK){
                             F.bFailed=true;ProceduralAsteroidClientRenderer(F.ZoneId,false);
                         }
@@ -1780,6 +1891,8 @@ void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure, FarRocksPass DrawPa
         }
     }
     Ex->EndExPass();
+    if (Distant)
+        Pipe->ClearBuffers(2u, nullptr); // preserve colour, start the ordinary scene with empty depth
     if(RockMaterial)RockMaterial->Release();
     if(SurfaceMaterial)SurfaceMaterial->Release();
     Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, SavedEnable);
@@ -1796,7 +1909,7 @@ void FarRocksParseSection(FCliAsteroid*, INI_Reader&) {}
 void FarRocksForget(FCliAsteroid const*) {}
 bool FarRocksReplacesBand(FCliAsteroid const*) { return false; }
 bool FarRocksReplacesBillboards(FCliAsteroid const*) { return false; }
-void FarRocksDrawAll(ICamera*, float, int, FarRocksPass) {}
+void FarRocksDrawAll(ICamera*, float, int, FarRocksPass, const FarRockPlanets*) {}
 void FarRocksPrepareSystem() {}
 void FarRocksShutdown() {}
 

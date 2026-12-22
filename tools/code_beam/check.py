@@ -10,7 +10,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 build = OUT / 'check.cmd'
 build.write_text('@echo off\ncall "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Auxiliary/Build/vcvars32.bat" > nul\n'
     'if errorlevel 1 exit /b 1\nset "INCLUDE=%INCLUDE%;C:/DXSDK_Jun10/Include"\n'
-    'cl /nologo /EHsc /O2 /std:c++17 /D_CRT_SECURE_NO_WARNINGS /DNOMINMAX /Isrc/RP9 '
+    'cl /nologo /EHsc /O2 /std:c++17 /D_CRT_SECURE_NO_WARNINGS /DNOMINMAX /Isrc/RP9 /Isrc/include '
     'tools/code_beam/check.cpp /Fosrc/obj/code_beam/check.obj /Febin/code_beam_check.exe '
     '/link d3d9.lib "C:/DXSDK_Jun10/Lib/x86/d3dx9.lib" user32.lib\n')
 subprocess.run(['cmd', '/c', str(build)], cwd=ROOT, check=True)

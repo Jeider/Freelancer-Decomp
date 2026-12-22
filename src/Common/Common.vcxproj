@@ -63,6 +63,7 @@
     <ClInclude Include="common_collision_group_id.h" />
     <ClInclude Include="..\include\equipment_class_rules.h" />
     <ClInclude Include="..\include\equipment_slots.h" />
+    <ClInclude Include="..\include\launch_equipment.h" />
     <ClInclude Include="..\include\common_tradeoffer.h" />
     <ClInclude Include="..\include\common_timing.h" />
     <ClInclude Include="..\include\common_async.h" />
@@ -259,6 +260,8 @@
     <ClCompile Include="common_archetype_ships.cpp" />
     <ClCompile Include="common_archetype_equipment.cpp" />
     <ClCompile Include="common_equipment_slots.cpp" />
+    <ClCompile Include="common_launch_equipment.cpp" />
+    <ClCompile Include="common_mission_radar.cpp" />
     <ClCompile Include="common_archetype_weapons.cpp" />
     <ClCompile Include="common_archetype_misc.cpp" />
     <ClCompile Include="common_universe.cpp" />

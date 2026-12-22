@@ -1,7 +1,8 @@
 """Execute current bar decisions and courier configuration against selected DATA.
 
 Compile the bar and server issue paths against the installed Common.dll.
-The player, scene, controller registry and world are simulated.
+The player, scene, controller registry and world are simulated. For installed
+dialogs also query the installed Server.dll unless preparing a replacement.
 """
 import argparse
 import hashlib
@@ -9,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from check_orders import function, compiler_env
@@ -95,7 +97,7 @@ def bismarck_speech(data, dialog):
     return files
 
 
-def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
+def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None, planned_dialogs=None, source_only=False):
     data = Path(data).resolve()
     report = Path(report or ROOT / 'out/train_courier/checks/vendor.json')
     report.parent.mkdir(parents=True, exist_ok=True)
@@ -105,9 +107,31 @@ def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
         owners, inputs, errors = bindings(data)
         if errors:
             raise RuntimeError('\n'.join(errors))
-        if bismarck_dialog is None:
+        if planned_dialogs is not None:
+            assert set(planned_dialogs) == {base for base, path in owners}
+            evidence['planned_dialogs'] = {key: hashlib.sha256(value).hexdigest()
+                                           for key, value in planned_dialogs.items()}
+        elif bismarck_dialog is None:
             inputs.update(bismarck_speech(data, dict(owners)['rh_biz_01_base']))
+            for base, path in owners:
+                dialog = sections(path)
+                header = dialog[0][1]
+                choices = [row for kind, row in dialog if kind == 'dialogchoice'
+                           and one(row, 'node') == one(header, 'start')]
+                if (one(header, 'scene_group') != 'rm0216' or not choices
+                        or one(choices[0], 'action') != 'start_train_courier'
+                        or one(choices[0], 'first_wagons') != '0'):
+                    raise RuntimeError(f'{base}: expected a cargo license as the first choice in {path}')
+            if not source_only:
+                probe = ROOT / 'tools/cargo_loading/route/check_runtime.py'
+                detail = report.with_name(report.stem + '_runtime.json')
+                evidence['runtime'] = str(detail)
+                subprocess.run([sys.executable, '-B', str(probe), '--data', str(data),
+                                '--report', str(detail)], check=True)
+                evidence['scope'] = 'Installed Server.dll availability and simulated bar mission start'
+                inputs.add(data.parent / 'bin/Server.dll')
         inputs.update(data / p for p in ('UNIVERSE/universe.ini', 'InitialWorld.ini',
+                      'MISSIONS/CargoRoute/contracts.ini',
                       'MISSIONS/CargoRoute/route.ini', 'EQUIPMENT/comm_equip.ini',
                       'EQUIPMENT/GENERATED/comm_equip.ini',
                       'MISSIONS/TrainCourier/courier.ini', 'MISSIONS/TrainCourier/catalog.ini',
@@ -119,10 +143,11 @@ def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
         inputs.update(sources)
         runtime = ROOT / 'src/Server/cargo_route_runtime.inl'
         route = ROOT / 'src/Content/CargoRoute.cpp'
-        inputs.update((runtime, route, data.parent / 'bin/Common.dll'))
+        actions = ROOT / 'src/Content/MissionAct.cpp'
+        inputs.update((runtime, route, actions, data.parent / 'bin/Common.dll'))
         inputs.update(ROOT / 'src/include' / name for name in
                       ('cargo_route_config.h', 'cargo_route_bridge.h', 'cargo_route_state.h',
-                       'rpg_fragment_rotation.h'))
+                       'cargo_route_catalog.h', 'cargo_route_save.h', 'cargo_route_history.h', 'rpg_fragment_rotation.h'))
         inputs.update(ROOT / p for p in ('tools/train_courier/check_orders.py',
                       'tools/train_courier/export.py', 'tools/nebula_control/build_asf_hq.py'))
         before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
@@ -132,8 +157,10 @@ def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
         # Stop at the next command. No world tick, save or UI operations run in the bar.
         dispatch = function(server, 'int routeDispatch(')
         issue = dispatch[:dispatch.index('    if(p.command==Command::Load)')] + '    return 0;\n}'
-        route_code = '\n'.join(function(server, marker) for marker in
-                               ('bool readRoute(', 'bool routeConfigure(', 'void routeDescribeOffer(', 'void routeDescribe('))
+        route_code = server[server.index('constexpr char LicenseRoute'):server.index('std::vector<std::string> routeFiles()')]
+        route_code += '\n'.join(function(server, marker) for marker in
+                                ('bool routeValidGoods(', 'bool readRoute(', 'CargoRoute::Catalog const& routeCatalog(',
+                                 'bool routeLicense(', 'void routeDescribeOffer(', 'void routeDescribe('))
         route_code += '\n' + issue + '\n' + function(content, 'CargoRoute::Result CargoRouteOffer(')
         native = '\n'.join(function(courier, name) + suffix for name, suffix in (
             ('struct Point ', ';'), ('Matrix pointOrientation(', ''), ('struct Config ', ';'),
@@ -156,8 +183,17 @@ def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
             temp = Path(temp)
             (temp / 'vendor_runtime.inc').write_text(native, encoding='utf-8')
             (temp / 'vendor_route.inc').write_text(route_code, encoding='utf-8')
-            (temp / 'vendor_constructor.inc').write_text(function(content, 'RouteMission(unsigned const*'),
-                                                          encoding='utf-8')
+            execute = function(actions.read_text(encoding='utf-8'), 'bool ActNnPath::Execute(')
+            (temp / 'vendor_nnpath.inc').write_text(execute, encoding='utf-8')
+            # Run the real MissionStart branch. No heartbeat or in-flight events occur in the bar.
+            message = function(content, 'void HandleMissionMessage(')
+            start = message[:message.index('        unsigned ship=0;')] + '\n}'
+            constructor = '\n'.join([function(content, 'void updateBriefing('),
+                                     function(content, 'void launchObjective('),
+                                     function(content, 'void updatePath('),
+                                     function(content, 'void updateObjective('),
+                                     function(content, 'RouteMission(unsigned const*'), start])
+            (temp / 'vendor_constructor.inc').write_text(constructor, encoding='utf-8')
             (temp / 'vendor_cancel.inc').write_text(function(content, 'void CancelCargoRouteIssue('),
                                                      encoding='utf-8')
             fixture = sources[-2].read_text(encoding='utf-8')
@@ -166,6 +202,13 @@ def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
             (temp / 'vendor_boundaries.inc').write_text(boundaries, encoding='utf-8')
             lines = '\n'.join('checkOwner(' + json.dumps(base) + ',' +
                     json.dumps(str(path.relative_to(data)).replace('\\', '/')) + ');' for base, path in owners)
+            if planned_dialogs is not None:
+                # Keep the exact dry-run bytes outside MSVC's string literals.
+                lines = ''
+                for index, (base, content) in enumerate(planned_dialogs.items()):
+                    path = temp / f'dialog_{index}.bin'
+                    path.write_bytes(content)
+                    lines += f'checkPlannedOwner({json.dumps(base)}, "{path.name}");\n'
             (temp / 'vendor_owners.inc').write_text(lines, encoding='utf-8')
             compiler, env = compiler_env()
             env['PATH'] = str(data.parent / 'bin') + os.pathsep + env['PATH']
@@ -186,7 +229,7 @@ def main(data=DEFAULT_DATA, report=None, bismarck_dialog=None):
         if before != after:
             raise RuntimeError('Inputs changed during checks; rerun against a stable DATA/source set')
         evidence.update(status='passed', owners=1 if bismarck_dialog is not None else len(owners),
-                        wagon_options=[] if bismarck_dialog is not None else [2, 5, 10, 20],
+                        wagon_options=[],
                         bismarck=dict(controller='CargoRoute', route='rh_bremen_delivery',
                                       vehicle='ge_transport_player', containers=2), inputs=before)
     except Exception as exc:
@@ -201,5 +244,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=DEFAULT_DATA)
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--source-only', action='store_true',
+                        help='Pre-build check. The replacement Server.dll is tested after linking.')
     args = parser.parse_args()
-    main(args.data, args.report)
+    main(args.data, args.report, source_only=args.source_only)

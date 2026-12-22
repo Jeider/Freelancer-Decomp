@@ -13,7 +13,7 @@ struct RuntimeHitchScope
 {
     RuntimeHitchScope(char const*, char const* Label)
     {
-        if (!strcmp(Label, "nebula CPU noise"))
+        if (!strcmp(Label, "nebula CPU noise") || !strcmp(Label, "approach nebula noise"))
         {
             assert(std::this_thread::get_id() != MainThread);
             ++Workers;
@@ -112,11 +112,20 @@ int main()
     Load("missing depth", false);
     Device.Depth = true;
     GSettings.Enabled = 0;
+    NebulaVolume::PrepareApproach();
+    assert(!GApproachNoise.valid());
     Load("off", false);
     assert(!Workers && !Device.Programs && !Device.Uploads && !Device.Targets && !Fog && !Rays);
 
     GSettings.Enabled = 1;
-    Load("cold", true);
+    NebulaVolume::PrepareApproach();
+    NebulaVolume::PrepareApproach();
+    assert(GApproachNoise.valid());
+    GNebulae.clear();
+    Load("cancelled approach", false);
+    GNebulae = {{&Normal}};
+    Load("airlock", true);
+    assert(!GApproachNoise.valid());
     assert(GFourShadowProgram.Program && GCompositeProgram && GRaymarchProgram);
     assert(Workers == 1 && Device.Uploads == 1 && Device.Targets == 1 && Fog == 1 && !Rays);
     Load("revisit", false);

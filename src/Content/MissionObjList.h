@@ -68,6 +68,13 @@ public:
     pub::AI::DirectiveDelayOp Op;                    // +0x10c
 };
 
+// Only ambient lane ambushes end their wait when the leader acquires an enemy.
+class FObjListAmbushDelay final : public FObjListDelay
+{
+public:
+    bool Execute(FContentShipBase* Ship) override;
+};
+
 // Factory case 2, "Idle" (0x118, vtable 06fb900c; Parse is the base's).
 class FObjListIdle : public FObjListDirective
 {

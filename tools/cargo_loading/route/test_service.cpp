@@ -4,20 +4,13 @@ Packet query() {
     assert(queryTerminal(p)==1);
     return p;
 }
-Result request(Command command) {
-    Packet p;p.player=1;p.target=CreateID("terminal");p.command=command;p.offer=CreateID(runtime.config.route.nickname.c_str());
+Result request(Command command,unsigned target=CreateID("terminal")) {
+    Packet p;p.player=1;p.target=target;p.command=command;p.offer=CreateID(runtime.config.route.nickname.c_str());
     assert(requestService(p)==1);
     return p.result;
 }
 void checkManifest(CargoRoute::State& state) {
-    auto& port=runtime.config.ports[0];
-    port.nickname="bielefeld";port.system="om15";port.name=238463;
-    port.voiceName="gcs_refer_base_om15_02_base-";
-    port.intakeHint=239450;
-    Port next;next.nickname="leipzig";next.name=238464;next.system="om15";
-    runtime.config.ports.push_back(next);
-    next.nickname="matilda";next.name=238465;runtime.config.ports.push_back(next);
-    next.nickname="mannheim";next.name=238466;next.system="rh_stut";runtime.config.ports.push_back(next);
+    terminal.Id=CreateID("om15_02_tr_point1");
     player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID("om15");
     player.WorldPosition=terminal.WorldPosition;
     auto read=[] {
@@ -42,14 +35,24 @@ void checkManifest(CargoRoute::State& state) {
     assert(info.voiceName==CreateID("gcs_refer_base_om15_02_base-"));
     assert(cue()==Cue::None);
     auto list=read();
-    unsigned rows=state.stages.size()==5?8:6;
+    // Older transit saves only pick up at Matilda.
+    assert(state.stages.size()==5 || state.stages.size()==6);
+    bool deliversToMatilda=state.stages.size()==6;
+    unsigned rows=deliversToMatilda?9:8;
     assert(list.count==rows && !list.rejected && list.unloadCount==3);
-    assert(list.items[3].name==238464 && list.items[3].count==3);
+    assert(list.items[3].name==238464 && list.items[3].count==(deliversToMatilda?2u:3u));
+    assert(list.items[3].commodity==CreateID("comm_basic_consumer"));
     assert(list.items[5].commodity==CreateID("comm_basic_weapons"));
-    if(rows==8) {
-        assert(list.items[6].name==238465 && list.items[6].pickup && list.items[6].count==8);
-        assert(list.items[7].name==238466 && !list.items[7].pickup && list.items[7].count==8);
+    if(deliversToMatilda) {
+        auto const& delivery=list.items[6];
+        assert(delivery.stage==3 && delivery.name==238465 && !delivery.pickup);
+        assert(delivery.commodity==CreateID("comm_basic_consumer") && delivery.count==1);
     }
+    auto const& pickup=list.items[rows-2];
+    assert(pickup.name==238465 && pickup.pickup && pickup.count==8);
+    assert(pickup.commodity==CreateID("comm_roid_niobium") && pickup.stage==state.stages.size()-2);
+    auto const& last=list.items[rows-1];
+    assert(last.name==238466 && !last.pickup && last.count==8 && last.commodity==pickup.commodity);
     for(auto const& box:state.boxes)if(box.location==Location::Carrier)
         assert(list.needsUnload(CreateID(box.hardpoint.c_str()),CreateID(box.commodity.c_str()))==
                (box.destination=="bielefeld"));
@@ -59,7 +62,7 @@ void checkManifest(CargoRoute::State& state) {
     assert(list.items[2].commodity==CreateID("comm_munitions") && list.items[2].count==1);
     player.WorldPosition.x+=801;
     assert(read().count==rows && !read().unloadCount);
-    assert(request(Command::Deliver)==Result::OutOfRange);
+    assert(request(Command::Deliver,terminal.Id)==Result::OutOfRange);
     terminalPresent=false;
     assert(read().count==rows && !read().unloadCount);
     terminalPresent=true;
@@ -87,7 +90,7 @@ void checkManifest(CargoRoute::State& state) {
     std::puts("PASS: Bielefeld manifest before hail, range, wrong load and interchangeable water, no double count.");
 }
 
-void checkJump(char const* saveFile) {
+void checkJump(char const* regional,char const* saveFile) {
     auto& state=runtime.saved;
     auto& vehicle=storage.vehicles[0];
     wagon.Id=52;
@@ -180,19 +183,15 @@ void checkJump(char const* saveFile) {
         assert(save(state,text) && load(text,state));
         std::puts("PASS: actual transit autosave, coupled wagon, eight loads in Omega-15, save roundtrip.");
     }
+    INI_Reader definition;
+    runtime.config={};
+    assert(definition.open(regional,false) && runtime.config.read(definition));
+    assert(runtime.config.route.stages.size()==6);
     if(!saveFile) {
-        Route definition;
-        definition.nickname="supply";definition.employer="trade";
-        definition.stages={{"bismarck",Operation::Pickup},{"bielefeld",Operation::Deliver},{"leipzig",Operation::Deliver}};
-        definition.lots={{"comm_basic_consumer","","bismarck","bielefeld",1,1000},
-                         {"comm_basic_water","","bismarck","bielefeld",1,1000},
-                         {"comm_munitions","","bismarck","bielefeld",1,1000},
-                         {"comm_basic_consumer","","bismarck","leipzig",3,1000},
-                         {"comm_basic_water","","bismarck","leipzig",1,1000},
-                         {"comm_basic_weapons","","bismarck","leipzig",1,1000}};
-        state={};assert(state.begin(definition,3));state.stage=1;state.accepted=true;
+        state={};assert(state.begin(runtime.config.route,3));state.stage=1;state.accepted=true;
         for(auto& box:state.boxes) {
-            box.system="om15";box.location=Location::Carrier;
+            if(box.source!="bismarck")continue;
+            box.system="om15";box.location=Location::Carrier;box.carrier="wagon";
             box.hardpoint="HpCargo0"+std::to_string(box.id);
         }
     }
@@ -238,6 +237,20 @@ void checkNavigation() {
     assert(!BestPathLocksWaypoints());
     BestPathObjectivesChanged();
     assert(clears==2);
+    auto& path=G_BestPaths[1];
+    path.Text.begin_mad_lib(CargoRouteIds::ChooseContract);
+    path.Text.end_mad_lib();
+    points.resize(1);
+    points[0].Marker.begin_mad_lib(CargoRouteIds::LaunchIntoSpace);
+    points[0].Marker.end_mad_lib();
+    points[0].Field_0x18=0x10;
+    assert(!BestPathLocksWaypoints());
+    BestPathObjectivesChanged();
+    BestPathObjectivesChanged();
+    assert(clears==2 && stars==4);
+    path.Text=b.Field_0x68;
+    assert(BestPathLocksWaypoints());
+    points.clear();
 }
 
 void checkDispatch() {
@@ -354,6 +367,171 @@ void checkCatalog() {
     std::puts("PASS: 121 offers from directory, invalid, foreign and duplicate entries skipped, accept last and reload by revision.");
 }
 
+void checkEmptyFleet(char const* base,char const* object) {
+    Config config;
+    assert(readRoute(config,LicenseRoute));
+    clearYard();
+
+    CargoRoute::State completed;
+    assert(completed.begin(config.route,1));
+    completed.accepted=completed.paid=true;
+    completed.outcome=Outcome::Complete;
+    completed.stage=unsigned(completed.stages.size());
+    for(auto& box:completed.boxes)box.location=Location::Delivered;
+    completed.fleet.deployed=true;
+    History history;
+    history.start(config);
+    auto reload=[](CargoRoute::State const& state,History& journal) {
+        std::string text;
+        assert(saveSnapshot(state,journal,text));
+        Packet load;load.player=1;load.command=Command::Load;
+        load.buffer=text.data();load.bytes=load.bufferSize=unsigned(text.size());
+        assert(issueRequest(load));
+    };
+    auto actions=[] {
+        TerminalActions result;
+        Packet p;p.player=1;p.target=terminal.Id;
+        p.buffer=reinterpret_cast<char*>(&result);p.bufferSize=sizeof(result);
+        assert(queryTerminal(p) && p.result==Result::Ready && p.objective==terminal.Id);
+        assert(p.active && !p.accepted && !p.remaining && !p.canAccept);
+        assert(!result.contracts && !result.pickup && !result.deliver);
+        return result;
+    };
+
+    // Load the paid trip, renew the license in the bar, then load the launch autosave.
+    reload(completed,history);
+    currentBase=CreateID(base);
+    Packet issue;issue.player=1;issue.command=Command::Issue;
+    assert(issueRequest(issue) && issue.result==Result::Ready && !issue.accepted);
+    terminal.Id=CreateID(object);
+    assert(issue.objective==terminal.Id && runtime.issuingPoint.object==object);
+    player.PhysicsSystemId=terminal.PhysicsSystemId=issue.objectiveSystem;
+    player.WorldPosition=terminal.WorldPosition;
+    player.WorldPosition.x+=184;
+    assert(actions().ships);
+    reload(runtime.saved,runtime.history);
+    assert(!runtime.restoring && runtime.saved.fleet.deployed && runtime.saved.fleet.vehicles.empty());
+    assert(actions().ships);
+    assert(runtime.history.trips.size()==1 && runtime.history.trips.front().outcome==Outcome::Complete);
+    ShipList list;
+    Packet ships;ships.player=1;ships.target=terminal.Id;ships.command=Command::Ships;
+    ships.buffer=reinterpret_cast<char*>(&list);ships.bufferSize=sizeof(list);
+    assert(shipRequest(ships) && ships.result==Result::Ready && list.count==12 && !list.selected);
+
+    Vehicle parked;parked.name="train";parked.system=config.ports.front().system;
+    parked.archetype=CreateID("ge_transport_player");
+    runtime.saved.fleet.vehicles.push_back(parked);
+    reload(runtime.saved,runtime.history);
+    assert(runtime.restoring && !actions().ships);
+    assert(shipRequest(ships) && ships.result==Result::Invalid);
+    std::printf("PASS: %s, Hail at 184 m after reissue and reload, 12 ships, parked vehicle protection.\n",object);
+}
+
+void checkGeneratedBoards() {
+    directory="generated\\";
+    if(!std::ifstream(directory+ContractCatalog))return;
+    generatedTerminal=true;
+    checkEmptyFleet("br_avl_01_base","br_avl_01_tr_point1");
+    runtime={};
+    auto const& catalog=routeCatalog();
+    assert(!catalog.boards.empty());
+    struct Summary {unsigned jumps,stops,peak;bool returns;};
+    std::map<unsigned,Summary> expected;
+    std::ifstream input(directory+"expected.txt");
+    std::string name;
+    Summary summary;
+    while(input>>name>>summary.jumps>>summary.stops>>summary.peak>>summary.returns)
+        assert(expected.emplace(CreateID(name.c_str()),summary).second);
+    assert(expected.size()==catalog.index.size());
+    unsigned offers=0;
+    for(auto const& board:catalog.boards) {
+        currentBase=board.first;
+        Packet p;p.player=1;p.base=currentBase;p.command=Command::Available;
+        assert(issueRequest(p) && p.result==Result::Ready);
+        p.command=Command::Issue;
+        assert(issueRequest(p) && p.result==Result::Ready);
+        assert(!p.accepted && !p.pickup && !p.remaining);
+        assert(p.objective==CreateID(runtime.issuingPoint.object.c_str()));
+        assert(p.objectiveSystem==CreateID(runtime.issuingPoint.system.c_str()));
+        assert(!issueRequest(p));
+        auto& vehicle=storage.vehicles[0];
+        vehicle.onboard=0;
+        vehicle.carrier.watch(&loco);vehicle.boarding.watch(&loco);
+        runtime.saved.fleet.deployed=true;
+        auto& port=runtime.issuingPoint;
+        player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID(port.system.c_str());
+        terminal.Id=CreateID(port.object.c_str());
+        player.WorldPosition=terminal.WorldPosition;
+        p.target=terminal.Id;
+        auto other=catalog.boards.begin();
+        if(other->first==currentBase)++other;
+        auto const& remote=*catalog.first(other->first);
+        auto const& remotePort=remote.ports.front();
+        unsigned remoteId=CreateID(remotePort.object.c_str());
+        runtime.saved.capacity=40;
+        assert(routeCanOrder(remoteId));
+        assert(runtime.issuingPoint.object==port.object);
+        for(auto const& offer:runtime.alternatives.items)assert(offer.base==remote.base);
+        for(unsigned slots:{2u,4u,8u,40u}) {
+            runtime.alternatives={};runtime.saved.capacity=slots;
+            assert(routeCanOrder(terminal.Id));
+            auto const& list=runtime.alternatives;
+            for(auto const& offer:board.second) {
+                auto id=CreateID(offer.route.nickname.c_str());
+                assert(list.index.count(id)==(offer.route.capacity<=slots));
+            }
+        }
+        BoardInfo view;
+        p.command=Command::Query;p.buffer=reinterpret_cast<char*>(&view);p.bufferSize=sizeof(view);
+        p.offer=0;
+        do {
+            assert(queryTerminal(p) && view.trip.count>=2);
+            assert(view.capacity==40 && view.peak>=1 && view.peak<=40);
+            if(catalog.index.count(p.offer)) {
+                assert(view.cargoType>=239520 && view.cargoType<=239525);
+                assert(view.workType>=239526 && view.workType<=239530);
+                auto const& row=expected.at(p.offer);
+                assert(row.jumps+1==p.routeCount && row.stops==view.trip.count);
+                assert(row.peak==view.peak && row.returns==view.returns);
+                expected.erase(p.offer);
+            } else {
+                // This fixture also loads the separate, authored Bremen license.
+                assert(p.offer==CreateID("rh_bremen_delivery"));
+            }
+            p.offer=p.alternative;
+            ++offers;
+        } while(p.offer);
+        auto const& chosen=board.second.back();
+        p.command=Command::Accept;p.offer=CreateID(chosen.route.nickname.c_str());
+        tradeAttitude=DockHostileAttitude;
+        assert(!routeCanOrder(terminal.Id) && requestService(p) && p.result!=Result::Granted);
+        tradeAttitude=DockHostileAttitude+.01f;
+        p.offer=CreateID(chosen.route.nickname.c_str()); // The previous reply describes the current license.
+        assert(requestService(p) && p.result==Result::Granted);
+        assert(runtime.saved.route==chosen.route.nickname);
+        assert(runtime.saved.shipyard==port.object);
+        assert(p.accepted && p.pickup && p.remaining);
+        assert(p.objective==CreateID(chosen.port(runtime.saved.current()->terminal)->object.c_str()));
+        Config restored;
+        assert(readSavedRoute(runtime.saved,restored) && restored.base==chosen.base);
+        auto& state=runtime.saved;
+        while(state.current() && state.current()->operation==Operation::Pickup)++state.stage;
+        assert(state.current());
+        auto* receiver=restored.port(state.current()->terminal);
+        player.PhysicsSystemId=terminal.PhysicsSystemId=CreateID(receiver->system.c_str());
+        p.target=terminal.Id=CreateID(receiver->object.c_str());
+        p.command=Command::Deliver;
+        assert(requestService(p) && p.result==Result::Granted);
+        tradeAttitude=-1;
+        routeCheckService(&player);
+        assert(!state.deliveryGranted && requestService(p) && p.result!=Result::Granted);
+        tradeAttitude=0;
+        state.outcome=Outcome::Complete;state.paid=true;
+    }
+    assert(expected.empty() && runtime.history.trips.size()==catalog.boards.size());
+    std::printf("PASS: %zu generated boards, %u previews, selection, capacity, hostility, reissue and restoration.\n",
+                catalog.boards.size(),offers);
+}
 int main(int argc,char** argv) {
     Port port;port.nickname="origin";port.object="terminal";port.system="system";
     runtime.config.ports.push_back(port);
@@ -526,7 +704,7 @@ int main(int argc,char** argv) {
     assert(save(runtime.saved,after));
     CargoRoute::State restored;assert(load(after,restored) && restored.route=="regional" && restored.capacity==8);
     prepareOk=true;
-    checkJump(argc>8?argv[8]:nullptr);
+    checkJump(argv[2],argc>8?argv[8]:nullptr);
     checkDispatch();
     freight::checkWaypoint();
     checkMiner(argv[1],argv[2],argv[3]);
@@ -535,6 +713,8 @@ int main(int argc,char** argv) {
     checkFoundry(argv[1],argv[6],true);
     checkSolar(argv[1],argv[7]);
     checkCatalog();
+    checkEmptyFleet("rh_biz_01_base","rh_biz_01_tr_point1");
+    checkGeneratedBoards();
     std::puts("PASS: preview, offer identity, parked and piloted exchanges, rollback, save, permissions.");
     std::puts("PASS: terminal preview; 800 m boundary; wrong/missing/dead targets; read-only queries; acceptance; permissions; no evacuation timeout.");
 }

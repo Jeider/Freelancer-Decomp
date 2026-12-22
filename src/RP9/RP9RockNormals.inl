@@ -120,10 +120,11 @@ GENRESULT DACOM_API FDirectX9::SetRockNormalScope(unsigned long Class, float Rad
     if (!E) return GR_GENERIC;
     // Scopes are object boundaries: queued instanced draws must not inherit the next object's.
     ExFlushSurfaceInstances();
-    if (Class == RPRockIce)
-        E->RockClass = RPRockIce;
+    const unsigned finish = AsteroidFieldSurface::FromScope(Class);
+    if (Class == RPRockIce || finish == AsteroidFieldSurface::Crystal)
+        E->RockClass = Class;
     else
-        E->RockClass = (E->bRockEnabled && E->RockDetail && Class <= RPRockDebris) ? unsigned(Class) : 0u;
+        E->RockClass = (E->bRockEnabled && E->RockDetail && (Class <= RPRockDebris || finish)) ? unsigned(Class) : 0u;
     E->RockRadius = (std::isfinite(Radius) && Radius > 0.5f) ? (std::min)(Radius, 5000.0f) : 0.0f;
     // rock_debug = 1: which classes and sizes the client opens a scope for (see ExSurfaceBegin).
     static const bool Debug = ReadShadowSetting("rock_debug", 0, 0, 1) > 0.5f;

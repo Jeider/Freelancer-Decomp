@@ -25,6 +25,7 @@
 #include "../include/common_server.h"
 #include "server_asteroid_fields.h"
 #include "procedural_asteroids.h"
+#include "retail_asteroid_network.h"
 #include "../include/common_server_playerdb.h"
 #include "../include/common_text.h"
 #include "../include/common_reputation.h"   // Reputation::Vibe::GetName
@@ -564,6 +565,10 @@ static bool __cdecl ChatCommand_Group(FChatCommandContext* Ctx, std::vector<std:
 // ---------------------------------------------------------------------------
 void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHAT_ID Target, int SystemId)
 {
+    if (Target.Id == RetailAsteroids::Channel) {
+        if ((Sender.Id & 0xffff0000u) == 0) SrvAsteroid::RequestFieldDamage(Sender.Id, Size, Data);
+        return;
+    }
     if (Target.Id == ProceduralAsteroids::Channel) {
         if ((Sender.Id & 0xffff0000u) == 0) ServerProceduralAsteroidRequest(Sender.Id,Size,Data);
         return;

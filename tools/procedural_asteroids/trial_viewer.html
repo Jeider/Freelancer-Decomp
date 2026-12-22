@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Астероиды · 3DB / 01</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0c1119;--line:#2c3540;--blue:#8dd9e7;--dim:#a4b0bf;--gold:#ffbf78;--bright:#f8f6f1}
+body{margin:0;background:#101721;color:var(--bright);font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(94%,1460px);margin:18px auto 55px}
+header,.row,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,3.3vw,48px);font-weight:550;letter-spacing:-.045em;line-height:1.2}
+h2{font-size:23px;font-weight:550;letter-spacing:-.015em}
+p,small,summary{color:var(--dim)}.tag, .meta, figcaption, .stat{font:14px/1.55 Consolas,monospace}
+.tag,.stat{color:var(--blue)}.tag{letter-spacing:.13em}
+em{color:var(--gold);font-style:normal}
+button,select{padding:7px 11px;background:#1a2532;color:inherit;font:inherit;border:1px solid #354354;cursor:pointer;border-radius:4px}
+button:hover,select:hover{border-color:var(--blue)}
+button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#262a2e}
+#strip{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin:17px 0}
+#strip button{display:flex;align-items:center;gap:8px;padding:5px 7px;background:var(--base);text-align:left;line-height:1.16;font-size:14px}
+#strip img{width:40%;max-width:62px;aspect-ratio:1}#strip small{display:block;color:var(--blue);font:13px Consolas;margin-bottom:4px}
+#strip.revision{grid-template-columns:repeat(3,1fr)}
+#strip.revision button{gap:16px;padding:4px 15px;font-size:17px}
+#strip.revision img{max-width:68px}
+@media(max-width:700px){#strip.revision button{display:block;padding:4px;font-size:13px}#strip.revision small{display:none}}
+#pair{position:relative;background:var(--base);width:100%;aspect-ratio:2}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#pair:after{content:'';position:absolute;inset:0 auto 0 50%;border-left:1px solid var(--line);pointer-events:none}
+#left,#right{position:absolute;top:10px;left:13px;font:14px Consolas;color:var(--blue);pointer-events:none;background:#0c1119b0;padding:4px}
+#right{left:calc(50% + 13px);color:var(--gold)}
+.tools{margin:12px 0;font-size:15px;justify-content:space-between}
+.tools label{display:flex;align-items:center;gap:5px}
+input{accent-color:var(--gold)}input[type=range]{width:118px}
+.panel{padding:18px 0;border-top:1px solid var(--line);margin-top:14px}
+#description{max-width:900px;margin-top:8px}.stat{max-width:490px}
+#photos{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+figure{margin:0}figure img{display:block;width:100%}figcaption{padding:6px 0;color:var(--dim)}
+summary{cursor:pointer}a{color:var(--blue);overflow-wrap:anywhere}
+#files p{margin:6px 0}
+[hidden]{display:none!important}
+@media(min-width:1200px){#pair{width:min(100%,125vh);margin:auto}#stage{background:var(--base)}}
+@media(max-width:1050px){#strip{grid-template-columns:repeat(4,1fr)}#strip img{width:32%}}
+@media(max-width:700px){#strip{grid-template-columns:repeat(2,1fr)}#strip img{width:36px}#strip span{display:flex;align-items:baseline;gap:5px}#left,#right{font-size:11px;top:2px;left:3px}#right{left:calc(50% + 3px)}#photos{grid-template-columns:1fr 1fr}.row{gap:5px}.tools{font-size:14px}button,select{padding:6px 7px}.tag{font-size:12px}}
+</style>
+<main>
+<header><div><div class="tag">FREELANCER &nbsp; / &nbsp; 3DB &nbsp; / &nbsp; 01</div><h1 id="title"></h1></div>
+<div class="meta"><div id="counts"></div><div id="peak"></div></div></header>
+<div id="strip"></div>
+<div id="controls" class="tools">
+<div class="row"><select id="base" aria-label="Слева"><option value="0">Слева ритейл</option><option value="1">Слева FL_MOD</option><option value="2">Новая сетка без эффекта</option></select>
+<button data-mode="1">Материал</button><button data-mode="2">Без текстур</button><button data-mode="3">Сетка</button></div>
+<div class="row"><label>Свет <input type="range" min="-180" max="180" value="-45" id="light"></label><button id="night">Тень</button>
+<button id="sur">Коллизия</button><button id="spin">Вращать</button><button id="reset">Сброс</button></div>
+</div>
+<div id="stage"><div id="pair"><canvas id="canvas"></canvas><div id="left"></div><div id="right"></div></div></div>
+<div class="row spread" style="margin-top:9px"><p id="guide">Тяните мышью для поворота, колёсиком меняйте масштаб. Стрелки ← → переключают модели.</p><span class="tag" id="engine">WEBGL 2</span></div>
+<div class="panel"><div class="row spread"><h2 id="model"></h2><div class="stat" id="dimensions"></div></div><p id="description"></p>
+<p id="physics" hidden></p></div>
+<div class="panel"><h2>Direct3D 9 · RTX 5080</h2>
+<p>Кадры из 3DB с отсечением обратных граней. Для ритейла и текущей сетки применён упрощённый материал ритейла. Справа в 3D работает браузерная версия пробного шейдера.</p>
+<div id="photos"></div></div>
+<details class="panel"><summary>Файлы модели, HLSL, проверки и исходные эскизы</summary><div id="files"></div></details>
+</main>
+<script src="scene.js"></script>
+<script id="vs" type="text/plain">#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 uv0;
+layout(location=3) in vec2 uv1;
+layout(location=4) in vec4 color;
+uniform mat3 turn;
+uniform float zoom;
+out vec3 localPos, localNormal, point, direction, surface, bary;
+out vec2 uv,detail;
+void main(){
+    localPos=position; localNormal=normal;
+    point=turn*position; direction=turn*normal;
+    uv=uv0; detail=uv1; surface=color.rgb;
+    bary=vec3(0); bary[gl_VertexID%3]=1.;
+    gl_Position=vec4(point.xy*zoom,-point.z*.8,1.);
+}
+</script>
+<script id="fs" type="text/plain">#version 300 es
+precision highp float;
+in vec3 localPos,localNormal,point,direction,surface,bary;
+in vec2 uv,detail;
+uniform sampler2D diffuse,grainMap,layers;
+uniform int style,mode,useUV;
+uniform vec3 light;
+uniform float power,seconds;
+out vec4 frag;
+float sat(float v){return clamp(v,0.,1.);}
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+vec3 unit(vec3 v){return v*inversesqrt(max(dot(v,v),1.e-10));}
+void main(){
+    vec3 n=unit(direction),v=unit(vec3(0,0,3.35)-point), l=light;
+    if(mode==4){
+        vec3 line=smoothstep(vec3(0),fwidth(bary)*1.5,bary);
+        frag=vec4(1.,.24,.08,.28+.66*(1.-min(line.x,min(line.y,line.z))));
+        return;
+    }
+    float ao=surface.r,accent=surface.g,edge=surface.b;
+    vec3 sky=vec3(.155,.19,.25)*(power>0.?1.:.38);
+    vec3 sun=vec3(1,.954,.86)*power;
+    vec3 basic=sky+sun*sat(dot(n,l));
+    if(mode==3){
+        vec3 edges=smoothstep(vec3(0),fwidth(bary)*1.23,bary);
+        float line=min(min(edges.x,edges.y),edges.z);
+        frag=vec4(mix(vec3(.44,.8,.91),.22*basic,line),1.);return;
+    }
+    if(mode==2){frag=vec4(.74*basic,1.);return;}
+    if(mode==0){
+        vec3 c=texture(diffuse,uv).rgb;
+        if(style!=2&&style!=3&&style!=15)c*=2.*texture(grainMap,detail).rgb;
+        if(style==14)c*=surface.r;
+        frag=vec4(c*basic,1.);return;
+    }
+    vec3 q=localPos*.76+vec3(.37,.51,.28);
+    vec3 w=localNormal*localNormal;w/=max(.0001,w.x+w.y+w.z);
+    vec3 d=texture(diffuse,q.zy).rgb*w.x+texture(diffuse,q.xz).rgb*w.y+texture(diffuse,q.xy).rgb*w.z;
+    if(style==8||useUV==1)d=texture(diffuse,uv).rgb;
+    float grain=texture(grainMap,detail).r;
+    float h=lum(d)+grain*.16;
+    vec3 a=cross(dFdy(point),n),b=cross(n,dFdx(point));
+    float determinant=dot(dFdx(point),a);
+    vec3 slope=(dFdx(h)*a+dFdy(h)*b)*sign(determinant)/max(abs(determinant),1.e-6);
+    float fade=1.-smoothstep(1.,5.,max(length(dFdx(uv)),length(dFdy(uv)))*256.);
+    float rough=1.85,shine=.14,p=19.,frost=0.;
+    vec3 albedo=d*(.42+1.14*grain),glow=vec3(0);
+    if(style==2||style==3){
+        float heat=smoothstep(.39,.91,accent);
+        float stone=sat(.17+.49*lum(d)+.21*grain);
+        if(style==3){
+            albedo=stone*vec3(1.09,.73,.60);
+            heat*=.52+.46*sat((grain-.41)*8.)+.14*sin(q.x*51.+4.*sin(q.y*32.));
+        }else{
+            albedo=stone*vec3(.52,.54,.56);
+            heat=smoothstep(.50,.96,accent)*(.55+.43*sat((grain-.40)*7.));
+        }
+        float pulse=1.+.075*sin(1.45*seconds+9.*uv.x+6.*uv.y)+.04*sin(2.2*seconds-18.*uv.y);
+        float temp=sat((.71+.42*grain)*pulse*heat);
+        glow=vec3(1.53*temp,.17*temp+.5*temp*temp*temp,.016*temp+.095*pow(temp,6.))+vec3(.38,.057,.006)*accent*accent;
+        if(style==2)glow+=vec3(.49,.118,.028)*smoothstep(.075,.35,d.r-d.b)*(1.-heat);
+        albedo*=1.-.76*heat;rough=1.48*(1.-.84*heat);
+    }else if(style==5){
+        vec2 x=dFdx(uv),y=dFdy(uv);
+        vec3 T=unit(a*x.x+b*y.x),B=unit(a*x.y+b*y.y);
+        vec2 offset=.066*vec2(dot(v,T),dot(v,B))/max(.34,dot(n,v));
+        float f=texture(layers,uv-offset*.33).r*.74+texture(layers,uv-offset*.88).g*.52;
+        vec3 core=mix(vec3(.06,.27,.54),vec3(.56,.89,.98),sat(f+.15));
+        albedo=mix(core,d,.27+.26*edge);glow=core*vec3(.17,.33,.41)*(.36+f)*power;
+        frost=.72;rough=.54;shine=.84;p=95.;
+    }else if(style==1){
+        albedo=clamp((d-.77)*.95+.77,0.,1.)*vec3(.86,.95,1)*(.60+.5*grain);
+        frost=.26;rough=1.2;shine=.3;p=40.;
+    }else if(style==6){
+        albedo=d*vec3(.82,.93,1.03)*(.6+.75*grain);
+        frost=.53;shine=.4;p=55.;
+    }else if(style==10){
+        albedo*=mix(vec3(.82,.92,1),vec3(1.13,1.22,1.32),accent);frost=.19;shine=.31;p=41.;
+    }else if(style==11||style==12){
+        albedo*=1.05+accent*.29;p=mix(17.,52.,accent);shine=.11+.35*accent;
+    }else if(style==13){
+        albedo*=1.15-.42*accent;p=31.;shine=.23;
+    }else if(style==14){
+        albedo*=1.08;edge=0.;
+    }else if(style==15){
+        albedo=d*.86;rough=.46;shine=.77;p=58.;
+    }else if(style==16||style==17){
+        albedo*=vec3(.97,1.01,1.13);rough=.68;shine=.58;p=53.;
+    }else if(style==8){
+        float fresh=1.-smoothstep(.365,.413,uv.y);
+        albedo*=mix(vec3(1.05,1.03,1),vec3(1.13,1.10,1.04),fresh);
+        p=mix(17.,31.,fresh);rough=mix(1.8,.78,fresh);shine=mix(.09,.24,fresh);
+    }else if(style==9){
+        float ore=accent*(.36+.97*grain)+sat((d.g-max(d.r,d.b))*2.4);
+        ore=smoothstep(.25,.78,ore);
+        albedo=albedo*1.14*mix(vec3(1.),vec3(.66,1.14,.91),ore);
+        albedo+=vec3(.035,.10,.063)*ore*grain;
+        p=mix(17.,58.,ore);rough=mix(2.,1.18,ore);shine=mix(.11,.44,ore);
+    }else if(style==7){
+        float gem=smoothstep(.44,.61,accent);
+        albedo=mix(albedo*1.15,vec3(.34,.55,.47)*(.62+.7*grain),gem);
+        p=mix(17.,92.,gem);rough=mix(2.1,.38,gem);shine=mix(.11,.89,gem);frost=gem*.33;
+    }else if(style==4)albedo*=vec3(1.2,1.17,1.09);
+    else albedo*=vec3(1.05,1.,.94);
+    n=unit(n-clamp(slope,-34.,34.)*.0032*rough*fade);
+    float nl=dot(n,l),rim=pow(1.-sat(dot(n,v)),3.);
+    float glint=pow(sat(dot(n,unit(v+l))),p)*sat(nl)*shine;
+    vec3 lit=albedo*(sky*ao+sun*sat((nl+.08)/1.08)*(.32+.68*ao));
+    lit+=sun*glint*ao;
+    lit+=vec3(.18,.48,.72)*frost*ao*(rim+.18)*(.42+.58*power);
+    lit+=vec3(.42,.54,.73)*(.058+.11*frost)*edge*ao;
+    lit+=vec3(.23,.36,.56)*rim*.17*ao;
+    if(style==15){
+        float reflection=sat(.5+.5*reflect(-v,n).y);
+        lit+=vec3(.16,.23,.33)*(.08+.45*reflection*reflection+.49*rim)*ao;
+    }
+    frag=vec4(lit+glow,1.);
+}
+</script>
+<script>
+'use strict';
+const get=id=>document.getElementById(id);
+const titles=['Камень','Блок','Лава I','Лава II','Выработка','Кристалл','Лёд','Берилл'];
+const notes=[
+'На плече вырезан уступ с неровным краем. Крупные ударные чаши заходят на боковые грани. Мелкие кратеры даёт штатный материал.',
+'Сохранены свес и крупная плоскость под старую ice_block.tga. Косой раскол и сколы на боковых рёбрах меняют силуэт.',
+'Три плиты разделяет настоящий углублённый шов. Светится дно разлома. Включите тень и поверните камень.',
+'Под кромкой пористой корки выбрана чаша. Граница горячей области следует поверхности дна. В режиме без текстур видна её глубина.',
+'Диагональная выемка с двумя уступами, массивной стенкой и закрытым дном. Самая глубокая часть требует проверки попаданий по старой коллизии.',
+'Сколотая вершина и два сростка у основания. Контур изменился заметнее всего. Внутренние полосы смещаются под поверхностью при вращении.',
+'Сместил плиты по двум наклонным разломам. Сверху проходит поперечная трещина. Холодные тени помогают увидеть глубину уступов.',
+'Две шестигранные призмы вырастают из породы. Они образуют одну замкнутую сетку с камнем и пользуются его материалом.'];
+const rows=scene.records,canvas=get('canvas'),base=get('base');
+const fields=scene.fields;
+const sharp=!!rows[0].sharp;
+const revised=!fields&&rows[0].previous!==undefined;
+const path='D:/work/Freelancer-Decomp/',first=path+'out/physics/retail_asteroid_fields/redesign/trials/';
+const out=fields?path+'out/physics/retail_asteroid_fields/redesign/fields/'+(sharp?'sharp/revision_02/':''):revised?first+'revision_02/':first;
+const styles=['ROCK','BLOCK','FISSURE','CALDERA','QUARRY','CRYSTAL','ICE','BERYL','QUARRY_CUT','BERYL_SEAM','CARBON','ORE','ORE2','URANIUM','CRUST','OBSIDIAN','SHELL','SHELL2'];
+if(fields){
+    const tag=document.querySelector('header .tag');
+    tag.innerHTML='<a href="index.html">← ВСЕ МОДЕЛИ</a> &nbsp; / &nbsp; <span id="counter"></span>';
+    get('strip').style.display='flex';
+    get('strip').style.flexWrap='wrap';
+    const select=document.createElement('select');
+    select.id='jump';
+    select.setAttribute('aria-label','Перейти к модели');
+    for(const row of rows)select.add(new Option(row.art+' · '+row.title+' · '+row.name,row.key));
+    select.onchange=()=>choose(select.selectedIndex);
+    get('strip').append(select);
+    for(const [text,step] of [['← Назад',-1],['Дальше →',1]]){
+        const b=document.createElement('button');b.textContent=text;
+        b.onclick=()=>choose((active+step+rows.length)%rows.length);
+        get('strip').append(b);
+    }
+    base.add(new Option('Слева первая проба','3'));
+    if(sharp){
+        base.options[1].text='Слева до правки';
+        base.value='1';
+    }
+}
+if(revised){
+    document.title='Астероиды · сравнение 01 и 02';
+    document.querySelector('header .tag').textContent='FREELANCER   /   3DB   /   01 → 02';
+    get('strip').classList.add('revision');
+    get('photos').previousElementSibling.textContent='Кадры на видеокарте с одинаковым светом. Вверху тот же ракурс можно вращать в WebGL 2. Слева выберите первую пробу, ритейл, FL_MOD или новую сетку с простым материалом.';
+    titles.splice(0,titles.length,'Выработка','Камень','Бериллий');
+    notes.splice(0,notes.length,
+        'Восстановлен косой срез ритейла. На нём десять проходов резца, на боковой грани ещё восемь. Включите «Без текстур» и сдвиньте свет вдоль борозд.',
+        'Массу задают наклонные пласты, широкое плечо и узкая вершина. Мелкие кратеры остались в материале. Поверните камень, чтобы увидеть обратную сторону.',
+        'На месте выступающих кристаллов обнажилась зелёная жила. Она проходит вдоль неровной кромки скола и уходит в породу.');
+    base.prepend(new Option('Слева первая проба','3'));
+    base.value='3';
+}
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:true});
+const buffers=new Map(),textures=new Map(),loc={};
+let active=revised?0:2,mode=sharp?2:1,yaw=0,pitch=0,zoom=1/1.1,spin=false,night=false,showSur=false,ready=false,program;
+function bytes(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
+function setup(){
+    program=gl.createProgram();
+    for(const id of ['vs','fs']){
+        const sh=gl.createShader(id==='vs'?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER);
+        gl.shaderSource(sh,get(id).textContent.trim());gl.compileShader(sh);
+        if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+        gl.attachShader(program,sh);
+    }
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.uniform1i(gl.getUniformLocation(program,'useUV'),sharp?1:0);
+    for(const key of ['turn','zoom','mode','light','power','seconds','style','diffuse','grainMap','layers'])
+        loc[key]=gl.getUniformLocation(program,key);
+    gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+    gl.clearColor(12/255,17/255,25/255,1);
+    for(const [name,[width,height,raw]] of Object.entries(scene.textures)){
+        const tex=gl.createTexture();textures.set(name,tex);
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes(raw));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    }
+    for(const row of rows){
+        buffers.set(row.key,row.streams.map(s=>{
+            const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+            const data=bytes(s);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+            return [b,data.length/56];
+        }));
+        const hull=gl.createBuffer(), vertices=bytes(row.sur);
+        gl.bindBuffer(gl.ARRAY_BUFFER,hull);
+        gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+        buffers.get(row.key).push([hull,vertices.length/12]);
+    }
+    ready=true;
+}
+function draw(seconds=0){
+    if(!ready)return;
+    const size=Math.max(2,Math.min(1440,Math.round(canvas.clientHeight*devicePixelRatio)));
+    if(canvas.width!==2*size||canvas.height!==size){canvas.width=size*2;canvas.height=size}
+    const row=rows[active], angle=Number(get('light').value)*Math.PI/180;
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    gl.uniformMatrix3fv(loc.turn,false,[cy,sy*sp,-sy*cp,0,cp,sp,sy,-sp*cy,cp*cy]);
+    gl.uniform1f(loc.zoom,zoom);
+    gl.uniform3f(loc.light,.854*Math.sin(angle),.52,.854*Math.cos(angle));
+    gl.uniform1f(loc.power,night?0:1.08);gl.uniform1f(loc.seconds,seconds);
+    [row.diffuse,row.grain,'layers'].forEach((name,i)=>{
+        gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures.get(name));
+        gl.uniform1i(loc[['diffuse','grainMap','layers'][i]],i);
+    });
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(let i=0;i<2;++i){
+        gl.viewport(i*size,0,size,size);
+        const [buf,count]=buffers.get(row.key)[i?2:Number(base.value)];
+        gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+        [3,3,2,2,4].forEach((n,j)=>{
+            gl.enableVertexAttribArray(j);
+            gl.vertexAttribPointer(j,n,gl.FLOAT,false,56,[0,12,24,32,40][j]);
+        });
+        const previous=!i&&base.value==='3';
+        let style=styles.indexOf(row.style);
+        if(previous&&style===8)style=4;
+        if(previous&&style===9)style=7;
+        gl.uniform1i(loc.style,style);
+        gl.uniform1i(loc.mode,mode===1&&!i&&!previous&&(!sharp||base.value==='2')?0:mode);
+        gl.drawArrays(gl.TRIANGLES,0,count);
+        if(showSur){
+            const [hull,n]=buffers.get(row.key).at(-1);
+            gl.bindBuffer(gl.ARRAY_BUFFER,hull);
+            gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);
+            for(let j=1;j<=4;j++)gl.disableVertexAttribArray(j);
+            gl.disable(gl.CULL_FACE);
+            gl.uniform1i(loc.mode,4);
+            gl.colorMask(false,false,false,false);
+            gl.drawArrays(gl.TRIANGLES,0,n);
+            gl.colorMask(true,true,true,true);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+            gl.depthFunc(gl.EQUAL);
+            gl.drawArrays(gl.TRIANGLES,0,n);
+            gl.depthFunc(gl.LESS);
+            gl.disable(gl.BLEND);
+            gl.enable(gl.CULL_FACE);
+        }
+    }
+}
+function link(file){
+    const p=document.createElement('p'),a=document.createElement('a');
+    a.href='file:///'+file;a.textContent=file.replaceAll('/','\\');
+    p.append(a);get('files').append(p);
+}
+function update(){
+    const r=rows[active];
+    get('left').textContent=['RETAIL / '+r.retail,(sharp?'ДО ПРАВКИ / ':'FL_MOD / ')+r.current,'3DB / '+r.triangles,'ПРОБА 01 / '+r.previous][Number(base.value)]+' тр.';
+    get('right').textContent=(fields?'НОВАЯ / ':revised?'ПРОБА 02 / ':'ПРОБА / ')+r.triangles+' тр.';
+    get('spin').setAttribute('aria-pressed',String(spin));
+    get('night').setAttribute('aria-pressed',String(night));
+    get('sur').setAttribute('aria-pressed',String(showSur));
+    get('physics').hidden=!showSur;
+    get('physics').textContent='Оранжевый слой показывает, где прежняя SUR выступает перед видимой поверхностью. По восьми направлениям у 95% лучей, попавших в обе поверхности, расхождение в глубине до '+r.audit.trial_p95_depth_m+' м у пробы и до '+r.audit.before_p95_depth_m+' м у ритейла.';
+    for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(Number(b.dataset.mode)===mode));
+    draw();
+}
+function choose(index){
+    active=index;
+    const r=rows[active];
+    get('title').textContent=fields?r.title+' · '+r.art:titles[index]+' · '+r.key.split('_').at(-1);
+    if(fields){
+        get('counter').textContent=(index+1)+' / '+rows.length;
+        get('jump').selectedIndex=index;
+        document.title=r.art+' · '+r.title;
+        base.options[3].disabled=!r.previous;
+        if(!r.previous&&base.value==='3')base.value='0';
+        const url=new URL(location.href);
+        url.hash=r.key;
+        history.replaceState(null,'',url.href);
+    }
+    get('model').textContent=r.name+'.3db';
+    get('description').textContent=fields?r.note:notes[index];
+    get('dimensions').textContent='XYZ   '+r.size.join(' × ')+' м';
+    get('counts').textContent='Ритейл '+r.retail+'   →   FL_MOD '+r.current+'   →   '+(revised?'01 · '+r.previous+'   →   02 · ':'проба ')+r.triangles+' тр.';
+    if(sharp)get('counts').textContent='Ритейл '+r.retail+' → до правки '+r.current+' → сейчас '+r.triangles+' тр.';
+    get('peak').textContent='Пик куба с этой моделью   '+r.peak+' / 5 461 тр.';
+    if(!fields)[...get('strip').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    get('photos').replaceChildren();
+    const images={retail:'Ритейл',current:'Сетка FL_MOD',trial:'Проба с HLSL',clay:'Форма без текстур',wire:'Рёбра',side:'Сбоку',back:'Сзади',night:'В тени'};
+    if(sharp)Object.assign(images,{current:'До правки',trial:'После правки',old_clay:'Форма до правки',retail_clay:'Форма ритейла',side_clay:'Новая форма сбоку'});
+    for(const [id,title] of Object.entries(images)){
+        const fig=document.createElement('figure');
+        const image=document.createElement('img'),label=document.createElement('figcaption');
+        if(revised&&id==='current'){
+            image.src='../gpu/'+r.key+'_trial.png';image.alt=label.textContent='Первая проба';
+        }else{
+            image.src='gpu/'+r.key+'_'+id+'.png';image.alt=title;label.textContent=title;
+        }
+        fig.append(image,label);get('photos').append(fig);
+    }
+    get('files').replaceChildren();
+    link(out+'models/'+r.name+'.3db');link(out+'asteroids.blend');
+    if(revised)link(first+'index.html');
+    link(path+'tools/procedural_asteroids/trial_surface.hlsl');link(out+'cubes.csv');
+    link(path+'out/physics/retail_asteroid_fields/redesign/concepts/index.html#'+r.art);
+    update();
+}
+if(!fields)rows.forEach((row,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<img alt=""><span><small></small></span>';
+    b.firstChild.src='gpu/'+row.key+'_trial.png';
+    b.querySelector('small').textContent=row.art;
+    b.lastChild.append(titles[i]);b.onclick=()=>choose(i);
+    get('strip').append(b);
+});
+if(gl)try{setup()}catch(err){console.error(err);get('engine').title=String(err)}
+if(!ready){
+    get('stage').hidden=get('controls').hidden=true;
+    get('engine').textContent='D3D9';
+    get('guide').textContent='WebGL 2 недоступен. Ниже показаны кадры с видеокарты.';
+}
+function reset(){
+    yaw=pitch=0;zoom=1/1.1;spin=night=showSur=false;
+    mode=sharp?2:1;get('light').value=-45;base.value=sharp?'1':revised?'3':'0';update();
+}
+get('reset').onclick=reset;
+get('spin').onclick=()=>{spin=!spin;update()};
+get('sur').onclick=()=>{showSur=!showSur;update()};
+get('night').onclick=()=>{night=!night;update()};
+get('light').oninput=()=>{night=false;update()};
+base.onchange=update;
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=Number(b.dataset.mode);update()};
+let start;
+canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);
+    start=[e.clientX,e.clientY,yaw,pitch];spin=false;update();
+};
+canvas.onpointermove=e=>{
+    if(!start||!canvas.hasPointerCapture(e.pointerId))return;
+    yaw=start[2]+(e.clientX-start[0])*.012;
+    pitch=start[3]+(e.clientY-start[1])*.012;
+    draw();
+};
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw()};
+canvas.ondblclick=reset;
+window.onresize=()=>draw();
+document.onkeydown=e=>{
+    if(['INPUT','SELECT'].includes(e.target.tagName))return;
+    if(e.key==='ArrowRight')choose((active+1)%rows.length);
+    if(e.key==='ArrowLeft')choose((active+rows.length-1)%rows.length);
+};
+let last=0;
+function frame(t){
+    if((spin||(rows[active].key.startsWith('lava')&&mode===1))&&t-last>=32){
+        if(spin)yaw+=Math.min(.08,(t-last)*.001)*.48;
+        draw(t*.001);last=t;
+    }
+    requestAnimationFrame(frame);
+}
+if(fields)active=Math.max(0,rows.findIndex(r=>r.key===location.hash.slice(1)));
+choose(active);
+if(ready)requestAnimationFrame(frame);
+</script>
+</html>

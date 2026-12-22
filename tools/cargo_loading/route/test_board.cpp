@@ -8,27 +8,77 @@ void Compare(Win3D* A,Win3D* B) {
         assert(Near(X->HalfExtents[I],Y->HalfExtents[I]));
     }
 }
+void TestHail(ContractWindow& cargo) {
+    Window=&cargo;
+    HudTarget host;
+    WinControl hail;
+    host.CommButton=&hail;
+    host.target=10;
+    CargoActions::Panel menu(&host);
+    assert(menu.Init());
+
+    // A reissued license with no vehicle offers only the ship list.
+    auto original=Response;
+    Response={};
+    Response.active=1;
+    Response.objective=host.target;
+    Response.result=CargoRoute::Result::OutOfRange;
+    CargoActions::Refresh(&host);
+    assert(!(hail.Flags&kWin3DVisible) && !(menu.Flags&kWin3DVisible));
+    Response.result=CargoRoute::Result::Ready;
+    Exchanging=true;
+    CargoActions::Refresh(&host);
+    assert(!(hail.Flags&kWin3DVisible));
+    Exchanging=false;
+    host.moving=true;
+    CargoActions::Refresh(&host);
+    assert(!(hail.Flags&kWin3DVisible));
+    host.moving=false;
+    CargoActions::Refresh(&host);
+    assert((hail.Flags&kWin3DVisible) && !(menu.Flags&kWin3DVisible));
+    assert(CargoActions::Hail(&host,host.target) && (menu.Flags&kWin3DVisible));
+    auto* ships=static_cast<CargoActions::RouteButton*>(menu.FindChild("RouteShips"));
+    assert(ships && (ships->Flags&kWin3DVisible));
+    for(auto name:{"RouteContract","RoutePickup","RouteDeliver"})
+        assert(!(menu.FindChild(name)->Flags&kWin3DVisible));
+
+    Response.result=CargoRoute::Result::OutOfRange;
+    CargoActions::Refresh(&host);
+    assert(!(hail.Flags&kWin3DVisible) && !(menu.Flags&kWin3DVisible));
+    ships->Activate();
+    assert(!(cargo.Flags&kWin3DVisible));
+    Response.result=CargoRoute::Result::Ready;
+    CargoActions::Refresh(&host);
+    assert((hail.Flags&kWin3DVisible) && !(menu.Flags&kWin3DVisible));
+    assert(CargoActions::Hail(&host,host.target));
+    ships->Activate();
+    assert((cargo.Flags&kWin3DVisible) && cargo.OfferCount==12);
+    Response=original;
+    std::puts("PASS: Hail after license reissue, toolbar animation, range exit, reopen and 12 ship choices.");
+}
 void TestManifest() {
     WinControl host;
     UpdateManifest(&host);
     assert(!host.ChildHead);
     host.SetOffset(0,0,-1);
     routeStatus.stage=1;
-    manifest.count=4;
+    manifest.count=5;
     manifest.items[0]={1,238463,11,1,false};
     manifest.items[1]={1,238463,12,1,false};
-    manifest.items[2]={2,238464,11,3,false};
-    manifest.items[3]={3,238465,13,8,true};
+    manifest.items[2]={2,238464,11,2,false};
+    manifest.items[3]={3,238465,11,1,false};
+    manifest.items[4]={4,238465,13,8,true};
     UpdateManifest(&host);
     auto row=[&](unsigned i) {
         auto name="CargoManifest"+std::to_string(i);
         return static_cast<NnTextControl*>(host.FindChild(name.c_str()));
     };
     assert(row(0)->Text==L"IDS238463  -  IDS238447" && row(1)->Text==L"   1   IDS111");
-    assert(row(3)->Text==L"IDS238464  -  IDS238447" && row(4)->Text==L"   3   IDS111");
-    assert(row(5)->Text==L"IDS238465  -  IDS238446" && row(6)->Text==L"   8   IDS113");
+    assert(row(3)->Text==L"IDS238464  -  IDS238447" && row(4)->Text==L"   2   IDS111");
+    assert(row(5)->Text==L"IDS238465  -  IDS238447" && row(6)->Text==L"   1   IDS111");
+    assert(row(7)->Text==L"IDS238465  -  IDS238446" && row(8)->Text==L"   8   IDS113");
     assert(row(0)->color>row(3)->color);
-    for(unsigned i=0;i<7;++i) {
+    for(unsigned i=0;i<9;++i) {
         auto* label=row(i);
         assert(label->Flags&kWin3DVisible);
         assert(!(label->Flags&(kWin3DActive|kWin3DPickable)));
@@ -38,10 +88,10 @@ void TestManifest() {
         if(i)assert(row(i-1)->Offset[1]-label->Offset[1]>=label->Height-.00001f);
     }
     auto* first=row(0);
-    manifest.count=1;manifest.items[0]={3,238465,13,2,true};routeStatus.stage=3;
+    manifest.count=1;manifest.items[0]={4,238465,13,2,true};routeStatus.stage=4;
     UpdateManifest(&host);
     assert(first==row(0) && row(0)->Text==L"IDS238465  -  IDS238446" && row(1)->Text==L"   2   IDS113");
-    assert(!(row(2)->Flags&kWin3DVisible) && !(row(6)->Flags&kWin3DVisible));
+    assert(!(row(2)->Flags&kWin3DVisible) && !(row(8)->Flags&kWin3DVisible));
     letterbox=true;UpdateManifest(&host);letterbox=false;
     assert(!(row(0)->Flags&kWin3DVisible));
     manifest={};UpdateManifest(&host);
@@ -85,7 +135,19 @@ int main() {
     Response.result=CargoRoute::Result::Ready;Response.canAccept=1;
     Response.reward=80000;Response.title=CargoRouteIds::Title;Response.description=CargoRouteIds::Description;
     Response.routeCount=3;Response.routeSystems[0]=1;Response.routeSystems[1]=2;Response.routeSystems[2]=3;
-    Cargo.Open(10,true);
+    ship.launch=true;
+    maneuvers.StopForMenu();
+    ship.launch=false;
+    ship.lane=true;
+    maneuvers.StopForMenu();
+    ship.lane=false;
+    ship.behavior.LockManeuversByte=true;
+    maneuvers.StopForMenu();
+    ship.behavior.LockManeuversByte=false;
+    assert(!maneuvers.requests && throttle==1 && maneuvers.ThrottleRate==1);
+    TestHail(Cargo);
+    assert(maneuvers.requests==1 && !maneuvers.ThrottleRate && !throttle && engaged);
+    assert(!mouseFlying && !boosting && !reversing && !strafe);
     assert(Cargo.OfferCount==12 && Cargo.Offers[0].Description.number==2 && Cargo.Offers[1].Description.number==4);
     auto* Preview=static_cast<ShipViewControl*>(Cargo.FindChild("CargoTransportPreview"));
     auto* Chart=Cargo.FindChild("CargoContractSiriusMap");
@@ -117,10 +179,11 @@ int main() {
     assert(Preview->centered==4 && Preview->FovY==12.f);
     assert(Preview->Ypr[0]==105.f && Preview->Ypr[1]==-23.f && Preview->Ypr[2]==5.f);
     assert(Cargo.Offers[0].Title.Id==9001 && Cargo.Offers[1].Title.Id==9002 && Cargo.Offers[11].Title.Id==9003);
+    assert(maneuvers.requests==1);
     Cargo.OnEvent(0xf);
-    assert(selectedShip==111 && !Accepts && Cargo.OfferCount==1);
+    assert(selectedShip==111 && !Accepts && Cargo.OfferCount==1 && maneuvers.requests==2);
     assert(Count->Text==L"20 x" && !(Count->Flags&kWin3DVisible) && !(Wagon->Flags&kWin3DVisible));
-    assert(Preview->ViewOffset[1]==MapY && Preview->HalfExtents[1]==-MapSize/2);
+    assert(Preview->ViewOffset[1]==ShipY && Preview->HalfExtents[1]==-MapSize/2);
     assert((Chart->Flags&kWin3DVisible) && !(Preview->Flags&kWin3DVisible));
     assert(Cargo.SummaryRewards[0]->Flags&kWin3DVisible);
     Cargo.Open(10,true);
@@ -134,7 +197,10 @@ int main() {
     selectedShip=110;Exchanging=false;Cargo.Update();
     assert(Cargo.OfferCount==1 && !Accepts && (Chart->Flags&kWin3DVisible));
     Cargo.OnEvent(0x10);assert(!FocusCount && !Capture);
+    throttle=.8f;
+    int beforeOpen=maneuvers.requests;
     Cargo.Open(10);
+    assert(maneuvers.requests==beforeOpen+1 && !throttle);
     assert((Cargo.Flags&3)==3 && FocusCount==1 && CancelCount==1 && Capture==&Cargo);
     assert(Cargo.Selected==0 && Cargo.SummaryDests[0]->Text==L"IDS:238441");
     assert(Cargo.FullText->Text==L"IDS:238442" && Cargo.SummaryRewards[0]->Text==L"80000");
@@ -200,8 +266,19 @@ int main() {
     assert(FocusCount==0 && !Capture && !Cargo.bCaptured);
     Cargo.Open(10);assert(Capture==&Cargo);++Revision;Cargo.Update();assert(FocusCount==0 && !Capture && !Cargo.bCaptured);
     Cargo.Open(10);Response.result=CargoRoute::Result::OutOfRange;Cargo.Update();assert(FocusCount==0 && !Capture && !Cargo.bCaptured);
+    throttle=.5f;
+    beforeOpen=maneuvers.requests;
+    Cargo.Open(10);
+    assert(!FocusCount && throttle==.5f && maneuvers.requests==beforeOpen);
     Response.result=CargoRoute::Result::Ready;Response.canAccept=1;
     Cargo.Open(10);assert(Map->FindChild("System_1")==Star); // Cached, not duplicated on every reopen.
+    unsigned char CtrlDown=10,Down=2;
+    assert(Cargo.KeyEvent('F',&CtrlDown));
+    for(auto C:std::wstring(L"IDS102"))assert(Cargo.KeyEvent(C,&Down));
+    assert(!Cargo.OfferCount); // The intermediate system has never been visited.
+    assert(Cargo.KeyEvent(8,&Down) && Cargo.KeyEvent('3',&Down));
+    assert(Cargo.OfferCount==1); // The same contract can be found by the visited destination.
+    assert(Cargo.KeyEvent(13,&Down));
     Cargo.SetProperty(0x26,PointerArg(Button),0);assert(Accepts==1 && !Capture && FocusCount==0 && !Cargo.bCaptured);
     Cargo.SetProperty(0x26,PointerArg(Button),0);assert(Accepts==1);
     Cargo.Open(10);Cargo.OnEvent(0xf);assert(Accepts==2 && !Capture && !Cargo.bCaptured);
@@ -231,15 +308,30 @@ int main() {
     Map->Refresh(Response);
     assert(!(Third->Flags&kWin3DVisible) && !Map->FindChild("System_2"));
     assert(std::isfinite(Back->Orientation[0]));
-    assert((Ship->Flags&kWin3DVisible) && (Finish->Flags&kWin3DVisible));
-    assert(Near(Finish->Offset[0],MapX) && Near(Finish->Offset[1],MapY) && !Finish->ToolTipIds);
+    assert(!(Ship->Flags&kWin3DVisible) && !(Finish->Flags&kWin3DVisible));
     Drawn.clear();Map->Draw();
     assert(QuadsWithGreen(0.94f).empty());
     Response.routeCount=2;Response.routeSystems[0]=1;Response.routeSystems[1]=2;
     Map->Refresh(Response);
-    assert((Finish->Flags&kWin3DVisible) && !Map->FindChild("System_2"));
-    MouseRay[0]=Finish->Offset[0]/-BoardZ;MouseRay[1]=Finish->Offset[1]/-BoardZ;
+    assert((Ship->Flags&kWin3DVisible) && !(Finish->Flags&kWin3DVisible) && !Map->FindChild("System_2"));
+    Drawn.clear();Map->Draw();
+    assert(QuadsWithGreen(0.52f).size()==1 && QuadsWithGreen(0.97f).size()==1);
+    // A public star is still hidden until visited. Switching saves must hide a cached icon again.
+    Universe::Systems[1].Visit=1;
+    SystemVisits[2]=1;
+    Map->Refresh(Response);
+    auto* Destination=Map->FindChild("System_2");
+    assert(Destination && (Destination->Flags&kWin3DVisible) && (Finish->Flags&kWin3DVisible));
+    MouseRay[0]=Destination->Offset[0]/-BoardZ;MouseRay[1]=Destination->Offset[1]/-BoardZ;
+    Map->Update();assert(Map->FindChild("SystemName")->AsWinControl()->TextIds==102);
+    SystemVisits[2]=0;
+    Map->Refresh(Response);
+    assert(!(Destination->Flags&kWin3DVisible) && !(Finish->Flags&kWin3DVisible));
+    assert(!Map->UnderMouse());
+    Map->ShowSystem(2);
+    assert(!Map->IsLocal());
     Map->Update();assert(!Map->FindChild("SystemName")->AsWinControl()->TextIds);
+    Universe::Systems[1].Visit=0;
     Response.routeCount=0;Map->Refresh(Response);
     assert(!(Ship->Flags&kWin3DVisible) && !(Finish->Flags&kWin3DVisible));
     assert(Near(Back->Offset[0],MapX) && Near(Back->Offset[1],MapY));
@@ -293,7 +385,8 @@ int main() {
     FWin3DMouseEvent Click{-1,2};
     Aim(Star);Cargo.MouseEvent(&Click);assert(Map->IsLocal());
     assert(Map->FindChild("Local_42")==Landmark && (Landmark->Flags&kWin3DVisible));
-    Cargo.OnEvent(0x10);assert(!Map->IsLocal() && Capture==&Cargo);
+    --CancelCount; // HudDispatchCommand pops the handler before invoking it.
+    Cargo.OnEvent(0x10);assert(!Map->IsLocal() && Capture==&Cargo && CancelCount==1);
     HasScissor=false;
     Aim(Star);Cargo.MouseEvent(&Click);assert(Map->IsLocal());
     Drawn.clear();Map->Draw();
@@ -399,6 +492,69 @@ int main() {
     assert(Cargo.Selected==1006 && Map->IsLocal() && Cargo.FullText->Text==L"IDS:401999");
     Cargo.SetProperty(0x26,PointerArg(Button),0);
     assert(Accepts==9 && AcceptedOffer==1999 && !Capture);
+    Cargo.Open(10);
+    assert(TestFocus==&Cargo && Near(Frame->Offset[1],MapY));
+    assert(!(Cargo.MissionIcon->Flags&kWin3DVisible) && !(Cargo.MissionTitle->Flags&kWin3DVisible));
+    assert(!(Cargo.FindChild("MissionVendorStoryFrame")->Flags&kWin3DVisible));
+    assert(Cargo.FindChild("CargoBriefFrame")->Flags&kWin3DVisible);
+    assert(Cargo.FullText->Offset[1]<Button->Offset[1]-Button->HalfExtents[1]);
+    auto* popup=static_cast<NnDropdownPopup*>(Cargo.FindChild("FilterPopup"));
+    auto click=[&](char const* field) {
+        auto* button=Cargo.FindChild(field);
+        assert(button && (button->Flags&kWin3DVisible));
+        Cargo.SetProperty(0x26,PointerArg(button),0);
+    };
+    auto choose=[&](char const* field,unsigned index) {
+        click(field);
+        assert(popup->IsOpen() && index<popup->Items.size());
+        popup->Close();
+        Cargo.SetProperty(0x3e,PointerArg(popup),index);
+    };
+    choose("FreightFilter1",1); // Local.
+    assert(Cargo.OfferCount>=1000 && Cargo.OfferCount<1007);
+    choose("FreightFilter2",1); // Supplies.
+    assert(Cargo.OfferCount>=500 && Cargo.OfferCount<=507);
+    choose("FreightFilter3",1); // All supply fixtures use only two of four slots.
+    assert(!Cargo.OfferCount && Cargo.Selected==-1 && !(Chart->Flags&kWin3DVisible));
+    Cargo.Update();
+    assert(!(Button->Flags&kWin3DActive) && Cargo.FullText->Text==L"IDS:239515");
+    Cargo.OnEvent(0xf);
+    assert(Accepts==9 && TestFocus==&Cargo);
+    click("FreightFilter5");
+    assert(Cargo.OfferCount==1007 && (Button->Flags&kWin3DActive));
+    auto key=[&](unsigned value,unsigned char mods=2) {
+        TestKey={value,mods};
+        assert(Cargo.Registered && Cargo.OnEvent(1));
+    };
+    click("FreightFilter1");
+    --CancelCount;
+    Cargo.OnEvent(0x10);
+    assert(!popup->IsOpen() && CancelCount==1 && Capture==&Cargo);
+    key('F',10);
+    --CancelCount;
+    Cargo.OnEvent(0x10);
+    assert(CancelCount==1 && Capture==&Cargo);
+    key('F',10);
+    for(auto c:std::wstring(L"IDS301 40199"))key(c);
+    assert(Cargo.OfferCount==10);
+    key(13);
+    assert(Accepts==9);
+    choose("FreightFilter3",1);
+    assert(Cargo.OfferCount==5);
+    choose("FreightFilter4",2);
+    assert(Cargo.Selected==0 && Cargo.SummaryDests[0]->Text==L"IDS:301998");
+    assert(Cargo.FullText->Text==L"IDS:401998" && Map->IsLocal());
+    Cargo.SetProperty(0x26,PointerArg(Button),0);
+    assert(Accepts==10 && AcceptedOffer==1998 && !TestFocus && !Capture && !Cargo.Registered);
+    Cargo.Open(10,true);
+    assert(Near(Frame->Offset[1],ShipY) && !(Cargo.FindChild("FreightFilter0")->Flags&kWin3DVisible));
+    assert(Cargo.MissionTitle->Flags&kWin3DVisible);
+    Cargo.Close();
+    std::wstring name=L"\u0401\u0416";
+    FoldSearch(name);
+    assert(name==L"\u0435\u0436");
+    printf("PASS: idle before focus on ships and contracts, no repeat while browsing, failed opening and maneuver locks preserved.\n");
+    printf("PASS: combined filters, reset, no match, multiword search, Cyrillic, sorted acceptance, layout restoration.\n");
     Response.alternative=0;Response.canAccept=0;
     Cargo.Open(10);assert(Cargo.OfferCount==1 && !(Cargo.IconFrames[1]->Flags&kWin3DVisible));
     assert(Cargo.SummaryScroll->last==0);

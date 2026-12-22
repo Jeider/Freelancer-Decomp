@@ -139,6 +139,9 @@ struct ExplosionDamageEvent
     // equal (.text:06d0b381), the candidate is not collected. The MedMine blast
     // stores 0 here (.text:06d04eaa `MOV [ESP+0x40],EDI`, record base S+0x24).
     char const* SkipCollisionGroup;          // +0x1c
+    // Server-only per-detonation options. Never modify a shared explosion archetype.
+    bool ShieldOverflow = false;
+    float HullDamageScale = 1.0f;
 };
 
 // +0x1a4 on_collision's record, 0x30 bytes, built twice per PhySys collision by

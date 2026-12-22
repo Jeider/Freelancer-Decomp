@@ -10,6 +10,7 @@
 #include "cargo_loading.h"
 #include <windows.h>
 #include <cmath>
+#include <memory>
 
 namespace {
 struct SpaceTransfer {
@@ -331,7 +332,11 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
             if(!callback || !SpaceTransferNotify(&t.request,0))return 1;
         }
         if(!t.request.returning && !SpaceTransferBoardRange(old,t.request.anchor))return 1;
-        auto* candidate = static_cast<CShip*>(CObject::Find(t.state.target, CObject::ClassShip));
+        // Find adds a temporary reference. The server wrapper takes its own in
+        // create_ship, so drop ours on both success and cancellation.
+        auto release = [](CShip* ship) { ship->Release(); };
+        std::unique_ptr<CShip, decltype(release)> candidate(
+            static_cast<CShip*>(CObject::Find(t.state.target, CObject::ClassShip)), release);
         auto* system = SysDB_LookupSystem(t.state.system);
         if (!candidate || !system || candidate->OwnerPlayer != p->player ||
             candidate->get_archetype()->get_id() != t.request.ship.ShipArchetype) return 1;
@@ -346,7 +351,7 @@ extern "C" __declspec(dllexport) int __cdecl PlayerShipTransferBridge(PlayerShip
             }
         } else if (t.request.returning && !SpaceTransferClear(*system, *candidate, t.state.source, t.request.anchor)) return 1;
         FShipCreateRequest req;
-        CShipCreateInfo_Fill(&req, candidate);
+        CShipCreateInfo_Fill(&req, candidate.get());
         req.EquipStateData = nullptr; req.MarkPlayerId = 0;
         auto* created = system->create_ship(req);
         if (!created) return 1;

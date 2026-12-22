@@ -17,7 +17,14 @@
 #include "game_options.h"
 #include "globals.h"
 #include "hud_command_dispatch.h"
+#include "hud_maneuvers.h"
 #include "nn_text_control.h"
+#include "font.h"
+#include "nn_dropdown.h"
+#include "wire_controls.h"
+#include "rich_text_win.h"
+#include "ids_strings.h"
+#include "misc_util.h"
 #include "ui_scroll.h"
 #include "win3d_immediate.h"
 #include "win3d_render.h"
@@ -42,10 +49,27 @@ bool CargoRouteRequest(CargoRoute::Packet& Packet)
     return Call && Call(&Packet) != 0;
 }
 
+static void FoldSearch(std::wstring& Text)
+{
+    if (!Text.empty()) CharLowerBuffW(Text.data(), DWORD(Text.size()));
+    std::replace(Text.begin(), Text.end(), L'\u0451', L'\u0435');
+}
+
+static std::wstring TypedCharacters(unsigned Key)
+{
+    BYTE State[256]{};
+    if (!GetKeyboardState(State) || (State[VK_CONTROL] & 0x80) || (State[VK_MENU] & 0x80)) return {};
+    auto Layout = GetKeyboardLayout(0);
+    wchar_t Buffer[8]{};
+    int Count = ToUnicodeEx(Key, MapVirtualKeyExW(Key, MAPVK_VK_TO_VSC, Layout), State, Buffer, 8, 4, Layout);
+    if (Count <= 0 || Buffer[0] < L' ') return {};
+    return {Buffer, size_t(Count)};
+}
+
 namespace
 {
     // Same UI plane as the bar board. The map and the ship preview share the same frame.
-    constexpr float MapX = 0.364f, MapY = 0.184f, MapSize = 0.32f, BoardZ = -1.498f;
+    constexpr float MapX = 0.364f, MapY = 0.120f, ShipY = 0.184f, MapSize = 0.32f, BoardZ = -1.498f;
     constexpr float SystemIconSize = 0.032f;
     constexpr float StripeSpacing = 0.040f;
     constexpr char SpaceObjectsMaterial[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
@@ -67,6 +91,16 @@ namespace
         Offer.Description.end_mad_lib();
         Offer.Briefing.begin_mad_lib(Packet.description ? Packet.description : CargoRouteIds::Description);
         Offer.Briefing.end_mad_lib();
+    }
+
+    bool PlayerVisitedSystem(unsigned Id)
+    {
+        if (Id == GetPlayerStarSystemIdRetail())
+            return true;
+        // A system can be visible on the public NavMap before the player's first visit.
+        unsigned char Visit = 0;
+        GetPlayerVisitFlagsRetail(Id, &Visit, 0, 0);
+        return (Visit & 1) != 0;
     }
 
     // Native Sirius texture and star meshes, with a read-only route overlay.
@@ -224,13 +258,9 @@ namespace
             Stars.clear();
             Links.clear();
             Route.assign(Packet.routeSystems, Packet.routeSystems + (std::min)(Packet.routeCount, 32u));
-            unsigned const Current = GetPlayerStarSystemIdRetail();
             for (auto* System = Universe::GetFirstSystem(); System; System = Universe::GetNextSystem())
             {
-                unsigned char Visit = 0;
-                GetPlayerVisitFlagsRetail(System->NicknameId, &Visit, 0, 0);
-                bool const Known = System->NicknameId == Current ||
-                                   ((Visit | System->GetVisit()) & 1) != 0;
+                bool const Known = PlayerVisitedSystem(System->NicknameId);
                 auto const* Position = System->GetPos();
                 // Native universe positions: the 0..15 sector grid inside +/-112000 extents.
                 float const X = (Position->x / 15.f * 200000.f - 100000.f) / 224000.f;
@@ -317,8 +347,10 @@ namespace
             for (auto const& Item : Stars)
                 if (Item.Icon)
                     Item.Icon->SetProperty(1, 0, 0);
-            PlaceRouteMarker(StartShip, Route.empty() ? nullptr : Find(Route.front()), 0.026f);
-            PlaceRouteMarker(FinishDiamond, Route.empty() ? nullptr : Find(Route.back()), 0);
+            auto const* Start = Route.empty() ? nullptr : Find(Route.front());
+            auto const* Finish = Route.empty() ? nullptr : Find(Route.back());
+            PlaceRouteMarker(StartShip, Start && Start->Known ? Start : nullptr, 0.026f);
+            PlaceRouteMarker(FinishDiamond, Finish && Finish->Known ? Finish : nullptr, 0);
         }
 
     private:
@@ -618,9 +650,238 @@ namespace
         struct Contract
         {
             CargoRoute::Packet Packet;
-            CargoRoute::Itinerary Trip;
+            CargoRoute::BoardInfo Info;
+            std::wstring Keywords;
+            unsigned Jumps() const { return Packet.routeCount ? Packet.routeCount - 1 : 0; }
         };
         std::vector<Contract> Contracts;
+
+        enum Field { Search, Range, Cargo, Work, Sort, Reset, FieldCount };
+        struct Filter
+        {
+            float Left, Width;
+            unsigned Label;
+            WinControl* Button = nullptr;
+            NnTextControl* Text = nullptr;
+            std::vector<unsigned> Choices;
+            unsigned Value = 0;
+        };
+        static constexpr float FilterY = .314f;
+        Filter Filters[FieldCount] = {
+            {-.565f, .236f, CargoRouteIds::Search},
+            {-.320f, .175f, CargoRouteIds::Distance},
+            {-.136f, .186f, CargoRouteIds::AllCargo},
+            { .059f, .191f, CargoRouteIds::AllWork},
+            { .259f, .208f, CargoRouteIds::Sort},
+            { .476f, .048f, CargoRouteIds::Reset}
+        };
+        NnDropdownPopup* Popup = nullptr;
+        WinControl* BriefFrame = nullptr;
+        int ActiveField = -1;
+        bool Editing = false, Lowered = false;
+        std::wstring Query;
+        std::vector<int> Visible;
+
+        static std::wstring Label(unsigned Id)
+        {
+            wchar_t Text[1024] = {};
+            if (Id) GetIdsStringWWithRawFallback(Id, Text, 1024);
+            return Text;
+        }
+
+        bool CreateFilters()
+        {
+            using namespace CargoRouteIds;
+            for (int I = 0; I < FieldCount; ++I)
+            {
+                Filter& F = Filters[I];
+                float const Center[3] = {F.Left + F.Width / 2, FilterY, BoardZ};
+                float const Half[3] = {F.Width / 2, .019f, 0};
+                float const Pos[3] = {F.Left + .008f, FilterY + .013f, BoardZ};
+                char Name[32];
+                sprintf_s(Name, "FreightFilter%d", I);
+                F.Button = CreateWireButtonControl(Name, "ui_select_item", Center, Half, 0, 0,
+                                                    I == Search ? SearchHint : F.Label, 0, 0);
+                sprintf_s(Name, "FreightFilterText%d", I);
+                F.Text = static_cast<NnTextControl*>(CreateTextControl(Name, "NewsMission", Pos, nullptr,
+                    F.Width - (I == Search || I == Reset ? .016f : .032f), .027f, 1.5f, 0, I == Reset, 0, 1));
+                if (!F.Button || !F.Text) return false;
+                F.Text->Flags &= ~kWin3DPickable;
+            }
+            Filters[Reset].Text->SetIds(CargoRouteIds::ClearMark);
+            Filters[Range].Choices = {Distance, Local, Nearby, Regional, LongHaul};
+            Filters[Sort].Choices = {CargoRouteIds::Sort, Nearest, BestPay, PayPerStop, Largest, FewestStops};
+            Popup = CreateNnDropdownPopup(this);
+            return Popup != nullptr;
+        }
+
+        void Layout()
+        {
+            bool const List = !ChoosingShip;
+            if (List != Lowered)
+            {
+                float const Delta = List ? -.064f : .064f;
+                auto Shift = [Delta](WinControl* C) {
+                    C->SetOffset(C->Offset[0], C->Offset[1] + Delta, C->Offset[2]);
+                };
+                for (int I = 0; I < VisibleRows; ++I)
+                {
+                    Shift(SummaryIcons[I]); Shift(IconFrames[I]); Shift(SummaryBoxes[I]);
+                    Shift(SummaryDests[I]); Shift(SummaryTitles[I]); Shift(SummaryRewards[I]);
+                }
+                Shift(FindChild("MissionVendorHeadlinesFrame")->AsWinControl());
+                Shift(FindChild("MissionVendorVideoFrame")->AsWinControl());
+                Shift(AcceptButton);
+                Shift(FindChild("MissionVendorAcceptText")->AsWinControl());
+                Shift(BackButton);
+                SummaryScroll->Offset[1] += Delta;
+                SummaryScroll->SetPosition(Position);
+                Lowered = List;
+            }
+            FindChild("MissionVendorStoryFrame")->AsWinControl()->SetProperty(1, List, 0);
+            BriefFrame->SetProperty(1, !List, 0);
+            for (auto& F : Filters)
+            {
+                F.Button->SetProperty(1, !List, 0);
+                F.Text->SetProperty(1, !List, 0);
+            }
+        }
+
+        void SearchFocus(bool Active)
+        {
+            Editing = Active;
+            Filters[Search].Button->SetProperty(0xc, Editing, 0);
+            auto Text = Query;
+            if (Editing) Text += L"|";
+            auto* Font = Filters[Search].Text->GetFontString();
+            if (!Text.empty() && Font->FontIface && Font->ScaleKey > 0)
+            {
+                std::wstring FromEnd(Text.rbegin(), Text.rend());
+                int const Fit = Font->FontIface->ProbeString(Font->ScaleKey, FromEnd.c_str(), int(Text.size()));
+                if (Fit < int(Text.size())) Text = L"\u2026" + Text.substr(Text.size() - (std::max)(0, Fit - 2));
+            }
+            if (Text.empty()) Filters[Search].Text->SetIds(CargoRouteIds::Search);
+            else Filters[Search].Text->SetText(Text.c_str());
+        }
+
+        void ClearFilters()
+        {
+            Query.clear();
+            SearchFocus(false);
+            for (int I = Range; I <= Sort; ++I)
+            {
+                Filters[I].Value = Filters[I].Label;
+                Filters[I].Text->SetIds(Filters[I].Label);
+            }
+        }
+
+        void OpenFilter(int Index)
+        {
+            auto& F = Filters[Index];
+            std::vector<std::wstring> Items;
+            int Current = 0;
+            for (unsigned Id : F.Choices)
+            {
+                if (Id == F.Value) Current = int(Items.size());
+                Items.push_back(Label(Id));
+            }
+            ActiveField = Index;
+            // The vendor's children sit on the HUD plane, the owner itself is at zero.
+            float const Plane[3] = {Position[0], Position[1], Position[2] + BoardZ};
+            Popup->WinControl::SetPosition(Plane);
+            Popup->Open(F.Left, FilterY + .011f, F.Width, Items, Current);
+        }
+
+        bool Matches(Contract const& Entry, std::wstring const& Words) const
+        {
+            using namespace CargoRouteIds;
+            auto const& Info = Entry.Info;
+            unsigned const Jumps = Entry.Jumps();
+            unsigned const Band = Jumps == 0 ? Local : Jumps == 1 ? Nearby : Jumps <= 3 ? Regional : LongHaul;
+            if (Filters[Range].Value != Distance && Filters[Range].Value != Band) return false;
+            if (Filters[Cargo].Value != AllCargo && Filters[Cargo].Value != Info.cargoType) return false;
+            switch (Filters[Work].Value)
+            {
+                case AllWork: break;
+                case FullLoad: if (!Info.peak || Info.peak != Info.capacity) return false; break;
+                case ManyStops: if (Info.trip.count < 4) return false; break;
+                case ReturnTrip: if (!Info.returns) return false; break;
+                default: if (Filters[Work].Value != Info.workType) return false;
+            }
+            size_t Start = Words.find_first_not_of(L' ');
+            while (Start != std::wstring::npos)
+            {
+                auto End = Words.find(L' ', Start);
+                if (Entry.Keywords.find(Words.substr(Start, End - Start)) == std::wstring::npos) return false;
+                Start = Words.find_first_not_of(L' ', End);
+            }
+            return true;
+        }
+
+        void FilterList()
+        {
+            unsigned const Previous = Selected >= 0 && Selected < int(Visible.size())
+                ? Contracts[Visible[Selected]].Packet.offer : 0;
+            auto Words = Query;
+            FoldSearch(Words);
+            Visible.clear();
+            for (int I = 0; I < int(Contracts.size()); ++I)
+                if (Matches(Contracts[I], Words)) Visible.push_back(I);
+            auto Order = [&](int I, int J) {
+                auto const& A = Contracts[I];
+                auto const& B = Contracts[J];
+                switch (Filters[Sort].Value)
+                {
+                    case CargoRouteIds::Nearest: return A.Jumps() < B.Jumps();
+                    case CargoRouteIds::BestPay: return A.Packet.reward > B.Packet.reward;
+                    case CargoRouteIds::PayPerStop:
+                        return int64_t(A.Packet.reward) * B.Info.trip.count > int64_t(B.Packet.reward) * A.Info.trip.count;
+                    case CargoRouteIds::Largest: return A.Info.peak > B.Info.peak;
+                    case CargoRouteIds::FewestStops: return A.Info.trip.count < B.Info.trip.count;
+                    default: return false;
+                }
+            };
+            if (Filters[Sort].Value != CargoRouteIds::Sort)
+                std::stable_sort(Visible.begin(), Visible.end(), Order);
+            OfferCount = int(Visible.size());
+            delete[] Offers;
+            Offers = new MissionVendorProperties[OfferCount];
+            int Initial = 0;
+            for (int Row = 0; Row < OfferCount; ++Row)
+            {
+                auto const& Entry = Contracts[Visible[Row]];
+                SetOffer(Offers[Row], Entry.Packet);
+                if (Previous && Entry.Packet.offer == Previous) Initial = Row;
+            }
+            Hovered = Clicked = Selected = -1;
+            ScrollOffset = (std::max)(0, Initial - VisibleRows + 1);
+            SummaryScroll->SetProperty(0x37, 0, (std::max)(0, OfferCount - 1));
+            SummaryScroll->SetProperty(0x38, ScrollOffset, 0);
+            Map->SetProperty(1, !OfferCount, 0);
+            FindChild("MissionVendorVideoFrame")->AsWinControl()->SetProperty(1, !OfferCount, 0);
+            if (OfferCount) SelectOffer(Initial);
+            else
+            {
+                StatusText.begin_mad_lib(CargoRouteIds::NoMatches);
+                StatusText.end_mad_lib();
+                RefreshList();
+                ShowSelected();
+                BackButton->SetProperty(1, 1, 0);
+                HideHeading();
+            }
+            AcceptButton->SetProperty(2, !OfferCount || !CanAccept, 0);
+            FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, !OfferCount || !CanAccept, 0);
+        }
+
+        void HideHeading()
+        {
+            MissionIcon->SetProperty(1, 1, 0);
+            MissionTitle->SetProperty(1, 1, 0);
+            MissionDest->SetProperty(1, 1, 0);
+            MissionReject->SetProperty(1, 1, 0);
+            MissionReward->SetProperty(1, 1, 0);
+        }
+
 
         bool ChoosingShip = false;
         CargoRoute::ShipList Fleet;
@@ -655,7 +916,7 @@ namespace
 
             float const Side = MapSize * Size;
             float const Right = MapX + MapSize / 2;
-            float const Bottom = MapY - MapSize / 2;
+            float const Bottom = ShipY - MapSize / 2;
             float const CenterY = Bottom + Side / 2;
             float const Still[3] = {};
             float const Position[3] = {Right - Side / 2, CenterY, BoardZ};
@@ -695,7 +956,7 @@ namespace
                 WagonCount->SetText((std::to_wstring(Count) + L" " + Multiplier).c_str());
 
             float const Lift = Count ? MapSize * WagonBand / 2 : 0;
-            ShipView->ViewOffset[1] = MapY + Lift;
+            ShipView->ViewOffset[1] = ShipY + Lift;
             float const Size[3] = {MapSize / 2, -MapSize / 2 + Lift, 0};
             ShipView->SetViewSize(Size);
         }
@@ -737,6 +998,7 @@ namespace
         bool ReadOffers()
         {
             Contracts.clear();
+            Visible.clear();
             std::set<unsigned> Seen;
             unsigned Id = 0;
             do
@@ -745,11 +1007,13 @@ namespace
                 auto& Packet = Entry.Packet;
                 Packet.target = Terminal;
                 Packet.offer = Id;
-                Packet.buffer = reinterpret_cast<char*>(&Entry.Trip);
-                Packet.bufferSize = sizeof(Entry.Trip);
+                Packet.buffer = reinterpret_cast<char*>(&Entry.Info);
+                Packet.bufferSize = sizeof(Entry.Info);
                 if (!CargoRouteRequest(Packet) || Packet.result != CargoRoute::Result::Ready ||
                     (Id && Packet.offer != Id))
                     return false;
+                if (Packet.routeCount > std::size(Packet.routeSystems) ||
+                    Entry.Info.trip.count > std::size(Entry.Info.trip.stops)) return false;
                 if (!Seen.insert(Packet.offer).second)
                     break;
                 Packet.buffer = nullptr;
@@ -758,18 +1022,79 @@ namespace
                 Id = Packet.alternative;
             } while (Id);
 
-            // The native board owns Offers. Only its five row controls are fixed.
-            OfferCount = static_cast<int>(Contracts.size());
-            delete[] Offers;
-            Offers = new MissionVendorProperties[OfferCount];
-            for (int Row = 0; Row < OfferCount; ++Row)
-                SetOffer(Offers[Row], Contracts[Row].Packet);
-            return true;
+
+            using namespace CargoRouteIds;
+            Filters[Cargo].Choices = {AllCargo};
+            Filters[Work].Choices = {AllWork, FullLoad, ManyStops};
+            bool HasReturn = false;
+            for (auto& Entry : Contracts)
+            {
+                auto Add = [&](int Index, unsigned Id) {
+                    auto& Items = Filters[Index].Choices;
+                    if (Id && std::find(Items.begin(), Items.end(), Id) == Items.end()) Items.push_back(Id);
+                };
+                Add(Cargo, Entry.Info.cargoType);
+                Add(Work, Entry.Info.workType);
+                auto const& P = Entry.Packet;
+                if (Entry.Info.returns) HasReturn = true;
+                Entry.Keywords = Label(P.title) + L" " + Label(P.description) + L" " +
+                                 Label(Entry.Info.cargoType) + L" " + Label(Entry.Info.workType);
+                for (unsigned I = 0; I < P.routeCount; ++I)
+                {
+                    if (!PlayerVisitedSystem(P.routeSystems[I])) continue;
+                    if (auto* System = Universe::get_system(P.routeSystems[I]))
+                        Entry.Keywords += L" " + Label(System->GetStridName());
+                }
+                FoldSearch(Entry.Keywords);
+            }
+            std::sort(Filters[Cargo].Choices.begin() + 1, Filters[Cargo].Choices.end());
+            std::sort(Filters[Work].Choices.begin() + 3, Filters[Work].Choices.end());
+            if (HasReturn) Filters[Work].Choices.push_back(ReturnTrip);
+            return !Contracts.empty();
+        }
+
+        // Keep the right end of each line clear for the reward. The complete
+        // localized title is available on hover, in either language.
+        void FitRow(WinControl* Control)
+        {
+            auto* Label = static_cast<NnTextControl*>(Control);
+            auto* Font = Label->GetFontString();
+            if (!Font->Text || !Font->FontIface || Font->ScaleKey <= 0) return;
+            int const Width = int(.72f * Font->ScaleKey);
+            int const Length = int(wcslen(Font->Text));
+            int const Fit = Font->FontIface->ProbeString(Width, Font->Text, Length);
+            if (Fit < Length)
+            {
+                std::wstring Line(Font->Text, (std::max)(0, Fit - 2));
+                Line += L"\u2026";
+                Label->SetText(Line.c_str());
+            }
         }
 
         void RefreshList()
         {
             RefreshRows();
+            if (!ChoosingShip)
+            {
+                for (int I = 0; I < VisibleRows && ScrollOffset + I < OfferCount; ++I)
+                {
+                    auto const& Entry = Contracts[Visible[ScrollOffset + I]];
+                    FmtStr Stats;
+                    Stats.begin_mad_lib(CargoRouteIds::TripStats);
+                    Stats.append_int(Entry.Jumps());
+                    Stats.append_int(Entry.Info.trip.count);
+                    Stats.end_mad_lib();
+                    wchar_t Text[1024] = {};
+                    FmtStrSprintf(&Stats, Text, 1024);
+                    auto Line = Label(Entry.Info.cargoType);
+                    if (!Line.empty()) Line += L"  \u00b7  ";
+                    Line += Text;
+                    SummaryTitles[I]->SetProperty(0x1d, reinterpret_cast<uintptr_t>(Line.c_str()), 0);
+                    SummaryBoxes[I]->SetProperty(3, Entry.Packet.title, 0);
+                    FitRow(SummaryDests[I]);
+                    FitRow(SummaryTitles[I]);
+                }
+            }
             if (ChoosingShip)
                 for (auto* Reward : SummaryRewards)
                     Reward->SetProperty(1, 1, 0);
@@ -802,7 +1127,9 @@ namespace
                 return;
             }
             ShowWagons(0);
-            Map->Refresh(Contracts[Row].Packet, Contracts[Row].Trip);
+            HideHeading();
+            auto const& Entry = Contracts[Visible[Row]];
+            Map->Refresh(Entry.Packet, Entry.Info.trip);
             BackButton->SetProperty(1, !Map->IsLocal(), 0);
         }
 
@@ -825,7 +1152,7 @@ namespace
                     MissionReject->SetProperty(0x1e, CargoRouteIds::ShipUnavailable, 0);
                 return;
             }
-            Packet.offer = Contracts[Selected].Packet.offer;
+            Packet.offer = Contracts[Visible[Selected]].Packet.offer;
             Packet.command = CargoRoute::Command::Accept;
             if (CargoRouteRequest(Packet) && Packet.result == CargoRoute::Result::Granted)
                 Close();
@@ -850,7 +1177,7 @@ namespace
 
             // Fit the native frame tightly around the map and lift its accept button.
             auto* Frame = FindChild("MissionVendorVideoFrame")->AsWinControl();
-            float const FramePosition[3] = {MapX, MapY, BoardZ};
+            float const FramePosition[3] = {MapX, ShipY, BoardZ};
             Frame->SetProperty(6, reinterpret_cast<uintptr_t>(FramePosition), 0);
             float Half[3];
             if (WinControlHalfExtentsFromMesh(Half, &Frame->MeshHolder) && Half[0] > 0 && Half[1] > 0)
@@ -889,6 +1216,17 @@ namespace
             if (!ShipView)
                 return false;
             ShipView->Flags &= ~kWin3DPickable;
+            // The story mesh contains a horizontal separator for the duplicate title.
+            float const Panel[3] = {-.006f, -.285f, BoardZ};
+            BriefFrame = CreateStaticControl("CargoBriefFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db",
+                Panel, nullptr, Still, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, Still);
+            if (!BriefFrame || !CreateFilters()) return false;
+            if (WinControlHalfExtentsFromMesh(Half, &BriefFrame->MeshHolder) && Half[0] > 0 && Half[1] > 0)
+            {
+                float const Scale[9] = {.56f / Half[0], 0, 0, 0, .145f / Half[1], 0, 0, 0, 1};
+                BriefFrame->SetOrientation(Scale);
+            }
+            BriefFrame->Flags &= ~kWin3DPickable;
             SetProperty(1, 1, 0);
             return true;
         }
@@ -902,23 +1240,40 @@ namespace
             Dragging = false;
             Map->SetProperty(1, ChoosingShip, 0);
             ShipView->SetProperty(1, !ChoosingShip, 0);
+            Layout();
+            ClearFilters();
+            MissionDest->SetProperty(1, !Ships, 0);
+            MissionTitle->SetProperty(1, !Ships, 0);
+            MissionReject->SetProperty(1, !Ships, 0);
+            FindChild("MissionVendorVideoFrame")->AsWinControl()->SetProperty(1, 0, 0);
             if (!(ChoosingShip ? ReadShips() : ReadOffers()))
                 return;
+            if (auto* Maneuvers = GetHudManeuvers())
+                Maneuvers->StopForMenu();
             Title->SetProperty(0x1e, ChoosingShip ? CargoRouteIds::Ships : CargoRouteIds::Contract, 0);
-            int Initial = 0;
-            if (ChoosingShip)
-                for (int Row = 0; Row < OfferCount; ++Row)
-                    if (Fleet.ships[Row].id() == Fleet.selected)
-                        Initial = Row;
-            ScrollOffset = (std::max)(0, Initial - VisibleRows + 1);
-            SummaryScroll->SetProperty(0x37, 0, OfferCount - 1);
-            SummaryScroll->SetProperty(0x38, ScrollOffset, 0);
             Revision = GetGameSessionLoadRevision();
             CanAccept = ChoosingShip || Contracts[0].Packet.canAccept != 0;
             Hovered = -1;
-            SelectOffer(Initial);
-            AcceptButton->SetProperty(2, !CanAccept, 0);
-            FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, !CanAccept, 0);
+            if (ChoosingShip)
+            {
+                int Initial = 0;
+                for (int Row = 0; Row < OfferCount; ++Row)
+                    if (Fleet.ships[Row].id() == Fleet.selected)
+                        Initial = Row;
+                ScrollOffset = (std::max)(0, Initial - VisibleRows + 1);
+                SummaryScroll->SetProperty(0x37, 0, OfferCount - 1);
+                SummaryScroll->SetProperty(0x38, ScrollOffset, 0);
+                SelectOffer(Initial);
+                AcceptButton->SetProperty(2, 0, 0);
+                FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, 0, 0);
+            }
+            else
+            {
+                Selected = -1;
+                FilterList();
+                RegisterEvent(1);
+                Win3DSetKeyFocus(this);
+            }
             IsOpen = true;
             SetProperty(1, 0, 0);
             HudPushInputFocus(AsHudCmdHandler());
@@ -931,6 +1286,12 @@ namespace
             if (!IsOpen)
                 return;
             IsOpen = false;
+            if (!ChoosingShip)
+            {
+                Popup->Close();
+                UnregisterEvent(1);
+                Win3DSetKeyFocus(nullptr);
+            }
             SetProperty(1, 1, 0);
             HudPopInputFocus(AsHudCmdHandler());
             HudRemoveCancelHandler(AsHudCmdHandler(), 0);
@@ -948,22 +1309,74 @@ namespace
             BackButton->SetProperty(1, 1, 0);
         }
 
+
+        bool KeyEvent(unsigned Key, unsigned char* Modifiers) override
+        {
+            if (!IsOpen || ChoosingShip) return false;
+            if (Popup->IsOpen()) return Popup->KeyEvent(Key, Modifiers);
+            if (!(*Modifiers & 2)) return false;
+            if (Key == VK_F4 && (*Modifiers & 16)) return false;
+            if (Key == VK_ESCAPE && !Editing)
+            {
+                if (OfferCount && Map->IsLocal()) BackToSector();
+                else Close();
+                return true;
+            }
+            if (Key == 'F' && (*Modifiers & 8))
+            {
+                SearchFocus(true);
+                return true;
+            }
+            if (!Editing) return false;
+            if (Key == 13 || Key == 27 || Key == 9)
+            {
+                SearchFocus(false);
+                return true;
+            }
+            if (Key == 8)
+            {
+                if (!Query.empty()) Query.pop_back();
+            }
+            else if (Key == 46)
+                Query.clear();
+            else
+            {
+                auto Text = TypedCharacters(Key);
+                if (Text.empty() || Query.size() + Text.size() > 48) return true;
+                Query += Text;
+            }
+            SearchFocus(true);
+            FilterList();
+            return true;
+        }
+
         bool OnEvent(unsigned Message) override
         {
             if (!IsOpen)
                 return false;
-            if (Message == 0x10 && !ChoosingShip && Map->IsLocal())
+            if (Message == 1 && !ChoosingShip)
+                return Win3DDispatchKey(HudCommandRecord());
+            if ((Message == 0x10 || Message == 0xf) && Popup->IsOpen())
+                Popup->Close();
+            else if ((Message == 0x10 || Message == 0xf) && Editing)
+                SearchFocus(false);
+            else if (Message == 0x10 && !ChoosingShip && OfferCount && Map->IsLocal())
                 BackToSector();
             else if (Message == 0x10)
                 Close();
             else if (Message == 0xf)
                 Accept();
+            // USER_CANCEL pops its handler before sending 0x10. A nested view
+            // may have closed while the board still owns the next cancel.
+            if (Message == 0x10 && IsOpen)
+                HudPushCancelHandler(AsHudCmdHandler(), 0);
             return true;
         }
 
         bool MouseEvent(FWin3DMouseEvent const* Event) override
         {
-            if (IsOpen && !ChoosingShip && !Map->IsLocal() && Event->Field0 == -1 && Event->Field1 == 2)
+            if (IsOpen && Editing && Event->Field1 == 2) SearchFocus(false);
+            if (IsOpen && OfferCount && !ChoosingShip && !Map->IsLocal() && Event->Field0 == -1 && Event->Field1 == 2)
             {
                 if (unsigned Id = Map->UnderMouse())
                 {
@@ -1012,8 +1425,9 @@ namespace
                 Dragging = Rotate;
             }
             CanAccept = ChoosingShip ? Actions.ships : Packet.canAccept != 0;
-            AcceptButton->SetProperty(2, !CanAccept, 0);
-            FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, !CanAccept, 0);
+            bool const Disabled = !CanAccept || !OfferCount;
+            AcceptButton->SetProperty(2, Disabled, 0);
+            FindChild("MissionVendorAcceptText")->AsWinControl()->SetProperty(2, Disabled, 0);
         }
 
         intptr_t SetProperty(int Message, uintptr_t A, uintptr_t B) override
@@ -1022,6 +1436,40 @@ namespace
             {
                 Close();
                 return 1;
+            }
+
+            if (IsOpen && !ChoosingShip && Message == 0x3e && A == reinterpret_cast<uintptr_t>(Popup))
+            {
+                if (ActiveField >= Range && ActiveField <= Sort)
+                {
+                    Filter& F = Filters[ActiveField];
+                    if (B < F.Choices.size())
+                    {
+                        F.Value = F.Choices[B];
+                        F.Text->SetIds(F.Value);
+                        if (ActiveField == Sort) Selected = -1;
+                        FilterList();
+                    }
+                }
+                ActiveField = -1;
+                return 1;
+            }
+            if (IsOpen && !ChoosingShip && Message == 0x26)
+            {
+                if (Editing) SearchFocus(false);
+                for (int I = 0; I < FieldCount; ++I)
+                {
+                    if (A != reinterpret_cast<uintptr_t>(Filters[I].Button)) continue;
+                    if (I == Search) SearchFocus(true);
+                    else if (I == Reset)
+                    {
+                        ClearFilters();
+                        Selected = -1;
+                        FilterList();
+                    }
+                    else OpenFilter(I);
+                    return 1;
+                }
             }
             if (WaitingForShip && IsOpen && (Message == 0x3e ||
                 (Message == 0x26 && A != reinterpret_cast<uintptr_t>(CloseButton))))
@@ -1073,8 +1521,18 @@ namespace
 
         void Draw() override
         {
-            if (IsOpen)
-                NnMissionVendor::Draw();
+            if (!IsOpen) return;
+            bool const OpenList = Popup->IsOpen();
+            if (OpenList) Popup->Flags &= ~kWin3DVisible;
+            NnMissionVendor::Draw();
+            if (!ChoosingShip)
+                for (int I = Range; I <= Sort; ++I)
+                    DrawNnDropdownCaret(static_cast<WireButtonControl*>(Filters[I].Button));
+            if (OpenList)
+            {
+                Popup->Flags |= kWin3DVisible;
+                Popup->Draw();
+            }
         }
     };
 }

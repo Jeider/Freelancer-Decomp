@@ -1,6 +1,7 @@
 #pragma once
 #include "tractor_magnet.h"
 #include "tractor_magnet_math.h"
+#include "solar_animation.h"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -137,4 +138,6 @@ public:
 namespace CargoLoading {
 inline CSimple const* installing=nullptr;
 inline bool Installing(CSimple const* object) {return object&&object==installing;}
+inline Archetype::Root* SourceArchetype(CSimple const*) {return nullptr;}
 }
+bool SolarAnimation::GetStarterConfig(Archetype::Root const*,StarterConfig&) {return false;}

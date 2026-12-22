@@ -134,6 +134,17 @@ namespace AlchemyImpl
         }
     } // namespace
 
+    bool PrepareFieldMath()
+    {
+        if (!G_AirField3DMath) G_AirField3DMath = Create3DMath();
+        if (!G_CollideField3DMath) G_CollideField3DMath = Create3DMath();
+        if (!G_GravityField3DMath) G_GravityField3DMath = Create3DMath();
+        if (!G_RadialField3DMath) G_RadialField3DMath = Create3DMath();
+        if (!G_DustField3DMath) G_DustField3DMath = Create3DMath();
+        return G_AirField3DMath && G_CollideField3DMath && G_GravityField3DMath &&
+               G_RadialField3DMath && G_DustField3DMath;
+    }
+
     // ---- Field property sets ------------------------------------------------
 
     // Gravity create FUN_06223340 (0x062233ba..0x06223427): +0x4c an FxAnimatedSingleRamp

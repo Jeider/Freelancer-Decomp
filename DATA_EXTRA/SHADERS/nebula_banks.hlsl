@@ -2,6 +2,23 @@
 // same world-space volume. The palette comes from the field and its profile.
 #define NEBULA_BANKS 1
 
+// Rotation by 2*atan(Bend). Return just the displacement in the plane
+// perpendicular to the zone axis, so the existing layer stretch is preserved.
+float3 BankVortex(float3 Offset, float3 Up, float Bend)
+{
+    float3 Tangent = cross(Up,Offset);
+    return (Tangent + Bend * cross(Up,Tangent)) * (2*Bend / (1 + Bend*Bend));
+}
+
+// A pair of luminous folds follows the same wave through the thin gas.
+float BankCurrent(float4 Base, float StepSize)
+{
+    float Wave = Base.a - 0.5 + 0.46 * (Base.r - 0.5) + 0.21 * (Base.g - 0.5);
+    float Focus = rcp(1 + 24 * StepSize);
+    float D = (abs(Wave)-0.08) * 32 * Focus;
+    return Base.a * Focus / (1 + D*D);
+}
+
 float3 BankWarp(float4 Field)
 {
     // Bend the fronts with Rheinland's long waves. Keep cellular detail

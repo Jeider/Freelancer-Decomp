@@ -14,8 +14,10 @@ from build_asf_hq import compiler_env
 SOURCES = [ROOT / 'src/freelancer/Client' / name for name in
            ('hud_skills.cpp', 'hud_skills.h', 'hud_health.cpp', 'hud_health.h', 'hud_status_core.cpp',
             'hud_targeting.cpp', 'hud_targeting.h', 'hud_target_panel.cpp', 'hud_element_list.cpp',
-            'hud_widescreen.cpp', 'hud_tilt.cpp', 'hud_interface_ids.h',
-            'nn_tooltip.cpp', 'tooltip_hover.h', 'wire_controls.cpp', 'wire_controls.h')]
+            'hud_widescreen.cpp', 'hud_tilt.cpp', 'hud_tilt_math.h', 'hud_interface_ids.h',
+            'hud_cargo_actions.inl', 'player_magnet_controls.h',
+            'nn_tooltip.cpp', 'tooltip_hover.h', 'wire_controls.cpp', 'wire_controls.h',
+            'nn_mission_message.cpp', 'hud_target.cpp')]
 
 
 def run(native=False):
@@ -28,17 +30,36 @@ def run(native=False):
                          Path(__file__).with_name('panels_test.cpp'), ROOT/'src/freelancer/Client/targeting_window_state.h']
     checked += [Path(__file__).with_name('animation_fixture.h'), Path(__file__).with_name('animation_test.cpp'),
                 ROOT/'src/freelancer/Client/button_mover.cpp', ROOT/'src/freelancer/Client/button_mover.h']
+    checked += [Path(__file__).with_name('hail_test.h'), ROOT/'src/include/cargo_loading_bridge.h',
+                ROOT/'src/include/cargo_route_bridge.h']
     before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in checked}
     with tempfile.TemporaryDirectory(prefix='check_', dir=output) as temporary:
         work = Path(temporary)
         production = SOURCES[0].read_text()
+        gates = ''
+        for filename, signature in [('nn_mission_message.cpp', 'bool NnScreenHidesFlightHud()'),
+                                    ('hud_target.cpp', 'void HudShowPanelButton(')]:
+            text = (ROOT / 'src/freelancer/Client' / filename).read_text()
+            start = text.index(signature)
+            gates += text[start:text.index('\n}', start)+2] + '\n'
         # Adapt only engine/UI boundaries. Compile the complete production implementation.
         source = '#include "fixture.h"\n#include "hud_skills.h"\n#include "hud_interface_ids.h"\n'
+        source += gates
         source += '\n'.join(line for line in production.splitlines() if not line.startswith('#include "'))
         source += '\n' + Path(__file__).with_name('test.cpp').read_text()
         (work / 'test.cpp').write_text(source)
         targeting = (ROOT/'src/freelancer/Client/hud_targeting.cpp').read_text()
-        panels = '#include "panels_fixture.h"\n'
+        # Use the real packet layout with the test object's Vector/Transform definitions.
+        bridge = (ROOT/'src/include/cargo_loading_bridge.h').read_text()
+        (work/'test_bridge.h').write_text(bridge.replace('#include "common_cobject.h"', '#include "common_csys.h"'))
+        panels = '#include "panels_fixture.h"\n#include "test_bridge.h"\n#include "hail_test.h"\n' + gates
+        host = (ROOT/'src/freelancer/Client/hud_target_panel.cpp').read_text()
+        for signature in ('void HudTarget::UpdateViewControls()', 'void HudTarget::Draw()', 'int HudTarget::GetMode('):
+            start = host.index(signature)
+            panels += host[start:host.index('\n}', start)+2]+'\n'
+        start = host.index('    case 0x54:', host.index('bool HudTarget::OnEvent('))
+        end = host.index('    case 0x6d:', start)
+        panels += 'bool HudTarget::OnEvent(unsigned id){switch(id){\n' + host[start:end] + '}return false;}\n'
         for signature in ('FVector HUD_Targeting::IconHome()', 'void HUD_Targeting::UpdateHostButtons()',
                           'void HUD_Targeting::UpdateButtons()', 'void HUD_Targeting::SetWindowOpen(',
                           'void HUD_Targeting::Draw()', 'intptr_t HUD_Targeting::SetProperty('):

@@ -134,8 +134,10 @@ def check_language(voice, routes, language):
                     action = texts[239454].replace('%!0', action).replace('%s0', texts[239469])
                 samples_for_stop.append([message, request, action])
             stops.append(samples_for_stop)
+        if isinstance(route, cargo_routes.RheinlandSupplyRoute):
+            assert [step['pickup'] for step in audio if step['name'] == texts[238465]] == [False, True]
         samples.append(dict(title=texts[name], stops=stops, audio=audio))
-    assert sum(len(route['stops']) for route in samples) == 27
+    assert [len(route['stops']) for route in samples] == [2, 6, 4, 4, 4, 4, 4]
     return dict(routes=samples, cues=variants, clips=clips, commodities=len(goods))
 
 
@@ -264,7 +266,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'dispatch.html').write_text(template.replace('/*DATA*/', json.dumps(data, ensure_ascii=False)
                                        .replace('<', '\\u003c')), encoding='utf-8')
-    print(f"PASS: 13 cues x 10, 27 stages x 10 x RU/EN, {data['ru']['commodities']} commodity codes per voice.")
+    stages = sum(len(route['stops']) for route in data['ru']['routes'])
+    print(f"PASS: 13 cues x 10, {stages} stages x 10 x RU/EN, {data['ru']['commodities']} commodity codes per voice.")
 
 
 if __name__ == '__main__':

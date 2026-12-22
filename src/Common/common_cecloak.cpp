@@ -38,6 +38,7 @@
 #include <cmath>
 #include <map>
 #include <mutex>
+#include <set>
 #include "common_cequip_internal.h"
 
 using namespace CmnCequip;
@@ -66,6 +67,13 @@ namespace
     {
         static auto* saved = new std::map<unsigned, std::map<unsigned, float>>;
         return *saved;
+    }
+    // A mission can lock input before launch. The lock follows the player across
+    // ship changes and each controller releases only its own restriction.
+    std::map<unsigned, std::set<unsigned>>& ControlLocks()
+    {
+        static auto* locks = new std::map<unsigned, std::set<unsigned>>;
+        return *locks;
     }
     float SafeTime(float value) { return std::isfinite(value) && value > 0 ? value : 0; }
     float SaveRemaining(CECloakingDevice const& device, Runtime const& state)
@@ -96,10 +104,10 @@ CECloakingDevice::CECloakingDevice(CEqObj* OwnerObj, unsigned short EquipId,
         return;
     }
     // .text:06294460-06294516: retail inlines the CAttachedEquip ctor body (the base ctor
-    // above), then +0x50 = +0x51 = 0 (the pad bytes +0x52/+0x53 and the timer +0x4c are not
-    // written), calls CECloakingDevice::Activate(true) directly (062944f3), and finally copies
-    // Arch->CloakOutTime (+0x90) into the timer, overwriting what Activate stored.
-    CECloakingDevice::Activate(true);
+    // above), then +0x50 = +0x51 = 0, Activate(true) and the full fade time.
+    // A physical mount is connected after construction. Initial state must be
+    // applied even before IsConnected() and independently of player input.
+    ChangeState(true);
     CloakTimer = CloakArch()->CloakOutTime;
 }
 
@@ -233,6 +241,41 @@ bool CECloakingDevice::Update(float Dt, unsigned Flags)
 bool CECloakingDevice::Activate(bool bActive)
 {
     std::lock_guard<std::recursive_mutex> lock(StateMutex());
+    if (IsActive() == bActive) return bActive;
+    if (CloakArch()->GetSettings().enabled)
+    {
+        if (!CanToggle()) return IsActive();
+    }
+    else if (Owner && ControlLocks().count(Owner->OwnerPlayer))
+        return IsActive();
+    ChangeState(bActive);
+    return IsActive();
+}
+
+void CECloakingDevice::SetMissionState(bool active)
+{
+    std::lock_guard<std::recursive_mutex> lock(StateMutex());
+    if (!IsDestroyed()) ChangeState(active);
+}
+
+void CECloakingDevice::ChangeState(bool active)
+{
+    if (IsActive() == active) return;
+    if (CloakArch()->GetSettings().enabled)
+    {
+        if (active && IsDestroyed()) return;
+        float fraction = static_cast<float>((std::max)(0.0, (std::min)(1.0, cloak_percent())));
+        CEquip::Activate(active);
+        FadeTarget = active ? 1 : 0;
+        BaselineState = active ? 0 : 1;
+        CloakTimer = (active ? fraction : 1 - fraction) *
+            SafeTime(active ? CloakArch()->CloakOutTime : CloakArch()->CloakInTime);
+        auto& state = States()[this];
+        state.toggle = CloakArch()->GetSettings().toggleCooldown;
+        state.durationElapsed = 0;
+        return;
+    }
+
     // .text:06294770-06294852.
     //  - vt+4 IsActive() == bActive -> return bActive.
     //  - Result = CEquip::Activate(bActive) (direct); New = CEquip::bActive (+0x10).
@@ -241,26 +284,16 @@ bool CECloakingDevice::Activate(bool bActive)
     //  - Mid-fade: Frac = the inlined cloak_percent() fade branch, kept on the FPU stack;
     //    old FadeTarget != 0 -> timer = (1 - Frac) * CloakInTime (+0x8c), else
     //    timer = Frac * CloakOutTime (+0x90); one FSTP float; FadeTarget = New.
-    if (IsActive() == bActive)
-        return bActive;
-
-    if (CloakArch()->GetSettings().enabled)
-    {
-        if (!CanToggle()) return IsActive();
-        ChangeState(bActive);
-        return IsActive();
-    }
-
-    bool const Result = CEquip::Activate(bActive);
+    CEquip::Activate(active);
     unsigned char const NewFadeTarget = this->bActive; // CEquip::bActive, post-toggle
     unsigned char const OldFadeTarget = FadeTarget;
     if (OldFadeTarget == NewFadeTarget)
-        return Result;
+        return;
     if (OldFadeTarget == BaselineState)
     {
         FadeTarget = NewFadeTarget;
         CloakTimer = 0.0f;
-        return Result;
+        return;
     }
     Archetype::CloakingDevice const* CloakingArch = CloakArch();
     double const Frac = cloak_percent();
@@ -269,13 +302,35 @@ bool CECloakingDevice::Activate(bool bActive)
     else
         CloakTimer = (float)(Frac * (double)CloakingArch->CloakOutTime);
     FadeTarget = NewFadeTarget;
-    return Result;
+}
+
+void CECloakingDevice::SetPlayerControl(unsigned player, unsigned controller, bool enabled)
+{
+    if (!player) return;
+    std::lock_guard<std::recursive_mutex> lock(StateMutex());
+    if (!enabled)
+    {
+        ControlLocks()[player].insert(controller);
+        return;
+    }
+    auto it = ControlLocks().find(player);
+    if (it == ControlLocks().end()) return;
+    it->second.erase(controller);
+    if (it->second.empty()) ControlLocks().erase(it);
+}
+
+bool CECloakingDevice::PlayerControlLocked(unsigned player, unsigned controller)
+{
+    std::lock_guard<std::recursive_mutex> lock(StateMutex());
+    auto it = ControlLocks().find(player);
+    return it != ControlLocks().end() && it->second.count(controller) != 0;
 }
 
 bool CECloakingDevice::CanToggle() const
 {
     std::lock_guard<std::recursive_mutex> lock(StateMutex());
     if (IsDestroyed() || IsDisabled()) return false;
+    if (Owner && ControlLocks().count(Owner->OwnerPlayer)) return false;
     if (!CloakArch()->GetSettings().enabled) return true;
     if (FadeTarget != BaselineState) return false;
     auto it = States().find(this);
@@ -287,21 +342,6 @@ void CECloakingDevice::ApplyRemoteState(bool active)
     std::lock_guard<std::recursive_mutex> lock(StateMutex());
     States()[this].remote = true;
     ChangeState(active);
-}
-
-void CECloakingDevice::ChangeState(bool active)
-{
-    if (!CloakArch()->GetSettings().enabled) { Activate(active); return; }
-    if (IsActive() == active || (active && IsDestroyed())) return;
-    float fraction = static_cast<float>((std::max)(0.0, (std::min)(1.0, cloak_percent())));
-    CEquip::Activate(active);
-    FadeTarget = active ? 1 : 0;
-    BaselineState = active ? 0 : 1;
-    CloakTimer = (active ? fraction : 1 - fraction) *
-        SafeTime(active ? CloakArch()->CloakOutTime : CloakArch()->CloakInTime);
-    auto& state = States()[this];
-    state.toggle = CloakArch()->GetSettings().toggleCooldown;
-    state.durationElapsed = 0;
 }
 
 float CECloakingDevice::GetCooldownRemaining() const

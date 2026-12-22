@@ -19,9 +19,8 @@
 #include "NpcShip.h"        // FContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
 #include "NpcShips.h"       // FNpcShipArch
 #include "PatrolPaths.h"    // FPatrolPath::GetZoneSegments
-#include "RefHandle.h"      // TRefHandle (FUN_06f28e10 holders)
 #include "MissionCnd.h"     // GetObjectDistanceSq (FUN_06f242e0)
-#include "MissionObjList.h" // CreateObjListDirective, FObjListDelay (TU40)
+#include "MissionObjList.h" // FObjListAmbushDelay
 #include "ObjListDirective.h"
 #include "RandomMissionDB.h"
 #include "SpaceSupport.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
@@ -629,16 +628,12 @@ void FRandEncTLParams::Spawn(bool bForced)
     Placement.Translation.Y = 0.0f;
     Placement.Translation.Z = 0.0f;
 
-    // 06f83bba-06f83c43: the list, then the directive holder (FUN_06f28e10 on it while still
-    // empty, a no-op).
+    // Keep the original 25 s timeout if the ambush finds no hostile target.
     FMissionDirectiveList LeaderDirectives;
-    TRefHandle<FObjListDirective> Leader;
-    CreateObjListDirective(1, &Leader.Pointer);
-    FObjListDelay* const Delay = static_cast<FObjListDelay*>(Leader.Pointer);
-    Delay->SetDelay(25.0f);                                                // FUN_06f27940
-    Delay->Op.Priority = 1;                                                // +0x114
-    LeaderDirectives.Items.push_back(Leader.Pointer);                      // FUN_06f1e390
-    Leader->AddRef();
+    FObjListAmbushDelay* const Delay = new FObjListAmbushDelay();
+    Delay->SetDelay(25.0f);
+    Delay->Op.Priority = pub::AI::DirPriLow;
+    LeaderDirectives.Items.push_back(Delay);
 
     for (int Index = 0; Index < FormationsToSpawn; ++Index)
     {
@@ -670,11 +665,6 @@ void FRandEncTLParams::Spawn(bool bForced)
 
     // 06f83e1e-06f83e36: +0x38 = 0, the holder released inline and cleared.
     FormationsToSpawn = 0;
-    if (Leader.Pointer != nullptr)
-    {
-        Leader.Pointer->Release();
-        Leader.Pointer = nullptr;
-    }
 }
 
 // FUN_06f832b0 (06f832b0-06f83acd, RET 0x14).

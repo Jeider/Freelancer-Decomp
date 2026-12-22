@@ -7,6 +7,9 @@
 #include "alchemy_appearances.h"
 
 #include "alchemy_common.h"
+#include "alchemy_alchemy.h"
+#include "alchemy_ribbon.h"
+#include "runtime_hitch_log.h"
 #include "nomad_config_path.h"
 #include "alchemy_math.h"
 #include "alchemy_ramp.h"
@@ -20,6 +23,7 @@
 #endif
 
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -31,6 +35,13 @@
 // slots.
 namespace AlchemyImpl
 {
+    static FRibbonBatch CameraRibbons;
+    static struct
+    {
+        unsigned Ribbons, Points, Draws, LargestBatch, OffThread;
+    } RibbonStats;
+    static void FlushCameraRibbons();
+
     static bool CameraBeamEnabled()
     {
         static const bool enabled = [] {
@@ -1224,13 +1235,36 @@ namespace AlchemyImpl
     }
 
     // Outer +0x14 -> FUN_06216420. See FGenericFxObjectBase::UpdateListAppearance.
+    void FFxBillboardAppearance::TickTexture(float Dt)
+    {
+        if (!WorkerBatch)
+        {
+            UpdateTexture(Dt);
+            return;
+        }
+        // A static frame already belongs to this node. All library access,
+        // including animation and the first resolve, stays on the client.
+        if (Texture_.Handle == -1 || Texture_.TexCrc != Descriptor_->TextureCrc ||
+            Texture_.FrameCount != 1)
+            WorkerBatch->Textures.push_back(this);
+    }
+
     GENRESULT DACOM_API FxBasicAppearance::Pad5(float Dt)
     {
+        Sprites_.clear();
         G_BasicDrawContext.Field_0xA = 0;
         G_BasicDrawContext.PrimCount = 0;
         Age_ = static_cast<float>(static_cast<double>(Dt) + Age_);
         if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
             NodeFlags_ |= 1;
+        TickTexture(Dt);
+        ApplyFieldsToPool(this, false);
+        IntegratePool(this, &G_PoolBasic, Dt);
+        return GR_OK;
+    }
+
+    void FxBasicAppearance::UpdateTexture(float Dt)
+    {
         const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
         Texture_.SetTexture(&Key);
         if (Texture_.Handle == -1)
@@ -1249,9 +1283,6 @@ namespace AlchemyImpl
         }
         else if (Texture_.FrameCount != 1)
             Texture_.Advance(Dt);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolBasic, Dt);
-        return GR_OK;
     }
 
     // FUN_06216090, the basic appearance's outer +0x8C (FUN_06219320: `ADD this,0xc;
@@ -1326,6 +1357,7 @@ namespace AlchemyImpl
     // body is FGenericFxObjectBase::SpawnListParticle; basic adds nothing to it.
     GENRESULT DACOM_API FxBasicAppearance::Pad47(const float* Six, float Age, float Duration)
     {
+        Sprites_.clear();
         SpawnListParticle(&G_PoolBasic, Six, Age, Duration);
         return GR_OK;
     }
@@ -1362,6 +1394,7 @@ namespace AlchemyImpl
         unsigned long IndexCount = 0;
         GetQueuedVertCount(&VertCount);
         GetQueuedIndexCount(&IndexCount);
+        if (CameraRibbons.Count) FlushCameraRibbons();
         if (!AlDrawContextBegin(G_BasicDrawContext, 4, VertCount, IndexCount))
             return GR_OK;
 
@@ -1436,6 +1469,43 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    FxBasicAppearance::FSprite FxBasicAppearance::SampleSprite(const FPooledParticle& Particle, float Scale)
+    {
+        FSprite Value = {};
+        Value.Time = static_cast<float>(static_cast<double>(Particle.InvDuration) * Particle.Age);
+        Value.Alpha = static_cast<float>(ForwardAppearanceSingleEval(
+            Descriptor_->SizeRamp, AppearanceOuterTime_, Value.Time));
+        if (Value.Alpha < FloatFromBits(0x3c23d70au))
+            return Value;
+        Value.Size = static_cast<float>(ForwardAppearanceSingleEval(
+            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, Value.Time) * Scale);
+        const auto Colour = ForwardAppearanceColorEval(Descriptor_->ColorRamp, AppearanceOuterTime_, Value.Time);
+        const auto Alpha = static_cast<std::int64_t>(static_cast<double>(Value.Alpha) * 255.0);
+        Value.Colour = Colour | (static_cast<std::uint32_t>(Alpha) << 24);
+        if (Descriptor_->Flags & 2u)
+            Value.Aspect = static_cast<float>(ForwardAppearanceSingleEval(
+                Descriptor_->CommonTexFrameRamp, AppearanceOuterTime_, Value.Time));
+        if ((Descriptor_->Flags & 6u) != 6u)
+        {
+            const float Angle = static_cast<float>(ForwardAppearanceSingleEval(
+                Descriptor_->TexFrameRamp, AppearanceOuterTime_, Value.Time));
+            ForwardAppearanceSinCos(Angle, Value.Trig);
+        }
+        return Value;
+    }
+
+    unsigned FxBasicAppearance::PrepareSprites()
+    {
+        Sprites_.clear();
+        if (IsNodeDead() || !InstanceListHead_) return 0;
+        const double Scale = ForwardAppearanceSingleEval(
+            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
+        if ((Descriptor_->Flags & 2u) && IsZeroBasicScale(Scale)) return 0;
+        for (auto* P = InstanceListHead_; P; P = P->Next)
+            Sprites_.push_back(SampleSprite(*P, static_cast<float>(Scale)));
+        return static_cast<unsigned>(Sprites_.size());
+    }
+
     // FUN_06216550, __thiscall on the node, no stack arguments. Traced 2026-09-26 against
     // alchemy.dll.txt 0x06216550-0x06216f1b. Offsets below are ESP-relative after the
     // prologue.
@@ -1484,8 +1554,16 @@ namespace AlchemyImpl
         std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
         FlipBasicAppearanceFrame(Descriptor_->Flags, FrameBlock);
         std::int32_t LastFrame = -1;
-        for (; Particle != nullptr; Particle = Particle->Next)
+        // An intervening pool eviction shortens the list. Re-evaluate that node
+        // locally instead of pairing a surviving particle with the wrong colour.
+        const bool Prepared = Sprites_.size() == LiveInstanceCount_;
+        for (unsigned Index = 0; Particle != nullptr; Particle = Particle->Next, ++Index)
         {
+            // A stationary motion-blur quad has zero area in Alchemy. Only a
+            // moving streak can lose its projected axis by facing the camera.
+            if (bStreak && Particle->VelX == 0.0f && Particle->VelY == 0.0f && Particle->VelZ == 0.0f)
+                continue;
+
             if (G_BasicGeometry3DMath == nullptr)
                 G_BasicGeometry3DMath = Create3DMath();
             float C[3];
@@ -1494,25 +1572,13 @@ namespace AlchemyImpl
                 *reinterpret_cast<const FVector*>(&Particle->PosX));
             if (C[2] > 0.0f)
                 continue;
-            float OuterTime;
-            std::memcpy(&OuterTime, &AppearanceOuterTime_, sizeof(float));
-            const float InnerTime = static_cast<float>(static_cast<double>(Particle->InvDuration) * Particle->Age);
-            const float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, OuterTime, InnerTime));
-            const float Size = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            if (Alpha < FloatFromBits(0x3c23d70au))
+            const FSprite Sprite = Prepared && Index < Sprites_.size() ? Sprites_[Index] : SampleSprite(*Particle, Scale);
+            if (Sprite.Alpha < FloatFromBits(0x3c23d70au))
                 continue;
-            const unsigned long Color = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = static_cast<std::int64_t>(static_cast<double>(Alpha) * 255.0);
-            const unsigned long Diffuse = AlApplyRenderOpacity(Color | (static_cast<std::uint32_t>(AlphaInteger) << 24),Descriptor_->BlendInfo[0]);
-            const float Angle = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime));
-            const float Aspect = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->CommonTexFrameRamp, AppearanceOuterTime_, InnerTime));
-            float Trig[2];
-            ForwardAppearanceSinCos(Angle, Trig);
+            const float InnerTime = Sprite.Time;
+            const float Size = Sprite.Size;
+            const unsigned long Diffuse = AlApplyRenderOpacity(Sprite.Colour, Descriptor_->BlendInfo[0]);
+            const float Aspect = Sprite.Aspect;
             if (bFrameLookup)
             {
                 const double FramePosition = ForwardAppearanceSingleEval(
@@ -1560,10 +1626,8 @@ namespace AlchemyImpl
                 float Guess;
                 std::memcpy(&Guess, &GuessBits, sizeof(Guess));
                 const double InverseLength = (1.5 - (((static_cast<double>(Guess) * Guess) * LengthSquared) * 0.5)) * Guess;
-                // End-on exhaust (or zero velocity) has no projected streak axis.
-                // Keep a camera-facing footprint instead of collapsing its glow
-                // to a zero-area quad. Ordinary streaks retain the retail math.
-                const bool HasAxis=LengthSquared>1.0e-20f;
+                // Keep the glow of moving exhaust viewed end-on.
+                const bool HasAxis = LengthSquared > 1.0e-20f;
                 const float NormalX = HasAxis ? static_cast<float>(static_cast<double>(Ua) * InverseLength) : 0.0f;
                 const float NormalY = HasAxis ? static_cast<float>(static_cast<double>(Ub) * InverseLength) : 1.0f;
                 const double NormalZ = HasAxis ? Uc * InverseLength : 0.0;
@@ -1583,6 +1647,8 @@ namespace AlchemyImpl
             }
             else
             {
+                // Streaks get their orientation from velocity. Only billboards rotate.
+                const float* Trig = Sprite.Trig;
                 const double AspectSize = static_cast<double>(Aspect) * Size;
                 Px = static_cast<float>(static_cast<double>(Trig[0]) * AspectSize);
                 Py = static_cast<float>(static_cast<double>(Trig[1]) * AspectSize);
@@ -1689,33 +1755,28 @@ namespace AlchemyImpl
         const float Scale = static_cast<float>(ForwardAppearanceSingleEval(
             InitialDescriptor->EffectScaleRamp, AppearanceOuterTime_, LodInput_));
         std::int32_t LastFrame = -1;
-        for (; Particle != nullptr; Particle = Particle->Next)
+        // An intervening pool eviction shortens the list. Re-evaluate that node
+        // locally instead of pairing a surviving particle with the wrong colour.
+        const bool Prepared = Sprites_.size() == LiveInstanceCount_;
+        for (unsigned Index = 0; Particle != nullptr; Particle = Particle->Next, ++Index)
         {
-            const float InnerTime = static_cast<float>(static_cast<double>(Particle->InvDuration) * Particle->Age);
-            const float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime));
-            const float Size = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            if (Alpha < FloatFromBits(0x3c23d70au))
+            const FSprite Sprite = Prepared && Index < Sprites_.size() ? Sprites_[Index] : SampleSprite(*Particle, Scale);
+            if (Sprite.Alpha < FloatFromBits(0x3c23d70au))
                 continue;
+            const float InnerTime = Sprite.Time;
+            const float Size = Sprite.Size;
+            const unsigned long Diffuse = AlApplyRenderOpacity(Sprite.Colour, Descriptor_->BlendInfo[0]);
             if (G_BasicGeometry3DMath == nullptr)
                 G_BasicGeometry3DMath = Create3DMath();
             float C[3];
             G_BasicGeometry3DMath->TransformXform(*reinterpret_cast<FVector*>(C),
                 *reinterpret_cast<const FTransform*>(ViewWorld),
                 *reinterpret_cast<const FVector*>(&Particle->PosX));
-            const unsigned long Color = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = static_cast<std::int64_t>(static_cast<double>(Alpha) * 255.0);
-            const unsigned long Diffuse = AlApplyRenderOpacity(Color | (static_cast<std::uint32_t>(AlphaInteger) << 24),Descriptor_->BlendInfo[0]);
             const double DoubledSize = static_cast<double>(Size) + Size;
             const volatile float Size2 = static_cast<float>(DoubledSize);
             // The next trig output overwrites this stored product in retail.
             const volatile float RoundedCornerProduct = static_cast<float>(DoubledSize * TriangleCornerScale());
-            const float Angle = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime));
-            float Trig[2];
-            ForwardAppearanceSinCos(Angle, Trig);
+            const float* Trig = Sprite.Trig;
             const float Xa = static_cast<float>(static_cast<double>(Trig[0]) * Size2);
             const float Ya = static_cast<float>(static_cast<double>(Trig[1]) * Size2);
             const float Xb = static_cast<float>(static_cast<double>(Trig[0]) * Size);
@@ -1744,7 +1805,7 @@ namespace AlchemyImpl
             {
                 double ThirdY = 0.0;
                 if (Corner == 2)
-                    ThirdY = static_cast<double>(Trig[0]) * Alpha + C[1];
+                    ThirdY = static_cast<double>(Trig[0]) * Sprite.Alpha + C[1];
                 const long Count = G_BasicDrawContext.VertCount;
                 Indices[Corner] = static_cast<unsigned short>(G_BasicDrawContext.RequestedVerts);
                 if (Count > static_cast<long>(G_BasicDrawContext.RequestedVerts))
@@ -1752,7 +1813,7 @@ namespace AlchemyImpl
                 FAlchemyVertex* const Vertex = static_cast<FAlchemyVertex*>(G_BasicDrawContext.LockedVerts);
                 const double X = Corner == 0 ? (static_cast<double>(C[0]) + Xa) - Yb :
                     Corner == 1 ? (static_cast<double>(C[0]) - Xa) - Yb :
-                                  static_cast<double>(Trig[1]) * Alpha + C[0];
+                                  static_cast<double>(Trig[1]) * Sprite.Alpha + C[0];
                 const unsigned long UvIndex = 2 - Corner;
                 Vertex->Diffuse = Diffuse;
                 std::memcpy(&Vertex->U, &TriU[UvIndex], sizeof(float));
@@ -1903,6 +1964,14 @@ namespace AlchemyImpl
         Age_ = static_cast<float>(static_cast<double>(Dt) + Age_);
         if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
             NodeFlags_ |= 1;
+        TickTexture(Dt);
+        ApplyFieldsToPool(this, false);
+        IntegratePool(this, &G_PoolRect, Dt);
+        return GR_OK;
+    }
+
+    void FxRectAppearance::UpdateTexture(float Dt)
+    {
         const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
         Texture_.SetTexture(&Key);
         if (Texture_.Handle == -1)
@@ -1923,9 +1992,6 @@ namespace AlchemyImpl
         }
         else if (Texture_.FrameCount != 1)
             Texture_.Advance(Dt);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolRect, Dt);
-        return GR_OK;
     }
 
     // FUN_06238280: round Primary and B before the next callbacks, but retain C
@@ -2031,6 +2097,7 @@ namespace AlchemyImpl
         unsigned long IndexCount = 0;
         GetQueuedVertCount(&VertCount);
         GetQueuedIndexCount(&IndexCount);
+        if (CameraRibbons.Count) FlushCameraRibbons();
         if (!AlDrawContextBegin(G_RectDrawContext, 4, VertCount, IndexCount))
             return GR_OK;
 
@@ -2424,6 +2491,14 @@ namespace AlchemyImpl
         Age_ = static_cast<float>(static_cast<double>(Dt) + Age_);
         if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
             NodeFlags_ |= 1;
+        TickTexture(Dt);
+        ApplyFieldsToPool(this, false);
+        IntegratePool(this, &G_PoolPerp, Dt);
+        return GR_OK;
+    }
+
+    void FxPerpAppearance::UpdateTexture(float Dt)
+    {
         const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
         Texture_.SetTexture(&Key);
         if (Texture_.Handle == -1)
@@ -2444,9 +2519,6 @@ namespace AlchemyImpl
         }
         else if (Texture_.FrameCount != 1)
             Texture_.Advance(Dt);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolPerp, Dt);
-        return GR_OK;
     }
 
     // FUN_06232cc0: XYZ distance retains its unrounded squared length; the peeled
@@ -2557,6 +2629,7 @@ namespace AlchemyImpl
         unsigned long IndexCount = 0;
         GetQueuedVertCount(&VertCount);
         GetQueuedIndexCount(&IndexCount);
+        if (CameraRibbons.Count) FlushCameraRibbons();
         if (!AlDrawContextBegin(G_PerpDrawContext, 4, VertCount, IndexCount))
             return GR_OK;
 
@@ -2967,6 +3040,14 @@ namespace AlchemyImpl
         Age_ = static_cast<float>(static_cast<double>(Dt) + Age_);
         if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
             NodeFlags_ |= 1;
+        TickTexture(Dt);
+        ApplyFieldsToPool(this, false);
+        IntegratePool(this, &G_PoolOriented, Dt);
+        return GR_OK;
+    }
+
+    void FxOrientedAppearance::UpdateTexture(float Dt)
+    {
         const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
         Texture_.SetTexture(&Key);
         if (Texture_.Handle == -1)
@@ -2985,9 +3066,6 @@ namespace AlchemyImpl
         }
         else if (Texture_.FrameCount != 1)
             Texture_.Advance(Dt);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolOriented, Dt);
-        return GR_OK;
     }
 
     // Outer +0x8C -> FUN_0622eca0 (`ADD [ESP+4],0xc; JMP`) -> FUN_0622bed0, RET 8 --
@@ -3129,6 +3207,7 @@ namespace AlchemyImpl
         unsigned long IndexCount = 0;
         GetQueuedVertCount(&VertCount);
         GetQueuedIndexCount(&IndexCount);
+        if (CameraRibbons.Count) FlushCameraRibbons();
         if (!AlDrawContextBegin(G_OrientedDrawContext, 4, VertCount, IndexCount))
             return GR_OK;
         const bool bCameraFade = (Descriptor_->Flags & 0x40u) != 0;
@@ -3456,6 +3535,14 @@ namespace AlchemyImpl
         if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
             NodeFlags_ |= 1;
 
+        TickTexture(Dt);
+        ApplyFieldsToPool(this, false);
+        IntegratePool(this, &G_PoolDust, Dt);
+        return GR_OK;
+    }
+
+    void FLDustAppearance::UpdateTexture(float Dt)
+    {
         FFxTextureKey Key;
         Key.Name = kTexNameUnknown;
         Key.Crc = Descriptor_->TextureCrc;
@@ -3490,9 +3577,6 @@ namespace AlchemyImpl
         {
             Texture_.Advance(Dt);
         }
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolDust, Dt);
-        return GR_OK;
     }
 #pragma float_control(pop)
 
@@ -3660,6 +3744,7 @@ namespace AlchemyImpl
                     (static_cast<double>(kJerkHigh) - kJerkLow)) * Fade));
         }
 
+        if (CameraRibbons.Count) FlushCameraRibbons();
         if (AlDrawContextBegin(G_DustDrawContext, 4, VertCount, IndexCount))
         {
             float FrameBlock[5];
@@ -3922,6 +4007,7 @@ namespace AlchemyImpl
     // fills only a non-null item; the subsequent prepend is unconditional in retail.
     GENRESULT DACOM_API FLBeamAppearance::Pad47(const float* Six, float Age, float Duration)
     {
+        PreparedCount_ = 0;
         if (G_PoolBeam.FreeCount == 0)
             EvictOldestListParticle(&G_PoolBeam);
 
@@ -4041,15 +4127,21 @@ namespace AlchemyImpl
         Age_ = static_cast<float>(Delta + Age_);
         if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
             NodeFlags_ |= 1;
+        PreparedCount_ = 0;
+        TickTexture(Dt);
+        ApplyFieldsToPool(this, false);
+        IntegratePool(this, &G_PoolBeam, Dt);
+        return GR_OK;
+    }
+
+    void FLBeamAppearance::UpdateTexture(float /*Dt*/)
+    {
         FFxTextureKey Key;
         Key.Name = "???"; // DAT_06255804
         Key.Crc = Descriptor_->TextureCrc;
         Texture_.SetTexture(&Key);
         if (Texture_.Handle == -1)
             Texture_.Resolve();
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolBeam, Dt);
-        return GR_OK;
     }
     #pragma float_control(pop)
 
@@ -4240,6 +4332,7 @@ namespace AlchemyImpl
         points.reserve(ResolveLiveInstanceCount() + 1);
         FillRibbon(&points);
         if (points.size() < 2) { volume->Release(); return true; }
+        if (CameraRibbons.Count) FlushCameraRibbons();
         ApplyDrawState();
         const GENRESULT result = volume->DrawVolumeBeam(points.data(), static_cast<unsigned long>(points.size()),
             (Texture_.Frame[1] + Texture_.Frame[3]) * .5f, Descriptor_->BlendInfo[0]);
@@ -4251,6 +4344,11 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FLBeamAppearance::DrawOrEnqueue()
     {
         if (GetFirstInstanceParticle() == nullptr)
+            return GR_OK;
+
+        // FillRibbon needs a second point. A field can supply it even for a
+        // single live particle. Otherwise avoid locking two empty buffers.
+        if (FieldCount_ == 0 && LiveInstanceCount_ < 2)
             return GR_OK;
 
         if (DrawVolume()) return GR_OK;
@@ -4265,6 +4363,11 @@ namespace AlchemyImpl
         unsigned long IndexCount = 0;
         GetQueuedVertCount(&VertCount);
         GetQueuedIndexCount(&IndexCount);
+        if (CameraRibbons.Active && !(Descriptor_->Flags & 0x400u) &&
+            VertCount <= G_DrawMaxVertices && IndexCount <= G_DrawMaxIndices &&
+            IndexCount <= 0xffffu && LiveInstanceCount_ < FRibbonBatch::MaxPoints && QueueCameraRibbon())
+            return GR_OK;
+        if (CameraRibbons.Count) FlushCameraRibbons();
         if (!AlDrawContextBegin(G_BeamDrawContext, 4, VertCount, IndexCount))
             return GR_OK;
 
@@ -4532,77 +4635,182 @@ namespace AlchemyImpl
         #pragma optimize("", on)
     }
 
+    GENRESULT DACOM_API FAlchemy::BeginRibbons()
+    {
+        static const bool enabled = [] {
+            char path[MAX_PATH] = {};
+            return !NomadConfigPath(path) || GetPrivateProfileIntA("Render", "alchemy_ribbon_batch", 1, path) != 0;
+        }();
+        if (!enabled || !G_bInDraw || G_Defaults.bUseMaterialBatcher || !CameraBeamEnabled())
+            return GR_GENERIC;
+        RibbonStats = {};
+        CameraRibbons.Active = true;
+        return GR_OK;
+    }
+
+    static bool DrawCameraRibbons(const FRibbonBatch::Draw& draw, bool prepared)
+    {
+        if (!AlDrawContextBegin(G_BeamDrawContext, 4, draw.Vertices, draw.Indices))
+            return false;
+        CameraRibbons.Emit(draw, G_BeamDrawContext, prepared);
+        if (!AlDrawContextEnd(G_BeamDrawContext)) return false;
+
+        ++G_DrawCounters[1];
+        ++RibbonStats.Draws;
+        const auto& frame = CameraRibbons.Ribbons[draw.First].Frame;
+        G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, draw.Src);
+        G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, draw.Dst);
+        G_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(draw.Texture));
+        G_RenderPipeline->SetModelview(reinterpret_cast<const float*>(&frame.View));
+        AlDrawContextDraw(G_BeamDrawContext);
+        return true;
+    }
+
+    static void FlushCameraRibbons()
+    {
+        auto& batch = CameraRibbons;
+        if (!batch.Count) return;
+        const unsigned workers = EffectWork::Workers(batch.Count, batch.Points.size(), FRibbonBatch::PointsPerWorker);
+        RibbonStats.Ribbons += batch.Count;
+        RibbonStats.Points += batch.Points.size();
+        RibbonStats.LargestBatch = (std::max)(RibbonStats.LargestBatch, unsigned(batch.Points.size()));
+        if (workers)
+            RibbonStats.OffThread += EffectWork::Run(workers, batch.Count, &batch, FRibbonBatch::BuildOne);
+
+        for (unsigned i = 0; i < batch.DrawCount; ++i)
+        {
+            const auto& draw = batch.Draws[i];
+            if (DrawCameraRibbons(draw, workers != 0) || draw.First + 1 == draw.End)
+                continue;
+            // A driver may reject a combined lock. Retry the original spans
+            // in order, rebuilding the indices from zero for each new lock.
+            for (unsigned j = draw.First; j < draw.End; ++j)
+            {
+                const auto& r = batch.Ribbons[j];
+                DrawCameraRibbons({j, j + 1, r.Vertices(), r.Indices(), draw.Texture, draw.Src, draw.Dst}, false);
+            }
+        }
+        batch.Clear();
+    }
+
+    void DACOM_API FAlchemy::FlushRibbons()
+    {
+        FlushCameraRibbons();
+    }
+
+    void EndCameraRibbons()
+    {
+        if (!CameraRibbons.Active) return;
+        FlushCameraRibbons();
+        CameraRibbons.Active = false;
+        static unsigned tick = 0;
+        if (RibbonStats.Ribbons && (++tick % 120) == 1)
+        {
+            char info[160];
+            std::snprintf(info, sizeof(info), "ALE ribbons=%u points=%u draws=%u largest_points=%u worker_ribbons=%u",
+                RibbonStats.Ribbons, RibbonStats.Points, RibbonStats.Draws, RibbonStats.LargestBatch, RibbonStats.OffThread);
+            auto now = RuntimeHitchNow();
+            if (auto sink = RuntimeHitchGetSink()) sink("effect_work", info, now, now);
+        }
+    }
+
+    FCameraRibbon FLBeamAppearance::CameraRibbonFrame()
+    {
+        FCameraRibbon frame;
+        auto* camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
+        ComposeTransform(reinterpret_cast<float*>(&frame.View), camera->GetViewTransform(), NodeWorldXform_);
+        FTransform inverse;
+        float inverseW = 0;
+        ComputeGeneralInverseTransform(frame.View, inverse, inverseW);
+        frame.Eye = {inverse.Translation.X, inverse.Translation.Y, inverse.Translation.Z};
+        frame.Right = {inverse.Rotation.D[0][0], inverse.Rotation.D[1][0], inverse.Rotation.D[2][0]};
+        frame.Up = {inverse.Rotation.D[0][1], inverse.Rotation.D[1][1], inverse.Rotation.D[2][1]};
+        frame.U0 = Texture_.Frame[1];
+        frame.U1 = Texture_.Frame[3];
+        frame.Near = camera->GetZNear();
+        frame.CentreVertex = (Descriptor_->Flags & 2u) != 0;
+        frame.SourceAlpha = Descriptor_->BlendInfo[0] == D3DBLEND_SRCALPHA;
+        const char* name = nullptr;
+        GetInstanceName(&name);
+        const auto& trail = BeamTrailFadeSettings();
+        frame.Fade = Descriptor_->BlendInfo[1] == D3DBLEND_ONE &&
+            (frame.SourceAlpha || Descriptor_->BlendInfo[0] == D3DBLEND_ONE) &&
+            BeamRibbon::NameMatches(trail.Nodes, name) ? trail.Distance : 0.f;
+        return frame;
+    }
+
+    bool FLBeamAppearance::QueueCameraRibbon()
+    {
+        auto& batch = CameraRibbons;
+        if (batch.Count == FRibbonBatch::MaxRibbons ||
+            batch.Points.size() + LiveInstanceCount_ + 1 > FRibbonBatch::MaxPoints)
+            FlushCameraRibbons();
+
+        // Consume this frame's points with the final UVs and draw opacity.
+        // Neither the particle list nor the appearance needs to survive this call.
+        unsigned first = static_cast<unsigned>(batch.Points.size());
+        FillRibbon(&batch.Points);
+        // Never trust a stale ALE instance count with the fixed scratch arrays.
+        if (batch.Points.size() - first > LiveInstanceCount_ + 1)
+        {
+            batch.Points.resize(first);
+            return false;
+        }
+        if (batch.Points.size() - first < 2)
+        {
+            batch.Points.resize(first);
+            return true;
+        }
+        unsigned long texture;
+        std::memcpy(&texture, Texture_.Frame, sizeof(texture));
+        batch.Add(CameraRibbonFrame(), first, texture, Descriptor_->BlendInfo[0],
+                  Descriptor_->BlendInfo[1], G_DrawMaxVertices, G_DrawMaxIndices);
+        return true;
+    }
+
     void FLBeamAppearance::FillCameraRibbon()
     {
-        // Retain ALE's field endpoint, particle ramps and animated atlas UVs.
-        // Only the emitted geometry changes; native material batching stays intact.
         std::vector<FRPVolumeBeamPoint> points;
         points.reserve(ResolveLiveInstanceCount() + 1);
         FillRibbon(&points);
         if (points.size() < 2) return;
-        ICamera* const camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
-        FTransform view, inverse;
-        ComposeTransform(reinterpret_cast<float*>(&view), camera->GetViewTransform(), NodeWorldXform_);
-        float inverseW = 0;
-        ComputeGeneralInverseTransform(view, inverse, inverseW);
-        using namespace BeamRibbon;
-        const char* nodeName = nullptr;
-        GetInstanceName(&nodeName);
-        auto const& trail = BeamTrailFadeSettings();
-        bool sourceAlpha = Descriptor_->BlendInfo[0] == D3DBLEND_SRCALPHA;
-        float fadeDistance = Descriptor_->BlendInfo[1] == D3DBLEND_ONE &&
-            (sourceAlpha || Descriptor_->BlendInfo[0] == D3DBLEND_ONE) && NameMatches(trail.Nodes,nodeName)
-            ? trail.Distance : 0.f;
-        float nearPlane = camera->GetZNear();
-        auto fadeColour = [&](unsigned long colour, const float* position) {
-            if (fadeDistance <= 0.f) return colour;
-            // ALE uses right-handed view space; RP9 flips Z when setting modelview.
-            float depth = -(view.Rotation.D[2][0]*position[0] + view.Rotation.D[2][1]*position[1] +
-                            view.Rotation.D[2][2]*position[2] + view.Translation.Z);
-            return FadeColour(colour,depth,nearPlane,fadeDistance,sourceAlpha);
-        };
-        Vec eye = {inverse.Translation.X,inverse.Translation.Y,inverse.Translation.Z};
-        Vec right = {inverse.Rotation.D[0][0],inverse.Rotation.D[1][0],inverse.Rotation.D[2][0]};
-        Vec up = {inverse.Rotation.D[0][1],inverse.Rotation.D[1][1],inverse.Rotation.D[2][1]};
-        auto pos = [&](size_t i) { auto const& p=points[i]; return Vec{p.Position[0],p.Position[1],p.Position[2]}; };
-        Vec previousSide = {0,0,0};
-        unsigned short previous[2] = {};
-        for(size_t i=0;i<points.size();++i)
-        {
-            auto const& p=points[i];
-            Vec centre=pos(i);
-            Vec side=Side(pos(i ? i-1 : i),centre,pos(i+1<points.size() ? i+1 : i),eye,right,up,previousSide);
-            previousSide=side;
-            side=Mul(side,std::fmax(0.f,p.Radius));
-            float a[3]={centre.x-side.x,centre.y-side.y,centre.z-side.z};
-            float b[3]={centre.x+side.x,centre.y+side.y,centre.z+side.z};
-            unsigned short current[2]={StoreBeamRawVertex(a,fadeColour(p.Colour,a),Texture_.Frame[1],p.V),
-                                       StoreBeamRawVertex(b,fadeColour(p.Colour,b),Texture_.Frame[3],p.V)};
-            if(i)
-            {
-                if(Descriptor_->Flags & 2u)
-                {
-                    Vec last=pos(i-1);
-                    float mid[3]={(centre.x+last.x)*.5f,(centre.y+last.y)*.5f,(centre.z+last.z)*.5f};
-                    unsigned short m=StoreBeamRawVertex(mid,fadeColour(p.Colour,mid),.5f,.5f);
-                    StoreBeamTriangle(previous[0],previous[1],m);
-                    StoreBeamTriangle(previous[1],current[1],m);
-                    StoreBeamTriangle(current[1],current[0],m);
-                    StoreBeamTriangle(current[0],previous[0],m);
-                }
-                else StoreBeamQuad(previous[0],previous[1],current[0],current[1]);
-            }
-            previous[0]=current[0];previous[1]=current[1];
-        }
+        CameraRibbonFrame().Build(points.data(), static_cast<unsigned>(points.size()), G_BeamDrawContext);
     }
 
     #pragma float_control(except, on, push)
+    unsigned FLBeamAppearance::PrepareRibbon()
+    {
+        PreparedCount_ = 0;
+        if (IsNodeDead() || !InstanceListHead_ || (!FieldCount_ && LiveInstanceCount_ < 2))
+            return 0;
+        PreparedPoints_.clear();
+        FillRibbon(&PreparedPoints_);
+        PreparedCount_ = LiveInstanceCount_;
+        return static_cast<unsigned>(PreparedPoints_.size());
+    }
+
     void FLBeamAppearance::FillRibbon(std::vector<FRPVolumeBeamPoint>* VolumePoints)
     {
         if (!VolumePoints && CameraBeamEnabled()) { FillCameraRibbon(); return; }
         static const char kBeamFieldName[12] = "FLBeamField";
         FPooledParticle* Head = InstanceListHead_;
-        ++G_DrawCounters[7];
+        if (!WorkerBatch)
+        {
+            ++G_DrawCounters[7];
+            // The first texture resolve and camera opacity happen after simulation.
+            if (VolumePoints && PreparedCount_ && PreparedCount_ == LiveInstanceCount_)
+            {
+                bool FirstV = !bRibbonParity_;
+                for (auto Point : PreparedPoints_)
+                {
+                    Point.V = Texture_.Frame[FirstV ? 2 : 4];
+                    FirstV = !FirstV;
+                    Point.Colour = AlApplyRenderOpacity(Point.Colour, Descriptor_->BlendInfo[0]);
+                    VolumePoints->push_back(Point);
+                }
+                return;
+            }
+        }
 
         float Tip[3] = {0.0f, 0.0f, 0.0f};
         bool bHaveTip = false;
@@ -4670,17 +4878,19 @@ namespace AlchemyImpl
         State.Counter = 0;
         State.VolumePoints = VolumePoints;
         State.Node = this;
-        FillIdentity3x3(State.Xform);
-        State.Xform[9] = 0.0f;
-        State.Xform[10] = 0.0f;
-        State.Xform[11] = 0.0f;
+        // The scale ramp is indexed by node time and LOD, independent of particle age.
+        State.EffectScale = static_cast<float>(ForwardAppearanceSingleEval(
+            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_));
         State.PrevPos[0] = 0.0f;
         State.PrevPos[1] = 0.0f;
         State.PrevPos[2] = 0.0f;
-        float Basis[12];
-        ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
-        ComposeTransform(Basis, Camera->GetOrientation(), NodeWorldXform_);
-        std::memcpy(State.Xform, Basis, sizeof(Basis));
+        // Only the original crossed strips use this basis. Camera ribbons build
+        // their own frame after collecting the points, as do volume beams.
+        if (!VolumePoints)
+        {
+            ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
+            ComposeTransform(State.Xform, Camera->GetOrientation(), NodeWorldXform_);
+        }
 
         const float* LeadPos = &Head->PosX;
         bool bTipNoCap = false;
@@ -4692,7 +4902,8 @@ namespace AlchemyImpl
                 float Rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
                 float V = 0.0f;
                 EvalRingParams(State, Head, &HalfWidth, Rgba, &V);
-                const unsigned long Diffuse = AlApplyRenderOpacity(PackRingColor(Rgba),Descriptor_->BlendInfo[0]);
+                const unsigned long Diffuse = WorkerBatch ? PackRingColor(Rgba) :
+                    AlApplyRenderOpacity(PackRingColor(Rgba), Descriptor_->BlendInfo[0]);
                 if (VolumePoints)
                 {
                     FRPVolumeBeamPoint point = {{Tip[0], Tip[1], Tip[2]}, HalfWidth, Diffuse, V};
@@ -4770,11 +4981,8 @@ namespace AlchemyImpl
                                           float* OutHalfWidth, float* OutRgba, float* OutV)
     {
         const float T = P->InvDuration * P->Age;
-        const float Scale = static_cast<float>(ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->EffectScaleRamp, State.Node->AppearanceOuterTime_,
-            State.Node->LodInput_));
         const float SizeScale = static_cast<float>(ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->PrimarySizeRamp, State.Node->AppearanceOuterTime_, T) * Scale);
+            State.Node->Descriptor_->PrimarySizeRamp, State.Node->AppearanceOuterTime_, T) * State.EffectScale);
         *OutHalfWidth = static_cast<float>((ForwardAppearanceSingleEval(
             State.Node->Descriptor_->TexFrameRamp, State.Node->AppearanceOuterTime_, T) * SizeScale) * 0.5);
         const float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
@@ -4799,21 +5007,24 @@ namespace AlchemyImpl
     // The callers' packing of FUN_06205f00's {R, G, B, A} (0x06205a62..0x06205ac8, and
     // inline in FUN_06206020): ftol(A * 255), then for R, G, B in turn `<< 8 | ftol(x *
     // 255) & 0xff`. Alpha is not masked; its high bits shift out.
-    #pragma optimize("", off)
-    #pragma float_control(except, on, push)
-    __declspec(noinline) unsigned long FLBeamAppearance::PackRingColor(const float* Rgba)
+    // Keep x87 multiplication at the current precision. A signed int cast
+    // truncates towards zero without changing the rounding mode for each byte.
+    static unsigned long BeamColourByte(float Channel)
     {
-        unsigned long Packed = static_cast<unsigned long>(ConvertAlchemyFpuInteger(static_cast<double>(Rgba[3]) * 255.0f));
-        Packed = (Packed << 8) |
-                 (static_cast<unsigned long>(ConvertAlchemyFpuInteger(static_cast<double>(Rgba[0]) * 255.0f)) & 0xffu);
-        Packed = (Packed << 8) |
-                 (static_cast<unsigned long>(ConvertAlchemyFpuInteger(static_cast<double>(Rgba[1]) * 255.0f)) & 0xffu);
-        Packed = (Packed << 8) |
-                 (static_cast<unsigned long>(ConvertAlchemyFpuInteger(static_cast<double>(Rgba[2]) * 255.0f)) & 0xffu);
-        return Packed;
+        const double Scaled = static_cast<double>(Channel) * 255.0;
+        if (Scaled >= -2147483648.0 && Scaled < 2147483648.0)
+            return static_cast<unsigned long>(static_cast<int>(Scaled)) & 0xffu;
+        return static_cast<unsigned long>(ConvertAlchemyFpuInteger(Scaled)) & 0xffu;
     }
-    #pragma float_control(pop)
-    #pragma optimize("", on)
+
+    unsigned long FLBeamAppearance::PackRingColor(const float* Rgba)
+    {
+        const unsigned long Alpha = BeamColourByte(Rgba[3]);
+        const unsigned long Red = BeamColourByte(Rgba[0]);
+        const unsigned long Green = BeamColourByte(Rgba[1]);
+        const unsigned long Blue = BeamColourByte(Rgba[2]);
+        return (Alpha << 24) | (Red << 16) | (Green << 8) | Blue;
+    }
 
     // FUN_06206020, __thiscall on the ring state, RET 8 (P, Pos) (listing
     // 0x06206020-0x0620683e):
@@ -4834,11 +5045,8 @@ namespace AlchemyImpl
                                     const float* Pos)
     {
         const float T = P->InvDuration * P->Age;
-        const float Scale = static_cast<float>(ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->EffectScaleRamp, State.Node->AppearanceOuterTime_,
-            State.Node->LodInput_));
         const float SizeScale = static_cast<float>(ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->PrimarySizeRamp, State.Node->AppearanceOuterTime_, T) * Scale);
+            State.Node->Descriptor_->PrimarySizeRamp, State.Node->AppearanceOuterTime_, T) * State.EffectScale);
         const float HalfWidth = static_cast<float>((ForwardAppearanceSingleEval(
             State.Node->Descriptor_->TexFrameRamp, State.Node->AppearanceOuterTime_, T) * SizeScale) * 0.5f);
         const float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
@@ -4852,7 +5060,8 @@ namespace AlchemyImpl
         const float* const VWord = ((State.Counter & 1) == (Node->bRibbonParity_ ? 1 : 0))
             ? &Node->Texture_.Frame[2] : &Node->Texture_.Frame[4];
         std::memcpy(&V, VWord, sizeof(float));
-        const unsigned long Diffuse = AlApplyRenderOpacity(PackRingColor(Rgba),Descriptor_->BlendInfo[0]);
+        const unsigned long Diffuse = WorkerBatch ? PackRingColor(Rgba) :
+                    AlApplyRenderOpacity(PackRingColor(Rgba), Descriptor_->BlendInfo[0]);
 
         if (State.VolumePoints)
         {
@@ -5391,6 +5600,7 @@ namespace AlchemyImpl
     // an item only after the factory handed one out). Returns 0.
     GENRESULT DACOM_API FxMeshAppearance::DrawOrEnqueue()
     {
+        if (CameraRibbons.Count) FlushCameraRibbons();
         FPooledParticle* Item = InstanceListHead_;
         while (Item != nullptr)
         {

@@ -7,6 +7,8 @@ inline unsigned NomadEnergyProfile(const char* Material, const char* Texture)
 {
     if (!Material || !Texture) return RPSurfaceAuto;
     auto eq = [](const char* a, const char* b) { return !_stricmp(a,b); };
+    if (eq(Material,"lair_super_energy") && eq(Texture,"toroid3.tga"))
+        return RPSurfaceLairColumn;
     if ((eq(Material,"lair_rock_mbrn_2side") && eq(Texture,"lair_rock_membrane.tga")) ||
         (eq(Material,"lair_rckint_mem_2side") && eq(Texture,"lair_rckint_membrane.tgalair_op.tga")))
         return RPSurfaceLairMembrane;

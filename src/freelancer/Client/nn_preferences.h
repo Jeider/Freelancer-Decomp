@@ -248,7 +248,8 @@ public:
     std::vector<FPrefOption> MiscOptions;
     std::vector<FPrefMiscRow> MiscRows;
     std::vector<WinControl*> MiscWidgets;
-    static constexpr int MiscVisibleRows = NativeSubtitles::SettingCount + 2;
+    static constexpr int MiscVisibleRows = 13;
+    static_assert(MiscVisibleRows >= NativeSubtitles::SettingCount + 2);
     static constexpr int MiscTabCount = 3;
     FPrefMiscCell MiscCells[MiscVisibleRows];
     int MiscTop = 0;

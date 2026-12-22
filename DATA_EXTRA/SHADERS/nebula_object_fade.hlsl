@@ -5,7 +5,10 @@ sampler2D SceneDepth : register(s2);
 float4 Projection : register(c0); // z scale, z offset, distance fade enabled, unused
 float4 ViewRay : register(c1); // UV to view-plane scale and offset
 float4 FogRange : register(c2); // start, inverse interval, local weight
+float4 InteriorFog : register(c3); // fog near, inverse span, interior weight
+float4 EnclosingWall : register(c4); // view-space centre, radius squared or zero
 #include "object_fog_visibility.hlsli"
+#include "nebula_wall.hlsli"
 struct Pixel { float4 Position : POSITION0; float2 Uv : TEXCOORD0; };
 Pixel VSMain(float3 Position : POSITION0,float2 Uv : TEXCOORD0)
 {
@@ -27,8 +30,14 @@ float4 PSMain(Pixel In) : COLOR0
         float2 XY=In.Uv*ViewRay.xy+ViewRay.zw;
         float Z=-Projection.y/max(Projection.x-DeviceDepth,1e-7);
         float Distance=Z*sqrt(1+dot(XY,XY));
+        if(EnclosingWall.w>0)
+            Distance=max(0,Distance-NebulaWallExit(float2(XY.x,-XY.y),EnclosingWall));
         float T=saturate((Distance-FogRange.x)*FogRange.y);
         float Veil=FogRange.z*T*T*(3-2*T);
+        // The exterior weight already includes (1 - interior weight).
+        // Match the interior's linear fog in view Z, including off-axis walls.
+        float Fog=(Z-InteriorFog.x)*InteriorFog.y;
+        Veil+=InteriorFog.z*smoothstep(0.75,1.0,Fog);
         Fade+=Veil*(1-Fade);
     }
     return float4(tex2D(Background,In.Uv).rgb,Fade);

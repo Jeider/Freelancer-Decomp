@@ -79,17 +79,6 @@ namespace
 
     // The accumulator. Retail's vertex buffer is .data 0x006168b8 with a 0x18 stride, and the
     // index buffer is .data 0x0065e8b8, sixteen bits per entry.
-    struct FWin3DVertex
-    {
-        float         X;
-        float         Y;
-        float         Z;
-        unsigned long Diffuse;
-        float         U;
-        float         V;
-    };
-    static_assert(sizeof(FWin3DVertex) == 0x18, "the FVF 0x142 vertex is 24 bytes");
-
     FWin3DVertex   G_Vertices[kMaxVertices];
     unsigned short G_Indices[kMaxIndices];
 
@@ -855,6 +844,11 @@ void Win3DOnPresentFrame()
 
 void Win3DEnd()
 {
+    Win3DEndQuads(nullptr);
+}
+
+void Win3DEndQuads(IWin3DQuadPass* Pass)
+{
     IRenderPipeline* const Pipe = GetPipeline();
 
     // 0x004216ac: clipping goes on before anything else, and stays on -- nothing turns it back
@@ -937,6 +931,9 @@ void Win3DEnd()
             unsigned Usable = static_cast<unsigned>(G_IndexCount);
             if (Usable > kMaxQuadIndices)
                 Usable = kMaxQuadIndices;
+            if (Pass && !G_bBufferLocked && Usable == VertexCount && Usable % 4 == 0 &&
+                Pass->Draw(G_Vertices, Usable, G_BoundTexture))
+                break;
 
             static unsigned short QuadIndices[(kMaxQuadIndices / 4) * 6];
             unsigned Out = 0;

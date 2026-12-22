@@ -6,7 +6,6 @@ FRPExProgram* G_JumpPrototype=nullptr;
 FRPExProgram* G_JumpPrototypeTransition=nullptr;
 FRPExTexture* G_JumpPrototypeNoise=nullptr;
 bool G_JumpPrototypeTried=false;
-std::vector<std::uint32_t> G_JumpPrototypeNoiseData;
 bool JumpPrototypeEnabled(FGateTunnel const* T) {
     return T && T->bHyperspaceClouds && NomadConfigInt("Render","jump_travel_prototype",0)!=0;
 }
@@ -17,12 +16,8 @@ void PrepareJumpPrototype() {
     auto* Ex=RenderEx::GetPipelineEx();
     if(Ex->CreateExProgram(RenderEx::GetExtraData(),"SHADERS\\jump_travel_prototype.hlsl","VSMain","PSMain",&G_JumpPrototype)!=GR_OK)return;
     if(Ex->CreateExProgram(RenderEx::GetExtraData(),"SHADERS\\jump_travel_prototype.hlsl","VSMain","PSTransition",&G_JumpPrototypeTransition)!=GR_OK)return;
-    if(G_JumpPrototypeNoiseData.empty()) {
-        G_JumpPrototypeNoiseData.resize(TradeLaneNoiseSize*TradeLaneNoiseSize*TradeLaneNoiseSize);
-        BuildTradeLaneNoise(G_JumpPrototypeNoiseData.data());
-    }
     Ex->CreateExVolumeTexture(TradeLaneNoiseSize,TradeLaneNoiseSize,TradeLaneNoiseSize,
-        RPExFormatA8R8G8B8,G_JumpPrototypeNoiseData.data(),&G_JumpPrototypeNoise);
+        RPExFormatA8R8G8B8,TradeLaneNoiseTexels().data(),&G_JumpPrototypeNoise);
 }
 bool JumpPrototypeReady(FGateTunnel const* T) {
     return JumpPrototypeEnabled(T)&&G_JumpPrototype&&G_JumpPrototypeTransition&&G_JumpPrototypeNoise;

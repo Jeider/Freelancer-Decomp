@@ -109,18 +109,30 @@ int main(int argc,char** argv) {
     assert(CargoRoute::save(runtime.saved,text) && CargoRoute::load(text,restored));
     std::puts("PASS: dispatch, permission and capture at 12 real terminal hardpoints.");
 
-    // Run the exported five-stop definition, with the terminal animation and a save at every stop.
+    // Matilda receives the final Bismarck pod before releasing its own shipment.
     runtime.saved={};runtime.boxes.clear();
     auto& supply=runtime.saved;
     assert(supply.begin(runtime.config.route,8));
+    runtime.history.start(runtime.config);
     assert(supply.capacity==8 && supply.boxes.size()==16 && supply.reward==80000);
     supply.accepted=true;
-    unsigned const counts[]={8,3,5,8,8};
-    for(unsigned stage=0;stage<5;++stage) {
+    using CargoRoute::Operation;
+    struct Step {char const* terminal;Operation operation;unsigned count;};
+    Step const expected[]={
+        {"bismarck",Operation::Pickup,8},
+        {"bielefeld",Operation::Deliver,3},
+        {"leipzig",Operation::Deliver,4},
+        {"matilda",Operation::Deliver,1},
+        {"matilda",Operation::Pickup,8},
+        {"mannheim",Operation::Deliver,8},
+    };
+    assert(supply.stages.size()==std::size(expected));
+    for(unsigned stage=0;stage<std::size(expected);++stage) {
         auto const* step=supply.current();
+        assert(step && step->terminal==expected[stage].terminal && step->operation==expected[stage].operation);
         auto const* stop=runtime.config.port(step->terminal);
         assert(stop && supply.openService(stop->nickname,"train") && supply.grant(step->operation));
-        assert(supply.remaining(step->operation)==counts[stage]);
+        assert(supply.remaining(step->operation)==expected[stage].count);
         unsigned slot=0;
         for(auto& box:supply.boxes) {
             if(step->operation==CargoRoute::Operation::Pickup) {
@@ -139,11 +151,19 @@ int main(int argc,char** argv) {
                 if(stage==1) {
                     if(box.id!=3 && box.id!=5 && box.id!=7 && box.id!=8)continue;
                 } else if(box.destination!=stop->nickname)continue;
-                assert(supply.release(box.id) && routeTerminalPath(*stop,slot,path));
+                assert(supply.release(box.id));
+                V entry;
+                if(stop->nickname=="matilda") {
+                    assert(box.commodity=="comm_basic_consumer" && !supply.grant(Operation::Pickup));
+                    entry=frame(terminal.pose).point({-18,-20,128});
+                } else {
+                    assert(routeTerminalPath(*stop,slot,path));
+                    entry=path.entry.p;
+                }
                 auto& load=cargo[slot];
                 box.system=stop->system;
                 runtime.boxes[box.id].watch(&load);
-                load.pose=native(T{M{},path.entry.p-(v(load.low)+v(load.high))*.5});
+                load.pose=native(T{M{},entry-(v(load.low)+v(load.high))*.5});
                 TractorMagnet::held=&load;
                 if(stage==1 && box.id==8) {
                     assert(box.commodity=="comm_basic_weapons");
@@ -153,23 +173,47 @@ int main(int argc,char** argv) {
                     assert(supply.startMount(box.id,"wagon","HpCargo08") && supply.finishMount(box.id));
                     continue;
                 }
+                allowDelivery=false;
+                assert(!routeIntake(&player,packet) && TractorMagnet::held==&load);
+                allowDelivery=true;
                 assert(routeIntake(&player,packet) && !TractorMagnet::held);
                 assert(box.destination==stop->nickname);
             }
             ++slot;
         }
-        assert(slot==counts[stage]);
+        assert(slot==expected[stage].count);
+        if(step->operation==Operation::Deliver)assert(!supply.advance());
         if(stage==1) {
             assert(supply.find(1)->destination=="leipzig" && supply.find(2)->destination=="leipzig");
             assert(supply.find(5)->destination=="bielefeld" && supply.find(7)->destination=="bielefeld");
+            allowDelivery=false;
+            assert(runtime.history.trips.back().shipments.empty());
         }
         CargoRouteAnimate(10);
+        allowDelivery=true;
+        if(stage==1) {
+            auto const& delivered=runtime.history.trips.back().shipments;
+            assert(delivered.size()==3);
+            for(auto const& event:delivered)assert(event.destination.object==stop->object);
+        }
         assert(supply.advance());
-        supply.closeService();
-        assert(CargoRoute::save(supply,text) && CargoRoute::load(text,supply));
+        if(stage!=3)supply.closeService();
+        assert(CargoRoute::saveSnapshot(supply,runtime.history,text));
+        assert(CargoRoute::loadSnapshot(text,supply,runtime.history));
+        if(stage==3) {
+            assert(supply.serviceActive && supply.terminal=="matilda");
+            assert(!supply.deliveryGranted && !supply.pickupGranted && !supply.grant(Operation::Deliver));
+            assert(supply.remaining(Operation::Pickup)==8);
+            auto const& delivered=runtime.history.trips.back().shipments;
+            assert(delivered.size()==8 && delivered.back().stage==stage);
+            assert(delivered.back().destination.object==stop->object);
+            assert(supply.find(delivered.back().box)->location==CargoRoute::Location::Delivered);
+        }
     }
     assert(supply.outcome==CargoRoute::Outcome::Complete && !supply.advance());
-    std::puts("PASS: generated supply route, 8/3/5/8/8, receipt animations and save at every stop.");
+    assert(runtime.history.trips.back().shipments.size()==16);
+    runtime.history.trips.clear();
+    std::puts("PASS: supply route 8/3/4/1/8/8, intake animations, Matilda handoff and journal reload at every stage.");
 
     // Play the local contract in six pairs to cover every receiving bay.
     CargoRoute::Config local;

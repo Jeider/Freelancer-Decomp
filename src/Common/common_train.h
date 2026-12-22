@@ -2,7 +2,7 @@
 #include "common_exports.h"
 struct CObject;
 struct EngineObject;
-struct Vector;
+class Vector;
 class IVP_Real_Object;
 namespace PhySys {struct CreateParms;}
 namespace CmnTrain {
@@ -30,6 +30,7 @@ COMMON_API void SetCouplable(unsigned objectId, bool enabled);
 COMMON_API bool RestoreCoupling(CObject* locomotive, CObject* trailer);
 COMMON_API void Sync(CObject* object);
 bool Bounds(CObject const* object, float& radius, Vector& center);
+bool WithinHullRange(CObject const* head, Vector const& position, float range);
 float SteeringRadius(CObject const* object, float fallback);
 bool IsWagon(CObject const* object);
 void ChildParms(CObject* object, PhySys::CreateParms& parms);

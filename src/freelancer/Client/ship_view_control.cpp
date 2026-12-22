@@ -14,6 +14,7 @@
 #include "equip_visual_set.h"  // FEquipVisualSet (FUN_00457d60 .. FUN_004582c0)
 #include "globals.h"           // GetClientFrameTimeCapped (FUN_0042d680)
 #include "hud_element_list.h"  // HudMatrixRotationY / RotateRows12 / RotateRows01
+#include "hud_interface_ids.h"
 #include "hud_target.h"        // FHudInstanceBounds, HudInverseTransformPoint
 #include "nn_ui_pulse.h"       // G_HudChromeColorRgba (DAT_00679bb4)
 #if defined(FREELANCER_ADOXA) || defined(FREELANCER_EQUIPMENT_SLOTS)
@@ -35,6 +36,7 @@
 #include "common_csys.h"       // Acquire3DMathEngine (FUN_005b73e0)
 #include "common_goods.h"
 #include "common_ini.h"
+#include "common_misc.h"
 #include "dacom.h"
 #include "DALib.h"
 #include "engine/engbase.h"
@@ -666,6 +668,11 @@ void ShipViewControl::SetPosition(float const* NewPosition)
 {
     // Slot 5 is LAB_004b5020, Win3D's own copy of three dwords -- not WinControl's FUN_005a0880.
     Win3D::SetPosition(NewPosition);
+    if (WingFolded && WingExtended)
+    {
+        WingFolded->SetPosition(NewPosition);
+        WingExtended->SetPosition(NewPosition);
+    }
 }
 
 #ifdef FREELANCER_FLPLUSPLUS
@@ -712,7 +719,9 @@ void ShipViewControl::UpdateRetail()
 void ShipViewControl::Update()
 #endif
 {
-    // LAB_00584740 -- no base Update call.
+    // Retail has no child controls here. Update the optional preview buttons.
+    if (WingFolded && WingExtended)
+        Win3D::Update();
     if (ClientMeshHolderHasInstance(&ShipHolder)) // FUN_00420d60
     {
         // 0x0058475f..0x005847a8: rotate while any rot_speed component squared is non-zero
@@ -1281,6 +1290,67 @@ bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool 
     return Instance != -1;
 }
 
+void ShipViewControl::CreateWingButtons()
+{
+    // Both windows share the header. Keep the buttons on the ship name row,
+    // above the viewport and inside the top right corner of the frame.
+    float const Left[3] = {ViewOffset[0] + 0.114f, 0.295f, ViewOffset[2]};
+    float const Right[3] = {ViewOffset[0] + 0.154f, 0.295f, ViewOffset[2]};
+    float const Half[3] = {0.017f, 0.017f, 0.0f};
+    WingFolded = CreateButtonControl("PreviewWingsFolded", "Interface\\HUD\\HUD_target_view1.3db",
+        nullptr, "ui_item_select", nullptr, Left, nullptr, Half, 0, 1, 0, 0, HudIds::PreviewWingsFolded, 0, 0);
+    WingExtended = CreateButtonControl("PreviewWingsExtended", "Interface\\HUD\\HUD_target_view2.3db",
+        nullptr, "ui_item_select", nullptr, Right, nullptr, Half, 0, 1, 0, 0, HudIds::PreviewWingsExtended, 0, 0);
+    if (WingFolded) WingFolded->SetProperty(1, 1, 0);
+    if (WingExtended) WingExtended->SetProperty(1, 1, 0);
+}
+
+void ShipViewControl::LoadWingPoses(char const* Path)
+{
+    // A cached engine archetype gives the view a fresh instance but no script.
+    // The holder owns this copy and closes it when the preview changes.
+    if (ShipHolder.AnimOrArchIndex == -1 && DALib::Anim && ClientMeshHolderHasInstance(&ShipHolder))
+    {
+        IFileSystem* Filesys = nullptr;
+        DAEngine_create_filesystem(Path, &Filesys, nullptr);
+        if (Filesys)
+        {
+            ShipHolder.AnimOrArchIndex = reinterpret_cast<long>(DALib::Anim->OpenScript(Filesys));
+            DAEngine_release_filesystem(&Filesys);
+        }
+    }
+
+    bool const Hide = !SetWingPose(false);
+    WingFolded->SetProperty(1, Hide, 0);
+    WingExtended->SetProperty(1, Hide, 0);
+}
+
+bool ShipViewControl::SetWingPose(bool Extended)
+{
+    if (!DALib::Anim || !ClientMeshHolderHasInstance(&ShipHolder) || ShipHolder.AnimOrArchIndex == -1)
+        return false;
+
+    // Bind only to this preview. Sc_launch extend runs from the dock pose to the flight pose.
+    unsigned long const Playback = DALib::Anim->PlayScript(reinterpret_cast<void*>(ShipHolder.AnimOrArchIndex),
+        ShipHolder.EngineInstance, "Sc_launch extend", nullptr, nullptr);
+    if (Playback == ~0ul)
+        return false;
+
+    // -1 samples each channel's last key. A zero-time step writes the pose to
+    // the preview's joints without advancing any other instance or registering in AnimDB.
+    unsigned long const Result = DALib::Anim->EvalPlayback(Playback, 0, Extended ? -1.0f : 0.0f,
+        1.0f, nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+    if (Result != ~0ul)
+        DALib::Anim->MixerWalk(reinterpret_cast<unsigned long>(ShipHolder.EngineInstance), 0.0f);
+    DALib::Anim->DestroyScript(AsOpaqueDword(Playback));
+    if (Result == ~0ul)
+        return false;
+    ClientMeshHolderUpdate(&ShipHolder);
+    WingFolded->SetProperty(0xc, !Extended, 0);
+    WingExtended->SetProperty(0xc, Extended, 0);
+    return true;
+}
+
 bool ShipViewControl::LoadShip(ID_String const* NewShipId, bool bFixedDistance, bool bDpConnect)
 {
     // FUN_00585a90 (RET 0xc).
@@ -1296,6 +1366,8 @@ bool ShipViewControl::LoadShip(ID_String const* NewShipId, bool bFixedDistance, 
     LoadMesh(Ship->DaArchetype.Value, 0, bFixedDistance, bDpConnect);
     for (int Index = 0; Index < EntryCount; ++Index)
         Archetype::ReleaseMaterialEntrySlot(&Entries[Index]);
+    if (WingFolded && WingExtended)
+        LoadWingPoses(Ship->DaArchetype.Value);
     return true;
 }
 
@@ -1609,6 +1681,12 @@ void ShipViewControl::ComputeScreenRect(float const* Where, bool bSetCamera)
 intptr_t ShipViewControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 {
     // LAB_005864c0 (RET 0xc).
+    if (Msg == 0x26 && WingFolded && WingExtended)
+    {
+        auto* const Sender = reinterpret_cast<WinControl*>(A);
+        if (Sender == WingFolded || Sender == WingExtended)
+            return SetWingPose(Sender == WingExtended);
+    }
     if (Msg == 0x19)
     {
         // 0x005864e6: CMP WORD [A],0 -- bit 3 = (low word of A != 0).

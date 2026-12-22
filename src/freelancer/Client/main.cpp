@@ -18,6 +18,7 @@
 #include "language_fonts.h"
 #endif
 #include "story_language.h"
+#include "original_game.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "client_frame_tick.h"
 #include "port_crash_dump.h" // Nomad Legacy Engine crash dumps, also in production
@@ -756,6 +757,25 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         char Folder[MAX_PATH];
         _makepath(Folder, Drive, Dir, nullptr, nullptr);
         SetCurrentDirectoryA(Folder);
+
+        // Check before the retail DATA probe can hand control to FLServer.
+        int const OriginalError = OriginalGameError();
+        if (OriginalError)
+        {
+#ifdef FREELANCER_LANGUAGE
+            wchar_t Language[LOCALE_NAME_MAX_LENGTH];
+            if (MultiByteToWideChar(CP_UTF8, 0, NomadLegacyLanguage(), -1, Language, ARRAYSIZE(Language)) && *Language)
+            {
+                LCID const Locale = LocaleNameToLCID(Language, 0);
+                if (Locale)
+                    SetThreadUILanguage(LANGIDFROMLCID(Locale));
+            }
+#endif
+            wchar_t Message[512] = {};
+            LoadStringW(instance, OriginalError, Message, ARRAYSIZE(Message));
+            MessageBoxW(nullptr, Message, L"Freelancer", MB_OK | MB_ICONWARNING);
+            return 1;
+        }
 
         // Retail probes ..\DATA after the chdir above (DebugASan runs from binasan\, a sibling of bin\).
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", 0) != 0)

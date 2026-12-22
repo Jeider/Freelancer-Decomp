@@ -12,6 +12,7 @@
 #include "base_neural_render.h"
 #endif
 #include "hud_tilt.h"
+#include "hud_vulnerable.h"
 #include "render_ex.h"
 #include "graphics_settings.h"
 #include "color_grade_preferences.h"
@@ -21,6 +22,9 @@
 #include "field_dust.h"
 #include "gate_tunnel.h"
 #include "tradelane_visual.h"
+#include "energy_shield.h"
+#include "effect_surface.h"
+#include "nebula_exterior.h"
 #include "jumphole_visual.h"
 #include "black_hole_visual.h"
 #include "jumpgate_visual.h"
@@ -414,6 +418,7 @@ void RenderEx::Shutdown()
 #ifdef FREELANCER_DLSS5
     BaseNeural::Stop();
 #endif
+    VulnerableTargetingShutdown();
     HudTilt::Shutdown();
     EngineHeatVisualShutdown();
     CloakVisualShutdown();
@@ -422,6 +427,9 @@ void RenderEx::Shutdown()
     BlackHoleVisualRenderShutdown();
     JumpGateVisualRenderShutdown();
     TradeLaneVisualRenderShutdown();
+    EnergyShield::Shutdown();
+    EffectSurface::Shutdown();
+    NebulaExterior::Shutdown();
     GateTunnelRenderShutdown();
     NebulaVolume::Shutdown();
     SpaceHazeShutdown();

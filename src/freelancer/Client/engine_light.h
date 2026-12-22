@@ -456,6 +456,10 @@ class INI_Reader;
 // EngineLightReadValue, then vtable slot 1 (enable). Retail caller: the [LightSource] branch of
 // the system loader at 00553db4.
 void GameLightLoad(FGameLight* Light, INI_Reader* Reader);
+#ifdef FREELANCER_RP9
+// A named system light whose direction is computed from its position.
+FEngineLight const* GameLightFindDirectional(char const* Nickname);
+#endif
 
 // FUN_005379b0 — if Anim.Keys is set: hand the keys back to Def->KeyBuffers (when Def is set),
 // then vtable slot 2 (disable), RefCount--, and the deleting destructor (slot 0) at <= 0.

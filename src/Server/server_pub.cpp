@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "server_action_stats.h"
+#include "../include/hud_session_flags.h"
 #include "campaign_control.h"
 #include "common_cequip.h"
 #include "../include/common_server.h"
@@ -1910,7 +1911,7 @@ bool __cdecl PlayerData_SerializeToFile(PlayerSlot& Player, char const* FileName
 
     // .text:06d4de9b .. .text:06d4deb1 -- `interface`, "%s = %u\n" from +0x39C.
     // This key was missing from the port entirely.
-    fprintf(Out, "%s = %u\n", "interface", Player.interface_state & 0xfu);
+    fprintf(Out, "%s = %u\n", "interface", HudSession::SaveFlags(Player.interface_state));
     ServerActionStats::Save(Out, SavedActionCounters);
     for (auto const& cooldown : SavedCloakCooldowns)
         if (cooldown.second > 0) fprintf(Out, "cloak_cooldown = %u, %.9g\n", cooldown.first, cooldown.second);
@@ -2084,7 +2085,7 @@ bool __cdecl PlayerData_SerializeToFile(PlayerSlot& Player, char const* FileName
             Record.Voice.Length = static_cast<unsigned>(VoiceLen);         // .text:06d4e6ee
         }
         Server_CopyCostumeCounted(Record.BaseCostume, Player.costume);     // .text:06d4e6f6
-        Record.Interface = Player.interface_state & 0xfu;                         // .text:06d4e74a
+        Record.Interface = HudSession::SaveFlags(Player.interface_state);         // .text:06d4e74a
         Record.ActionCounters = SavedActionCounters;
         Record.CloakCooldowns = SavedCloakCooldowns;
 

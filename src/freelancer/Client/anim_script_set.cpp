@@ -102,6 +102,37 @@ int FAnimScriptSet::Find(char const* Name) const
     return -1;
 }
 
+int FAnimScriptSet::FindWingMotion(bool& FoldForward) const
+{
+    int Index = Find("Sc_extend wing");
+    FoldForward = Index >= 0 && Durations[Index] > 0.0f;
+    if (FoldForward)
+        return Index;
+    Index = Find("Sc_launch extend");
+    return Index >= 0 && Durations[Index] > 0.0f ? Index : -1;
+}
+
+void FAnimScriptSet::SetWingPose(void* Root, bool Extended)
+{
+    bool FoldForward;
+    int const Index = FindWingMotion(FoldForward);
+    if (Index == -1)
+        return;
+    unsigned long const Playback = Play(Root, Index);
+    if (Playback == ~0ul)
+        return;
+
+    // Sample one endpoint, then leave the joints free for THN's own motions.
+    bool const FirstFrame = Extended == FoldForward;
+    if (DALib::Anim->EvalPlayback(Playback, FirstFrame ? 1 : 0, FirstFrame ? 0.0f : -1.0f,
+            1.0f, nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr) != ~0ul)
+    {
+        DALib::Anim->MixerWalk(reinterpret_cast<unsigned long>(Root), 0.0f);
+        DALib::Engine->UpdateInstance(Root, 0, nullptr);
+    }
+    DALib::Anim->DestroyScript(AsOpaqueDword(Playback));
+}
+
 int FAnimScriptSet::Load(unsigned long NewScript)
 {
     // FUN_00555bf0. 0x00555bfa..0x00555bfd: both handles take the argument.

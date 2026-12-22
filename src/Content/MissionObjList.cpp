@@ -304,6 +304,11 @@ void FObjListDelay::SetDelay(float Seconds)
     Op.DelaySeconds = Seconds;
 }
 
+bool FObjListAmbushDelay::Execute(FContentShipBase* Ship)
+{
+    return !Ship->bInCombat && FObjListDelay::Execute(Ship);
+}
+
 // FUN_06f27900 (the Delay body, ICF-folded).
 bool FObjListIdle::Execute(FContentShipBase* Ship)
 {

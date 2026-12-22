@@ -82,9 +82,12 @@ unsigned PartCacheBuildFromMesh(FPartCacheEntry* Entry, IMesh* Mesh, FTransform 
 // FUN_00406200 — call BuildFromMesh twice; store first return in Entry->IndexCount.
 void PartCacheBuildFromMeshTwice(FPartCacheEntry* Entry, IMesh* Mesh, FTransform const* Xform);
 
+// Optional ship-local transforms, keyed by the live instances used for damage and picking.
+using FPartPose = std::map<void*, FTransform>;
+
 // FUN_00405b10 — rebuild whole hierarchy cache for Instance with Tag color.
 // Returns true on success (TotalIndices <= 16000); false on invalid instance or overflow.
-bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag);
+bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag, FPartPose const* Pose = nullptr);
 
 // FUN_00405930 — mark part (and optional children) hidden.
 void PartCacheMarkHidden(FPartCache* Cache, void* Instance, bool bRecurseChildren);

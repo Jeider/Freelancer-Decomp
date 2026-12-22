@@ -1,4 +1,5 @@
 #include "common.hlsli"
+#include "rock_depth.hlsli"
 // Port-only far rocks: an asteroid field seen from afar as thousands of lit, textured rock impostors
 // (vs_3_0 + ps_3_0). Each rock is one camera-facing quad (6 vertices of a triangle list, see
 // far_rocks.cpp): the vertex shader builds the quad in view space, keeps it at least min_pixels
@@ -8,16 +9,15 @@
 // once per field on the CPU) plus the system ambient. The surface colour is the diffuse texture of
 // one of the field's dynamic asteroids (the rock carries one of up to four by its hash), sampled
 // through the bumped sphere normal with a per-rock turn and offset, times that asteroid's tint.
-// Solid silhouettes write depth with an alpha cutout; small or fading ones only blend. A rock beyond
-// the scene's far plane gets its clip depth clamped just in front of the cleared depth, so it
-// draws over the sky only.
+// Solid silhouettes write depth with an alpha cutout; small or fading ones only blend.
+// Exterior geometry beyond the scene's far plane has its own depth pass.
 
 // -- vertex constants
 float4 CamRel : register(c0);        // xyz camera - anchor (the vertex positions are relative to the anchor)
 float4 ViewRow[3] : register(c1);    // view rotation rows in world axes: right, up, back
 float4 Proj : register(c4);          // ScaleX, ScaleY, ProjA, ProjB
 float4 Remap : register(c5);         // viewport remap: Sx, Sy, Bx, By (the pass viewport is the whole target)
-float4 Lod : register(c6);           // far plane, pixels per unit at depth 1, min_pixels, 1 - 2^-22
+float4 Lod : register(c6);           // far plane, pixels per unit at depth 1, min_pixels, local fog clamp
 float4 Range : register(c7);         // start, 1 / start_fade, far_dist - far_fade, 1 / far_fade
 float4 RockPass : register(c8);      // x 0 solid / 1 soft, y solid_pixels
 float4 MeshFogCull : register(c9);  // near, end, enabled (local nebula mesh trial)
@@ -34,6 +34,7 @@ struct RockInterp
     float4 Position : POSITION0;
     float4 QFade : TEXCOORD0;    // xy: position in rock radii, z: radius in pixels, w: alpha
     float4 Info : TEXCOORD1;     // seed, texture index / 3, jitter, -
+    float3 ViewPosition : TEXCOORD2;
 };
 
 RockInterp VSMain(RockVertex In)
@@ -60,6 +61,7 @@ RockInterp VSMain(RockVertex In)
     Out.Position = float4(0.0, 0.0, -2.0, 1.0);
     Out.QFade = float4(0.0, 0.0, 0.0, 0.0);
     Out.Info = float4(0.0, 0.0, 0.0, 0.0);
+    Out.ViewPosition = V;
     // This pass's kind only: solid (at least solid_pixels and not fading: depth written) or
     // soft (smaller or fading).
     float Solid = PxRadius >= RockPass.y && Alpha >= 0.999 ? 1.0 : 0.0;
@@ -73,10 +75,9 @@ RockInterp VSMain(RockVertex In)
         float4 P;
         P.x = V.x * Proj.x;
         P.y = V.y * Proj.y;
-        P.z = Proj.z * Depth + Proj.w;
+        P.z = RockClipZ(Depth, Proj, Lod);
         P.w = Depth;
-        if (Depth > Lod.x)
-            P.z = P.w * Lod.w;
+        Out.ViewPosition = V;
         P.xy = P.xy * Remap.xy + Remap.zw * P.w;
         Out.Position = P;
         Out.QFade = float4(Corner * 1.2, PxRadius, Alpha);
@@ -208,8 +209,7 @@ MeshInterp VSMesh(MeshVertex In)
         float3 V = float3(dot(Rel, ViewRow[0].xyz), dot(Rel, ViewRow[1].xyz), dot(Rel, ViewRow[2].xyz));
         float D = -V.z;
         Out.ToEye = -V;
-        Out.Position = float4(V.x * Proj.x, V.y * Proj.y, Proj.z * D + Proj.w, D);
-        if (D > Lod.x) Out.Position.z = D * Lod.w;
+        Out.Position = float4(V.x * Proj.x, V.y * Proj.y, RockClipZ(D, Proj, Lod), D);
         Out.Position.xy = Out.Position.xy * Remap.xy + Remap.zw * D;
     }
     return Out;
@@ -227,6 +227,7 @@ float MeshCoverageThreshold(float2 Pixel)
 }
 float4 PSMesh(MeshInterp In, float2 Pixel : VPOS) : COLOR0
 {
+    ClipRock(-In.ToEye);
     float4 Sample = tex2D(RockTex0, In.Uv);
     float3 V = normalize(In.ToEye);
     float3 N = normalize(In.Normal);
@@ -296,6 +297,7 @@ float4 PSMesh(MeshInterp In, float2 Pixel : VPOS) : COLOR0
 
 float4 PSMain(RockInterp In) : COLOR0
 {
+    ClipRock(In.ViewPosition);
     float2 Q = In.QFade.xy;
     float PxRadius = In.QFade.z;
     float Seed = In.Info.x;

@@ -8,6 +8,7 @@
 #include "SystemConnections.h"
 #include "SystemInfo.h"
 #include <algorithm>
+#include <cstring>
 #include <iterator>
 
 // The board uses the navigator's planner without sending a best-path reply to the HUD.
@@ -187,6 +188,44 @@ class RouteMission final:public FMissionScript {
         Field_0x68.end_mad_lib();
         lastStage=unsigned(-1);
     }
+    void launchObjective(CargoRoute::Packet const& p) {
+        auto* player=GetOrCreatePlayer(PlayerId);
+        if(!player)return;
+        auto* front=player->Objectives.GetFront();
+        if(front && front->Ids==CargoRouteIds::LaunchIntoSpace)return;
+
+        // Same docked notification as a bar mission. Show the terminal on the
+        // map now, but let SpaceEnter plan the flight from the actual ship.
+        NnPath.Reset();
+        objectiveObject=0;
+        lastStage=unsigned(-1);
+        player->ClearObjectives();
+        auto* goal=static_cast<FNNObjectiveNavMarker*>(player->Objectives.Add(2,this));
+        if(!goal)return;
+        goal->bHidden=0;
+        goal->Ids=CargoRouteIds::LaunchIntoSpace;
+        goal->Objective.Type=0x10;
+        goal->Marker.Data[0]=p.objectiveSystem;
+        goal->Marker.Data[1]=0;
+        std::memcpy(&goal->Marker.Data[2],&p.objectivePosition,sizeof(Vector));
+        RenumberObjectives(PlayerId);
+    }
+    void updatePath(CargoRoute::Packet const& p) {
+        if(!p.objectiveSystem || !PlayerState || (lastStage==p.stage && objectiveObject==p.objective))return;
+        ActNnPath path(this);
+        path.SystemId=p.objectiveSystem;
+        path.Position=p.objectivePosition;
+        path.TravelIds=path.TargetIds=CargoRouteIds::Objective;
+        if(!path.Execute())return;
+        objectiveObject=p.objective;
+        lastStage=p.stage;
+        if(auto* player=GetOrCreatePlayer(PlayerId))player->ClearObjectives();
+    }
+    void updateObjective(CargoRoute::Packet const& p) {
+        if(!PlayerState || !p.objectiveSystem)return;
+        if(PlayerState->ShipObject)updatePath(p);
+        else if(!p.accepted && PlayerState->GetBaseRecord())launchObjective(p);
+    }
 public:
     bool BuildPathObjectives(FSystemInfo* system,std::list<FNnPathLeg>* legs,
                              FMissionObjectiveList* list,int firstIds,int legIds,int targetIds,
@@ -251,15 +290,24 @@ public:
         if(message==M::AbortMission && values && values[0]==PlayerId) {
             CargoRoute::Packet p;p.player=PlayerId;p.command=CargoRoute::Command::Abort;request(p);return;
         }
-        unsigned ship=0;pub::Player::GetShip(PlayerId,ship);
+        if(message==M::SpaceEnter && values && values[1]==PlayerId && !NnPath.bActive) {
+            // Install the path before OnSpaceEnter sends the player's objectives.
+            CargoRoute::Packet p;p.player=PlayerId;
+            if(request(p) && !p.outcome)updatePath(p);
+        }
         FMissionScript::HandleMissionMessage(message,data);
-        if(message!=M::Heartbeat || bPendingDestroy)return;
+        if((message!=M::MissionStart && message!=M::Heartbeat) || bPendingDestroy)return;
         CargoRoute::DispatchInfo info;
         CargoRoute::Packet p;p.player=PlayerId;
         p.buffer=reinterpret_cast<char*>(&info);
         p.bufferSize=sizeof(info);
         if(!request(p))return;
         updateBriefing(p);
+        if(message==M::MissionStart) {
+            if(!p.outcome)updateObjective(p);
+            return;
+        }
+        unsigned ship=0;pub::Player::GetShip(PlayerId,ship);
         if(p.outcome==1) {
             if(!p.paid && pub::Player::AdjustCash(PlayerId,p.reward)!=0)return;
             p.command=CargoRoute::Command::AcknowledgePayment;request(p);
@@ -286,15 +334,7 @@ public:
             auto cue=dispatcher.next(p,info,dt);
             if(cue!=CargoRoute::Cue::None)dispatcher.wait=dispatchMessage(PlayerId,ship,dispatcher,cue,&info);
         }
-        if(p.objectiveSystem && ship && (lastStage!=p.stage || objectiveObject!=p.objective)) {
-            ActNnPath path(this);path.SystemId=p.objectiveSystem;path.Position=p.objectivePosition;
-            path.TravelIds=path.TargetIds=CargoRouteIds::Objective;
-            if(path.Execute()) {
-                objectiveObject=p.objective;
-                lastStage=p.stage;
-                GetOrCreatePlayer(PlayerId)->ClearObjectives();
-            }
-        }
+        updateObjective(p);
     }
 };
 }
@@ -345,7 +385,13 @@ void CargoRouteOnPlayerSave(unsigned player,FILE* file) {
     std::vector<char> buffer(262144);
     CargoRoute::Packet p;p.player=player;p.command=CargoRoute::Command::Save;
     p.buffer=buffer.data();p.bufferSize=unsigned(buffer.size());
-    if(request(p))std::fwrite(buffer.data(),1,p.bytes,file);
+    bool ready=request(p);
+    if(!ready && p.bytes>=buffer.size()) {
+        buffer.resize(size_t(p.bytes)+1);
+        p.buffer=buffer.data();p.bufferSize=unsigned(buffer.size());
+        ready=request(p);
+    }
+    if(ready)std::fwrite(buffer.data(),1,p.bytes,file);
     else FDUMP(0x100001,"CargoRoute: refused invalid snapshot for player=%u",player);
 }
 void CargoRouteOnPlayerLoad(unsigned player,INI_Reader* reader) {
@@ -355,16 +401,17 @@ void CargoRouteOnPlayerLoad(unsigned player,INI_Reader* reader) {
         routePlayer=0;rejectedSave.clear();return;
     }
     reader->reset();
-    std::string contract,fleet;
+    std::string contract,fleet,history;
     while(reader->read_header()) {
         bool vehicle=reader->is_header("CargoFleet");
-        if(!vehicle && !reader->is_header("CargoRouteSave"))continue;
-        auto& section=vehicle?fleet:contract;
-        section+=vehicle?"[CargoFleet]\n":"[CargoRouteSave]\n";
+        bool journal=reader->is_header("CargoHistory");
+        if(!vehicle && !journal && !reader->is_header("CargoRouteSave"))continue;
+        auto& section=journal?history:(vehicle?fleet:contract);
+        section+=journal?"[CargoHistory]\n":(vehicle?"[CargoFleet]\n":"[CargoRouteSave]\n");
         while(reader->read_value()) {section+=reader->get_line_ptr();section+='\n';}
     }
     reader->reset();
-    std::string text=contract+fleet;
+    std::string text=contract+fleet+history;
     if(text.empty())return;
     CargoRoute::Packet p;p.player=player;p.command=CargoRoute::Command::Load;
     p.buffer=&text[0];p.bytes=unsigned(text.size());p.bufferSize=p.bytes;

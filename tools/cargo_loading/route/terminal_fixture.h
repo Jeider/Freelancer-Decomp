@@ -1,5 +1,6 @@
 #include "cargo_route_config.h"
 #include "cargo_route_save.h"
+#include "cargo_route_history.h"
 #include "cargo_loading_math.h"
 #include <cassert>
 #include <cstdio>
@@ -81,9 +82,13 @@ struct Runtime {
     bool critical=false;
     CargoRoute::Config config;
     CargoRoute::State saved;
+    CargoRoute::History history;
     std::map<unsigned,Watcher> boxes;
 } runtime;
 Runtime& routeRuntime() {return runtime;}
+CargoRoute::Catalog const& routeCatalog(){static CargoRoute::Catalog catalog;return catalog;}
+bool allowDelivery=true;
+bool routeFriendly(unsigned,CargoRoute::Port const&){return allowDelivery;}
 struct State {
     unsigned owner=0,system=0,vehicleArch=0;
     struct {void watch(CShip*) {}} player;

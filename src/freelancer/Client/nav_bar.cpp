@@ -31,6 +31,7 @@ static bool RpgLaunchAllowed()
 #include "gf_script_object.h"       // G_GfScriptManager (DAT_0066d2d0), FGfScriptSequence
 #include "globals.h"                // GetClientFrameTimeCapped (FUN_0042d680)
 #include "hud_command_dispatch.h"   // HudPostCommand (FUN_005763b0)
+#include "hud_interface_ids.h"
 #include "hud_maneuvers.h"          // FHudNamedValue, HudLookupNamedValue (FUN_004d9ca0)
 #include "hud_target.h"             // HudIsMousePickBlocked (FUN_0045a740)
 #include "input_manager.h"          // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
@@ -47,12 +48,14 @@ static bool RpgLaunchAllowed()
 #include "nn_modal.h"               // NnMainButtonOnModalOpen (FUN_0045a460), G_bNnScreenUp, NnFloatBits
 #include "nn_repair.h"              // NnRepair::PlayerNeedsRepair (FUN_004b4510)
 #include "nn_tooltip.h"             // NnToolTipHideGlobal (FUN_004be390)
+#include "player_spawn.h"
 #include "room_control.h"
 #include "win3d.h"                  // Win3DFindByName (FUN_0059da10), Win3DDeleteTree (FUN_0043d2a0)
 #include "win_factory.h"            // WINFACTORY, WinFactoryCreate (FUN_0059db20)
 
 #include "DALib.h"
 #include "common_archetype.h"       // Archetype::GetEquipment
+#include "launch_equipment.h"
 #include "common_csys.h"            // Csys, Acquire3DMathEngine (FUN_005b73e0)
 #include "common_goods.h"           // RoomData, RoomButtonInfo, BaseData, EquipDesc
 #include "common_id.h"              // CreateID, MakeLocationID
@@ -97,6 +100,10 @@ namespace
     unsigned const G_NavBarVoiceNoPower =
         CreateID("must_have_mounted_power_plant_to_launch");                                // DAT_00668814
     unsigned const G_NavBarVoiceNoScanner = CreateID("must_have_mounted_scanner_to_launch"); // DAT_00668810
+    unsigned const G_NavBarVoiceNoCloak = CreateID("must_have_mounted_cloak_to_launch");
+    unsigned const G_NavBarVoiceNoTractor = CreateID("must_have_mounted_tractor_to_launch");
+    constexpr unsigned IDS_LAUNCH_REQUIRES_CLOAK = 239489;
+    constexpr unsigned IDS_LAUNCH_REQUIRES_TRACTOR = 239490;
 
     // Where an opened service tab slides to (LAB_0043d630 / LAB_0043d650 / LAB_0043d670 /
     // LAB_0043d690).
@@ -256,7 +263,7 @@ namespace
             NnRolloverShowIdsGlobal(0x49f, NnFloatBits(0x41000000));
             return false;
         }
-        return true;
+        return CheckTractorAndCloakForLaunch();
     }
 
     // The service types FUN_004424f0 / OnButtonClicked close (their jump tables send 2, 3, 7
@@ -264,6 +271,23 @@ namespace
     bool IsServiceType(unsigned Type)
     {
         return Type == 2 || Type == 3 || Type == 7 || Type == 0xc || Type == 13;
+    }
+}
+
+bool CheckTractorAndCloakForLaunch()
+{
+    switch (LaunchEquipment::Missing(GetPlayerConnectionId(), GetPlayerEquipDescListRetail()))
+    {
+    case LaunchEquipment::Device::Tractor:
+        NnVoiceEnqueue(G_NavBarVoiceNoTractor, 0);
+        NnRolloverShowIdsGlobal(IDS_LAUNCH_REQUIRES_TRACTOR, 8.0f);
+        return false;
+    case LaunchEquipment::Device::Cloak:
+        NnVoiceEnqueue(G_NavBarVoiceNoCloak, 0);
+        NnRolloverShowIdsGlobal(IDS_LAUNCH_REQUIRES_CLOAK, 8.0f);
+        return false;
+    default:
+        return true;
     }
 }
 
@@ -373,6 +397,18 @@ bool NavBar::Create(Win3D* NewParent, void* Data)
 
     // 0x0043dfb8: the mesh an unconfigured button shows.
     DefaultMesh = "interface\\baseside\\unknown.3db";
+    // Keep repair, camera and dealer in their existing three slots. The wing
+    // control has its own one-button tab next to the camera.
+    WingTab = CreateStaticControl("EquipmentWingTab", kTabMeshes[0], TabPosition, nullptr,
+                                  HalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, Zero338);
+    float const WingHalf[3] = {0.018f, 0.018f, 0.0f};
+    WingButton = CreateButtonControl("EquipmentWingButton", "Interface\\HUD\\HUD_health_wing.3db",
+        nullptr, "ui_select_item", nullptr, Zero338, "", WingHalf, 0, 1, 0, 0,
+        HudIds::PreviewWingsExtended, 0, 0);
+    if (WingTab)
+        WingTab->SetProperty(1, 1, 0);
+    if (WingButton)
+        WingButton->SetProperty(1, 1, 0);
     return true;
 }
 
@@ -477,6 +513,7 @@ void NavBar::Refresh()
 
 void NavBar::LayoutTabs(bool bAnimate)
 {
+    bWingTabPlaced = false;
     // FUN_0043e210 (RET 4). 0x0043e219..0x0043e27b: the selected room button (+0x330 bit
     // 0x40). The first room button selected -> step -0.01 and stop; the selected one being the
     // last room button -> +0.01; otherwise 0 (reset at every room button). No selection ->
@@ -543,6 +580,7 @@ void NavBar::LayoutTabs(bool bAnimate)
     // (5 / 7 / 8) tabs remembered, enabled or not.
     FNavBarButton* DeskTab = nullptr;
     FNavBarButton* DealerTab = nullptr;
+    bool HasEquipmentDealer = false;
     for (It = Buttons.begin(); It != Buttons.end(); ++It)
     {
         FNavBarButton& Button = *It;
@@ -576,11 +614,42 @@ void NavBar::LayoutTabs(bool bAnimate)
             DeskTab = &Button;
         if (Button.Type == 5 || Button.Type == 7 || Button.Type == 8)
             DealerTab = &Button;
+        if (Button.Type == 8)
+            HasEquipmentDealer = true;
     }
 
     // 0x0043e489..0x0043e4a6: while sliding, the desk tab starts where the dealer tab sits.
     if (bAnimate && DeskTab != nullptr && DealerTab != nullptr)
         DeskTab->Control->SetProperty(6, reinterpret_cast<uintptr_t>(DealerTab->Position), 0);
+
+    if (WingButton && WingTab && HasEquipmentDealer)
+    {
+        bWingTabPlaced = true;
+        float const X = Base[0] + kTabOffsets[TabIndex][0] - 0.060f;
+        // The frame is absolute. Like RoomControlN, the button inherits the
+        // navbar's attachment and uses the selected room's local offset.
+        WingTab->SetOffset(X, TabPosition[1], TabPosition[2]);
+        WingButton->SetOffset(X, Base[1] - 0.065f, Base[2]);
+    }
+}
+
+FObjectShip* NavBar::EquipmentWingShip() const
+{
+    if (!bWingTabPlaced || bVirtualRoomPending || bFadingOut || bFadingIn)
+        return nullptr;
+
+    FRoomRuntime* const Room = CurrentRoomRuntime();
+    FObjectShip* const Ship = GfObjectShip();
+    if (!Room || !Ship || Ship->Owner != Room || !Ship->CanToggleWings())
+        return nullptr;
+
+    // A shared Deck keeps the same ship while the player switches services.
+    // An equipment shortcut on the landing screen does not enter Equipment.
+    if (!VirtualRoom.empty())
+        return _stricmp(VirtualRoom.c_str(), "Equipment") == 0 ? Ship : nullptr;
+
+    RoomData const* const Data = GetRoomRuntimeRoomData(Room);
+    return Data && _stricmp(Data->Nickname, "Equipment") == 0 ? Ship : nullptr;
 }
 
 void NavBar::LayoutRoomButtons()
@@ -698,6 +767,19 @@ void NavBar::Update()
             ++EnabledTabs;
     }
     ManeuverTab->SetProperty(1, (bShow && EnabledTabs != 0) ? 0 : 1, 0);
+    if (WingTab && WingButton)
+    {
+        FObjectShip* const Ship = bShow ? EquipmentWingShip() : nullptr;
+        bool const ShowWings = Ship != nullptr;
+        WingTab->SetProperty(1, !ShowWings, 0);
+        WingButton->SetProperty(1, !ShowWings, 0);
+        if (ShowWings)
+        {
+            bool const Extended = Ship->WingsExtended();
+            WingButton->SetProperty(0xc, Ship->WingsMoving(), 0);
+            WingButton->SetProperty(3, Extended ? HudIds::PreviewWingsFolded : HudIds::PreviewWingsExtended, 0);
+        }
+    }
     for (It = Buttons.begin(); It != Buttons.end(); ++It)
     {
 #ifdef FREELANCER_RPG_WORLD
@@ -890,6 +972,14 @@ intptr_t NavBar::SetProperty(int Msg, uintptr_t A, uintptr_t /*B*/)
     FRoomRuntime* const Room = CurrentRoomRuntime();
     if (Room != nullptr && RoomControlGetField1338(Room) != 0)
         return 1;
+
+    if (WingButton && A == reinterpret_cast<uintptr_t>(WingButton))
+    {
+        FObjectShip* const Ship = EquipmentWingShip();
+        if (Ship && (WingButton->Flags & kWin3DActive))
+            Ship->ToggleWings();
+        return 1;
+    }
 
     // 0x0043eee8..0x0043ef10: the button whose control was clicked; none -> 0.
     FNavBarButton* Button = nullptr;

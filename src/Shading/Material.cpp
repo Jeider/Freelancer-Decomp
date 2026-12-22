@@ -1888,13 +1888,14 @@ void FMaterial::BindDetailMapTables(void* Context)
 
 void FMaterial::BindBtDetailTables(void* Context)
 {
-    // FUN_06eb5100: +69 alone selects the optional second-stage body.
     BindMaterialAndContext(Pipeline, &DiffuseR, Context);
     ApplyDetailTable(Pipeline, GBindTable_06ed1484, false, 0);
     BindDetailTexture(Pipeline, TexBlocks[0], 0);
     ApplyDetailTable(Pipeline, GBindTable_06ed14a4, true, 0);
     unsigned long DisabledStage = 1;
-    if (bSecondaryTextureVerified)
+    // VerifyState checks device support. Some detailmap_ materials (prison
+    // skin) only supply Dt. A shader sampling an unbound Bt would black it out.
+    if (bSecondaryTextureVerified && TexCount > 1 && TexBlocks[1].Handle != 0)
     {
         BindDetailTexture(Pipeline, TexBlocks[1], 1);
         ApplyDetailTable(Pipeline, GBindTable_06ed14dc, true, 1);

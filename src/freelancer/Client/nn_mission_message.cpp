@@ -119,6 +119,14 @@ void NnMissionMessageShowScanNotice(unsigned ScannerId, unsigned GoodId)
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
+bool NnScreenHidesFlightHud()
+{
+    if (!G_bNnScreenUp) return false;
+    auto const* message = static_cast<NeuroNetMissionMessage const*>(G_NnMissionMessage);
+    return !message || message->Kind != kKindPopUp || !(message->Flags & kWin3DVisible) ||
+        NnMainButtonHasActivePanel();
+}
+
 void NnMissionMessagePopUp(FmtStr const* Title, FmtStr const* Text, unsigned Buttons)
 {
     // FUN_0048a380 (cdecl).

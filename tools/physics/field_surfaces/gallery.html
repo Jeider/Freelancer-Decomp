@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лёд и лава · Материалы астероидов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e5f1fc;background:#0e151f;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1450px,94%);margin:38px auto 80px}h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.04em;margin:4px 0}
+h2{font-size:26px;margin:0}p{color:#b4c6da;max-width:880px;margin:8px 0}
+small,figcaption,.model{font:13px/1.5 Consolas,monospace;color:#98b3ca}
+nav,header,.lights{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{margin:20px 0 30px}a,button{color:#c6e7ff}nav a,button{padding:7px 13px;border:1px solid #2e465d;border-radius:6px;text-decoration:none;background:#142130;font:inherit;cursor:pointer}
+nav a:hover,button:hover{border-color:#a6d6ef}nav a[href="#lava01_60"]{color:#ffb688}
+article{border-top:1px solid #344556;padding:25px 0 32px;scroll-margin:10px}
+header{justify-content:space-between;margin-bottom:12px}
+button[aria-pressed=true]{background:#ade4ff;color:#081522}
+.hot button[aria-pressed=true]{background:#ffbc83;color:#310f02}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+figure{margin:0;min-width:0;background:#080d17;border-radius:10px;overflow:hidden}
+figcaption{padding:14px 15px 0;color:#b1ccdf}img{display:block;width:100%;height:auto}
+.hot figure:last-child figcaption{color:#ffbc83}figure:nth-child(2) figcaption{color:#9fe0ff}
+.model{overflow-wrap:anywhere;margin-top:12px}summary{cursor:pointer;color:#a6d6ef}
+@media(max-width:720px){.grid{grid-template-columns:1fr}main{margin-top:20px}.lights{font-size:14px}}
+</style>
+<main>
+<small>FREELANCER &nbsp; / &nbsp; [FIELD] &nbsp; / &nbsp; D3D9 · SM3</small>
+<h1>Лёд и лава</h1>
+<p>Пробы на исходных моделях и текстурах. Слева упрощённый материал из MAT при постоянном свете. Для остальных кадров можно сменить освещение. Нажмите на изображение, чтобы открыть его в полном размере.</p>
+<nav id="links"></nav>
+<section id="gallery"></section>
+<details><summary>Как читать сравнение</summary>
+<p>В каждом ряду совпадают геометрия, ракурс и масштаб. Модели вписаны в кадр по отдельности. Для блока на сетке FL_MOD и для блока на исходной сетке взята одна текстура ice_block.tga. У кристаллов и шипов свой рисунок и три слоя трещин.</p>
+<p>В рядах лавы сравниваются исходная UV-развёртка и смешивание проекций вдоль трёх осей. Четыре кадра в тени показывают изменение яркости с шагом в полторы секунды. В игру материалы не подключены. Проверка не моделирует туман, дальность, освещение конкретной системы или постобработку.</p></details>
+</main>
+<script>
+const samples = __SAMPLES__;
+const links = document.getElementById('links');
+const gallery = document.getElementById('gallery');
+const lighting = [['day','Свет'],['rim','Контровой'],['night','Тень']];
+for (const row of samples) {
+    const hot = row.style === 'LAVA';
+    const article = document.createElement('article');
+    const link = document.createElement('a');
+    link.href = '#' + row.id;
+    link.textContent = row.title;
+    links.append(link);
+    article.id = row.id;
+    if (hot) article.className = 'hot';
+    const angles = hot ? lighting.concat([['time1','+1,5 с'],['time2','+3 с'],['time3','+4,5 с']]) : lighting;
+    const base = row.id === 'retail_block' ? 'Оригинал' : 'FL_MOD';
+    article.innerHTML = '<header><h2>'+row.title+'</h2><div class="lights"></div></header>'+
+        '<div class="grid"></div><div class="model">'+row.mat.material+' · '+row.triangles+
+        ' тр. &nbsp; / &nbsp; '+row.diffuse+' + '+row.map+'</div>';
+    const controls = article.querySelector('.lights');
+    const grid = article.querySelector('.grid');
+    for (let n=0;n<3;n++) {
+        const card = document.createElement('figure');
+        card.innerHTML = '<figcaption></figcaption><a target="_blank" rel="noopener"><img width="576" height="576"></a>';
+        grid.append(card);
+    }
+    function show(key) {
+        const frame = lighting.find(pair=>pair[0]===key) || ['time','Тень'];
+        const third = frame[0]==='day' ? 'rim' : 'day';
+        const presets = [[base+' · '+row.mat.Type+' · Свет','base'],
+            [(hot ? 'Штатная UV' : 'Проба')+' · '+frame[1],key],
+            hot ? ['Три оси · '+frame[1],'projected_'+key] :
+                  ['Проба · '+(third==='rim'?'Контровой':'Свет'),third]];
+        presets.forEach(([label, file],n)=>{
+            const card = grid.children[n];
+            const url = row.id+'_'+file+'.png';
+            card.querySelector('figcaption').textContent = label;
+            card.querySelector('a').href = url;
+            card.querySelector('img').alt = row.title+' · '+label;
+            card.querySelector('img').src = url;
+        });
+        for (const button of controls.children)
+            button.setAttribute('aria-pressed',String(button.value===key));
+    }
+    for (const [key,label] of angles) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.value = key;
+        button.onclick = ()=>show(key);
+        controls.append(button);
+    }
+    gallery.append(article);
+    show('day');
+}
+if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+</script>
+</html>

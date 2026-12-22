@@ -274,28 +274,34 @@ bool InitHud(WinControl* host)
         label->SetProperty(1,0,0);
         label->Flags&=~(kWin3DPickable|kWin3DActive);label->SetOffset(-.09f,.008f,0);
         label->SetProperty(0x33,reinterpret_cast<uintptr_t>(&white),1);
-        button->SetOffset(HudSkills::Right-.09f,
-            HudSkills::RowY+HudSkills::HalfHeight+.025f+(align ? 0 : .036f),0);
         button->Refresh(false,0);
     }
     auto* hint=static_cast<NnTextControl*>(host->CreateTextControl("MagnetRotateHint","SubHeader",
         zero,nullptr,.26f,.02f,1,0,1,0,1));
     if (!hint) return false;
     hint->Flags&=~(kWin3DPickable|kWin3DActive);
-    hint->SetOffset(HudSkills::Right-.26f,HudSkills::RowY+HudSkills::HalfHeight+.098f,0);
     hint->SetProperty(0x33,reinterpret_cast<uintptr_t>(&white),1);hint->SetProperty(1,1,0);
     return true;
 }
-void UpdateHud(WinControl* host,bool visible)
+void UpdateHud(WinControl* host,bool visible,float rowY)
 {
     bool show=visible && Visible() && PlayerMagnet::ActiveTractor()!=nullptr;
     Frame f;bool usable=show && ReadFrame(f);
+    float const top=rowY+HudSkills::HalfHeight;
+    float y=top+.025f;
     for (auto* name:{"MagnetAlign","MagnetRotationGuides"})
+    {
         if (auto* button=dynamic_cast<ActionButton*>(host->FindChild(name)))
+        {
+            if (show) button->SetOffset(HudSkills::Right-.09f,y,0);
             button->Refresh(show,usable ? f.target : 0);
+        }
+        y+=.036f;
+    }
     auto* hint=dynamic_cast<NnTextControl*>(host->FindChild("MagnetRotateHint"));
     if (!hint) return;
     hint->SetProperty(1,!usable || !rotationGuides,0);if (!usable || !rotationGuides) return;
+    hint->SetOffset(HudSkills::Right-.26f,top+.098f,0);
     bool ru=_stricmp(NomadLegacyLanguage(),"ru")==0;
     wchar_t text[96];
     if (drag.axis>=0) swprintf_s(text,L"%lc: %.0f\u00b0  |  Shift: x0.25",L"XYZ"[drag.axis],drag.angle*180/Pi);

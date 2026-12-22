@@ -58,6 +58,36 @@ int main()
         });
     assert(outlines==16 && fills>0);
     float const rotation[3][3]={{1,0,0},{0,1,0},{0,0,1}};
+    auto top=l;top.topDown=true;top.ellipse=1;top.elevation=0;
+    float const turned[3][3]={{0,0,1},{0,1,0},{-1,0,0}};
+    auto const vertical=ProjectDirection({0,50,0},rotation,top);
+    assert(vertical.x==0 && vertical.y==0);
+    assert(ProjectDirection({0,50,0},rotation,l).y==-1);
+    assert(ProjectDirection({0,0,-5000},turned,top).x==1);
+    for (auto const& view : {l,top})
+    {
+        Contact aim;
+        assert(Project({150,80,-300},{0,0,0},rotation,1000,view,aim));
+        auto const direction=ProjectDirection({150,80,-300},rotation,view);
+        float const dx=aim.x-sphere.x,dy=aim.tipY-sphere.tipY;
+        assert(std::fabs(dx*direction.y-dy*direction.x)<.001f);
+        assert(dx*direction.x+dy*direction.y>0);
+        unsigned strokes=0;
+        Emit(sphere,Kind::Torpedo,0,1000,view,0xffe35bu,false,.8f,4,
+            [&](float x,float y,float bx,float by,unsigned rgb,float) {
+                assert((rgb&0xffffffu)==0xffe35bu);
+                float const along=(bx-x)*direction.x+(by-y)*direction.y;
+                if(strokes==0) assert(along>13.f);
+                else {
+                    assert(std::fabs(along)<.001f);
+                    assert(std::hypot(bx-x,by-y)<9.f);
+                    assert((x-sphere.x)*direction.x+(y-sphere.tipY)*direction.y>2.f);
+                }
+                ++strokes;
+            },direction);
+        assert(strokes==2);
+    }
+    puts("PASS: torpedo cross points at target in both projections, short arm towards the nose");
     Contact p;
     assert(!Project({1200,0,0},{0,0,0},rotation,1000,l,p));
     assert(Project({1200,0,0},{0,0,0},rotation,1000,l,p,300)); // Planet surface within range.

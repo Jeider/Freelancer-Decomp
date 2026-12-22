@@ -6,6 +6,7 @@
 
 #include "hud_tilt.h"
 #include "hud_target.h"
+#include "nn_button_control.h"
 #include "hud_widescreen.h"
 
 #include "character_select_equip.h" // GetPlayerBaseIdRetail (DAT_00673358)
@@ -367,25 +368,34 @@ float HudRaySphereClosest(FVector const* Origin, FVector const* Dir, FVector con
     return Cosine;
 }
 
-bool FHudSpherePick::Test(void* Instance, float Slack)
+bool FHudSpherePick::Test(void* Instance, float Slack, FPartPose const* Pose)
 {
     // FUN_00422e30: every child first.
     bool bHit = false;
     void* Child = DALib::Engine->GetRelatedInstance(Instance, 1, NoInstance());
     while (Child != NoInstance())
     {
-        if (Test(Child, Slack))
+        if (Test(Child, Slack, Pose))
         {
             bHit = true;
         }
         Child = DALib::Engine->GetRelatedInstance(Instance, 1, Child);
     }
 
+    // New attachments have no wire in an already-built pose.
+    FTransform const* Transform;
+    if (Pose)
+    {
+        auto const part = Pose->find(Instance);
+        if (part == Pose->end()) return bHit;
+        Transform = &part->second;
+    }
+    else Transform = InstanceTransform(Instance);
+
     // Then this instance's extent-flag-1 sphere.
     float Radius;
     FVector Center;
     DALib::Engine->GetInstanceExtent(Instance, 1, &Radius, &Center.X);
-    FTransform const* const Transform = InstanceTransform(Instance);
     FVector RayPoint;
     FVector SurfacePoint;
     float const Cosine = HudRaySphereClosest(&Origin, &Dir, &Center, Radius, &RayPoint,
@@ -421,6 +431,26 @@ bool FHudSpherePick::Test(void* Instance, float Slack)
 // =============================================================================================
 // Free helpers
 // =============================================================================================
+
+void HudShowPanelButton(WinControl* button, bool visible)
+{
+    button->SetProperty(1, !visible, 0);
+    if (!G_bNnScreenUp)
+    {
+        button->Flags |= kWin3DPickable;
+        return;
+    }
+
+    // Clearing kWin3DActive would also suppress the mesh. Cancel a press that
+    // started before the pop-up so its release cannot activate a HUD command.
+    button->Flags &= ~kWin3DPickable;
+    auto* control = static_cast<NnButtonControl*>(button);
+    if (control->GetFlags330() & 0x10)
+    {
+        Win3DRemoveCapture(control);
+        control->SetFlags330(static_cast<unsigned char>(control->GetFlags330() & ~0x14u));
+    }
+}
 
 bool HudIsMousePickBlocked()
 {
@@ -1504,7 +1534,7 @@ void HudTargetBase::SetViewObject(IObjRW* Target)
     void* const BuildInstance = InstanceFromIndex(Viewed->get_index());
     FRendererLodMap SavedLods;
     BindRendererLods(BuildInstance, 3, &SavedLods);
-    PartCacheBuild(&PartCache, BuildInstance, Tag);
+    PartCacheBuild(&PartCache, BuildInstance, Tag, ViewPartPose());
     ApplyRendererDetailQueue(BuildInstance, &SavedLods);
     HideGroupAndEquipParts();
 }
@@ -1599,6 +1629,15 @@ namespace
         memcpy(&Colour, G_HudChromeColorRgba, sizeof(G_HudChromeColorRgba)); // DAT_00679bb4
         return Colour;
     }
+}
+
+FTransform const& HudTargetBase::ViewModelTransform() const
+{
+    // A fixed diagram and its picking ray stay in ship space between frames.
+    static constexpr FTransform Identity = {{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}}, {}};
+    if (ViewPartPose()) return Identity;
+    auto* viewed = ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target()));
+    return reinterpret_cast<FTransform const&>(viewed->get_transform());
 }
 
 void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
@@ -1696,9 +1735,8 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         // 0x004e7420: the object's own orientation (slot 3, +0xc) with its y / z columns turned
         // by -90 degrees (the double DAT_005d8ec0 = (double)-1.57079637f): per row,
         // m1' = m1 cos + sin m2 and m2' = cos m2 - m1 sin.
-        FTransform const* const ObjectXform =
-            reinterpret_cast<FTransform const*>(&Viewed->get_transform());
-        Xform.Rotation = ObjectXform->Rotation;
+        FTransform const& model = ViewModelTransform();
+        Xform.Rotation = model.Rotation;
         Xform.Translation.X = 0.0f;
         Xform.Translation.Y = 0.0f;
         Xform.Translation.Z = 0.0f;
@@ -1717,10 +1755,8 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
                                                   static_cast<double>(ViewRadius) *
                                                   static_cast<double>(1.1f));
         // Slot 4 (+0x10) through DAT_00674b1c directly (FUN_004e7090's body, inlined).
-        FTransform const* const ViewXform =
-            reinterpret_cast<FTransform const*>(&Viewed->get_transform());
         FVector Center;
-        HudTargetMath()->TransformXform(Center, *ViewXform, ViewCenter);
+        HudTargetMath()->TransformXform(Center, model, ViewCenter);
         float const OffsetX = Xform.Rotation.D[0][2] * Distance;
         float const OffsetY = Xform.Rotation.D[1][2] * Distance;
         float const OffsetZ = Xform.Rotation.D[2][2] * Distance;
@@ -2032,6 +2068,7 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
 
     FHudSpherePick Pick(1);
     Pick.Setup(reinterpret_cast<FVector const*>(Camera->GetPosition()), &RayEnd);
+    FPartPose const* const Pose = ViewPartPose();
 
     unsigned Result = 0;
 
@@ -2042,7 +2079,7 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
     {
         CAttachedEquip* const Attached = static_cast<CAttachedEquip*>(Equip);
         if (Attached->IsConnected() &&
-            Pick.Test(InstanceFromIndex(Attached->GetRootIndex()), kSubTargetPickSlack))
+            Pick.Test(InstanceFromIndex(Attached->GetRootIndex()), kSubTargetPickSlack, Pose))
         {
             *OutSubId = Equip->Id;
             Result = static_cast<unsigned>(Equip->Arch->IdsName);
@@ -2058,7 +2095,7 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
     while (Group != nullptr)
     {
         if (Group->GetRootIndex() != -1 &&
-            Pick.Test(InstanceFromIndex(Group->GetRootIndex()), kSubTargetPickSlack))
+            Pick.Test(InstanceFromIndex(Group->GetRootIndex()), kSubTargetPickSlack, Pose))
         {
             *OutSubId = Group->GetID();
             Result = HudCollisionGroupTypeIds(Group->GetCollisionGroupType());

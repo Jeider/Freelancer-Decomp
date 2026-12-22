@@ -2,7 +2,10 @@ Code beam shader, artistic profile
 =================================
 
 The client marks only EffectVertexBatchFlush's indexed code_beam draw via the
-optional IRPCodeBeam v2 interface. RP9 applies code_beam.hlsl to that draw only.
+optional IRPCodeBeam v3 interface. RP9 applies code_beam.hlsl to that draw only.
+The client sends one phase per batch from Timing::GetGlobalTime(). Single-player
+pause freezes both the beam and its shader. Multiplayer menus follow the running
+simulation. The phase wraps every 20 simulation seconds at 16 cycles.
 RP8/older RP9, missing shader files or unsupported SM3 retain native rendering.
 
 The existing atlas, beam geometry, colour interpolation, head and

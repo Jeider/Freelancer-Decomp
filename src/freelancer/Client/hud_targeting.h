@@ -68,6 +68,8 @@ private:
     WinControl* teamSlot = nullptr; // Reserved former toggle on HUD_Target, deliberately hidden.
     WinControl* closeButton = nullptr;
     TargetingWindowState windowState;
+    unsigned blinkingTarget = 0;
+    double blinkStart = 0;
     unsigned savedStateRevision = ~0u;
     TargetingProjection projection = TargetingProjection::Vanilla;
     HudTarget* owner = nullptr;

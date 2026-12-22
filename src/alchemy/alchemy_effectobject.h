@@ -7,6 +7,7 @@
 #pragma once
 
 #include "alchemy_types.h"
+#include <vector>
 
 // alchemy.dll — DACOM particle FX scaffolding.
 // FFxEffectObject: the IFxEffect component (instantiated node tree bound to
@@ -80,6 +81,7 @@ namespace AlchemyImpl
 
         void BindArchetype(IFxEffectArchetype* Archetype);
         void Unbind();
+        bool CollectSimulationNodes(struct FSimulationBatch& Batch, bool Visible);
 
     private:
         // LAB_0621f7f0: empty list → 0. Else CALL [node+Off](node, arg) stdcall RET 8.
@@ -188,6 +190,13 @@ namespace AlchemyImpl
         unsigned long NodeCount_;
         unsigned long NodeCapacity_;
         long RootNodeCount_;
+
+        // Node types and membership are fixed until DestroyNodeRecords.
+        enum class ESimulation { Unknown, Inline, Worker };
+        ESimulation Simulation_ = ESimulation::Unknown;
+        std::vector<class FLBeamAppearance*> Beams_;
+        std::vector<class FxBasicAppearance*> Sprites_;
+        bool InspectSimulationNodes();
     };
 
 } // namespace AlchemyImpl

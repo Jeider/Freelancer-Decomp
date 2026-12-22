@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sphere · коллизии и каркасы</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e3edf2;background:#09121b;font:15px system-ui;height:100dvh;display:grid;grid-template-columns:305px 1fr}
+aside,main{min-height:0;min-width:0;display:flex;flex-direction:column}aside{background:#101f2a;border-right:1px solid #253b4c;padding:22px 14px 0}
+h1{font-size:22px;margin:0 6px}p{color:#92aabc;margin:9px 5px 16px}
+input[type=search],button{font:inherit;border:1px solid #304755;border-radius:6px;color:inherit;background:#152733;cursor:pointer;padding:9px 12px}
+input[type=search]{width:100%;margin-bottom:10px;background:#0b141b;cursor:text}label{cursor:pointer;white-space:nowrap}input{accent-color:#58d4cc}
+nav{margin-top:16px;flex:1;overflow:auto;scrollbar-color:#345162 transparent}nav button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 8px;overflow-wrap:anywhere;font-size:14px}
+button:hover{background:#263e4d}button[aria-current=true]{background:#205059;color:#abfff8}
+main{padding:22px}header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}h2{font-size:20px;margin:0;flex:1;overflow-wrap:anywhere}
+fieldset{display:flex;flex-wrap:wrap;gap:18px;border:0;padding:0;margin:6px 0 0}#port{flex:1;min-height:0;position:relative;background:radial-gradient(ellipse at center,#112632,#080f19 75%);border:1px solid #223441;border-radius:10px}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+footer{padding-top:12px;line-height:1.55;font-size:13px;color:#91acbd;overflow-wrap:anywhere}#source{color:#c7d7e2;user-select:all}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:185px 1fr}aside{padding:8px 12px}aside h1,aside p{display:none}nav{margin-top:4px}main{padding:10px}h2{font-size:16px}}
+</style>
+<aside><h1>Sphere</h1><p id="count"></p><input type="search" placeholder="Модель или архетип" aria-label="Поиск модели" id="query">
+<label><input id="changed" type="checkbox"> Только обновлённые</label><nav id="list"></nav></aside>
+<main><header><h2 id="name"></h2><fieldset><label style="color:#75ebe0"><input type="checkbox" id="wire" checked> Каркас HUD</label><label style="color:#ffb05d"><input type="checkbox" id="sur"> Коллизия SUR</label></fieldset>
+<button id="front">Спереди</button><button id="reset">Сброс</button></header>
+<p id="stats"></p><div id="port"><canvas id="view"></canvas></div>
+<footer>Перетащите для вращения · Колесо меняет масштаб · Двойной щелчок сбрасывает вид<br>
+Полупрозрачные линии SUR показывают и внутренние грани. Показано исходное положение подвижных частей.<br>
+<span id="source"></span></footer></main>
+<script>
+const data=__CONTENT__;
+const $=id=>document.getElementById(id);
+const canvas=$('view'),ctx=canvas.getContext('2d');
+let row,active,center,extent,yaw,pitch,scale,drag;
+function draw(){
+ if(!row)return;
+ const d=Math.min(2,window.devicePixelRatio||1),w=canvas.width=canvas.clientWidth*d,h=canvas.height=canvas.clientHeight*d;
+ const co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),s=Math.min(w,h)*.43*scale/extent;
+ function layer(points,color,alpha){
+  ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=d;ctx.beginPath();
+  for(let i=0;i<points.length;i++){
+   let p=points[i],x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];
+   let u=w/2+s*(co*x+si*z),v=h/2-s*(cp*y+sp*(si*x-co*z));
+   if(i%2)ctx.lineTo(u,v);else ctx.moveTo(u,v);
+  }
+  ctx.stroke();
+ }
+ if($('sur').checked)layer(row.collision,'#ffb05d',$('wire').checked ? .56 : .95);
+ if($('wire').checked)layer(row.wire,'#75ebe0',.98);
+}
+function reset(){yaw=.55;pitch=.36;scale=1;draw()}
+function choose(key){
+ active=key;row=data[key];$('name').textContent=key;
+ $('stats').textContent=(row.changed?'Обновлено':'Проверено')+'  ·  Линий '+row.wire.length/2+'  ·  Частей '+row.parts+'  ·  Оболочек '+row.hulls;
+ $('source').textContent=row.file;
+ let lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
+ for(let pts of [row.wire,row.collision])for(let p of pts)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i])}
+ center=lo.map((x,i)=>(x+hi[i])/2);extent=0;
+ for(let pts of [row.wire,row.collision])for(let p of pts)extent=Math.max(extent,Math.hypot(...p.map((x,i)=>x-center[i])));
+ for(let b of $('list').children)b.setAttribute('aria-current',b.textContent===active);
+ reset()
+}
+function list(){
+ $('list').replaceChildren();let search=$('query').value.toLowerCase();
+ for(let [key,r] of Object.entries(data)){
+  if(($('changed').checked&&!r.changed)||![key,...r.arch].join(' ').includes(search))continue;
+  const b=document.createElement('button');b.textContent=key;b.onclick=()=>choose(key);
+  b.setAttribute('aria-current',key===active);$('list').appendChild(b)
+ }
+ $('count').textContent='Моделей в списке '+$('list').children.length+' из '+Object.keys(data).length;
+ if($('list').children.length&&!$('list').querySelector('[aria-current=true]'))choose($('list').firstChild.textContent)
+}
+$('query').oninput=$('changed').onchange=list;
+for(let key of ['wire','sur'])$(key).onchange=()=>{if(!$('wire').checked&&!$('sur').checked)$(key==='wire'?'sur':'wire').checked=true;draw()};
+$('front').onclick=()=>{yaw=pitch=0;scale=1;draw()};
+$('reset').onclick=canvas.ondblclick=reset;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch+=(e.clientY-drag[1])*.009;drag=[e.clientX,e.clientY];draw()};
+canvas.onwheel=e=>{e.preventDefault();scale=Math.max(.15,Math.min(18,scale*Math.exp(-e.deltaY*.001)));draw()};
+list();new ResizeObserver(draw).observe(canvas)
+</script></html>

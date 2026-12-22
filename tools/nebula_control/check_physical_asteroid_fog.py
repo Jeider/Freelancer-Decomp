@@ -108,6 +108,36 @@ int main(int argc,char**){
   foreground=true;GameobjUpdateDrawLighting(&ship,&camera);assert(lastFogEnd==0);
  }
  puts("PASS ship uses foreground depth even without a material mask, fallback restores native range");
+ // M06 Dyson sphere. Both Nomad materials need the depth of the solid field
+ // before they blend, even when volume fog bypasses the native enclosure test.
+ Archetype::EqObj nomad{true};
+ FClientSolarGameobj kernel;
+ kernel.type=kernel.solar.TypeBits=0x8000;
+ FClientGameobj fighter;
+ fighter.ManagerKind=1;fighter.type=0x10000;fighter.solar.ObjectClass=0x103;
+ FClientGameobj* actors[]={&kernel,&fighter};
+ for(auto* actor:actors){
+  actor->Object->Archetype=&nomad;
+  actor->DrawStateA=ship.DrawStateA;actor->DrawStateB=ship.DrawStateB;
+  for(int enclosure:{1,2}){
+   G_FieldEnclosure=enclosure;
+   for(float metres:{199.f,200.f,201.f,650.f,5231.f}){
+    actor->pos.x=metres;
+    for(bool replace:{false,true}){
+     volume=replace;bucket=-1;EnqueueObject(actor,&camera);assert(bucket==4);
+    }
+   }
+  }
+  volume=true;G_FieldEnclosure=0;
+  bucket=-1;EnqueueObject(actor,&camera);assert(bucket==3);
+  volume=false;actor->DrawStateA=actor->DrawStateB=0;
+  G_FieldEnclosure=1;bucket=-1;EnqueueObject(actor,&camera);assert(bucket==3);
+  G_FieldEnclosure=2;bucket=-1;EnqueueObject(actor,&camera);assert(bucket==-1);
+ }
+ volume=true;G_FieldEnclosure=2;
+ bucket=-1;EnqueueObject(&ship,&camera);assert(bucket==0);
+ volume=false;
+ puts("PASS M06 kernel and fighter use the late local pass across 200 m, native culling unchanged");
  rock.type=SERVER_ASTEROID_TYPE;G_FieldEnclosure=0;
  rock.DrawStateA=unsigned(uintptr_t(&nebula));GameobjUpdateDrawLighting(&rock,&camera);assert(lastFogEnd==0);
  foreground=false;rock.DrawStateA=rock.DrawStateB=0;

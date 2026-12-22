@@ -491,8 +491,13 @@ void NnPreferences::ShowKeyDialog()
 
 void NnPreferences::CloseKeyDialogRestoreRows()
 {
-    // Inlined at 0x004ac3d0 / 0x004ac649 / 0x004ac85e / 0x004ac90b / 0x004ad834 / 0x004adb40
-    // (the callers clear bKeyCapture and release the capture first where retail does).
+    // The pause menu owns the mouse for the lifetime of the preferences window.
+    // Only the main menu needs a temporary capture for the key dialog.
+    bKeyCapture = 0;
+    bConflict = 0;
+    if (!bCaptured)
+        Win3DRemoveCapture(this);
+
     HideControl(DialogText[0]);
     HideControl(DialogText[1]);
     HideControl(DialogText[2]);
@@ -700,31 +705,23 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             FKeyRowKey const& CapKey = bCaptureAlt != 0 ? CaptureRow.Alt : CaptureRow.Primary;
             if (bConflict != 0)
             {
-                std::vector<FKeyRow> const Group = GetCurGroupRows();
                 std::vector<FKeyRow> const Category = GetCategoryRows(ConflictCategory);
                 FKeyRow const& Row = Category[ConflictRow];
                 FKeyRowKey const& RowKey = bConflictAlt != 0 ? Row.Alt : Row.Primary;
                 UpdateKeyCmdBinding(CaptureRow.CommandId, RowKey.VirtualKey, RowKey.Modifiers,
                                     CapKey.VirtualKey, CapKey.Modifiers);
                 UpdateKeyCmdBinding(ConflictCommand, 0, 0, RowKey.VirtualKey, RowKey.Modifiers);
-                bKeyCapture = 0;
-                Win3DRemoveCapture(this);
                 CloseKeyDialogRestoreRows();
                 MarkKeyMapDirtyAndReload();
-                bConflict = 0;
                 return 1;
             }
             UpdateKeyCmdBinding(CaptureRow.CommandId, 0, 0, CapKey.VirtualKey, CapKey.Modifiers);
             MarkKeyMapDirtyAndReload();
-            bKeyCapture = 0;
-            Win3DRemoveCapture(this);
             CloseKeyDialogRestoreRows();
             return 1;
         }
         if (Source == DialogCancelButton)
         {
-            bKeyCapture = 0;
-            Win3DRemoveCapture(this);
             CloseKeyDialogRestoreRows();
             return 1;
         }
@@ -1021,8 +1018,6 @@ bool NnPreferences::TryBindKey(int Vk, unsigned Mods)
         FKeyRowKey const& CapKey = bCaptureAlt != 0 ? CaptureRow.Alt : CaptureRow.Primary;
         UpdateKeyCmdBinding(CaptureRow.CommandId, Vk, Mods, CapKey.VirtualKey, CapKey.Modifiers);
         MarkKeyMapDirtyAndReload();
-        bKeyCapture = 0;
-        Win3DRemoveCapture(this);
         CloseKeyDialogRestoreRows();
         return true;
     }
@@ -1102,8 +1097,6 @@ bool NnPreferences::KeyEvent(unsigned Key, unsigned char* Modifiers)
                 return false;
             if (Key == 0x1b)
             {
-                bKeyCapture = 0;
-                Win3DRemoveCapture(this);
                 CloseKeyDialogRestoreRows();
                 return true;
             }
@@ -1759,6 +1752,7 @@ void NnPreferences::LoadKeyList(char const* Path)
         return;
     }
     int Group = 0; // retail: uninitialised until the first [Group]
+    bool MagnetListed = false;
     while (Reader.read_header())
     {
         if (Reader.is_header("Group"))
@@ -1810,9 +1804,22 @@ void NnPreferences::LoadKeyList(char const* Path)
                     Reader.get_value_int(0);
                 }
             }
+            if (CommandId == kKeyCmdTractorMagnet)
+            {
+                if (MagnetListed)
+                    continue;
+                MagnetListed = true;
+            }
             AddKeyRow(CommandId, Group);
+            if (Group == 0 && CommandId == 0x8b && !MagnetListed) // USER_TRACTOR_BEAM
+            {
+                AddKeyRow(kKeyCmdTractorMagnet, Group);
+                MagnetListed = true;
+            }
         }
     }
+    if (!MagnetListed)
+        AddKeyRow(kKeyCmdTractorMagnet, 0);
 #ifdef FREELANCER_PLAYER_AUTO_TURRETS
     if (PlayerAutoTurrets::Enabled())
         for (unsigned id = 0xcc; id < 0xd0; ++id)
@@ -1968,11 +1975,14 @@ void NnPreferences::BeginKeyCapture(int Row, bool bAlt)
 {
     // FUN_004afb80 (RET 8)
     std::vector<FKeyRow> const Rows = GetCurGroupRows();
+    if (Row < 0 || static_cast<size_t>(Row) >= Rows.size())
+        return;
     FKeyRow const& Entry = Rows[Row];
     if (Entry.BindingKind == 0 || Entry.bEditable == 0)
         return;
     bKeyCapture = 1;
-    Win3DPushCapture(this);
+    if (!bCaptured)
+        Win3DPushCapture(this);
     CaptureRow = Entry;
     SetTextIds(DialogText[0], 0x5e6);
     SetTextIds(DialogText[1], static_cast<unsigned>(Entry.NameIds));

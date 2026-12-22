@@ -105,15 +105,16 @@ DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 
 If either value is empty the section is silently skipped. An unknown zone logs "AsteroidField linked to missing Zone (%s)" and the server then dereferences it (retail behaviour).
 
-`FSrvAsteroidField::load` ([server_classes.cpp:5668](../../src/Server/server_classes.cpp#L5668)) then opens the field file and makes a first pass over its `[Field]` section(s), reading these keys as **integers** (the number is parsed as a float and truncated, so `0.5` becomes 0):
+`FSrvAsteroidField::load` reads the dimensions and empty cube frequency from `[Field]`. On the second pass `CAsteroidField::load` reads the destruction flag.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. | [L5685](../../src/Server/server_classes.cpp#L5685) |
 | `fill_dist` | int | 0 | Distance around the player within which cubes are populated. (The value of the file is always applied, so an absent key gives 0.) | [L5687](../../src/Server/server_classes.cpp#L5687) |
-| `empty_cube_frequency` | int | 0 | Share of empty cubes; truncated to an integer on the server. | [L5689](../../src/Server/server_classes.cpp#L5689) |
+| `empty_cube_frequency` | float | 0 | For destructible fields the server keeps the fractional empty cube frequency to match the client. Other fields retain integer truncation. | [FSrvAsteroidField::load](../../src/Server/server_classes.cpp#L5833) |
+| `destructible` | bool | false | Allows shots and explosions to destroy ordinary `[Cube]` rocks in this field while their physics bodies are active. Excludes mines and `instant_kill`. | [CAsteroidField::load](../../src/Common/common_casteroidfield.cpp#L99) |
 
-and then re-reads the file from the start with `CAsteroidField::load` for the `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` sections ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-casteroidfieldload)).
+Common also reads the `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` sections ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-casteroidfieldload)).
 
 ---
 

@@ -6,7 +6,7 @@ namespace RadarSymbols
 {
     constexpr unsigned ShipMask=0x7f0000u, LootMask=0x10000000u, MissileMask=0x1000000u;
     constexpr unsigned SolarMask=0x3u|0x10u|0x20u|0x40u|0x80u|0x100u|0x400u|0x800u|0x1000u|0x2000u|0x8000u;
-    enum class Kind {Triangle,Diamond,Planet,Capital,Transport,Dockable,Platform,TradeLane,Missile,Valuable};
+    enum class Kind {Triangle,Diamond,Planet,Capital,Transport,Dockable,Platform,TradeLane,Missile,Valuable,Torpedo};
     inline unsigned ContactColor(Kind kind,int attitude)
     {
         if(kind==Kind::Valuable) return 0x55f293u;
@@ -62,9 +62,67 @@ namespace RadarSymbols
         ax=float(ax+dx*lo);ay=float(ay+dy*lo);
         return true;
     }
+    inline bool ClipToDish(RadarProjection::Layout const& layout, float& ax, float& ay, float& bx, float& by)
+    {
+        double const rx = layout.radius, ry = layout.radius * layout.ellipse;
+        if (!std::isfinite(rx) || !std::isfinite(ry) || rx <= 0 || ry <= 0 ||
+            !RadarSymbols::Clip(layout, ax, ay, bx, by)) return false;
+        // Normalize the saucer ellipse to a unit circle. Clip the segment itself,
+        // so a model need not fit entirely inside the dish to remain visible.
+        double const x = (double(ax) - layout.x) / rx, y = (double(ay) - layout.y) / ry;
+        double const dx = (double(bx) - ax) / rx, dy = (double(by) - ay) / ry;
+        double const a = dx*dx + dy*dy, b = x*dx + y*dy, c = x*x + y*y - 1;
+        if (a == 0) return c <= 0;
+        double const discriminant = b*b - a*c;
+        if (discriminant < 0) return false;
+        double const root = std::sqrt(discriminant);
+        double const lo = (std::max)(0.0, (-b-root)/a);
+        double const hi = (std::min)(1.0, (-b+root)/a);
+        if (lo > hi) return false;
+        double const sx = double(bx)-ax, sy = double(by)-ay;
+        bx = float(ax + hi*sx); by = float(ay + hi*sy);
+        ax = float(ax + lo*sx); ay = float(ay + lo*sy);
+        return true;
+    }
+
+    template<class DrawLine>
+    void PlanetSilhouette(RadarProjection::Contact const& p,float radius,RadarProjection::Layout const& layout,
+                          unsigned fill,unsigned edge,DrawLine clipped)
+    {
+        auto const& outline=RadarSymbolsData::PlanetOutline;
+        constexpr unsigned count=sizeof(outline)/sizeof(outline[0]);
+        float const top=(std::max)(layout.contactTop,layout.y-layout.radius*(layout.ellipse+layout.elevation));
+        float const start=std::ceil((std::max)(top,p.tipY-radius));
+        float const end=(std::min)(layout.contactBottom,p.tipY+radius);
+        // One screen-bounded scanline per row: no giant offscreen mesh work.
+        for(float y=start;y<=end;y+=1.f)
+        {
+            float lo=1e30f,hi=-1e30f;
+            for(unsigned i=0;i<count;++i)
+            {
+                auto const& a=outline[i];auto const& b=outline[(i+1)%count];
+                float const ay=p.tipY-a.y*radius,by=p.tipY-b.y*radius;
+                if((ay<=y && by>y)||(by<=y && ay>y))
+                {
+                    float const x=p.x+(a.x+(b.x-a.x)*(y-ay)/(by-ay))*radius;
+                    lo=(std::min)(lo,x);hi=(std::max)(hi,x);
+                }
+            }
+            if(lo<=hi)clipped(lo,y,hi,y,fill,1.f);
+        }
+        // Only the spherical silhouette: no internal latitude/longitude mesh.
+        for(unsigned i=0;i<count;++i)
+        {
+            auto const& a=outline[i];auto const& b=outline[(i+1)%count];
+            clipped(p.x+a.x*radius,p.tipY-a.y*radius,p.x+b.x*radius,p.tipY-b.y*radius,
+                    edge,1.f);
+        }
+    }
+
     template<class DrawLine>
     void Emit(RadarProjection::Contact const& p,Kind kind,float physicalRadius,float range,
-              RadarProjection::Layout const& layout,unsigned rgb,bool selected,float alpha,float size,DrawLine draw)
+              RadarProjection::Layout const& layout,unsigned rgb,bool selected,float alpha,float size,DrawLine draw,
+              RadarProjection::Direction direction = {})
     {
         if(kind==Kind::Valuable)
         {
@@ -84,21 +142,35 @@ namespace RadarSymbols
             RadarContacts::Emit(p,rgb,selected,false,alpha,size,clipped);
             return;
         }
-        if(kind==Kind::Missile)
+        if(kind==Kind::Missile || kind==Kind::Torpedo)
         {
             if(!std::isfinite(size)||size<=0) return;
             auto clipped=[&](float ax,float ay,float bx,float by,unsigned color,float width) {
                 if(Clip(layout,ax,ay,bx,by)) draw(ax,ay,bx,by,color,width);
             };
-            float const radius=size*1.25f;
+            float const radius=size*(kind==Kind::Torpedo ? 1.65f : 1.25f);
             auto stem=p;
             stem.tipY=p.tipY+(p.baseY>p.tipY ? radius : -radius);
             if(std::fabs(p.baseY-p.tipY)>radius) RadarContacts::Stem(stem,rgb,alpha,clipped);
-            for(int i=0;i<16;++i)
+            unsigned const color=RadarFrame::Color(rgb,alpha);
+            if(kind==Kind::Torpedo)
             {
-                float const a=i*(6.28318530718f/16),b=(i+1)*(6.28318530718f/16);
-                clipped(p.x+std::cos(a)*radius,p.tipY+std::sin(a)*radius,
-                        p.x+std::cos(b)*radius,p.tipY+std::sin(b)*radius,RadarFrame::Color(rgb,alpha),1.2f);
+                // The short arm is closer to the nose. A purely vertical track
+                // in top view has no projected bearing, so centre its cross.
+                bool const directed=direction.x!=0 || direction.y!=0;
+                float const dx=direction.x*radius, dy=directed ? direction.y*radius : radius;
+                float const x=p.x+(directed ? .4f*dx : 0), y=p.tipY+(directed ? .4f*dy : 0);
+                clipped(p.x-dx,p.tipY-dy,p.x+dx,p.tipY+dy,color,1.4f);
+                clipped(x-.6f*dy,y+.6f*dx,x+.6f*dy,y-.6f*dx,color,1.4f);
+            }
+            else
+            {
+                for(int i=0;i<16;++i)
+                {
+                    float const a=i*(6.28318530718f/16),b=(i+1)*(6.28318530718f/16);
+                    clipped(p.x+std::cos(a)*radius,p.tipY+std::sin(a)*radius,
+                            p.x+std::cos(b)*radius,p.tipY+std::sin(b)*radius,color,1.2f);
+                }
             }
             if(selected) RadarContacts::Selection(p,alpha,radius,clipped);
             return;
@@ -112,36 +184,8 @@ namespace RadarSymbols
             if(Clip(layout,ax,ay,bx,by)) draw(ax,ay,bx,by,color,width);
         };
         if(kind==Kind::Planet)
-        {
-            auto const& outline=RadarSymbolsData::PlanetOutline;
-            constexpr unsigned count=sizeof(outline)/sizeof(outline[0]);
-            float const top=(std::max)(layout.contactTop,layout.y-layout.radius*(layout.ellipse+layout.elevation));
-            float const start=std::ceil((std::max)(top,p.tipY-radius));
-            float const end=(std::min)(layout.contactBottom,p.tipY+radius);
-            // One screen-bounded scanline per row: no giant offscreen mesh work.
-            for(float y=start;y<=end;y+=1.f)
-            {
-                float lo=1e30f,hi=-1e30f;
-                for(unsigned i=0;i<count;++i)
-                {
-                    auto const& a=outline[i];auto const& b=outline[(i+1)%count];
-                    float const ay=p.tipY-a.y*radius,by=p.tipY-b.y*radius;
-                    if((ay<=y && by>y)||(by<=y && ay>y))
-                    {
-                        float const x=p.x+(a.x+(b.x-a.x)*(y-ay)/(by-ay))*radius;
-                        lo=(std::min)(lo,x);hi=(std::max)(hi,x);
-                    }
-                }
-                if(lo<=hi)clipped(lo,y,hi,y,RadarFrame::Color(rgb,alpha*.32f),1.f);
-            }
-            // Only the spherical silhouette: no internal latitude/longitude mesh.
-            for(unsigned i=0;i<count;++i)
-            {
-                auto const& a=outline[i];auto const& b=outline[(i+1)%count];
-                clipped(p.x+a.x*radius,p.tipY-a.y*radius,p.x+b.x*radius,p.tipY-b.y*radius,
-                        RadarFrame::Color(rgb,alpha*.38f),1.f);
-            }
-        }
+            PlanetSilhouette(p,radius,layout,RadarFrame::Color(rgb,alpha*.32f),
+                             RadarFrame::Color(rgb,alpha*.38f),clipped);
         if(kind!=Kind::Planet) RadarContacts::Stem(p,rgb,alpha,clipped);
         else if(p.baseY<p.tipY-radius || p.baseY>p.tipY+radius)
         {

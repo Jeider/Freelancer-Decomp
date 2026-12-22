@@ -183,6 +183,7 @@ namespace AlchemyImpl
 
     FAlchemy::~FAlchemy() noexcept(false)
     {
+        FinishSimulation();
         struct FInitNodeOwner
         {
             FAlchemy* Owner;
@@ -236,6 +237,20 @@ namespace AlchemyImpl
         {
             auto* Interface=static_cast<IAlchemyRenderOpacity*>(Owner_);
             Interface->AddRef();*Out=Interface;return GR_OK;
+        }
+        if (IidEqual(Iid, Iids::AlchemySimulation))
+        {
+            auto* Interface = static_cast<IAlchemySimulation*>(Owner_);
+            Interface->AddRef();
+            *Out = Interface;
+            return GR_OK;
+        }
+        if (IidEqual(Iid, Iids::AlchemyRibbonBatch))
+        {
+            auto* Interface = static_cast<IAlchemyRibbonBatch*>(Owner_);
+            Interface->AddRef();
+            *Out = Interface;
+            return GR_OK;
         }
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -810,6 +825,7 @@ namespace AlchemyImpl
             return GR_GENERIC;
         }
         const unsigned char UseMaterialBatcher = G_Defaults.bUseMaterialBatcher;
+        EndCameraRibbons();
         G_bInDraw = false;
         if (UseMaterialBatcher != 0)
             FlushAppearanceBatches();

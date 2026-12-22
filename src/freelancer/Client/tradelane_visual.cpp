@@ -48,8 +48,6 @@ namespace
     FRPExBuffer* G_Buffer = nullptr;
     FRPExTexture* G_SceneCopy = nullptr;
     FRPExTexture* G_Noise = nullptr;
-    // Deterministic CPU data survives shader reloads and graphics-resource resets.
-    std::vector<std::uint32_t> G_NoiseData;
     IRPSceneCapture* G_Capture = nullptr;
 
     bool SupportedTunnel(unsigned Id, unsigned& Mode)
@@ -150,13 +148,8 @@ namespace
             ReleaseResources();
             return false;
         }
-        if (G_NoiseData.empty())
-        {
-            G_NoiseData.resize(TradeLaneNoiseSize * TradeLaneNoiseSize * TradeLaneNoiseSize);
-            BuildTradeLaneNoise(G_NoiseData.data());
-        }
         if (Ex->CreateExVolumeTexture(TradeLaneNoiseSize, TradeLaneNoiseSize, TradeLaneNoiseSize,
-                                     RPExFormatA8R8G8B8, G_NoiseData.data(), &G_Noise) != GR_OK)
+                                     RPExFormatA8R8G8B8, TradeLaneNoiseTexels().data(), &G_Noise) != GR_OK)
         {
             ReleaseResources();
             FDUMP(0x100002, "Trade lane volume noise unavailable; player travel sound remains active.\n");

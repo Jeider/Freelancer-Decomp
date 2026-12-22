@@ -3,6 +3,22 @@ void checkWaypoint() {
     route.objectiveObject=terminal.id;
     FSystemInfo system{1};
     auto& points=G_BestPaths[1].Waypoints;
+    // The local terminal need not be streamed while the player talks in the bar.
+    FNNObjectiveNavMarker launch;
+    launch.Ids=CargoRouteIds::LaunchIntoSpace;
+    launch.Marker.Data[0]=system.SystemId;
+    launch.Marker.Data[1]=0;
+    std::memcpy(&launch.Marker.Data[2],&terminal.pos,sizeof(Vector));
+    assert(launch.BuildDescription());
+    points.resize(1);
+    points[0].Marker=launch.Objective.Description;
+    Vector position{};
+    unsigned destination=0;
+    assert(points[0].Marker.MadLibId==CargoRouteIds::LaunchIntoSpace);
+    assert(BestPathWaypointResolvePosition(&points[0],&position,&destination));
+    assert(destination==system.SystemId && !memcmp(&position,&terminal.pos,sizeof(Vector)));
+    points.clear();
+
     auto rebuild=[&](std::list<FNnPathLeg> legs,unsigned target=0) {
         NnPath.Objectives.Clear();
         int const ids=CargoRouteIds::Objective;

@@ -3,17 +3,17 @@ import re
 import subprocess
 from build_mission import ROOT,OUT,GAME,compiler_env
 
-def main():
+def main(out=OUT):
     compiler,env=compiler_env();env['PATH']=str(GAME)+';'+env['PATH']
     env['INCLUDE']+=';'+str(ROOT/'src/include')
     def exports(path):
         result=subprocess.check_output([str(compiler/'dumpbin.exe'),'/exports',str(path)],env=env,text=True)
         return set(re.findall(r'^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+(\S+)',result,re.M))
     for name in ('Server.dll','Content.dll'):
-        before=exports(GAME/name);after=exports(OUT/name)
+        before=exports(GAME/name);after=exports(out/name)
         assert before<=after,(name,before-after)
-    symbol=next(s for s in exports(OUT/'Server.dll') if s.startswith('?GetCloakEventSequence@'))
-    source=OUT/'check_load.cpp'
+    symbol=next(s for s in exports(out/'Server.dll') if s.startswith('?GetCloakEventSequence@'))
+    source=out/'check_load.cpp'
     source.write_text(r'''
 #include <windows.h>
 #include <dbghelp.h>
@@ -54,12 +54,12 @@ int main(int argc,char** argv){
     FreeLibrary(content);FreeLibrary(server);DALib::CloseData();return 0;
 }
 ''')
-    subprocess.run([str(compiler/'cl.exe'),'/nologo','/O2','/MD',str(source),'/Fo'+str(OUT/'check_load.obj'),
-        '/Fe'+str(OUT/'check_load.exe'),'/link',str(ROOT/'bin/dacom.lib'),str(ROOT/'bin/DALib.lib')],env=env,cwd=OUT,check=True)
-    result=subprocess.run([str(OUT/'check_load.exe'),str(OUT/'Server.dll'),str(OUT/'Content.dll'),symbol],env=env,cwd=OUT)
+    subprocess.run([str(compiler/'cl.exe'),'/nologo','/O2','/MD',str(source),'/Fo'+str(out/'check_load.obj'),
+        '/Fe'+str(out/'check_load.exe'),'/link',str(ROOT/'bin/dacom.lib'),str(ROOT/'bin/DALib.lib')],env=env,cwd=out,check=True)
+    result=subprocess.run([str(out/'check_load.exe'),str(out/'Server.dll'),str(out/'Content.dll'),symbol],env=env,cwd=out)
     if result.returncode:
         print('Checking installed Content as control',flush=True)
-        subprocess.run([str(OUT/'check_load.exe'),str(OUT/'Server.dll'),str(GAME/'Content.dll'),symbol],env=env,cwd=OUT)
+        subprocess.run([str(out/'check_load.exe'),str(out/'Server.dll'),str(GAME/'Content.dll'),symbol],env=env,cwd=out)
     result.check_returncode()
     print('PASS all installed Server/Content exports preserved')
 

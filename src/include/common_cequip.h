@@ -2356,6 +2356,9 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CloakingDevice const* CloakArch() const;
     bool CanToggle() const;
+    void SetMissionState(bool Active);
+    static void SetPlayerControl(unsigned Player, unsigned Controller, bool Enabled);
+    static bool PlayerControlLocked(unsigned Player, unsigned Controller);
     void ApplyRemoteState(bool Active);
     float GetCooldownRemaining() const;
     float GetDurationRemaining() const;

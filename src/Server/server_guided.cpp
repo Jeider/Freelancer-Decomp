@@ -519,6 +519,7 @@ bool Guided::destroy(int Kind, unsigned int ObjId)
     Archetype::Munition const* const MunitionArch =
         static_cast<Archetype::Munition const*>(Object->get_archetype());
     Blast.Cause = static_cast<DamageCause>(MunitionArch->bCruiseDisruptor ? 6 : 5);
+    Blast.ShieldOverflow = MunitionArch->bShieldOverflow;
     Blast.Position = get_position();
     Blast.Explosion = Explosion;
     Blast.SkipCollisionGroup = nullptr;

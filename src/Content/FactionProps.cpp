@@ -461,7 +461,23 @@ unsigned int FFactionNames::GetRankDesig(int const* Level) const
 // FUN_06f51520 (06f51520-06f51919).
 bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool bReserve)
 {
+    if (OutFirst == nullptr && OutLast == nullptr)
+        return false;
+
+    // Voice properties can select a gender with no first-name ranges (M08, fc_uk_grp).
+    // Use the faction's available list before counting or reserving pairs.
     FFactionNameList const* FirstNames = (Gender == 1) ? &MaleFirstNames : &FemaleFirstNames;
+    if (OutFirst != nullptr && FirstNames->IsEmpty())
+        FirstNames = (Gender == 1) ? &FemaleFirstNames : &MaleFirstNames;
+    if ((OutFirst != nullptr && FirstNames->IsEmpty()) || (OutLast != nullptr && LastNames.IsEmpty()))
+    {
+        if (OutFirst != nullptr)
+            *OutFirst = 0;
+        if (OutLast != nullptr)
+            *OutLast = 0;
+        return false;
+    }
+
     int const FirstCount = FirstNames->Count;
     int const LastCount = LastNames.Count;
     int First = 0;                                                  // EBX

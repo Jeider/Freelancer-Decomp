@@ -82,7 +82,7 @@ int main(){
     assert(near(icon->Position[0]+icon->Offset[0],cloak->Position[0]+cloak->Offset[0]));
     assert(near(icon->Position[1]+icon->Offset[1],cloak->Position[1]+cloak->Offset[1]+HudSkills::CloakIconY));
     assert(near(icon->Position[2]+icon->Offset[2],cloak->Position[2]+cloak->Offset[2]));
-    assert(near(HudSkills::RowY+HudSkills::CounterY,-.124f)); // Keep the text baseline in place.
+    assert(near(cloak->Offset[1]+HudSkills::CounterY,-.124f)); // Keep the expanded baseline in place.
     assert(HudSkills::CounterY-HudSkills::CounterHeight>-HudSkills::HalfHeight);
     assert(near(icon->Orientation[0]*cloakBounds.radius,HudSkills::CloakIconRadius));
     caption(cloak,L"OFF",true);assert(!cloak->tinted);
@@ -131,6 +131,15 @@ int main(){
     train.EquipManager.items.clear();repair->Activate();assert(calls==old+1);
     refresh(host,panel);assert(!shown(cloak)&&!shown(repair));
     pilot.Object=&ship;refresh(host,panel);old=calls;
+    NeuroNetMissionMessage message;
+    G_bNnScreenUp=true;G_NnMissionMessage=&message;
+    refresh(host,panel);
+    assert(shown(cloak)&&shown(repair)&&shown(menu));
+    assert(!(cloak->Flags&kWin3DPickable)&&!(menu->Flags&kWin3DPickable));
+    cloak->Activate();menu->Activate();assert(calls==old);
+    G_bNnScreenUp=false;G_NnMissionMessage=nullptr;
+    refresh(host,panel);
+    assert((cloak->Flags&kWin3DPickable)&&(menu->Flags&kWin3DPickable));
     for(bool* hide:{&init,&letterbox,&G_bNnScreenUp,&blocked}){
         *hide=true;cloak->Activate();assert(calls==old);*hide=false;
     }
@@ -139,7 +148,7 @@ int main(){
     FWin3DMouseEvent click;assert(cloak->MouseEvent(&click));assert(calls==old);
     // Hardware remains drawable during the host's expand/collapse animation.
     panel->Draw();assert(cloak->draws>0&&repair->draws>0);
-    assert(HudSkills::CourierY-.03f>HudSkills::RowY+HudSkills::HalfHeight);
+    assert(HudSkills::CourierY-.03f>HudSkills::ExpandedRowY+HudSkills::HalfHeight);
     assert(near(HudSkills::CourierX+HudSkills::CourierWidth,HudSkills::Right));
     // Menu visibility follows real hardware, independently of the outer panel.
     refresh(host,panel);assert(shown(menu));
@@ -159,9 +168,23 @@ int main(){
     refresh(host,panel);assert(shown(menu)&&!shown(cloak));
     menu->Activate();refresh(host,panel);assert(shown(cloak)&&menu->selected&&tractor.active);
     assert(PlayerMagnetControls::visible);
+    auto checkRow=[&](float y){
+        assert(near(PlayerMagnetControls::rowY,y));
+        for(auto* skill:{cloak,repair,magnet}){
+            assert(shown(skill)&&near(skill->Offset[1],y));
+            float const x=skill->Offset[0],w=skill->HalfExtents[0],h=skill->HalfExtents[1];
+            CheckHudBounds(1,x-w,x+w,y-h,y+h);
+            auto* counter=child(skill,"SkillCounter");
+            assert(near(counter->Position[1]+counter->Offset[1],y+HudSkills::CounterY));
+        }
+        assert(near(icon->Position[1]+icon->Offset[1],y+HudSkills::CloakIconY));
+        cloak->ShowToolTip();
+        assert(near(tooltip.WorldPos[1],y+HudSkills::HalfHeight));
+    };
     for(int expanded:{0,1}){
         host.bExpanded=expanded;refresh(host,panel);
-        assert(shown(cloak)&&near(cloak->Offset[1],HudSkills::RowY));
+        checkRow(expanded?-.114f:-.314f);
+        assert(cloak->Offset[1]-cloak->HalfExtents[1]>menu->Offset[1]+menu->HalfExtents[1]);
         assert(near(menu->Offset[0],.449f));
         assert(near(menu->Offset[1],expanded?-.171f:-.371f));
         assert(near(host.RepairButton->Offset[0],expanded?.304f:.344f));
@@ -173,6 +196,7 @@ int main(){
     for(int expanded:{0,1}){
         host.bExpanded=expanded;
         host.mockScaling=true;refresh(host,panel);assert(!shown(menu)&&shown(cloak));
+        checkRow(-.114f);
         panel->Draw();host.mockScaling=false;host.mockMoving=true;
         for(int step=0;step<=4;++step){
             float slide=(expanded?4-step:step)/4.f;
@@ -180,6 +204,7 @@ int main(){
             host.RepairButton->SetOffset(.341f,y,0); // Native mover's current sample.
             for(int pass=0;pass<2;++pass){
                 refresh(host,panel);
+                checkRow(-.314f+.200f*slide);
                 assert(shown(menu)&&near(menu->Offset[0],.449f)&&near(menu->Offset[1],y));
                 assert(near(host.RepairButton->Offset[0],.344f)&&near(host.RepairButton->Offset[1],y));
                 assert(near(host.UseBatteryButton->Offset[0],.396f)&&near(host.UseBatteryButton->Offset[1],y));

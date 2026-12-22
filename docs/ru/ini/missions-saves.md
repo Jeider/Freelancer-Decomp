@@ -70,6 +70,10 @@
 | `mission_accepted` | 0 | bool/int (пишется `1`/`0`) | - | Является ли эта миссия текущей миссией игрока; `true` при загрузке заново присоединяет к миссии группу и уведомляет сюжет. | [L1808](../../../src/Content/MissionScript.cpp#L1808) |
 | `att_clamp` | 0 | bool (`true`/`false`) | - | Ограничитель атак случайной популяции. | [L1825](../../../src/Content/MissionScript.cpp#L1825) |
 | `tradelane_attacks` | 0 | bool | - | Атаки на торговых линиях включены. | [L1831](../../../src/Content/MissionScript.cpp#L1831) |
+| `radar_range` | 0 | float > 0 | отсутствует | Радиус обзора миссии в метрах на третьей кнопке радара. Записывается при активном `Act_RadarRange`. | [Загрузка](../../../src/Content/MissionScript.cpp) |
+| `radar_detection` | 0 | float > 0 | отсутствует | Дальность обнаружения миссии в метрах. Сохраняется независимо от масштаба. При отсутствии ключа используется штатная дальность сканера. | [Загрузка](../../../src/Content/MissionScript.cpp) |
+| `player_can_cloak` | 0 | bool | `true` | При блокировке ручного переключения невидимости эта миссия записывает `false`. В старых сохранениях управление разрешено. | [Загрузка](../../../src/Content/MissionScript.cpp#L1904) |
+| `require_cloak_for_launch` | 0 | bool | `false` | Записывается при требовании установить невидимость для взлёта. В старых сохранениях требования нет. | [Загрузка](../../../src/Content/MissionScript.cpp#L1909) |
 | `scan_clamp` | 0 | bool | - | Ограничитель сканирования. | [L1836](../../../src/Content/MissionScript.cpp#L1836) |
 | `gcs_clamp` | 0 | bool | - | Ограничитель GCS. | [L1841](../../../src/Content/MissionScript.cpp#L1841) |
 | `random_pop` | 0 | bool | - | Случайная популяция включена. | [L1846](../../../src/Content/MissionScript.cpp#L1846) |

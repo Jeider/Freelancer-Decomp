@@ -5,6 +5,9 @@
 // Author: Giperion.
 
 #include "MissionScript.h"
+#include "common_archetype.h"
+#include "launch_equipment.h"
+#include "mission_radar.h"
 #include "ContentStaticIds.h"   // TU21's 16 static-init thunks 06eb7360-06eb7540
 #include "ContentDefaultId.h"   // TU21's "default" thunk 06eb7560
 #include "BaseDB.h"
@@ -24,13 +27,16 @@
 #include "RandomMissionDB.h"
 #include "RtcScripts.h"
 #include "SystemInfo.h"
+#include "common_cequip.h"
 #include "common_goods.h"
 #include "common_id.h"
 #include "common_iface.h"
 #include "common_ini.h"
 #include "common_server.h"
 #include "common_server_controller.h"
+#include "graphics_settings.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -54,6 +60,16 @@ namespace
     int const MissionStateFail = G_MissionStateFail;
     int const MissionStateSucceed = G_MissionStateSucceed;
     int const MissionStateNoState = G_MissionStateNoState;
+
+    // The local client copies just the path. No asset I/O or client objects on the server.
+    void NotifyStoryPreload(FMissionScript const* Mission, char const* Path)
+    {
+        using Notify = void (__cdecl*)(void const*, char const*);
+        static auto const Client = reinterpret_cast<Notify>(
+            GetProcAddress(GetModuleHandleW(nullptr), "FreelancerStoryPreload"));
+        if (Client)
+            Client(Mission, Path);
+    }
 }
 
 // =======================================================================================
@@ -151,6 +167,7 @@ namespace
     FActFactoryEntry const GActFactory[] = {
         {"Act_Animation", &NewTriggerAction<ActAnimation>},
         {"Act_ActTrig", &NewTriggerAction<ActActTrig>},
+        {"Act_AutoMarkMissiles", &NewTriggerAction<ActAutoMarkMissiles>},
         {"Act_AddAmbient", &NewTriggerAction<ActAddAmbient>},
         {"Act_AddRTC", &NewTriggerAction<ActAddRtc>},
         {"Act_AdjAcct", &NewTriggerAction<ActAdjAcct>},
@@ -161,6 +178,7 @@ namespace
         {"Act_DeactTrig", &NewTriggerAction<ActDeactTrig>},
         {"Act_DebugMsg", &NewTriggerAction<ActDebugMsg>},
         {"Act_Destroy", &NewTriggerAction<ActDestroy>},
+        {"Act_DestroyCloak", &NewTriggerAction<ActDestroyCloak>},
         {"Act_DisableEnc", &NewTriggerAction<ActDisableEnc>},
         {"Act_DisableFriendlyFire", &NewTriggerAction<ActDisableFriendlyFire>},
         {"Act_DisableTradelane", &NewTriggerAction<ActDisableTradelane>},
@@ -188,18 +206,24 @@ namespace
         {"Act_NagOff", &NewTriggerAction<ActNagOff>},
         {"Act_NNPath", &NewTriggerAction<ActNnPath>},
         {"Act_NNIds", &NewTriggerAction<ActNnIds>},
+        {"Act_PlayerCanCloak", &NewTriggerAction<ActPlayerCanCloak>},
         {"Act_PlayerCanDock", &NewTriggerAction<ActPlayerCanDock>},
         {"Act_PlayerCanLaunch", &NewTriggerAction<ActPlayerCanLaunch>},
+        {"Act_RequireCloakForLaunch", &NewTriggerAction<ActRequireCloakForLaunch>},
         {"Act_PlayerCanTradelane", &NewTriggerAction<ActPlayerCanTradelane>},
         {"Act_PlayerEnemyClamp", &NewTriggerAction<ActPlayerEnemyClamp>},
         {"Act_PlayerForm", &NewTriggerAction<ActPlayerForm>},
         {"Act_PlayMusic", &NewTriggerAction<ActPlayMusic>},
         {"Act_PlayNN", &NewTriggerAction<ActPlayNn>},
         {"Act_PlaySoundEffect", &NewTriggerAction<ActPlaySoundEffect>},
+        {"Act_PreloadSystem", &NewTriggerAction<ActPreloadSystem>},
         {"Act_PilotParams", &NewTriggerAction<ActPilotParams>},
         {"Act_PobjIdle", &NewTriggerAction<ActPobjIdle>},
         {"Act_PopUpDialog", &NewTriggerAction<ActPopUpDialog>},
         {"Act_SetPriority", &NewTriggerAction<ActSetPriority>},
+        {"Act_RadarRange", &NewTriggerAction<ActRadarRange>},
+        {"Act_RadarDetection", &NewTriggerAction<ActRadarDetection>},
+        {"Act_RadarDangerZone", &NewTriggerAction<ActRadarDangerZone>},
         {"Act_RandomPop", &NewTriggerAction<ActRandomPop>},
         {"Act_RandomPopSphere", &NewTriggerAction<ActRandomPopSphere>},
         {"Act_RelocateForm", &NewTriggerAction<ActRelocateForm>},
@@ -671,6 +695,10 @@ FMissionScript::FMissionScript(unsigned int const* InControllerId,
 // the TU38 base FUN_06f0ed00).
 FMissionScript::~FMissionScript()
 {
+    if (StoryEvents)
+        NotifyStoryPreload(this, nullptr);
+    ClearMissionRadar();
+    ClearEquipmentRestrictions();
     LocalTriggers::Destroy(this);
     // 06eb7d58-06eb7dbc: the active list, then every trigger's condition and actions.
     ActiveTriggers.clear();
@@ -812,6 +840,8 @@ void FMissionScript::LoadMissionIni(char const* IniPath)
     OpenContentDataIni(IniPath, &Reader);
     LoadMission(&Reader);
     Reader.close();
+    if (StoryEvents && pub::SinglePlayer())
+        NotifyStoryPreload(this, IniPath);
 }
 
 // LAB_06eba010: CMP byte [+0x290] (NnPath.bActive); zero -> JMP FUN_06f1b4f0.
@@ -857,6 +887,7 @@ void FMissionScript::ApplyDesiredMissionState()
 // FUN_06f49090(+8, 7) and FUN_06f171a0(this); always FUN_06f0fda0(this) last.
 void FMissionScript::OnMissionSucceed()
 {
+    ClearMissionRadar();
     if (Field_0x2e8 != 0 && FindContentPlayerState(PlayerId) != nullptr)
     {
         if (Field_0x2e8 == 1)
@@ -875,6 +906,7 @@ void FMissionScript::OnMissionSucceed()
 // LAB_06eb9870 (06eb9870-06eb999d).
 void FMissionScript::OnMissionFail()
 {
+    ClearMissionRadar();
     // 06eb988d-06eb9896: madlib 1 -> 0x412.
     if (Field_0x2e8 == 1)
         Field_0x2e8 = 0x412;
@@ -892,9 +924,126 @@ void FMissionScript::OnMissionFail()
     FMissionObject::OnMissionFail();
 }
 
+namespace
+{
+    struct RadarZone
+    {
+        TString<0x30> Label;
+        float Danger, Warning;
+    };
+
+    struct RadarRules
+    {
+        float Range = 0;
+        float Detection = 0;
+        std::map<unsigned, RadarZone> Zones;
+    };
+
+    // Keep the retail offsets in missions derived from FMissionScript.
+    std::map<FMissionScript*, RadarRules> MissionRadars;
+}
+
+void FMissionScript::ClearMissionRadar()
+{
+    if (MissionRadars.erase(this))
+        MissionRadar::Clear(PlayerId, ControllerId);
+}
+
+void FMissionScript::SetRadarRange(float Range)
+{
+    MissionRadars[this].Range = Range;
+    UpdateMissionRadar();
+}
+
+void FMissionScript::SetRadarDetection(float Range)
+{
+    MissionRadars[this].Detection = Range;
+    UpdateMissionRadar();
+}
+
+void FMissionScript::SetRadarDangerZone(TString<0x30> const& Label, float Danger, float Warning)
+{
+    auto& Zones = MissionRadars[this].Zones;
+    unsigned const Key = CreateID(Label.Data);
+    if (Danger > 0)
+        Zones[Key] = {Label, Danger, Warning};
+    else
+        Zones.erase(Key);
+    UpdateMissionRadar();
+}
+
+void FMissionScript::UpdateMissionRadar()
+{
+    auto const It = MissionRadars.find(this);
+    if (It == MissionRadars.end()) return;
+    auto const& Rules = It->second;
+    if (!Rules.Range && !Rules.Detection && Rules.Zones.empty())
+    {
+        ClearMissionRadar();
+        return;
+    }
+    if (!PlayerId || !FindContentPlayerState(PlayerId) || !PlayerState->ShipObject || !PlayerState->GetSystemRecord())
+    {
+        MissionRadar::Clear(PlayerId, ControllerId);
+        return;
+    }
+
+    unsigned const System = PlayerState->GetSystemRecord()->SystemId;
+    unsigned const Ship = PlayerState->ShipObject->SpaceObjId;
+    MissionRadar::View View;
+    View.range = Rules.Range;
+    View.detection = Rules.Detection;
+    for (auto const& Rule : Rules.Zones)
+    {
+        // Resolve labels afresh, including late spawns and replacement ships after a load.
+        auto const Members = FormationMembers.equal_range(Rule.first);
+        for (auto Member = Members.first; Member != Members.second; ++Member)
+        {
+            unsigned const Id = Member->second;
+            unsigned ObjectSystem = 0;
+            if (!Id || Id == Ship || pub::SpaceObj::ExistsAndAlive(Id) != 0 ||
+                pub::SpaceObj::GetSystem(Id, ObjectSystem) != 0 || ObjectSystem != System) continue;
+            auto const& Zone = Rule.second;
+            auto Existing = std::find_if(View.contacts.begin(), View.contacts.end(),
+                [Id](MissionRadar::Contact const& Contact) { return Contact.id == Id; });
+            if (Existing != View.contacts.end())
+            {
+                Existing->danger = (std::max)(Existing->danger, Zone.Danger);
+                Existing->warning = (std::max)(Existing->warning, Zone.Warning);
+                continue;
+            }
+            Vector Position;
+            Matrix Orientation;
+            if (pub::SpaceObj::GetLocation(Id, Position, Orientation) == 0)
+                View.contacts.push_back({Id, Position.x, Position.y, Position.z, Zone.Danger, Zone.Warning});
+        }
+    }
+    MissionRadar::Publish(PlayerId, ControllerId, Ship, System, View);
+}
+
+void FMissionScript::ClearEquipmentRestrictions()
+{
+    Archetype::Munition::SetAutoMarkEnabled(PlayerId, ControllerId, true);
+    CECloakingDevice::SetPlayerControl(PlayerId, ControllerId, true);
+    LaunchEquipment::SetCloakRequired(PlayerId, ControllerId, false);
+}
+
+void FMissionScript::SetPlayer(unsigned int InPlayerId)
+{
+    // Logout can clear PlayerId before EndMission or the destructor runs.
+    if (PlayerId != InPlayerId)
+    {
+        ClearMissionRadar();
+        ClearEquipmentRestrictions();
+    }
+    FMissionObject::SetPlayer(InPlayerId);
+}
+
 // LAB_06eb8070.
 void FMissionScript::EndMission()
 {
+    ClearMissionRadar();
+    ClearEquipmentRestrictions();
     // 06eb8078-06eb80bc: vtbl[0](1) on every non-null +0x204 value, erase (FUN_06f20e00).
     std::map<unsigned int, FMissionNag*>::iterator NagIt = Nags.begin();
     while (NagIt != Nags.end())
@@ -972,6 +1121,32 @@ void AddDialogCostume(FMissionScript* Script, Costume const* SpeakerCostume)
             return;
     }
     Script->DialogCostumes.push_back(*SpeakerCostume);
+}
+
+void ResolvePlayerDialogCostume(Costume& Speaker)
+{
+    // Other characters can share Trent's head and voice. Only the explicit
+    // player slots in the mission refer to the current customization.
+    static unsigned const PlayerBody = CreateID("player_body");
+    static unsigned const PlayerHelmet = CreateID("player_commhelmet");
+    unsigned* const End = Speaker.AccessoryIds + Speaker.AccessoryCount;
+    if (Speaker.PartIds[1] != PlayerBody &&
+        std::find(Speaker.AccessoryIds, End, PlayerHelmet) == End)
+        return;
+
+    // Start empty so an unset preference leaves the authored slot intact.
+    // The only accessory added to an empty comm costume is the helmet.
+    Costume Base = {};
+    Costume Comm = {};
+    PlayerCostume_ApplyOverride(Base, Comm);
+    if (Speaker.PartIds[1] == PlayerBody && Comm.PartIds[1] != 0)
+    {
+        Speaker.PartIds[1] = Comm.PartIds[1];
+        Speaker.PartIds[2] = Comm.PartIds[2];
+        Speaker.PartIds[3] = Comm.PartIds[3];
+    }
+    if (Comm.AccessoryCount != 0)
+        std::replace(Speaker.AccessoryIds, End, PlayerHelmet, Comm.AccessoryIds[0]);
 }
 
 // FUN_06eb84c0 (06eb84c0-06eb8931).
@@ -1175,9 +1350,11 @@ void FMissionScript::HandleMissionMessage(EMessage MessageId, void const* Messag
         DispatchMissionTriggerEvent(this, &EventId, &DeltaSeconds);
         EventId = EMessage::TetherObject;
         DispatchMissionTriggerEvent(this, &EventId, nullptr);
+        UpdateMissionRadar();
         break;
     }
     case EMessage::AbortMission:
+        ClearMissionRadar();
         // 06eb9499-06eb94aa: the TU38 body first, then FUN_06eb9cd0; tail only.
         FMissionObject::HandleMissionMessage(MessageId, MessageParms);
         OnMessage24(MessageParms);
@@ -1550,6 +1727,7 @@ void FMissionScript::OnSpaceEnter(void const* MessageParms)
         Hint.Cost.AccessoryCount = It->AccessoryCount;
         for (int Index = 0; Index < static_cast<int>(It->AccessoryCount); ++Index)
             Hint.Cost.AccessoryIds[Index] = It->AccessoryIds[Index];
+        ResolvePlayerDialogCostume(Hint.Cost);
         pub::Player::LoadHint(PlayerId, &Hint);
     }
     EMessage EventId = EMessage::SpaceEnter;
@@ -1750,6 +1928,25 @@ void FMissionScript::SaveMissionState(FILE* File)
 {
     // 06ebabbc-06ebabdc: NEG/SBB/INC of (live mission - this id) -> 1 when equal.
     fprintf(File, "mission_accepted = %d\n", PlayerState->GetLiveMission() == ControllerId ? 1 : 0);
+    auto const Radar = MissionRadars.find(this);
+    if (Radar != MissionRadars.end())
+    {
+        if (Radar->second.Range > 0)
+            fprintf(File, "radar_range = %.9g\n", Radar->second.Range);
+        if (Radar->second.Detection > 0)
+            fprintf(File, "radar_detection = %.9g\n", Radar->second.Detection);
+        for (auto const& Rule : Radar->second.Zones)
+        {
+            auto const& Zone = Rule.second;
+            fprintf(File, "radar_danger_zone = %s, %.9g, %.9g\n", Zone.Label.Data, Zone.Danger, Zone.Warning);
+        }
+    }
+    if (CECloakingDevice::PlayerControlLocked(PlayerId, ControllerId))
+        fprintf(File, "player_can_cloak = false\n");
+    if (LaunchEquipment::IsCloakRequired(PlayerId, ControllerId))
+        fprintf(File, "require_cloak_for_launch = true\n");
+    if (Archetype::Munition::AutoMarkDisabled(PlayerId, ControllerId))
+        fprintf(File, "auto_mark_missiles = false\n");
     // 06ebabde: DAT_06fd1c78 (GSpacePopAttackClamp) CMP AL,1.
     fprintf(File, GSpacePopAttackClamp == 1 ? "att_clamp = true\n" : "att_clamp = false\n");
     fprintf(File, SpacePopGetEncounterEnabled() == 1 ? "tradelane_attacks = true\n"
@@ -1803,6 +2000,8 @@ void FMissionScript::SaveMissionState(FILE* File)
 // header loop ends at [BStoryMissionDone]; any other header is skipped.
 void FMissionScript::LoadMissionState(INI_Reader* Reader)
 {
+    ClearMissionRadar();
+    ClearEquipmentRestrictions();
     bool bMissionStateSeen = false;
     bool bRtcReleased = false;
     bool bTriggersDropped = false;
@@ -1873,6 +2072,42 @@ void FMissionScript::LoadMissionState(INI_Reader* Reader)
                     if (StoryEvents != nullptr)
                         StoryEvents->OnMissionEvent(1, static_cast<unsigned int>(CampaignSlotSucceed),
                                                     ControllerId);
+                    continue;
+                }
+                if (Reader->is_value("radar_range"))
+                {
+                    ActRadarRange Range(this);
+                    Range.Parse(*Reader);
+                    Range.Execute();
+                    continue;
+                }
+                if (Reader->is_value("radar_detection"))
+                {
+                    ActRadarDetection Detection(this);
+                    Detection.Parse(*Reader);
+                    Detection.Execute();
+                    continue;
+                }
+                if (Reader->is_value("radar_danger_zone"))
+                {
+                    ActRadarDangerZone Zone(this);
+                    Zone.Parse(*Reader);
+                    Zone.Execute();
+                    continue;
+                }
+                if (Reader->is_value("auto_mark_missiles"))
+                {
+                    Archetype::Munition::SetAutoMarkEnabled(PlayerId, ControllerId, Reader->get_value_bool(0));
+                    continue;
+                }
+                if (Reader->is_value("player_can_cloak"))
+                {
+                    CECloakingDevice::SetPlayerControl(PlayerId, ControllerId, Reader->get_value_bool(0));
+                    continue;
+                }
+                if (Reader->is_value("require_cloak_for_launch"))
+                {
+                    LaunchEquipment::SetCloakRequired(PlayerId, ControllerId, Reader->get_value_bool(0));
                     continue;
                 }
                 if (Reader->is_value("att_clamp"))

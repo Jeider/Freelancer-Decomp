@@ -1,5 +1,92 @@
 # TODO
 
+- [ ] **Управлять дверями ангара в интерьере при взлёте и посадке (22.12.2026).**
+  Изначально двери приходилось оставлять открытыми навсегда. Сохранить удачную
+  начальную анимацию. При посадке закрывать створки за кораблём, на стоянке
+  держать их закрытыми. При каждом вылете заново запускать открытие, чтобы
+  к подлёту корабля проём был свободен до прохода хвоста. Сначала сделать вылет.
+
+  - [x] **Продолжение идеи управления дверями. Выделить исходные анимации по дверям.**
+    22.12.2026 нарезаны 17 механизмов из 13 CMP, 41 отдельный канал.
+    Собраны открытие, исходное удержание там, где оно есть, и закрытие.
+    Обратное воспроизведение открытия отдельно помечено суффиксом close_reverse.
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\by_door\index.html](D:/work/Freelancer-Decomp/out/base_interiors/doors/by_door/index.html)
+
+  По уточнению автора зазоры и подгонку кораблей через складывание он ведёт сам.
+  Дверями управлять по событиям комнаты. Не вводить настройки по кораблям.
+
+  - [x] 22.12.2026 автор одобрил диафрагму линкора Бретонии. Рабочая модель
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\bretonia_iris\br_battleship_deck.cmp](D:/work/Freelancer-Decomp/out/base_interiors/doors/bretonia_iris/br_battleship_deck.cmp)
+    содержит оба направления движения и запуск Sc_no loop. Ранний комплект
+    для четырёх створок с этой моделью несовместим.
+
+  - [x] Подключено управление из событий комнаты. Собран автономный клиент,
+    подготовлены 13 CMP, проверены 74 канала, включая 37 каналов диафрагмы.
+    У станций анимирован только вход. Выход изначально открыт.
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\runtime\tests.json](D:/work/Freelancer-Decomp/out/base_interiors/doors/runtime/tests.json)
+  - [x] В 13 действующих статичных THN посадки и вылета подключён гул
+    engine_playership_rumble с отдельными огибающими. Эти THN уже в игре.
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\runtime\landing\installed_tests.json](D:/work/Freelancer-Decomp/out/base_interiors/doors/runtime/landing/installed_tests.json)
+  - [x] Установлены и повторно проверены все 13 моделей палуб в DATA\BASES.
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\runtime\installed_tests.json](D:/work/Freelancer-Decomp/out/base_interiors/doors/runtime/installed_tests.json)
+  - [x] Установлены клиент с управлением дверями и парный PDB. 22.12.2026
+    проверены хеши, соответствие символов, 13 моделей и 13 звуковых сценариев.
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\client\rebuild\installation.json](D:/work/Freelancer-Decomp/out/base_interiors/doors/client/rebuild/installation.json)
+  - [x] 22.12.2026 установлен клиент со звуком открытия, штатной моделью
+    пилота на HpPilot и скрытием местного игрока на время посадки и вылета.
+    [D:\work\Freelancer-Decomp\out\base_interiors\doors\client\pilot\installation.json](D:/work/Freelancer-Decomp/out/base_interiors/doors/client/pilot/installation.json)
+  - [ ] В игре проверить двери, пилота и баланс звуков палубы.
+
+  - [ ] **Отложено. Закрывать шлюз вслед кораблю в выбранных сценах.**
+    - После правки вылетов 22.12.2026 заново измерить выход корпуса и следа
+      из кадра для outpost_launch и br_outpost_launch. В новых сценах центр
+      виден до 11,24 с при 4:3. Старое время закрытия пока не применять.
+    - В первой пробе четырёх аванпостов с общим outpost_launch.thn на 11,52 с
+      весь расчётный объём корпуса уже за краем кадра при 1360×768.
+      Попробовать Sc_exit_close со звуком закрытия на 11,6 с. Продлить
+      последний план на 1,5 с, сдвинув затемнение на 13,125 с и конец
+      на 14,125 с. Камера в автономной пробе неподвижна. Видно начало
+      закрытия, к концу сцены пройдёт 38% хода. Не ускорять исходные ключи.
+    - При посадке на линкор Бретонии попробовать Sc_gate_close около 7,1 с.
+      На смене камеры в 8,45 с диафрагма уже движется, к 10,43 с закроется.
+      При окончании или пропуске сцены не запускать закрытие второй раз.
+    - Остальные вылеты пока оставить как есть. Проверить широкий экран,
+      след двигателя, пропуск до и после сигнала и возврат в комнату.
+      [D:\work\Freelancer-Decomp\out\base_interiors\doors\measurements\camera\assessment.json](D:/work/Freelancer-Decomp/out/base_interiors/doors/measurements/camera/assessment.json)
+
+  - [ ] **Совместимость с катсценами. Сохранить исходные анимации в Deck CMP.**
+    Сохранить имена, привязки, ключи и время исходных клипов, включая
+    авторские правки. Добавлять отдельные клипы для обычной посадки и вылета.
+    Не перехватывать START_MOTION из сюжетных THN и не двигать те же створки
+    параллельно со сценой. Перед правкой общего THN проверить его пользователей.
+    - Ритейл M09, сцены Текаги s051xa и s051xc. Обе обращаются к
+      li_08_outpost в li_outpost_deck.cmp и запускают Sc_no loop со смещений
+      5,5 и 6,66 с. В s051xa также нужны Sc_open inner doors и
+      Sc_open outer doors. Проверить проход Трента и Одзу через обе двери.
+      Сверка 22.12.2026 подтвердила совпадение обоих дверных клипов и
+      Sc_loop с ритейлом. В Sc_no loop сохранены все исходные ключи и
+      авторское закрытие door01 на 15–21 с, уже бывшее в моде до нарезки.
+    - Мод M06, sphere_cruiser_base, Deck. Проверить omicron_rtc.ini и
+      omicron_launch_rtc.ini. Через cruiser_deck.ini и m06_cruiser_deck_harpoint.thn
+      загружается тот же li_08_outpost. В комнате задан Sc_loop. Команды
+      Sc_open baydoor и Sc_close baydoor в m06_omicron_major.thn относятся
+      к BIGSHIP. Отдельно проверить лабораторию на rh_07_outpost.
+      В lab_deck.ini используется Sc_no loop ms6, а m06_lab_ambient.thn
+      запускает Sc_no loop с отметки 2,5 с. Сохранить оба варианта.
+
+  Первый пример — станция Рейнланда. В `rh_starke_station_deck.cmp` клип
+  `Sc_no loop` двигает три створки. Открытие занимает 0–3,33 с, выдержка
+  длится до 10 с, обратный ход заканчивается на 13,3 с. Вылет `station_launch.thn`
+  длится 15 с. У этой станции исходные ключи есть у входных створок,
+  противоположные выходные створки неподвижны. На линкоре Рейнланда
+  есть отдельный `Sc_close doors`, у аванпоста свои интервалы.
+
+  Анимацией модели управляет `RoomControlStartAnimations` в `room_control.cpp`.
+  Сигналы брать из `FObjectShip::PlayLaunchScript` и `PlayLandingScript`
+  в `gf_object_ship.cpp`. Сохранить фоновую анимацию и поведение остальных
+  комнат. Проверить быстрый вылет после посадки, пропуск сцены, возврат из
+  бара и загрузку на базе. При смене направления продолжать из текущей позы.
+
 - [x] **Доработаны приёмники и сдача груза на mplatform_cargo (16.12.2026).**
   Версия 02 установлена. Оба торца получили обшивку платформы без решётки и орнамента Кусари, новые UV внутри и панели на дне. На стенде Вадерна и Марпингена оба груза полностью проходят за дно до удаления.
   Журнал и исходные кадры в [D:\work\Freelancer-Decomp\docs\ru\re\manufacturing_platform_cargo.md](D:/work/Freelancer-Decomp/docs/ru/re/manufacturing_platform_cargo.md). Сравнение и подача в разрезе в [D:\work\Freelancer-Decomp\out\cargo_loading\route\manufacturing_platform\intake_02\index.html](D:/work/Freelancer-Decomp/out/cargo_loading/route/manufacturing_platform/intake_02/index.html).

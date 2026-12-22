@@ -62,12 +62,16 @@ struct YardState {
 using State=YardState;
 struct Runtime {
     CargoRoute::State saved;
+    CargoRoute::History history;
     CargoRoute::ShipChoice pendingChoice;
     CargoRoute::Config config;
     CargoRoute::Port issuingPoint;
     RouteOffers alternatives;
     YardState pendingVehicle;
     bool critical=false,restoreControl=false,restoring=false,jumpArrived=false;
+    bool configured=false;
+    std::map<unsigned,FSimpleWatcher> boxes;
+    std::map<std::string,FSimpleWatcher> preparedSources;
     unsigned owner=0;
     std::string snapshot;
 } runtime;
@@ -77,7 +81,9 @@ Yard& yard() {return storage;}
 CShip* boarding(YardState const& s) {return s.boarding.get();}
 CShip* carrier(YardState const& s) {return s.onboard ? (carrierPresent?&player:nullptr) : s.carrier.get();}
 CShip* playerShip(unsigned id) {return id==1?&player:nullptr;}
+bool generatedTerminal=false;
 CShip* routeObject(std::string const& name) {
+    if(generatedTerminal && CreateID(name.c_str())==terminal.Id)return &terminal;
     return terminalPresent && (name=="terminal" || name=="rh_biz_01_tr_point1" || name=="om15_66" ||
         name=="rh_stut_61" || name=="rh_stut_06_tr_point1" ||
         name=="om15_02_tr_point1" || name=="sig13_52" || name=="sig13_05_tr_point1" ||
@@ -87,7 +93,20 @@ struct T {Vector p;};
 bool routeFrame(CargoRoute::Port const&,T&){return false;}
 Vector routeVector(std::array<float,3> const& p){return {p[0],p[1],p[2]};}
 Vector native(Vector p){return p;}
-namespace pub {namespace Reputation {void GetReputationGroup(unsigned&,char const*){}}}
+float tradeAttitude=0;
+unsigned currentBase=0;
+void clearYard(){storage={};storage.vehicles[0].onboard=0;}
+namespace pub {
+namespace Player {
+int GetRep(unsigned,int& rep){rep=1;return 0;}
+void GetBase(unsigned,unsigned& id){id=currentBase;}
+}
+namespace Reputation {
+int GetReputationGroup(unsigned& id,char const* name){id=CreateID(name);return 0;}
+int GetReputation(int,unsigned,float& attitude){attitude=tradeAttitude;return 0;}
+}}
+bool routeValidGoods(CargoRoute::Config const&){return true;}
+bool routeResolveModels(CargoRoute::State&){return true;}
 namespace CargoLoading {
 struct CarrierSettings {
     unsigned loadout=1,boardingSolar=1,trailer=0;
@@ -112,7 +131,7 @@ std::string directory=".\\";
 std::string routeDirectory() {return directory;}
 char const* NomadExeDirectory() {return ".\\";}
 bool readRoute(CargoRoute::Config& config,char const* file) {
-    if(directory=="catalog\\") {
+    if(directory=="catalog\\" || directory=="generated\\") {
         INI_Reader reader;
         return reader.open((directory+file).c_str(),false) && config.read(reader);
     }

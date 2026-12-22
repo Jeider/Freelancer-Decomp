@@ -515,7 +515,7 @@ bool PartCacheActivatePart(FPartCache* Cache, void* Instance, bool bRecurseChild
 }
 
 // FUN_00405b10 (thiscall on the cache, RET 8: Instance, Tag).
-bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag)
+bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag, FPartPose const* Pose)
 {
     void* const kInvalid = reinterpret_cast<void*>(static_cast<ptrdiff_t>(-1));
 
@@ -542,15 +542,16 @@ bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag)
     Cache->TotalVertices = 0;
     Cache->MergedIndices = nullptr;
 
-    // Save current transform, force identity, UpdateInstance.
+    // A prepared pose is already ship-local. Only the live view needs to move the root.
     FTransform SavedTransform;
-    float* TransformPtr = Engine->GetInstanceTransform(Instance);
-    CopyTransform12(&SavedTransform, reinterpret_cast<FTransform const*>(TransformPtr));
-
     FTransform Identity;
     MakeIdentityTransform(&Identity);
-    Engine->SetInstanceMatrix(Instance, &Identity);
-    Engine->UpdateInstance(Instance, 0, nullptr);
+    if (!Pose)
+    {
+        CopyTransform12(&SavedTransform, reinterpret_cast<FTransform const*>(Engine->GetInstanceTransform(Instance)));
+        Engine->SetInstanceMatrix(Instance, &Identity);
+        Engine->UpdateInstance(Instance, 0, nullptr);
+    }
 
     // Count related instances (root + children). First cursor is -1 (listing 00405c30).
     Cache->PartCount = 1;
@@ -585,9 +586,8 @@ bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag)
     Entries[0].InstanceId = Instance;
     Entries[0].bSkipWeightTest = 0;
 
-    FTransform WorldXform;
-    TransformPtr = Engine->GetInstanceTransform(Instance);
-    CopyTransform12(&WorldXform, reinterpret_cast<FTransform const*>(TransformPtr));
+    FTransform WorldXform = Pose ? Pose->at(Instance) :
+        *reinterpret_cast<FTransform const*>(Engine->GetInstanceTransform(Instance));
 
     {
         // EH state 1 ([ESP+0x14]) and, inside the IMesh branch, state 2 ([ESP+0x10]): both are
@@ -621,8 +621,8 @@ bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag)
         Entry->InstanceId = Child;
         Entry->bSkipWeightTest = 0;
 
-        TransformPtr = Engine->GetInstanceTransform(Child);
-        CopyTransform12(&WorldXform, reinterpret_cast<FTransform const*>(TransformPtr));
+        WorldXform = Pose ? Pose->at(Child) :
+            *reinterpret_cast<FTransform const*>(Engine->GetInstanceTransform(Child));
 
         {
             // EH states 3 / 4, the same two holders as the root's.
@@ -650,8 +650,11 @@ bool PartCacheBuild(FPartCache* Cache, void* Instance, unsigned Tag)
     }
 
     // 0x00405eef..0x00405f17: restore the saved transform.
-    Engine->SetInstanceMatrix(Instance, &SavedTransform);
-    Engine->UpdateInstance(Instance, 0, nullptr);
+    if (!Pose)
+    {
+        Engine->SetInstanceMatrix(Instance, &SavedTransform);
+        Engine->UpdateInstance(Instance, 0, nullptr);
+    }
 
     // 0x00405f1a: CMP EAX,0x3e80 / JLE -- a SIGNED compare against 16000 indices.
     if (static_cast<int>(Cache->TotalIndices) > 0x3E80)

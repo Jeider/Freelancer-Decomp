@@ -490,6 +490,8 @@ namespace
             ID_String SoundId;
             SoundId.Id = CreateID(Name);
             Effect->SndEffect = LookupClientSoundArch(&SoundId);
+            if (Effect->SndEffect)
+                RegisterEquipmentSound(SoundId.Id);
             if (Effect->SndEffect == nullptr)
             {
                 char const* const SoundText = SoundId.get_string();
@@ -764,6 +766,36 @@ namespace
                 {
                     // 0x0042de9a..0x0042deb9: StringAlloc'd name into +0x08.
                     CopyZ(Entry->AlchemyPath, MAX_PATH, Reader->get_value_string());
+                }
+                else if (Reader->is_value("shader"))
+                {
+                    char const* Name = Reader->get_value_string();
+                    Entry->EnergyShield = Name && !_stricmp(Name, "energy_shield");
+                }
+                else if (Reader->is_value("shader_radius"))
+                {
+                    Entry->ShaderRadius = Reader->get_value_float(0);
+                }
+                else if (Reader->is_value("shader_color"))
+                {
+                    for (int I = 0; I < 3; ++I)
+                        Entry->ShaderColor[I] = Reader->get_value_float(I);
+                }
+                else if (Reader->is_value("shader_feed"))
+                {
+                    if (Reader->get_num_parameters() == 4 && !Reader->is_value_empty(0) &&
+                        !Reader->is_value_empty(1) && !Reader->is_value_empty(2) && !Reader->is_value_empty(3))
+                    {
+                        Entry->FeedSystem = CreateID(Reader->get_value_string(0));
+                        Entry->FeedStation = CreateID(Reader->get_value_string(1));
+                        Entry->FeedEmitter = CreateID(Reader->get_value_string(2));
+                        Entry->FeedEffect = CreateID(Reader->get_value_string(3));
+                    }
+                }
+                else if (Reader->is_value("shader_feed_color") && Reader->get_num_parameters() == 3)
+                {
+                    for (int I = 0; I < 3; ++I)
+                        Entry->FeedColor[I] = Reader->get_value_float(I);
                 }
                 else if (Reader->is_value("textures"))
                 {

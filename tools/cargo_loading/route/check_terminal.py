@@ -144,6 +144,7 @@ def main():
     (results / 'terminal_checked.json').write_text(json.dumps({
         'status': 'passed', 'model': str(model), 'model_sha256': hashlib.sha256(model.read_bytes()).hexdigest(),
         'route': str(route), 'route_sha256': hashlib.sha256(route.read_bytes()).hexdigest(),
+        'supply_inputs': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in (OUT / 'route.txt', miner, wagon)},
         'hardpoints': len(hardpoints) - 1 - len(gas_intakes) - len(foundry_intakes), 'slots_tested': 12, 'miner_bays': 2,
         'foundry_inputs': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in (platform, wadern, marpingen)},
         'foundry_bays': 2, 'foundry_intakes': foundry_intakes,

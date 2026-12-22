@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Двери ангаров</title>
+<style>
+*{box-sizing:border-box}body{background:#101820;color:#e3edf3;font:16px/1.5 system-ui,sans-serif;max-width:1260px;margin:auto;padding:28px 3vw 60px}h1{font-size:36px;margin:0;letter-spacing:-.03em}small{color:#8fdbca;letter-spacing:.1em}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:20px}button,select{background:#213342;color:inherit;font:inherit;border:1px solid #405669;border-radius:7px;padding:8px 14px;cursor:pointer}button:hover,select:hover{border-color:#90e2d3}select{max-width:100%}#group{flex:auto}
+main{border:1px solid #2c414e;background:#17242e;padding:16px;border-radius:12px}canvas{width:100%;display:block;border-radius:8px;margin:16px 0;cursor:grab;touch-action:none}input{flex:auto;accent-color:#83dcca;min-width:120px}#open{background:#86e0ce;color:#0c2426;font-weight:600}
+#time{font-variant-numeric:tabular-nums}p{color:#aec2d1;margin:10px 0}#detail{color:#9fe0d5;font-size:15px}a{color:#9ad5ff;overflow-wrap:anywhere}#files{font:14px/1.8 monospace}h2{font-size:21px;margin:18px 0 6px}
+</style>
+<header class="row"><h1>Двери ангаров</h1><small>13 МОДЕЛЕЙ &nbsp; / &nbsp; 17 КОМПЛЕКТОВ &nbsp; / &nbsp; 41 КАНАЛ</small></header>
+<main>
+<div class="row"><select id="group" aria-label="Модель и дверь"></select><select id="part" aria-label="Отдельная створка"></select><button id="reset">Вид спереди</button></div>
+<canvas id="view" width="1440" height="580"></canvas>
+<div class="row"><button id="open">Открыть</button><button id="shut">Закрыть</button><button id="cycle">Цикл</button><button id="pause">Пауза</button>
+<input id="bar" type="range" min="0" max="1000" value="0" aria-label="Положение"><span id="time"></span></div>
+<p id="detail"></p>
+</main>
+<p>Потяните мышью по модели, чтобы повернуть вид. В списке справа можно выделить отдельную створку. Цвета условные. Положение деталей снято в EngBase с исходных CMP.</p>
+<h2>Клипы выбранной двери</h2><p id="origin"></p><div id="files"></div>
+<script>
+const groups=/*DOORS*/[];
+const el=id=>document.getElementById(id),ctx=el('view').getContext('2d');
+const sec=n=>n.toFixed(2).replace('.',',')+' с';
+let g,part,angle,tilt,phase=0,mode='open',request=0,origin,scale,drag=null;
+const labels=['#82cfc7','#f7bc7c','#96b9f1','#c4a4eb','#e39397','#88c798'];
+function options(id,values){el(id).replaceChildren(...values.map((s,i)=>new Option(s,i)))}
+options('group',groups.map(x=>x.deck.replace('_deck','').replaceAll('_',' ')+'  /  '+(x.group==='gate'?'ворота':x.group)));
+function stop(){cancelAnimationFrame(request);request=0}
+function link(file){
+ const a=document.createElement('a');a.textContent=file;a.href='file:///'+file.replaceAll('\\','/');
+ el('files').append(a,document.createElement('br'));
+}
+function select(){
+ part=el('part').selectedIndex-1;
+ el('files').replaceChildren();Object.values(part<0?g.files:g.channels[part].files).forEach(link);
+ el('origin').textContent=g.close_source==='reverse'?'В исходнике записано только открытие. В close_reverse те же ключи воспроизводятся в обратном порядке.':
+ (g.close_source==='Sc_close doors'?'Закрытие взято из Sc_close doors без повтора первого ключа и выдержки в конце.':'Открытие, удержание и закрытие вырезаны из Sc_no loop.');
+ el('detail').textContent='Открытие '+sec(g.seconds.open)+(g.seconds.hold?'   ·   Удержание '+sec(g.seconds.hold):'')+'   ·   Закрытие '+sec(g.seconds.close);
+ draw()
+}
+function points(m,p){
+ return p.map(([x,y,z])=>[m[0]*x+m[1]*y+m[2]*z+m[9],m[3]*x+m[4]*y+m[5]*z+m[10],m[6]*x+m[7]*y+m[8]*z+m[11]])
+}
+function front(){
+ angle=g.deck.includes('outpost')||/^(rh|li)_battleship/.test(g.deck)?Math.PI/2:0;
+ tilt=g.deck.includes('outpost')?.28:0;
+}
+function load(i){
+ stop();g=groups[i];el('group').selectedIndex=i;phase=0;mode='open';front();
+ const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(const pose of g.opening.filter((_,k)=>k%5===0))pose.forEach((m,j)=>{
+  for(const p of points(m,g.triangles[j]))for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}
+ });
+ origin=lo.map((x,j)=>(x+hi[j])/2);scale=Math.min(1160/(hi[0]-lo[0]),1160/(hi[2]-lo[2]),430/(hi[1]-lo[1]));
+ options('part',['Весь механизм',...g.names]);select();
+}
+function draw(){
+ const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt);
+ ctx.fillStyle='#0c161f';ctx.fillRect(0,0,1440,580);
+ ctx.strokeStyle='#1b2c39';ctx.beginPath();
+ for(let i=-16;i<=16;i++){const p=i*60;ctx.moveTo(720+p,0);ctx.lineTo(720+p,580);ctx.moveTo(0,290+p);ctx.lineTo(1440,290+p)}ctx.stroke();
+ const track=mode==='close'?g.closing:g.opening,u=100*(mode==='close'?1-phase:phase);
+ const k=Math.min(99,Math.floor(u)),f=u-k,triangles=[];
+ track[k].forEach((a,j)=>{
+  if(part>=0&&part!==j)return;
+  const m=a.map((n,l)=>n+(track[k+1][j][l]-n)*f);
+  const pts=points(m,g.triangles[j]).map(p=>{
+   const [x,y,z]=p.map((n,b)=>n-origin[b]),depth=sa*x+ca*z;
+   return [720+scale*(ca*x-sa*z),290-scale*(ct*y-st*depth),depth*ct+st*y]
+  });
+  for(let n=0;n<pts.length;n+=3){
+   const a=pts[n],b=pts[n+1],c=pts[n+2];
+   triangles.push([a,b,c,labels[j],a[2]+b[2]+c[2]]);
+  }
+ });
+ triangles.sort((a,b)=>a[4]-b[4]);
+ for(const [a,b,c,color] of triangles){
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#12253177';ctx.lineWidth=1.4;ctx.stroke()
+ }
+ ctx.font='21px system-ui';let x=22;
+ g.names.forEach((name,j)=>{if(part<0||part===j){ctx.fillStyle=labels[j];ctx.fillText(name,x,36);x+=ctx.measureText(name).width+36}});
+ ctx.fillStyle='#c1d9e8';ctx.fillText(phase===0?'Закрыто':phase===1?'Открыто':mode==='close'?'Закрытие':'Открытие',22,553);
+ el('bar').value=phase*1000;el('time').textContent=Math.round(100*phase)+' %';
+}
+function play(kind,cycle=false){
+ stop();mode=kind;const open=kind==='open';
+ if((open&&phase===1)||(!open&&phase===0))phase=open?0:1;
+ const start=performance.now(),initial=phase;
+ function frame(now){
+  phase=Math.max(0,Math.min(1,initial+(open?1:-1)*(now-start)/(1000*g.seconds[kind])));draw();
+  if(phase===(open?1:0)){
+   if(cycle){const until=now+(g.seconds.hold||1)*1000;
+    function hold(t){if(t>=until)play('close');else request=requestAnimationFrame(hold)}
+    request=requestAnimationFrame(hold)
+   }
+  }else request=requestAnimationFrame(frame)
+ }
+ request=requestAnimationFrame(frame)
+}
+el('open').onclick=()=>play('open');el('shut').onclick=()=>play('close');
+el('cycle').onclick=()=>{phase=0;play('open',true)};el('pause').onclick=stop;
+el('group').onchange=e=>load(e.target.selectedIndex);el('part').onchange=select;
+el('bar').oninput=e=>{stop();phase=Number(e.target.value)/1000;draw()};
+el('reset').onclick=()=>{front();draw()};
+el('view').onpointerdown=e=>{drag=[e.clientX,e.clientY,angle,tilt];e.target.setPointerCapture(e.pointerId)};
+el('view').onpointermove=e=>{if(drag){angle=drag[2]+(e.clientX-drag[0])*.009;tilt=drag[3]+(e.clientY-drag[1])*.009;draw()}};
+el('view').onlostpointercapture=()=>drag=null;
+load(groups.findIndex(x=>x.deck.startsWith('rh_starke')));
+</script></html>

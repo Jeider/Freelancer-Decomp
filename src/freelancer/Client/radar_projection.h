@@ -10,6 +10,7 @@ namespace RadarProjection
     struct Viewport { int left, top, right, bottom; }; // inclusive, like ICamera
     struct Layout { float x, y, radius, ellipse, elevation, contactTop, contactBottom; bool topDown = false; };
     struct Contact { float x, baseY, tipY, distanceSquared; bool below; };
+    struct Direction { float x, y; };
     struct BatchSpace { float left, top, scaleX, scaleY; };
 
     inline bool MakeBatchSpace(Viewport const& active, Viewport const& ortho, BatchSpace& out)
@@ -74,6 +75,14 @@ namespace RadarProjection
         return scannerRange * Bounded(factor, 0.01f, 1.0f, 1.0f);
     }
 
+    constexpr float RangeButtonHalfWidth = .017f;
+    constexpr float RangeButtonSpacing = .035f;
+    inline float RangeButtonX(Layout const& layout, float cameraScale, int index)
+    {
+        float const anchor = layout.radius * (layout.topDown ? 1.12f : .56f);
+        return layout.x + anchor + cameraScale * RangeButtonSpacing * index;
+    }
+
     // Zoom-in lowers displayed range; never extends scanner detection distance.
     inline int ZoomIndex(int current, bool zoomIn)
     { return (std::max)(0, (std::min)(2, current + (zoomIn ? -1 : 1))); }
@@ -103,6 +112,31 @@ namespace RadarProjection
 
     // FL orientation is local-to-world. Its transpose converts the relative
     // position back into ship axes; forward is -Z. Camera movement is irrelevant.
+    inline void ToRadarAxes(double const delta[3], float const rotation[3][3], bool topDown, double local[3])
+    {
+        float level[3][3];
+        if (topDown) { LevelRotation(rotation,level); rotation=level; }
+        for (int axis = 0; axis != 3; ++axis)
+        {
+            local[axis] = 0;
+            for (int row = 0; row != 3; ++row)
+                local[axis] += delta[row] * rotation[row][axis];
+        }
+    }
+
+    // A target outside the dish still gives the torpedo a bearing.
+    inline Direction ProjectDirection(Vec3 delta, float const rotation[3][3], Layout const& layout)
+    {
+        double const world[3] = {delta.x, delta.y, delta.z};
+        double local[3];
+        ToRadarAxes(world, rotation, layout.topDown, local);
+        double const x = local[0];
+        double const y = local[2]*layout.ellipse - local[1]*layout.elevation;
+        double const length = std::hypot(x,y);
+        if (!std::isfinite(length) || length < .001) return {};
+        return {float(x/length), float(y/length)};
+    }
+
     inline bool Project(Vec3 world, Vec3 player, float const rotation[3][3],
                         float range, Layout const& layout, Contact& out, float objectRadius=0)
     {
@@ -114,12 +148,8 @@ namespace RadarProjection
         double const reach=double(range)+objectRadius;
         if (!std::isfinite(distanceSquared) || distanceSquared > reach*reach)
             return false;
-        double local[3] = {};
-        float level[3][3];
-        if (layout.topDown) { LevelRotation(rotation,level); rotation=level; }
-        for (int axis = 0; axis != 3; ++axis)
-            for (int row = 0; row != 3; ++row)
-                local[axis] += delta[row] * rotation[row][axis];
+        double local[3];
+        ToRadarAxes(delta, rotation, layout.topDown, local);
         if (!std::isfinite(local[0]) || !std::isfinite(local[1]) || !std::isfinite(local[2]))
             return false;
         double const scale = double(layout.radius) / range;

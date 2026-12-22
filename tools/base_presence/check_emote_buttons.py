@@ -1,4 +1,4 @@
-"""Exercise the base walk panel's emote controls without starting Freelancer."""
+"""Exercise the base walk panel, rollover hints and emotes without starting Freelancer."""
 from pathlib import Path
 import subprocess
 import sys
@@ -24,7 +24,7 @@ constexpr unsigned kWin3DActive=1, kWin3DVisible=2, kWin3DPickable=8;
 struct FSpaceCamera { float HalfWidth, HalfHeight, XScale, YScale; };
 struct WinControl {
     unsigned Flags=11, caption=0;
-    float Offset[3]{}, HalfExtents[3]{};
+    float Position[3]{}, Offset[3]{}, HalfExtents[3]{};
     bool selected=false;
     virtual ~WinControl()=default;
     void SetOffset(float x,float y,float z){Offset[0]=x;Offset[1]=y;Offset[2]=z;}
@@ -69,6 +69,48 @@ for method in ('bool CreateEmotes(', 'bool CanUseEmotes(', 'void UpdateEmotes(',
     code += block(source, method) + '\n'
 code += r'''
 };
+FBaseWalkPanel* G_BaseWalkPanel=nullptr;
+FSpaceCamera camera;
+FSpaceCamera* Win3DGetCamera(){return &camera;}
+'''
+code += block(source, 'bool BaseWalkGetButtonBounds(')
+rollover = (client / 'nn_rollover.cpp').read_text(encoding='utf8')
+start = rollover.index('    float const PadW = Width + 3.0f;')
+code += r'''
+#define FREELANCER_WALK_MODE
+void place(float& ScreenX, float& ScreenY, float Width, float Height){
+'''
+code += rollover[start:rollover.index('    if (FlagE1', start)]
+code += r'''
+}
+void checkHint(FBaseWalkPanel& panel){
+    WinControl walk;
+    G_BaseWalkPanel=&panel;
+    panel.Button=&walk;
+    float scale=camera.XScale;
+    auto layout=FBaseWalkIconLayout::Calculate(camera.HalfWidth,camera.HalfHeight,scale,-scale,
+        camera.HalfWidth-.222f*scale,camera.HalfHeight-.355f*scale);
+    std::memcpy(walk.Offset,layout.ButtonPosition,sizeof(walk.Offset));
+    std::memcpy(walk.HalfExtents,layout.HalfExtents,sizeof(walk.HalfExtents));
+    float start=camera.HalfWidth-.51f*scale, width=.266f*scale, height=.04f*scale;
+    float x=start,y=0;
+    walk.Flags=0;
+    place(x,y,width,height);
+    assert(x==start && y==0);
+    walk.Flags=kWin3DVisible;
+    place(x,y,width*.5f,height);
+    assert(x==start && y==0);
+    place(x,y,width,height);
+    float left=camera.HalfWidth+scale*(walk.Offset[0]-walk.HalfExtents[0]);
+    float bottom=camera.HalfHeight-scale*(walk.Offset[1]-walk.HalfExtents[1]);
+    assert(x>=0 && x+width+3<=camera.HalfWidth*2 && y+height+2<=camera.HalfHeight*2);
+    if(camera.HalfWidth>camera.HalfHeight*1.5f)
+        assert(y==0 && x+width+3<left);
+    else
+        assert(x==start && y>bottom);
+    panel.Button=nullptr;
+    G_BaseWalkPanel=nullptr;
+}
 int main(){
     FBaseWalkPanel panel;
     assert(panel.CreateEmotes() && _countof(panel.EmoteButtons)==5);
@@ -76,7 +118,8 @@ int main(){
     int const sizes[][2]={{800,600},{1366,768},{1920,1080},{3440,1440}};
     for(auto const& size:sizes){
         float scale=size[1]/.77f;
-        FSpaceCamera camera{size[0]*.5f,size[1]*.5f,scale,-scale};
+        camera={size[0]*.5f,size[1]*.5f,scale,-scale};
+        checkHint(panel);
         panel.PlaceEmotes(camera);
         float bottom=0;
         for(auto* action:panel.EmoteButtons){
@@ -120,7 +163,7 @@ int main(){
     assert(look.Update(1,true,true)==EBaseWalkLookMode::None);
     assert(look.Update(1,true,false)==EBaseWalkLookMode::None);
     for(auto* action:panel.EmoteButtons) delete action;
-    puts("PASS: base emote labels, layout, replay, selection, hidden clicks and mouse capture");
+    puts("PASS: walk hint clearance, emote labels, layout, replay, selection, hidden clicks and mouse capture");
 }
 '''
 out = ROOT / 'out/base_presence/emotes'

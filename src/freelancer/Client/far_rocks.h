@@ -29,13 +29,20 @@ bool FarRocksReplacesBillboards(FCliAsteroid const* Field);
 // Shared by the native billboards and both mesh layers.
 bool AsteroidFieldBehindVeil(FCliAsteroid const* Field);
 #endif
-// Draws solid and soft rocks of every visible field, with the scene depth bound. Far is the far plane the
-// scene was drawn with, Enclosure the field enclosure state (0 none, 1 partial, 2 inside).
-// Inside a nebula, local meshes belong after its depthless fog cover, alongside
-// opaque objects. The default pass retains the distant/exterior field ordering.
-enum class FarRocksPass { Background, LocalObjects };
+// The far solar queue has no hardware depth. Only its visible planet and moon
+// bodies can occult the exterior rocks. Spheres are in view space (-Z forward).
+struct FarRockPlanets
+{
+    float Sphere[16][4];
+    unsigned Count = 0;
+};
+
+// Distant prepares both exterior slices and draws beyond Far before scene depth
+// is populated. Background finishes the same fields against opaque geometry.
+// Inside a nebula the local meshes stay after the fog cover.
+enum class FarRocksPass { Distant, Background, LocalObjects };
 void FarRocksDrawAll(ICamera* Cam, float Far, int Enclosure,
-                    FarRocksPass Pass = FarRocksPass::Background);
+                    FarRocksPass Pass, const FarRockPlanets* Planets = nullptr);
 // Build/upload known fields while the system's loading screen is active.
 void FarRocksPrepareSystem();
 // Releases the program and every field's rocks (RenderEx::Shutdown, before the pipeline goes).

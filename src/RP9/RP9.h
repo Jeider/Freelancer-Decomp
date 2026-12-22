@@ -641,7 +641,7 @@ public:
     // then), End puts back the fixed-function state.
     bool ExSoftBegin();
     void ExSoftEnd();
-    GENRESULT DACOM_API SetCodeBeamEnabled(unsigned long Enabled) override;
+    GENRESULT DACOM_API SetCodeBeamEnabled(unsigned long Enabled, float Phase) override;
     void ExCodeBeamPrepare();
     bool ExCodeBeamBegin();
     void ExCodeBeamEnd();
@@ -697,7 +697,7 @@ public:
     bool ExSurfaceBegin();
     bool ExSurfaceBeginImpl();
     void ExNomadEnergyPrepare();
-    bool ExNomadEnergyBegin();
+    bool ExNomadEnergyBegin(bool Column=false);
     void ExNomadEnergyEnd();
     GENRESULT DACOM_API SetRoomMaterialFrame(unsigned long Enabled) override;
     GENRESULT DACOM_API SetRoomMaterial(const char* Name, const char* Texture) override;

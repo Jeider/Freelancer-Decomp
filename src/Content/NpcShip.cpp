@@ -749,6 +749,17 @@ void FContentNpcShip::combat_state_notification(CSNType Type, uint Param1, uint 
     Msg.Param2 = Param2;
     Msg.SystemId = GetSystem()->SystemId;
     bInCombat = (Type == 0) ? 1 : 0;
+    // The delay state has no combat transitions. Resume the normal patrol
+    // guide as soon as the target manager reports a live combat target.
+    if (Type == CSNType0 && Param2 != 0 && Directives.Items.size() == 1 &&
+        Directives.Items.front() == ActiveDirective &&
+        dynamic_cast<FObjListAmbushDelay*>(ActiveDirective) != nullptr)
+    {
+        CancelDirectives();
+        ReleaseActiveDirective();
+        if (Guide != nullptr)
+            Guide->Start();
+    }
     unsigned int Controller = 0;
     pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::CombatState, &Msg);
 }

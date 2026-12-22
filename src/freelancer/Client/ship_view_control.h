@@ -157,6 +157,8 @@ public:
                   bool bDpConnect);
     // FUN_00585a90 (RET 0xc) -- LoadEquipment(null), then the ship archetype's mesh.
     bool LoadShip(ID_String const* ShipId, bool bFixedDistance, bool bDpConnect);
+    // The ship dealer and parking window opt into the two static wing poses.
+    void CreateWingButtons();
     // FUN_00585bd0 (RET 0xc) -- select Instance (-1: no change); Unused is never read.
     void SelectInstance(long NewSelection, bool bFlag, int Unused);
     // FUN_00585cd0 (RET 0x10) -- select a hp class / weapon / shield directly.
@@ -301,6 +303,11 @@ public:
 #endif
 
 private:
+    WinControl* WingFolded = nullptr;
+    WinControl* WingExtended = nullptr;
+    void LoadWingPoses(char const* Path);
+    bool SetWingPose(bool Extended);
+
     ShipViewControl(ShipViewControl const&) = delete;
     ShipViewControl& operator=(ShipViewControl const&) = delete;
 };

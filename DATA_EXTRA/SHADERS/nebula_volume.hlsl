@@ -186,6 +186,7 @@ float4 AsteroidFade : register(c102);
 // in the ellipsoid's unit space; w = 0 preserves solid nebulae.
 float4 Atmosphere : register(c106);
 // Edge veins: x vein_emission, y pulse amplitude, z time * 2 pi * rate, w unused.
+// Banks with a vortex use y bend, z extra light and w inverse reach instead.
 float4 Veins : register(c107);
 float4 ExclusionSkip : register(c108); // xyz camera-relative centre, w radius^2 (0 = none): the
 float4 AlienVeins : register(c109); // rgb vein colour, w strength (nebula_alien.hlsl)
@@ -420,6 +421,18 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
 #elif NEBULA_RHEINLAND
     float3 Warp = RheinlandWarp(tex3Dlod(Noise, float4(Pn * WarpNoise.w + WarpNoise.xyz, 0.0)));
 #elif NEBULA_BANKS
+    float Current = 0;
+    [branch] if (Veins.w > 0)
+    {
+        // Keep this sign so SM3 does not retain the local-zone offset
+        // across the eight exclusion tests (32 temporary registers).
+        float3 ToCentre = ZoneCentre.xyz - P;
+        float3 V = ToCentre * Veins.w;
+        float Pull = saturate(1 - dot(V,V));
+        Pull *= Pull;
+        Pn -= BankVortex(ToCentre,NoiseSpace.xyz,Pull * Veins.y);
+        Current = Pull * Veins.z;
+    }
     float3 Warp = BankWarp(tex3Dlod(Noise, float4(Pn * WarpNoise.w + WarpNoise.xyz, 0.0)));
 #elif NEBULA_ICE
     // Only the low-frequency channels bend the ice. The 8/16-cell Worley channels
@@ -441,11 +454,19 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
 #endif
     ColourNoise = Base.a;
 #if NEBULA_FIBRE
-    Filaments = EdgeFilaments(Base, Warp, DetailFade, Dt * BaseNoise.w, Shape.w);
+    float2 Threads = EdgeFilaments(Base, Warp, DetailFade, Dt * BaseNoise.w, Shape.w);
+    float Opening = Threads.y * saturate(Veins.x);
+    // Thin the mist locally. The march weights filament light by SigmaH,
+    // so keep the original emission per metre when reducing that density.
+    float Mist = 1.0 - 0.60 * Opening;
+    Haze *= Mist;
+    Filaments = Threads.x / Mist;
 #elif NEBULA_RHEINLAND
     Filaments = RheinlandFilaments(Base, Shape.x) * DetailFade;
 #elif NEBULA_BANKS
-    Filaments = BankWisps(Base, Shape.x, Dt * BaseNoise.w) * KeepClouds * (1.0 - Outer);
+    Filaments = BankWisps(Base, Shape.x, Dt * BaseNoise.w);
+    if (Veins.w > 0) Filaments += BankCurrent(Base,Dt * BaseNoise.w) * DetailFade;
+    Filaments *= KeepClouds * (1.0 - Outer);
     Base.g = lerp(0.5, Base.g, saturate(1.8 - 52.0 * Dt * BaseNoise.w));
 #endif
     // A second scale of rounded cellular lobes builds cumulus-like cloud shoulders.
@@ -467,6 +488,8 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
         float2 Bank = EdgeBanks(Base, Detail, C, Shape.z, DetailFade);
         Cloud = Bank.x * Profile * KeepClouds * Clear * Fade;
         ColourNoise = Bank.y;
+        // Let the green cloud behind the fold show through its unlit parts.
+        Cloud *= 1.0 - 0.82 * Opening * saturate(1.0 - 4.0 * Bank.y);
     }
 #elif NEBULA_BANKS
     // Break the curls in the gaps as well as the faces of the larger banks.
@@ -478,9 +501,9 @@ void NebulaMedium(float3 P, float T, float3 ExRange, float DetailFade, float Lod
         Dust = lerp(Dust, tex3Dlod(Noise, float4(Cell, 0.0)).g, DetailFade);
     }
     float Knot = smoothstep(0.32, 0.62, Dust);
-    Filaments *= 0.25 + 1.65 * Knot;
+    Filaments *= (0.25 + 1.65 * Knot) * (1 + Current);
     C = NebulaErode(C, Dust.xx, Shape.z, Shape.w);
-    ColourNoise = BankRim(C, Base.a, Knot);
+    ColourNoise = BankRim(C, Base.a, Knot) * (1 + Current);
     float NearFade = saturate((T - ShapeMore.y) * PuffColourB.w);
     NearFade = NearFade * NearFade * (3.0 - 2.0 * NearFade);
     Cloud = C * Profile * KeepClouds * NearFade * Clear;

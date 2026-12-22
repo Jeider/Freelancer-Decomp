@@ -42,8 +42,10 @@ if options.server and not options.server_only:
 for project in projects:
     obj = build / 'obj' / project
     obj.mkdir(parents=True, exist_ok=True)
+    # The v145 filesystem library imports CreateFile2, unavailable on Windows 7.
+    toolset = 'v143' if project == 'freelancer' else 'v145'
     args = [msbuild, str(root/'src'/project/(project+'.vcxproj')), '/t:Build',
-            '/p:Configuration=Release', '/p:Platform=Win32', '/p:PlatformToolset=v145',
+            '/p:Configuration=Release', '/p:Platform=Win32', '/p:PlatformToolset=' + toolset,
             '/p:FreelancerRp9=1', '/p:FreelancerDlss5=1', '/p:FreelancerRpgWorld=1',
             '/p:Dx8SdkDir=C:/DXSDK', '/p:Dx9SdkDir=C:/DXSDK_Jun10',
             '/p:BuildProjectReferences=false', '/p:FlASanOutDir='+str(binary),

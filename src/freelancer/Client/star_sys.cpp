@@ -8,6 +8,7 @@
 // freelancer.exe .text 0x00552b60..0x00555760. See star_sys.h for the globals map.
 
 #include "star_sys.h"
+#include "space_benchmark.h"
 #include "procedural_asteroid_client.h"
 
 #include "cli_asteroid.h"
@@ -20,12 +21,19 @@
 #include "game_options.h"
 #include "globals.h"
 #include "menu_sound_arch.h"
+#include "mission_preload.h"
 #ifdef FREELANCER_RP9
 #include "nebula_preload.h"
 #include "nebula_volume.h" // NebulaVolume::RegisterNebula (port-only)
 #include "far_rocks.h"
 #include "field_dust.h"
 #include "tradelane_visual.h"
+#include "tradelane_visual_noise.h"
+#include "render_ex.h"
+#include "energy_shield.h"
+#include "effect_surface.h"
+#include "nebula_exterior.h"
+#include "nebula_shell.h"
 #include "ship_warp_visual.h"
 #include "gate_tunnel.h"
 #include "render/IRPRenderWarmup.h"
@@ -67,10 +75,76 @@
 #include <list>
 #include <string>
 #include <algorithm>
+#include <atomic>
+#include <future>
+#include <set>
 #include "runtime_hitch_log.h"
+
+FSpaceBenchmark G_SpaceBenchmark;
 
 namespace
 {
+#ifdef FREELANCER_RP9
+    void LoadSpaceBenchmark(unsigned SystemId)
+    {
+        G_SpaceBenchmark = {};
+        if (!SystemId || !RenderEx::IsAvailable()) return;
+        char Path[MAX_PATH] = {};
+        GetFileSysPath(Path, "FX\\vis_effects.ini", RenderEx::GetExtraData());
+        INI_Reader Reader;
+        if (!Reader.open(Path, false)) return;
+        while (Reader.read_header())
+        {
+            if (!Reader.is_header("SystemBenchmark")) continue;
+            FSpaceBenchmark Test;
+            std::string System;
+            bool All = false;
+            while (Reader.read_value())
+            {
+                if (Reader.is_value("system")) System = Reader.get_value_string();
+                else if (Reader.is_value("skip_all")) All = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_effects")) Test.SkipEffects = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_effect_draw")) Test.SkipEffectDraw = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_lights")) Test.SkipLights = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_shadows")) Test.SkipShadows = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_surfaces")) Test.SkipSurfaces = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_nebula")) Test.SkipNebula = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_post")) Test.SkipPost = Reader.get_value_bool(0);
+                else if (Reader.is_value("skip_effect_type"))
+                {
+                    char const* Name = Reader.get_value_string();
+                    int Type = EffectTypeIndexFromName(Name);
+                    if (Type < kEffectTypeCount) Test.SkipType[Type] = true;
+                    else FDUMP(0x100002, "SystemBenchmark: unknown effect type '%s'", Name);
+                }
+            }
+            if (System.empty() || CreateID(System.c_str()) != SystemId) continue;
+            if (All)
+            {
+                Test.SkipEffects = true;
+                Test.SkipLights = true;
+                Test.SkipSurfaces = true;
+                Test.SkipNebula = true;
+                Test.SkipPost = true;
+            }
+            if (Test.SkipSurfaces) Test.SkipShadows = true;
+            G_SpaceBenchmark = Test;
+
+            char Summary[192];
+            sprintf_s(Summary, "%s effects=%d draw=%d lights=%d shadows=%d surfaces=%d nebula=%d post=%d",
+                      System.c_str(), Test.SkipEffects, Test.SkipEffectDraw, Test.SkipLights,
+                      Test.SkipShadows, Test.SkipSurfaces, Test.SkipNebula, Test.SkipPost);
+            RuntimeHitchScope Log("benchmark_skip", Summary, 0.0);
+            for (int I = 0; I < kEffectTypeCount; ++I)
+                if (Test.SkipType[I])
+                {
+                    RuntimeHitchScope TypeLog("benchmark_skip", G_EffectTypeTable[I].Nickname, 0.0);
+                }
+            break;
+        }
+    }
+#endif
+
     char const* const kStarSysFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
     char const* const kStarSphereFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSphere.h";
 
@@ -89,6 +163,56 @@ namespace
     std::list<unsigned> G_PreloadSounds;
     // DAT_00679894 -- [Archetype] archetype preloads.
     std::list<Archetype::Root*> G_PreloadArchetypes;
+    std::atomic<unsigned> ApproachSystem{0};
+    std::future<void> ApproachFiles;
+    float ApproachTimer = 0;
+
+    // Let the OS file cache serve the existing mesh/UTF loaders. Never map a
+    // library, modify the active system or touch the D3D device on this thread.
+    void ReadAhead(unsigned System, std::vector<std::string> Files)
+    {
+        RuntimeHitchScope Timer("preload", "approach model files", 0);
+        unsigned Budget = 96 * 1024 * 1024;
+        std::vector<unsigned char> Buffer(128 * 1024);
+        for (auto const& Path : Files)
+        {
+            if (ApproachSystem != System || !Budget)
+                break;
+            HANDLE File = CreateFileA(Path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE |
+                FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (File == INVALID_HANDLE_VALUE)
+                continue;
+            DWORD Count;
+            while (ApproachSystem == System && Budget &&
+                   ReadFile(File, Buffer.data(), (std::min)(unsigned(Buffer.size()), Budget), &Count, nullptr) && Count)
+                Budget -= Count;
+            CloseHandle(File);
+        }
+    }
+
+    void PreloadPopulation(unsigned System)
+    {
+        RuntimeHitchScope Timer("preload", "system NPC models", 0);
+        unsigned Count = 0;
+        for (auto Arch : MissionSystemModels(System))
+        {
+            if (std::find(G_PreloadArchetypes.begin(), G_PreloadArchetypes.end(), Arch) != G_PreloadArchetypes.end())
+                continue;
+            if (Count >= 128)
+                break;
+            Arch->load();
+            if (!Arch->is_loaded())
+            {
+                Arch->Release();
+                continue;
+            }
+            if (Arch->Companion)
+                Arch->Companion->Load(1);
+            G_PreloadArchetypes.push_back(Arch);
+            if (++Count % 8 == 0)
+                RefreshLoadingProgress();
+        }
+    }
     // DAT_006798a0 -- [Object] archetype= preloads (FUN_005547c0), released once the INI loaded.
     std::list<Archetype::Root*> G_ObjectArchetypes;
     // DAT_006798ac -- the [TexturePanels] shape DB (static ctor LAB_00552e40, dtor LAB_00552e60).
@@ -485,6 +609,7 @@ namespace
                 }
                 char File[0x100];  // TString<256>
                 char Zone[0x40];   // TString<64>
+                std::string PassagePrefix;
                 File[0] = '\0';
                 Zone[0] = '\0';
                 while (Reader.read_value())
@@ -493,9 +618,11 @@ namespace
                         CopyTruncated(File, sizeof(File), Reader.get_value_string());
                     else if (Reader.is_value("zone"))
                         CopyTruncated(Zone, sizeof(Zone), Reader.get_value_string());
+                    else if (Reader.is_value("radar_passage_prefix"))
+                        PassagePrefix = Reader.get_value_string(0);
                 }
                 PreloadFieldObjectArchetypes(File);
-                CliAsteroidCreateAndLoad(File, Zone); // FUN_0051ff50
+                CliAsteroidCreateAndLoad(File, Zone, PassagePrefix.c_str()); // FUN_0051ff50
             }
             else if (Reader.is_header("Nebula"))
             {
@@ -887,8 +1014,102 @@ unsigned char const* StarSysAmbientColor()
     return G_StarSysAmbientWorkRgb;
 }
 
+void StarSysPrepareDestination(unsigned SystemId)
+{
+    if (!SystemId || SystemId == StarSysGetActiveSystemId() || ApproachSystem == SystemId)
+        return;
+    auto System = Universe::get_system(SystemId);
+    if (!System)
+        return;
+#ifdef FREELANCER_RP9
+    if (GetGameOption(kGameOptEffectsGroup) && GetGameOption(kGameOptNebula))
+        NebulaVolume::PrepareApproach();
+#endif
+    // Do not wait on a previous read when the pilot changes course.
+    ApproachSystem = 0;
+    if (ApproachFiles.valid() && ApproachFiles.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return;
+    RuntimeHitchScope Timer("preload", "approach model list");
+    try
+    {
+        char Path[2 * MAX_PATH];
+        Universe::get_filename(Path, System->GetFile());
+        std::vector<std::string> Files{Path};
+        std::set<std::string> Seen;
+        auto Add = [&](char const* File) {
+            if (!File || !*File || strlen(File) >= MAX_PATH || !Seen.insert(File).second)
+                return;
+            GetFileSysPath(Path, File, DALib::Data);
+            Files.emplace_back(Path);
+        };
+        std::set<Archetype::Root*> Models;
+        auto AddModel = [&](Archetype::Root* Arch) {
+            if (!Arch || !Models.insert(Arch).second)
+                return;
+            Add(Arch->DaArchetype.Value);
+            if (Arch->DaArchetype.Value)
+            {
+                std::string Surface = Arch->DaArchetype.Value;
+                auto Ext = Surface.find_last_of('.');
+                if (Ext != std::string::npos && !_stricmp(Surface.c_str() + Ext, ".cmp"))
+                    Add(Surface.replace(Ext, std::string::npos, ".sur").c_str());
+            }
+            if (!Arch->Companion)
+                return;
+            auto Materials = Archetype::CliObjMaterialPaths(Arch->Companion);
+            for (auto It = Materials->Begin; It != Materials->End; ++It)
+                Add(It->Path);
+        };
+        for (auto Arch : MissionSystemModels(SystemId))
+            AddModel(Arch);
+
+        // Read a private INI cursor. ISystem::GetObjectCount would replace
+        // the shared object pool still in use by the current system.
+        INI_Reader Reader;
+        if (Reader.open(Files.front().c_str(), false))
+        {
+            while (Reader.read_header())
+            {
+                if (Reader.is_header("Nebula") || Reader.is_header("Asteroids") || Reader.is_header("TexturePanels"))
+                {
+                    while (Reader.read_value())
+                        if (Reader.is_value("file"))
+                            Add(Reader.get_value_string(0));
+                }
+                else if (Reader.is_header("Object") || Reader.is_header("Archetype"))
+                {
+                    bool Object = Reader.is_header("Object");
+                    while (Reader.read_value())
+                    {
+                        if (Reader.is_value_empty(0))
+                            continue;
+                        ID_String Id;
+                        if (Object && !Reader.is_value("archetype"))
+                            continue;
+                        Id.Id = CreateID(Reader.get_value_string(0));
+                        if (Object || Reader.is_value("solar")) AddModel(Archetype::GetSolarByName(Id));
+                        else if (Reader.is_value("ship")) AddModel(Archetype::GetShipByName(Id));
+                        else if (Reader.is_value("equipment")) AddModel(Archetype::GetEquipmentByName(Id));
+                        else if (Reader.is_value("simple")) AddModel(Archetype::GetSimpleByName(Id));
+                    }
+                }
+            }
+        }
+        ApproachSystem = SystemId;
+        ApproachFiles = std::async(std::launch::async, ReadAhead, SystemId, std::move(Files));
+    }
+    catch (std::exception const&)
+    {
+        ApproachSystem = 0;
+    }
+}
+
 void StarSysEnter(unsigned SystemId)
 {
+    FinishMissionApproach(SystemId);
+    if (ApproachSystem != SystemId)
+        ApproachSystem = 0;
+    UpdateMissionPreload();
     ProceduralAsteroidClientEnter(SystemId);
     // FUN_005545a0.
     RefreshLoadingProgress();
@@ -901,6 +1122,9 @@ void StarSysEnter(unsigned SystemId)
     char Path[0x104];
     Universe::get_filename(Path, G_System->GetFile());
 
+#ifdef FREELANCER_RP9
+    LoadSpaceBenchmark(SystemId);
+#endif
     G_MusicOverrideTrack = 0;
     G_MusicSystemOverride = 0;
     G_MusicOverrideBattle = 0;
@@ -919,6 +1143,27 @@ void StarSysEnter(unsigned SystemId)
     G_MusicDangerScanTime = 1000.0f;
     G_bMusicDanger = 0;
 
+#ifdef FREELANCER_RP9
+    // Overlap the first noise bake with the object and physics loads.
+    // TradeLaneVisualPrepareSystem is the first regular consumer below.
+    static bool NoiseStarted = false;
+    std::future<void> EffectNoise;
+    if (!NoiseStarted && GetGameOption(kGameOptEffectsGroup) && RenderEx::IsAvailable())
+    {
+        try
+        {
+            EffectNoise = std::async(std::launch::async, [] {
+                RuntimeHitchScope Bake("preload", "shared effect noise");
+                TradeLaneNoiseTexels();
+            });
+            NoiseStarted = true;
+        }
+        catch (std::exception const&)
+        {
+            // The first consumer can still initialize the same field inline.
+        }
+    }
+#endif
     PreloadSystemObjectArchetypes(&SystemId); // FUN_005547c0
 
     PhySys::m_pCollisionFilter = &StarSysCollisionFilter; // LAB_005544e0
@@ -933,11 +1178,20 @@ void StarSysEnter(unsigned SystemId)
     std::future<NebulaVolume::FNoiseData> NebulaNoise;
     if (GetGameOption(kGameOptEffectsGroup) && GetGameOption(kGameOptNebula))
         NebulaNoise = NebulaVolume::PrepareSystem();
+#endif
+    PreloadPopulation(SystemId);
+    ApproachSystem = 0;
+    ApproachTimer = 0;
+#ifdef FREELANCER_RP9
     FarRocksPrepareSystem();
     RefreshLoadingProgress();
     FieldDustPrepareSystem();
     RefreshLoadingProgress();
     TradeLaneVisualPrepareSystem();
+    EnergyShield::PrepareSystem();
+    EffectSurface::PrepareSystem();
+    NebulaExterior::PrepareSystem();
+    NebulaShell::PrepareSystem();
     ShipWarpVisualPrepareSystem();
     GateTunnelPrepareSystem();
     RefreshLoadingProgress();
@@ -974,6 +1228,13 @@ void StarSysEnter(unsigned SystemId)
 
 void StarSysLeave(IObjRW* Player)
 {
+    G_SpaceBenchmark = {};
+    if (!Player)
+        ApproachSystem = 0;
+#ifdef FREELANCER_RP9
+    NebulaExterior::ClearSystem();
+    EffectSurface::Shutdown();
+#endif
     // FUN_00554ab0. Not all of it is portable yet; every missing callee is named in place.
     if (Player != nullptr)
     {
@@ -1043,6 +1304,44 @@ void StarSysLeaveWithoutPlayer()
 
 void StarSysUpdate(float Dt)
 {
+    // An airlock switches immediately on docking. Start on approach, whether
+    // the gate was selected manually, by autopilot or by a mission.
+    ApproachTimer -= Dt;
+    unsigned Requested = MissionPreloadDestination();
+    if (Requested && Requested != StarSysGetActiveSystemId())
+    {
+        if (Requested != ApproachSystem)
+            StarSysPrepareDestination(Requested);
+        ApproachTimer = 0;
+    }
+    else if (G_System && ApproachTimer <= 0)
+    {
+        ApproachTimer = 0.5f;
+        if (auto Player = PlayerObjRW())
+        {
+            auto const& P = Player->get_position();
+            unsigned Destination = 0;
+            float NearestSq = 10000.f * 10000.f;
+            for (int I = 0; I < G_System->GetConnectionCount(); ++I)
+            {
+                Universe::FSystemConnection Gate = {};
+                G_System->GetConnection(I, &Gate); // copies the record but always returns false
+                if (!Gate.GotoSystemId || Gate.GotoSystemId == G_System->GetId())
+                    continue;
+                float X = P.x - Gate.Pos.x, Y = P.y - Gate.Pos.y, Z = P.z - Gate.Pos.z;
+                float DistanceSq = X * X + Y * Y + Z * Z;
+                if (DistanceSq < NearestSq)
+                {
+                    NearestSq = DistanceSq;
+                    Destination = Gate.GotoSystemId;
+                }
+            }
+            if (Destination)
+                StarSysPrepareDestination(Destination);
+            else
+                ApproachSystem = 0;
+        }
+    }
     // FUN_00554eb0.
     void* const Camera = GetClientSoundListenerObject(); // FUN_0040f130
     if (Camera != nullptr)

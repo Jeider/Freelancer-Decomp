@@ -25,8 +25,9 @@ namespace HudSkills
     constexpr float CounterHeight = .018f;
     constexpr float CounterY = -.010f;
     constexpr float Right = .495f;
-    // Grow upwards; keep the lower edge clear of the expanded Status toolbar.
-    constexpr float RowY = -.146f + HalfHeight;
+    // Keep the bottom of the row above the Status toolbar in either layout.
+    constexpr float ExpandedRowY = -.146f + HalfHeight;
+    constexpr float CollapsedRowY = -.346f + HalfHeight;
     constexpr float Step = .048f;
     constexpr float CourierX = .215f;
     constexpr float CourierY = .295f;

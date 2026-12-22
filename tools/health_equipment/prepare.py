@@ -70,8 +70,6 @@ def ships(text, report):
             report['hulls'][nick] = dict(max_class=tier, hardpoints=[h.strip() for h in hps.split(',')])
             return newline.join(f'hp_type = hp_thruster_special_{i}, {hps}' for i in range(1, tier+1))
         b = re.sub(r'(?im)^hp_type\s*=\s*hp_thruster\s*,\s*([^\r\n]*)', thruster, b)
-        if not re.search(r'(?im)^equipment_slot\s*=\s*HpHardware01\s*,', b):
-            b = insert(b, 'equipment_slot = HpHardware01, hardware, 1')
         result.append(b)
     return ''.join(result)
 
@@ -93,13 +91,6 @@ def main():
             content = original.decode('latin1')
             changed = (equipment if kind == 'equipment' else ships)(content, report).encode('latin1')
             if changed != original: payload[relative] = changed
-    # A historical custom NPC loadout uses the same tradable cloak as the player.
-    relative = 'DATA/SHIPS/loadout_mod.ini'
-    content = (GAME / relative).read_bytes()
-    changed = re.sub(rb'(?im)^(equip\s*=\s*cloaking_device\s*,\s*)HpConnect\b',
-                     rb'\1HpHardware01', content)
-    if changed != content: payload[relative] = changed
-
     generator = 'Assets/Pythonlancer/'
     relative = generator + 'world/thruster.py'
     text = (GAME / relative).read_text(encoding='utf-8')
@@ -115,10 +106,8 @@ def main():
     text = (GAME / relative).read_text(encoding='utf-8')
     text = replace_once(text, "lines.append(self.build_equip_line(self.THRUSTER_CLASS, ', '.join(self.THRUSTERS)))",
                         "for tier in range(1, self.get_equipment_level() + 1):\n                lines.append(self.build_equip_line(f'hp_thruster_special_{tier}', ', '.join(self.THRUSTERS)))")
-    text = replace_once(text, '    def get_generic_equip_lines(self):\n        lines = []',
-                        "    def get_generic_equip_lines(self):\n        lines = ['equipment_slot = HpHardware01, hardware, 1']")
     ast.parse(text); payload[relative] = text.encode('utf-8')
-    # Capital/static ship fragments also need the new slot after a full regeneration.
+    # Capital and static ship fragments also use classed thrusters.
     relative = generator + 'managers/shiparch.py'
     text = (GAME / relative).read_text(encoding='utf-8')
     text = replace_once(text, 'from world.ship import Ship', 'from world.ship import Ship\nfrom tools.equipment_hardware import upgrade_ships')
@@ -128,7 +117,7 @@ def main():
     ast.parse(text); payload[relative] = text.encode('utf-8')
     # A small standalone helper shares the exact live-data transformation and is idempotent.
     import inspect
-    helper = 'import re\n\n' + '\n\n'.join(inspect.getsource(f) for f in (blocks, value, insert, ships))
+    helper = 'import re\n\n' + '\n\n'.join(inspect.getsource(f) for f in (blocks, value, ships))
     helper += "\n\ndef upgrade_ships(text):\n    return ships(text, {'hulls': {}})\n"
     ast.parse(helper); payload[generator + 'tools/equipment_hardware.py'] = helper.encode('utf-8')
 

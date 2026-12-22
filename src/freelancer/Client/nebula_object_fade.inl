@@ -9,7 +9,7 @@ FRPExProgram* GObjectComposite=nullptr;
 bool GObjectFadeActive=false;
 bool GObjectFadeFailed=false;
 float GObjectProjection[4]={};
-float GObjectFadeRange[8]={};
+float GObjectFadeRange[16]={};
 
 // Save the controller's own viewport and fog range before another zone draws.
 // The clear pocket stretches the transition without pushing it out to fog_far.
@@ -35,6 +35,13 @@ void SetObjectFadeRange()
     // camera's continuous edge weight and taper to zero in truly clear pockets.
     const float Weight=Layer[2]/std::fmax(0.25f,Density);
     Set4(GObjectFadeRange+4,Start,1.0f/(End-Start),Weight,0);
+
+    // At fog_far even an opaque mesh with zero transmission can leave a
+    // silhouette by shortening the cloud ray. Restore the unobstructed ray
+    // over the last quarter of the same view-Z interval as FinishVolume.
+    const float Interior=GCompositeConstants[18*4+3];
+    Set4(GObjectFadeRange+8,Layer[0],Layer[1],Interior,0);
+    std::memcpy(GObjectFadeRange+12,GCompositeConstants+29*4,4*sizeof(float));
 }
 
 void ShutdownObjectFade()
@@ -93,7 +100,7 @@ bool DrawObjectFade(FRPExTexture* Source,bool Composite)
         Ok=Ex->BindExTexture(1,GObjectVisibility,&Point)==GR_OK &&
             Ex->BindExTexture(2,Depth,&Point)==GR_OK &&
             Ex->SetExPixelConstants(0,GObjectProjection,1)==GR_OK &&
-            Ex->SetExPixelConstants(1,GObjectFadeRange,2)==GR_OK;
+            Ex->SetExPixelConstants(1,GObjectFadeRange,4)==GR_OK;
         auto* Pipe=DALib::Pipeline;
         Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE,1);
         Pipe->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);

@@ -25,6 +25,12 @@ bool GetClientAudioTimeScaleEnabled();
 // SoundArchs it added. bForce = retail's second argument (0 from the one caller, 0x005b0d6f),
 // handed on to the redefine FUN_0042bc70.
 int LoadClientSoundArchIni(char const* FullPath, bool bForce);
+void RegisterEquipmentSound(unsigned Id, bool Engine = false);
+void RegisterCombatVoice(char const* File);
+void PrepareEquipmentSounds();
+void ResetMissionSounds();
+void PrepareMissionSound(unsigned Id);
+void PrepareMissionVoice(char const* File);
 // FUN_0042ae40 -- the registered SoundArch of Id; null (with the 0x168 "unknown Sound archetype"
 // WARNING, which names Id->get_string()) for an empty or unknown id.
 void* LookupClientSoundArch(struct ID_String const* Id);

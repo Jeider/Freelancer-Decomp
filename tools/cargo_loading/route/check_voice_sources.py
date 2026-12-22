@@ -19,7 +19,7 @@ from managers.rpg_scene import RpgSceneManager
 from managers.courier_owners import build_dialogues, plan
 from story.rpg.script import RpgScript
 from tools.data_folder import DataFolder
-from check_trader import check_dialogue
+from check_trader import check_owners
 
 
 def source_bytes(job, folder=OUT / 'audio'):
@@ -71,8 +71,7 @@ def check_bar_audio(installed_sources=False):
     registry = json.loads((SOURCE / 'story/rpg/courier_owners.json').read_text(encoding='utf-8'))
     catalog = live.data_path('MISSIONS/TrainCourier/catalog.ini').read_bytes()
     dialogs, owners = plan(SOURCE, folder, registry, catalog)
-    owner = next(row for row in owners if row['voice_group'] == script.name)
-    assert owner['voiced'] == len(script.fragments) and not owner['pending']
+    planned, _ = check_owners(dialogs, owners, script)
     if installed_sources:
         # A first build without installed scenes must bind the same dialogue as a rebuild.
         generated, report = build_dialogues(SOURCE, live, registry, catalog, OUT, dry_run=True)
@@ -94,14 +93,12 @@ def check_bar_audio(installed_sources=False):
             assert f'"{camera}"' in scene_text.split('SET_CAMERA,')[1].split('}')[0], path
             assert f'"{sound}"' in scene_text.split('START_SOUND,')[1].split('}')[0], path
             assert files[f'AUDIO/RPG/{script.name}_sounds.ini'].count(sound.encode()) == 1, path
-    content = dialogs['RPG/courier/rh_biz_01_base_dialog.ini']
-    check_dialogue(content, script)
     print(f'PASS: Pythonlancer plans {len(script.fragments)*2} WAVs and localized scenes, '
-          f'{len(script.fragments)} voiced fragments, speaker cameras, sound banks and Bismarck binding.')
+          f'{len(script.fragments)} voiced fragments, speaker cameras, sound banks and {len(planned)} traders.')
     if '--native' in sys.argv:
         sys.path.insert(0, str(ROOT / 'tools/train_courier'))
         import check_bar
-        check_bar.main(report=OUT / 'native_voiced.json', bismarck_dialog=content)
+        check_bar.main(report=OUT / 'native_voiced.json', planned_dialogs=planned)
 
 
 if __name__ == '__main__':

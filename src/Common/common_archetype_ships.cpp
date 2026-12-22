@@ -716,6 +716,8 @@ namespace Archetype
     {
         Root::operator=(Other);
 
+        bTargetingBlink = Other.bTargetingBlink;
+        bTargetingBlinkSet = Other.bTargetingBlinkSet;
         DockingSpheres = Other.DockingSpheres;
 
         // Clone the donor's singly-linked CollisionGroup chain into a fresh chain of our own.
@@ -737,10 +739,13 @@ namespace Archetype
         return *this;
     }
 
-    // Common.dll.txt 0x062f1c60: `JMP Archetype::Root::redefine` -- EqObj adds nothing.
+    // Retail jumps to Root::redefine. Keep the port's shared HUD setting in sync too.
     void EqObj::redefine(Root const& Other)
     {
         Root::redefine(Other);
+        auto const& donor = static_cast<EqObj const&>(Other);
+        bTargetingBlink = donor.bTargetingBlink;
+        bTargetingBlinkSet = donor.bTargetingBlinkSet;
     }
 
     bool EqObj::read(INI_Reader& Reader)
@@ -750,6 +755,13 @@ namespace Archetype
 
         if (CargoLoading::ReadSettings(Nickname.Id, Reader))
             return true;
+
+        if (Reader.is_value("targeting_blink"))
+        {
+            bTargetingBlink = Reader.get_value_bool(0);
+            bTargetingBlinkSet = true;
+            return true;
+        }
 
         if (Reader.is_value("docking_camera"))
         {
@@ -1026,7 +1038,7 @@ namespace Archetype
 #ifdef FREELANCER_EQUIPMENT_SLOTS
         EquipmentSlots::CopyDefinition(*this, Other);
 #endif
-        Root::redefine(Other);
+        EqObj::redefine(Other);
         Solar const* Donor = (Solar const*)&Other;
         DockingRequestRanges[this] = Donor->GetDockingRequestRange();
         SetRadarWireframe(Donor->GetRadarWireframe());
@@ -1371,7 +1383,7 @@ namespace Archetype
     // NumExhaustNozzles/StrafePowerUsage are NOT touched by retail's redefine either.
     void Ship::redefine(Root const& Other)
     {
-        Root::redefine(Other);
+        EqObj::redefine(Other);
         Ship const* Donor = (Ship const*)&Other;
         SetExtraManeuvers(Donor->GetExtraManeuvers());
         if (Donor->HpBaySurface.Value != HpBaySurface.Value)

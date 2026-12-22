@@ -48,6 +48,10 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
             elif name == 'cargo_route':
                 command = [sys.executable, '-B', str(ROOT / 'tools/cargo_loading/route/check.py')]
                 sources = [ROOT / p for p in ('src/include/cargo_route_state.h', 'src/include/cargo_route_save.h',
+                           'src/include/cargo_route_history.h', 'src/include/cargo_route_catalog.h',
+                           'src/include/trade_access.h', 'src/Content/DockQueues.cpp',
+                           'tools/cargo_loading/route/check_contracts.py', 'tools/cargo_loading/route/check_catalog.py',
+                           'tools/cargo_loading/route/test_contracts.cpp',
                            'src/include/cargo_route_config.h', 'src/include/cargo_route_bridge.h',
                            'src/include/cargo_route_dispatch.h', 'src/freelancer/Client/best_path.cpp',
                            'src/freelancer/Client/best_path.h', 'src/freelancer/Client/nn_navmap_input.cpp',
@@ -73,6 +77,10 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
                            'src/freelancer/Client/space_state.cpp', 'src/freelancer/Client/space_camera_game.cpp',
                            'tools/route_autopilot/check_controls.py',
                            'tools/cargo_loading/route/check.py', 'tools/cargo_loading/route/test_state.cpp',
+                           'src/Server/cargo_shipyard.inl', 'src/include/cargo_loading_bridge.h',
+                           'src/include/cargo_loading_ids.h', 'tools/cargo_loading/route/check_dispatch.py',
+                           'tools/cargo_loading/route/check_trader.py', 'tools/train_courier/check_bar.py',
+                           'tools/train_courier/test_vendor.cpp', 'tools/train_courier/vendor_fixture.h',
                            'tools/cargo_loading/route/check_service.py', 'tools/cargo_loading/route/service_fixture.h',
                            'tools/cargo_loading/route/check_platforms.py',
                            'tools/cargo_loading/route/test_service.cpp',
@@ -104,7 +112,7 @@ def run(features=FEATURES, data=DEFAULT_DATA, report=None):
             else:
                 detail = report.with_name(report.stem + '_courier_bar.json')
                 command = [sys.executable, '-B', str(ROOT / 'tools/train_courier/check_bar.py'),
-                           '--data', str(data), '--report', str(detail)]
+                           '--source-only', '--data', str(data), '--report', str(detail)]
                 sources = []  # check_bar records all source/DATA dependencies itself.
             before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
             entry = {'name': name, 'status': 'running', 'command': command}

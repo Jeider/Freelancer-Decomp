@@ -50,6 +50,8 @@ namespace AlchemyImpl
 
     namespace
     {
+        const unsigned long kTransformFolderHash = 0xEE223B51u;
+
         unsigned long EffectRecordDistance(const FFxEffectNodeRec* First,
                                            const FFxEffectNodeRec* Last)
         {
@@ -656,6 +658,8 @@ namespace AlchemyImpl
         IFxEffectArchetype* InitialArchetype, const FFxEffectCreateDesc* Desc)
     {
         const unsigned long RecCount = InitialArchetype->GetRec16Count();
+        if (RecCount == 0)
+            return GR_GENERIC;
         DestroyNodeRecords();
         if (NodeCapacity_ < RecCount)
         {
@@ -676,6 +680,12 @@ namespace AlchemyImpl
         {
             FAleRec16 Rec = {};
             InitialArchetype->GetRec16(static_cast<unsigned long>(Index), &Rec);
+
+            // Some ALEs (gf_rh_smallengine01_fire) omit the folder flag on the
+            // transform root. Its children are the prototypes in the node library.
+            const bool bRoot = Rec.C == kNodeParentRoot;
+            if (bRoot && Rec.B == kTransformFolderHash && Rec.A == 0)
+                Rec.A = 1;
 
             FFxTemporaryInterface Created;
             IDAComponent*& Node = Created.Value;
@@ -708,11 +718,10 @@ namespace AlchemyImpl
                           0x11d, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
-                if (Rec.B == 0xEE223B51u)
+                if (Rec.B == kTransformFolderHash)
                     OverrideId = Rec.D;
             }
 
-            const bool bRoot = Rec.C == kNodeParentRoot;
             unsigned long InsertIndex = NodeCount_;
             if (bRoot)
             {
@@ -845,6 +854,9 @@ namespace AlchemyImpl
 
     void FFxEffectObject::DestroyNodeRecords()
     {
+        Simulation_ = ESimulation::Unknown;
+        Beams_.clear();
+        Sprites_.clear();
         const unsigned long Count = NodeCount_;
         FFxEffectNodeRec* Record = Nodes_;
         for (unsigned long Index = 0; Index < Count; ++Index, ++Record)

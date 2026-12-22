@@ -596,6 +596,26 @@ namespace
 
 #include "base_presence_client.inl"
 
+bool BaseWalkGetButtonBounds(float& X, float& Y, float& HalfWidth, float& HalfHeight)
+{
+    if (!G_BaseWalkPanel || !(G_BaseWalkPanel->Flags & kWin3DVisible) || !G_BaseWalkPanel->CanShow())
+        return false;
+    auto const* Button = G_BaseWalkPanel->Button;
+    if (!Button || !(Button->Flags & kWin3DVisible))
+        return false;
+
+    // Use the same camera and button rectangle as UpdatePlacement.
+    auto const* Camera = Win3DGetCamera();
+    float const Depth = -(Button->Position[2] + Button->Offset[2]);
+    if (Depth <= 0.0f)
+        return false;
+    X = Camera->HalfWidth + (Button->Position[0] + Button->Offset[0]) * Camera->XScale / Depth;
+    Y = Camera->HalfHeight + (Button->Position[1] + Button->Offset[1]) * Camera->YScale / Depth;
+    HalfWidth = Button->HalfExtents[0] * Camera->XScale / Depth;
+    HalfHeight = Button->HalfExtents[1] * -Camera->YScale / Depth;
+    return true;
+}
+
 void BaseWalkTick(float DeltaSeconds)
 {
     BasePresenceTick(DeltaSeconds);

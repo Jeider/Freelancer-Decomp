@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[2]
 out=root/'src/obj/nebula_objects_check'
 out.mkdir(parents=True,exist_ok=True)
 source=(root/'src/freelancer/Client/nebula_volume.cpp').read_text()
-selector=source.split('bool NebulaVolume::SimplifyObjectsAt',1)[1].split('bool NebulaVolume::ShadowsDisabledAt',1)[0]
+selector=source.split('bool NebulaVolume::SimplifyObjectsAt',1)[1].split('NebulaVolume::FLocalShadows NebulaVolume::LocalShadowsAt',1)[0]
 scene=(root/'src/freelancer/Client/space_scene_obj_draw.cpp').read_text()
 distance=scene.split('    bool NativeNebulaObject(',1)[1].split('    // -1 no shadow',1)[0]
 stub=r'''
@@ -20,6 +20,8 @@ struct Zone {float center,radius;double GetImmersion(Vector p)const{return 1-std
 struct Exclusion {Zone* ZonePtr;};
 struct Manager {std::vector<Exclusion*> zones;};
 struct Nebula {int FlagLoaded;Zone* Zone;Manager* ExclusionMgr;};
+struct Settings { float ExclusionMist, ExclusionFadeDistance, RenderInExclusion, Enabled; } settings{};
+Settings SettingsFor(Nebula const*){return settings;}
 struct Entry {Nebula* Nebula;void* RingOwner;};
 std::vector<Entry> GNebulae;
 struct FNebulaVolumeExclusionAccess {
@@ -53,6 +55,11 @@ int main(){
  Zone zone{0,100},clear{0,10};Exclusion exclusion{&clear};Manager manager{{&exclusion}};
  Nebula cloud{1,&zone,&manager};GNebulae={{&cloud,nullptr}};
  float p[]={50,0,0};assert(NebulaVolume::SimplifyObjectsAt(p,false));
+ settings={.12f,2500,1,1};
+ assert(NebulaVolume::SimplifyObjectsAt(p,true));
+ p[0]=0;assert(NebulaVolume::SimplifyObjectsAt(p,true));
+ settings.RenderInExclusion=0;assert(!NebulaVolume::SimplifyObjectsAt(p,true));
+ settings={};
  p[0]=0;assert(!NebulaVolume::SimplifyObjectsAt(p,true));
  p[0]=9.9f;assert(!NebulaVolume::SimplifyObjectsAt(p,true));
  p[0]=85;assert(!NebulaVolume::SimplifyObjectsAt(p,false));assert(NebulaVolume::SimplifyObjectsAt(p,true));

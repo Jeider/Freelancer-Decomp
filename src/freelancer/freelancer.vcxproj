@@ -200,6 +200,9 @@
     <ClInclude Include="Client\ship_warp_mesh.h" />
     <ClInclude Include="Client\ship_warp_state.h" />
     <ClInclude Include="Client\tradelane_visual.h" />
+    <ClInclude Include="Client\energy_shield.h" />
+    <ClInclude Include="Client\effect_surface.h" />
+    <ClInclude Include="Client\nebula_exterior.h" />
     <ClInclude Include="Client\black_hole_visual.h" />
     <ClInclude Include="Client\jumphole_visual.h" />
     <ClInclude Include="Client\jumpgate_visual.h" />
@@ -265,6 +268,8 @@
     <ClInclude Include="Client\pixel_format.h" />
     <ClInclude Include="Client\menu_universe_base.h" />
     <ClInclude Include="Client\room_control.h" />
+    <ClInclude Include="Client\room_doors.h" />
+    <ClInclude Include="Client\room_pilot.h" />
     <ClInclude Include="Client\room_control_hotspot.h" />
     <ClInclude Include="Client\anim_script_set.h" />
     <ClInclude Include="Client\flash_light.h" />
@@ -467,6 +472,9 @@
     <ClCompile Include="Client\engine_heat_visual.cpp" />
     <ClCompile Include="Client\cloak_visual.cpp" />
     <ClCompile Include="Client\tradelane_visual.cpp" />
+    <ClCompile Include="Client\energy_shield.cpp" />
+    <ClCompile Include="Client\effect_surface.cpp" />
+    <ClCompile Include="Client\nebula_exterior.cpp" />
     <ClCompile Include="Client\black_hole_visual.cpp" />
     <ClCompile Include="Client\jumphole_visual.cpp" />
     <ClCompile Include="Client\jumpgate_visual.cpp" />
@@ -510,6 +518,9 @@
     <ClCompile Include="Client\texture_panels.cpp" />
     <ClCompile Include="Client\star_sphere.cpp" />
     <ClCompile Include="Client\star_sys.cpp" />
+    <ClCompile Include="Client\mission_preload.cpp" />
+    <ClInclude Include="Client\mission_preload.h" />
+    <ClInclude Include="Client\sound_preload.h" />
     <ClCompile Include="Client\part_cache.cpp" />
     <ClCompile Include="Client\space_dust.cpp" />
     <ClCompile Include="Client\space_scene_draw.cpp" />
@@ -529,6 +540,8 @@
     <ClCompile Include="Client\pixel_format.cpp" />
     <ClCompile Include="Client\menu_universe_base.cpp" />
     <ClCompile Include="Client\room_control.cpp" />
+    <ClCompile Include="Client\room_doors.cpp" />
+    <ClCompile Include="Client\room_pilot.cpp" />
     <ClCompile Include="Client\room_control_hotspot.cpp" />
     <ClCompile Include="Client\anim_script_set.cpp" />
     <ClCompile Include="Client\flash_light.cpp" />

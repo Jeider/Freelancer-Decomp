@@ -43,6 +43,8 @@ struct Image : public IImage
     // FUN_00565a10: nothing without a BigImage; otherwise the 2D ortho set-up, seven saved
     // render states, two texture stages, and the BigImage drawn over the whole surface.
     void Draw() override;
+    // Fill the render surface with a centered crop of the startup artwork.
+    void DrawStartupScreen();
 
     // FUN_005650d0: release the BigImage and clear +0x14.
     void Release();
@@ -68,7 +70,7 @@ static_assert(sizeof(void*) != 4 || sizeof(Image) == 0x18, "retail Image is 0x18
 Image* CreateImage();
 
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
-// Port-only: where Image::Draw puts its 4:3 picture on a wider surface until told otherwise --
+// Port-only: where Image::Draw puts the 4:3 logo on a wider surface until told otherwise --
 // -1 against the left edge, +1 against the right, 0 centred (the default).
 void ImageSetWidescreenAlign(int Side);
 #endif

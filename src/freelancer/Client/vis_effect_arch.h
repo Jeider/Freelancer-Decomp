@@ -25,6 +25,7 @@ namespace Archetype
 // both vectors empty, has_alpha 0, RefCount 0, AleHandle -1. Retail offsets in the comments;
 // the port's layout is its own (no VC6 ABI), and the ale name is held in a buffer rather than
 // as a StringAlloc'd CacheString.
+struct FEffectSurface;
 struct FVisEffectArch
 {
     // +0x00  CacheString: the StringAlloc'd nickname FUN_0042dc40 stores (0x0042dca4); the
@@ -37,6 +38,19 @@ struct FVisEffectArch
     int RefCount = 0;                // +0x20
     int AleHandle = -1;              // +0x24  FUN_00401160 handle, -1 = not loaded
     std::vector<Archetype::FCliMaterialEntry*> TextureSlots; // +0x28..+0x34  FUN_0041aa50 entries
+
+    // Optional RP9 visual. The ALE and its texture list remain the native fallback.
+    bool EnergyShield = false;
+    float ShaderRadius = 0;
+    float ShaderColor[3] = {0.23f, 0.90f, 1.0f};
+    // Optional external power for one station type. Other users of the same
+    // VisEffect keep their own colour and two continuous contacts.
+    unsigned FeedSystem = 0;
+    unsigned FeedStation = 0;
+    unsigned FeedEmitter = 0;
+    unsigned FeedEffect = 0;
+    float FeedColor[3] = {-1.f, -1.f, -1.f};
+    FEffectSurface const* Surface = nullptr; // optional DATA_EXTRA/FX/vis_effects.ini binding for this system
 
     FVisEffectArch() = default;
     // FUN_0042edb0 (the map node pair's destructor, VisEffect at pair + 4): a VisEffect still

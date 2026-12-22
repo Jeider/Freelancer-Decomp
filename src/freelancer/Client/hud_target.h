@@ -122,7 +122,7 @@ struct FHudSpherePick
     // FUN_00422e30 (thiscall, recursive, RET 8) -- children first (any hit makes the result
     // true), then this instance: extent flag 1 sphere, FUN_00422c70; accepted when the cosine
     // is above 0.5, the ray-to-sphere gap is <= Slack and (no hit yet or -cosine < BestKey).
-    bool Test(void* Instance, float Slack);
+    bool Test(void* Instance, float Slack, FPartPose const* Pose = nullptr);
 };
 
 // FUN_00422c70 (cdecl) -- W = TransformXform(Xform, Center). t = (W - Origin) . Dir. t < 0:
@@ -138,6 +138,9 @@ float HudRaySphereClosest(FVector const* Origin, FVector const* Dir, FVector con
 // (FUN_0042d730) or DAT_00668761 (LocationController +0x59) is set. Past those, false while the player is docked
 // (FUN_004c4810); in space, true only when there is no player object (FUN_0054baf0).
 bool HudIsMousePickBlocked();
+
+// Interactive NnButtonControls on the flight panels remain drawable behind a mission pop-up.
+void HudShowPanelButton(WinControl* button, bool visible);
 
 // FUN_0045a7c0 (cdecl) -- the collision-group type -> ids_name table DAT_00611400 (0x15 pairs:
 // 0 and 1 -> 0x708, then bit n (n = 1..19) -> 0x708 + n); 0 for any other value.
@@ -329,6 +332,10 @@ public:
     CEquip* FindTargetEquip(unsigned short SubId);
 
 protected:
+    // Port views can supply a fixed pose for both the mesh cache and its hit spheres.
+    virtual FPartPose const* ViewPartPose() const { return nullptr; }
+    FTransform const& ViewModelTransform() const;
+
     // FUN_004e6160 -- hide every collision group root in the part cache (MarkHidden, no
     // recursion), then every attached equipment root (mask 0x1fe0, with recursion).
     void HideGroupAndEquipParts();
@@ -343,7 +350,7 @@ protected:
     // Slot14 0x004e3d0f (GetGameOption(0xc) != 0, -0.0125f).
     void SetupViewCamera(bool bFixedOrbit, float ScreenShift);
     // Fit an independent Targeting/Health viewport to the rendered ship geometry.
-    void FitDetachedView(bool fitGeometry);
+    void FitDetachedView(bool fitGeometry, float halfFovX = 35.0f);
 
     // FUN_004e7070 -- recolour the part cache for the damage view: clear the active flag of the
     // hidden non-root parts (FUN_004059d0), then the collision groups (FUN_004e6cb0) and the
@@ -504,6 +511,7 @@ public:
     void UpdateTargetingHover(FVector const& center, float halfWidth, float halfHeight);
     unsigned TargetingObjectId() const;
     bool TargetingIsHostileShip() const;
+    bool TargetingBlinkEnabled() const;
     bool TargetingShowsAutoselect() const;
 
 private:

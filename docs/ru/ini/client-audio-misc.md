@@ -121,8 +121,17 @@
 | `run_time` | число | по типу | Время работы в секундах; записи таблицы используют `-1` для непрерывных эффектов (отрицательное значение выставляет флаг архетипа эффекта, см. [effect_type_info.h](../../../src/freelancer/Client/effect_type_info.h)). | [effect_type_info.cpp:196](../../../src/freelancer/Client/effect_type_info.cpp#L196) |
 | `fps` | число | по типу (`5`) | Частота обновления эффекта. | [effect_type_info.cpp:198](../../../src/freelancer/Client/effect_type_info.cpp#L198) |
 | `pbubble` | число, число | по типу | Ближняя и дальняя дистанция диапазона «pbubble» эффекта. При far < near пишется предупреждение `pbubble ranges backwards` (значения всё равно сохраняются). | [effect_type_info.cpp:200](../../../src/freelancer/Client/effect_type_info.cpp#L200) |
+| `far_clip` | число | `0` | Дальняя плоскость проекции для удалённых ALE этого типа в космосе, в метрах. Клиент применяет её, только если она больше `space_farclip` системы. | [effect_type_info.cpp](../../../src/freelancer/Client/effect_type_info.cpp), [space_scene_obj_draw.cpp](../../../src/freelancer/Client/space_scene_obj_draw.cpp) |
 
 Любой другой ключ пишет `EffectType (...) has unknown parameter`.
+
+В моде у `EFT_EQUIP_ATTACHED_INSANELY_LARGE` задано `far_clip = 1000000`.
+При штатном `space_farclip = 21000` эффект с центром на расстоянии от 20 км
+попадает в общую дальнюю очередь планет и туманностей. Сортировка идёт по
+расстоянию до центра источника. Ближе 20 км тот же эффект рисуется в обычном
+проходе частиц. В обоих случаях работают `priority`, `pbubble` и `lod_type`.
+Внутри плотной туманности с отключённым дальним фоном сохраняется обычное
+ограничение тумана. Это расширение клиента работает в RP8 и RP9.
 
 ### 4.2 `[EffectLOD]`
 

@@ -94,13 +94,14 @@ int NomadConfigInt(char const*,char const* key,int value){
  if(!strcmp(key,"nebula_object_composite_test"))return int(compositeEnabled);
  return value;}
 bool IsPlayerShipId(unsigned){return false;}bool G_SimplifyNebulaObjects=true;
-struct Entry {FNebulaEffect const* Nebula;void const* RingOwner=nullptr;};
+struct Entry {FNebulaEffect const* Nebula;void const* RingOwner=nullptr;bool RetailExclusionFog=false;};
 std::vector<Entry> GNebulae;
-namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);bool UsesPaintedAsteroidFog(FNebulaEffect const*);}
+namespace NebulaVolume {bool UsesMaterialFog(FNebulaEffect const*);bool UsesObjectFogShape(FNebulaEffect const*);bool UsesPaintedAsteroidFog(FNebulaEffect const*);}
 '''
     policy='src/freelancer/Client/nebula_fog_shape.h';target='src/freelancer/Client/space_scene_obj_draw.cpp'
     code='#include <vector>\n#include <initializer_list>\n#include "nebula_source_policy.h"\n'+stub
     code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesMaterialFog(')
+    code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesObjectFogShape(')
     code+=function('src/freelancer/Client/nebula_volume.cpp','bool NebulaVolume::UsesPaintedAsteroidFog(')
     code+=function('src/freelancer/Client/nebula_volume.cpp','float NebulaVolume::SolarMaterialFogEnd(')
     code+=function(policy,'inline unsigned NebulaFogShapeScope(')+function(policy,'inline bool NebulaFogSolarHull(')

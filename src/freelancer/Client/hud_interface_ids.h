@@ -31,6 +31,10 @@ namespace HudIds
     constexpr int TargetList = 238225;
     constexpr int CutsceneSkipPrompt = 238226;
     constexpr int SpecialEquipment = 238416;
+    constexpr int TractorMagnetKey = 238488;
+    constexpr int TractorMagnetKeyInfo = 238489;
+    constexpr int PreviewWingsFolded = 238398;
+    constexpr int PreviewWingsExtended = 238399;
     constexpr int BaseEmoteDance = 238343;
     constexpr int BaseEmoteSalute = 238344;
     constexpr int BaseEmoteStagger = 238345;
@@ -55,6 +59,9 @@ namespace PreferenceIds
     constexpr int ShipStatusButtons = 238239;
     constexpr int CapshipAutoselect = 238240;
     constexpr int CruiseWingAnimation = 238241;
+    constexpr int BaseShipView = 238392;
+    constexpr int BaseShipFolded = 238393;
+    constexpr int BaseShipExtended = 238394;
     constexpr int ShipAnimation = 238242;
     constexpr int WeaponGroups = 238243;
     constexpr int Standard = 238244;

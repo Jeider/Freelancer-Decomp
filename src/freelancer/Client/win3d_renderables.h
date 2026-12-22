@@ -49,9 +49,8 @@ extern FImmedBatcher G_ImmedBatchA; // DAT_0067dd90
 extern FImmedBatcher G_ImmedBatchB; // DAT_0067dd68
 
 // FUN_005a2a40 (thiscall on a batcher, RET 0x14) -- one thick line A -> B: both batchers are
-// flushed and rewound first when 12 more indices or 8 more vertices would not fit, then eight
-// vertices (A and B in Color, each also pushed Width to either side along the perpendicular in
-// EdgeColor) and twelve indices.
+// flushed and rewound together. The two strips share A and B in Color, with four outer
+// vertices in EdgeColor and the same twelve indices per line.
 void ImmedBatchAddLine(FImmedBatcher* Batch, float const* A, float const* B,
                        unsigned long Color, unsigned long EdgeColor, float Width);
 

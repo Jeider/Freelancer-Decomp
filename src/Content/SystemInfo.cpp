@@ -19,6 +19,7 @@
 #include "FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650), GetFormation (FUN_06f4f3d0)
 #include "MissionObject.h"      // IsSpaceObjTypeSet (TU53 FUN_06f683b0), FindObjectIdByName
 #include "NpcShip.h"            // FContentNpcShip, FContentNpcShipParams (TU43)
+#include "NpcShips.h"
 #include "Populators.h"
 #include "RandomEncounters.h"   // FRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
 #include "RefHandle.h"          // TRefHandle (FUN_06f28e10)
@@ -32,6 +33,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <utility>
+#include <set>
+#include <windows.h>
 
 // LAB_06f75ee0 constructs the map, FUN_06f75f10 (atexit) destroys it (FUN_06f2be60).
 std::map<unsigned int, FSystemInfo> GSystemInfos;
@@ -50,6 +53,60 @@ void FSystemInfo::Load(bool bLoadEncounters)
 }
 
 // FUN_06f74ae0 (06f74ae0-06f756aa, RET 8).
+static void PublishEncounterModels(FSystemInfo const& System)
+{
+    using Notify = void (__cdecl*)(unsigned, unsigned const*, unsigned);
+    static auto const Client = reinterpret_cast<Notify>(
+        GetProcAddress(GetModuleHandleW(nullptr), "FreelancerEncounterPreload"));
+    if (!Client || !pub::SinglePlayer())
+        return;
+
+    // Enumerate validated authored candidates without rolling a formation, faction
+    // or ship. Identical ship lines are shared by many zones in the same system.
+    std::set<std::pair<unsigned, std::vector<unsigned>>> Checked;
+    std::set<unsigned> Candidates;
+    for (auto const& Zone : System.Zones)
+    {
+        if (!Zone.Population.bValid)
+            continue;
+        for (auto const& Encounter : Zone.Population.Encounters)
+        for (auto const& Formation : Encounter.Formations)
+        for (auto const& Line : Formation.Ships)
+        {
+            if (Line.NpcArch.Id)
+            {
+                Candidates.insert(Line.NpcArch.Id);
+                continue;
+            }
+            for (auto const& Faction : Formation.Factions.Items)
+            {
+                if (!Checked.emplace(Faction.first, Line.ShipClasses).second)
+                    continue;
+                auto Props = GetFactionProps(&Faction.first);
+                if (!Props)
+                    continue;
+                for (unsigned Id : Props->NpcShips)
+                {
+                    auto It = GNpcShipArchs.find(Id);
+                    if (It != GNpcShipArchs.end() && NpcArchFitsShipLine(&Line, &It->second))
+                        Candidates.insert(Id);
+                }
+            }
+        }
+    }
+    std::vector<unsigned> Pairs;
+    for (unsigned Id : Candidates)
+    {
+        auto It = GNpcShipArchs.find(Id);
+        if (It != GNpcShipArchs.end() && It->second.ShipArchetype)
+        {
+            Pairs.push_back(It->second.ShipArchetype);
+            Pairs.push_back(It->second.Loadout);
+        }
+    }
+    Client(System.SystemId, Pairs.data(), unsigned(Pairs.size() / 2));
+}
+
 void FSystemInfo::LoadFromReader(INI_Reader* Reader, bool bLoadEncounters)
 {
     // 06f74b0b-06f74b1c: count first, then read only on the 0 -> 1 transition.
@@ -309,6 +366,7 @@ void FSystemInfo::LoadFromReader(INI_Reader* Reader, bool bLoadEncounters)
             if (It->Population.bHasPopulationKeys)
                 It->Population.Validate();
         }
+        PublishEncounterModels(*this);
     }
 }
 

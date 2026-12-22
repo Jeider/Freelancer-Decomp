@@ -15,6 +15,34 @@ namespace SensorDetection
         return range * (1.f - (std::max)(0.f, (std::min)(1.f, interference)));
     }
 
+    // The mission replaces the nominal radar distance for the display and
+    // marked missile selection only. Both ends still have local interference.
+    struct Radar
+    {
+        float base = 0;
+        float range = 0;
+
+        Radar(CEScanner const* scanner, float missionDetection)
+        {
+            if (!scanner || !scanner->IsFunctioning()) return;
+            if (missionDetection > 0)
+            {
+                base = missionDetection;
+                range = EffectiveRange(base, scanner->Owner->get_scanner_interference());
+            }
+            else
+            {
+                base = scanner->ScannerArch()->RadarRange;
+                range = scanner->GetRadarRange();
+            }
+        }
+
+        float AtTarget(float interference) const
+        {
+            return (std::min)(range, EffectiveRange(base, interference));
+        }
+    };
+
     inline bool InRange(Vector const& origin, Vector const& position, float range)
     {
         if (!std::isfinite(range) || range <= 0) return false;

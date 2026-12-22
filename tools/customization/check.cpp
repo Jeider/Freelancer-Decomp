@@ -25,6 +25,8 @@ unsigned const kOptionCount=1;
 bool G_bSkipMachineWarnings=false;
 #include "save_functions.inc"
 
+void CheckMissionCostumes(char const* path);
+
 void RoundTrip(Costume const& base,Costume const& comm) {
     ISave output; output.Text="[Player]\n";
     Server_WriteCostume(output,"",base); Server_WriteCostume(output,"com_",comm);
@@ -65,7 +67,8 @@ int main() {
     }
     char folder[MAX_PATH]={}; assert(GetUserDataPath(folder));
     // Never test persistence against the user's actual preferences.
-    assert(strstr(folder,"customization") && strstr(folder,"SAVE"));
+    char expected[MAX_PATH]={};
+    assert(_fullpath(expected,"../SAVE",MAX_PATH) && _stricmp(folder,expected)==0 && strstr(folder,"customization"));
     std::string path=std::string(folder)+"/PerfOptions.ini";
     assert(WritePrivateProfileStringA("Costume","unrelated_key","keep",path.c_str()));
     for(int c=0;c<_countof(Helmets);++c) {
@@ -91,5 +94,6 @@ int main() {
     Apply(base,comm,chosen); assert(base.AccessoryCount==2); RoundTrip(base,comm);
     chosen.Hat=0; Apply(base,comm,chosen); assert(base.AccessoryCount==1); RoundTrip(base,comm);
     printf("PASS: %d costume combinations, save/load round trips, defaults, idempotence, preference persistence, MP guard, bounds\n",combinations);
+    CheckMissionCostumes(path.c_str());
     FreeCostumeDescriptions();
 }

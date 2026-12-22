@@ -40,10 +40,15 @@ void Draw(Shape const& shape,float x,float y,float halfW,float halfH,
         vertices[i]={x+c*px+s*py,y-s*px+c*py,color};
         // Normals transform with inverse scale; retain the miter length while
         // keeping the fringe one physical pixel at any output resolution.
-        float nx=v.nx/sx,ny=v.ny/sy;
-        float length=std::sqrt(nx*nx+ny*ny);
-        float miter=std::sqrt(v.nx*v.nx+v.ny*v.ny);
-        if(length>0){nx*=miter/length;ny*=miter/length;}
+        // Uniform screen scaling leaves the authored one-pixel fringe intact.
+        float nx=(mode&1)?-v.nx:v.nx,ny=(mode&2)?-v.ny:v.ny;
+        if(halfW!=halfH){
+            nx=v.nx/sx;
+            ny=v.ny/sy;
+            float length=std::sqrt(nx*nx+ny*ny);
+            float miter=std::sqrt(v.nx*v.nx+v.ny*v.ny);
+            if(length>0){nx*=miter/length;ny*=miter/length;}
+        }
         fringe[i]={vertices[i].x+c*nx+s*ny,vertices[i].y-s*nx+c*ny,color&0xffffffu};
     }
     for(int i=0;i<mesh.edgeCount;++i){

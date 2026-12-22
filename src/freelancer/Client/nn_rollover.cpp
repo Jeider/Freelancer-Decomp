@@ -6,6 +6,9 @@
 
 #include "nn_rollover.h"
 
+#ifdef FREELANCER_WALK_MODE
+#include "base_walk.h"
+#endif
 #include "cargo_bar_control.h" // ToolTipHoverSetCaption
 #include "client_state.h"
 #include "common_ini.h"
@@ -440,6 +443,27 @@ void NnRolloverControl::Draw()
     float ScreenY = 0.0f;
     TextWinProjectPoint(Position, &ScreenX, &ScreenY); // FUN_00417730(+0x60)
 
+    float const PadW = Width + 3.0f;
+    float const PadH = Height + 2.0f;
+#ifdef FREELANCER_WALK_MODE
+    // Keep the entire translated hint. On narrow screens there may be no
+    // space left of the walk button, so put the box below the toolbar.
+    float X, Y, HalfWidth, HalfHeight;
+    if (BaseWalkGetButtonBounds(X, Y, HalfWidth, HalfHeight))
+    {
+        float const Gap = HalfWidth * 0.5f;
+        if (ScreenX < X + HalfWidth + Gap && ScreenX + PadW > X - HalfWidth - Gap &&
+            ScreenY < Y + HalfHeight + Gap && ScreenY + PadH > Y - HalfHeight - Gap)
+        {
+            float const Left = X - HalfWidth - Gap - PadW;
+            if (Left >= Gap)
+                ScreenX = Left;
+            else
+                ScreenY = Y + 2.5f * HalfHeight;
+        }
+    }
+#endif
+
     if (FlagE1 != 0)
     {
         // 0x004b57fd: the box -- floored origin, extent + {3, 2} (DAT_005d4f28 / DAT_005d55b4),
@@ -447,8 +471,6 @@ void NnRolloverControl::Draw()
         // OnDisconnect(0x1701) calls around it are the ICF-folded bare RET 0x00401e90.
         float const X0 = static_cast<float>(floor(static_cast<double>(ScreenX)));
         float const Y0 = static_cast<float>(floor(static_cast<double>(ScreenY)));
-        float const PadW = Width + 3.0f;
-        float const PadH = Height + 2.0f;
         Win3DPushProjection(); // FUN_00422a70
         Win3DSetOrtho2D();     // FUN_004225e0
         Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ColorD8)); // FUN_00421ba0(+0xd8)

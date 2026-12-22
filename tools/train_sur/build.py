@@ -205,8 +205,13 @@ def encode_hull(hull, point_base):
         distance = np.full(len(faces), np.inf)
         valid = denom > 1e-8
         distance[valid] = (plane[valid]-normals[valid] @ origin)/denom[valid]
-        opposite = int(np.argmin(distance))
-        assert np.isfinite(distance[opposite]) and distance[opposite] > 0
+        if len(faces) == 2:
+            # IVP also supports flat, double-sided triangle ledges.
+            assert len(p) == 3 and not hull.wrap
+            opposite = 1-i
+        else:
+            opposite = int(np.argmin(distance))
+            assert np.isfinite(distance[opposite]) and distance[opposite] > 0
         out.extend(S.pack('<I', i | (opposite << 12) | (0x80000000 if hull.wrap else 0)))
         for j in range(3):
             other_i, other_j = edges[(int(f[(j+1) % 3]), int(f[j]))]
@@ -216,8 +221,9 @@ def encode_hull(hull, point_base):
     return out
 
 
-def encode_surface(hulls):
-    root = tree(hulls)
+def encode_surface(hulls, root=None):
+    if root is None:
+        root = tree(hulls)
     all_hulls = hulls + ([root.hull] if root.left else [])
     data = bytearray(48)
     offsets = {}

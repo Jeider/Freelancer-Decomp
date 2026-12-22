@@ -636,7 +636,7 @@ namespace Archetype
         EqObj const& operator=(EqObj const& Other);
 
         virtual bool read(INI_Reader& Reader);
-        // 0x91c60: a single `JMP Archetype::Root::redefine`.
+        // 0x91c60: retail jumps to Root::redefine. The port also copies targeting_blink.
         virtual void redefine(Root const& Other);
         virtual AClassType get_class_type() const;
 
@@ -686,7 +686,8 @@ namespace Archetype
         unsigned char Pad78[8];                   // +0x78 unused (retail Head/Count remainder)
         bool bNomad;                              // +0x80
         bool bDockingCamera;                      // +0x81 default true
-        unsigned char Pad82[2];                   // Alignment pad
+        bool bTargetingBlink = false;             // +0x82 highlight collapsed HUD_Targeting
+        bool bTargetingBlinkSet = false;          // +0x83 explicit override of ship vulnerable groups
         struct DockingSphere
         {
             // Retail layout (0x10-byte element pushed by FUN_062fc710 from the stack record
@@ -722,6 +723,7 @@ namespace Archetype
     static_assert(offsetof(EqObj, ShieldLinks) == 0x68, "EqObj+0x68 shield_link");
     static_assert(offsetof(EqObj, bNomad) == 0x80, "EqObj+0x80 nomad");
     static_assert(offsetof(EqObj, bDockingCamera) == 0x81, "EqObj+0x81 docking_camera");
+    static_assert(offsetof(EqObj, bTargetingBlink) == 0x82, "EqObj+0x82 targeting_blink");
 
     // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.
     struct COMMON_API Solar : public EqObj
@@ -1530,6 +1532,9 @@ namespace Archetype
 
         bool is_guided() const { return Seeker != 0; }
 
+        static void SetAutoMarkEnabled(unsigned player, unsigned controller, bool enabled);
+        static bool AutoMarkDisabled(unsigned player, unsigned controller = 0);
+
         // Retail Archetype::Munition::operator= (Common.dll.c 127993), part of the
         // "inherit=" shape-copy family; see Equipment::InheritFrom.
         Munition& operator=(Munition const& Other);
@@ -1546,7 +1551,9 @@ namespace Archetype
         float DetonationDistSq;           // +0xa4  dist * dist
         unsigned HpType;                  // +0xa8  PTR_s_hp_gun table, default 4
         bool bCruiseDisruptor;            // +0xac
-        unsigned char PadAd[3];
+        bool bAutoMark;                   // +0xad  auto_mark (guided HUD contacts)
+        bool bShieldOverflow;             // +0xae  shield_overflow (guided explosion)
+        unsigned char PadAf;
 
     protected:
         // Protected in retail: ?free_resources@Munition@Archetype@@MAEXXZ (MAE) and

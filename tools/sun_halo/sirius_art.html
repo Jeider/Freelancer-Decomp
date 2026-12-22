@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сириус А · Три этюда</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e8f2ff;background:#050914;font:15px/1.35 "Segoe UI",sans-serif;color-scheme:dark;--muted:#a0aec8}
+main{height:100dvh;min-height:540px;display:grid;grid-template-rows:auto 1fr auto}
+header,footer,nav,.row{display:flex;align-items:center}
+header,footer{justify-content:space-between;padding:18px 3vw;background:#060a13;gap:14px}
+header{border-bottom:1px solid #26314a}
+footer{border-top:1px solid #26314a}
+h1{font-size:clamp(24px,2.4vw,36px);line-height:1;margin:0;letter-spacing:-.04em;font-weight:600}
+.row{gap:20px}
+small,.id{font:12px Consolas,monospace;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+nav{gap:5px}
+button{color:inherit;background:transparent;font:inherit;cursor:pointer;border:none;padding:.56em .95em;border-radius:6px;transition:background .15s;color:#b5c5e1}
+button:hover{background:#21304b;color:white}
+button[aria-pressed=true]{color:white;background:#202e45}
+button:focus-visible,input:focus-visible{outline:2px solid #8adfff}
+#stage{min-height:0;position:relative;overflow:hidden}
+canvas,#panels{position:absolute;inset:0;width:100%;height:100%}
+#panels{display:flex}
+#panels button{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:start;gap:6px;overflow:hidden;text-align:left;padding:clamp(17px,2.5vw,47px);border-radius:0;color:white;background:linear-gradient(transparent 74%,#030714bf);text-shadow:0 2px 6px #000}
+#panels button+button{border-left:1px solid #ffffff26}
+#panels button:hover{box-shadow:inset 0 0 0 1px var(--tint)}
+#panels button[hidden]{display:none}
+#panels .id{color:var(--tint)}
+strong{font-size:clamp(23px,2vw,32px);font-weight:550;letter-spacing:-.025em}
+#panels button:nth-child(1){--tint:#78eaff}
+#panels button:nth-child(2){--tint:#ffb3ed}
+#panels button:nth-child(3){--tint:#ffc584}
+#failure{position:absolute;inset:0;background:#110d1d;color:#ffcaac;padding:40px;white-space:pre-wrap;overflow:auto}
+label{color:var(--muted)}
+output{display:inline-block;color:white;font:16px Consolas,monospace;min-width:76px;text-align:right}
+input{width:clamp(128px,23vw,430px);accent-color:#accfff}
+#pause{min-width:110px;border:1px solid #38435d}
+#stage.solo button{cursor:zoom-out}
+#stage:not(.solo) button{cursor:zoom-in}
+@media(max-width:980px){
+  small{display:none}.row,nav{gap:4px}button{padding:.51em .7em}
+  footer{flex-wrap:wrap;justify-content:center}header,footer{padding:12px 2vw}
+}
+@media(max-width:710px){
+  header{flex-direction:column;gap:7px}small{display:block;font-size:10px}
+  .row{gap:9px}button{font-size:13px;padding:.56em .54em}
+  label{font-size:13px}#presets{display:none}#pause{min-width:78px}
+  #panels{flex-direction:column}#panels button{justify-content:center;padding:0 4vw;background:linear-gradient(90deg,#030714a0,transparent 37%)}
+  #panels button+button{border-top:1px solid #ffffff26;border-left:none}
+  #panels strong{font-size:18px}#panels .id{font-size:10px}
+  #stage.solo #panels button{justify-content:end;padding-bottom:24px}
+}
+</style>
+<main>
+<header>
+ <div class="row"><h1>Сириус А</h1><small>Сигма-42</small></div>
+ <nav aria-label="Вариант звезды">
+  <button>Все три</button><button>Кобальт</button><button>Вуаль</button><button>Буря</button>
+ </nav>
+ <button id="pause">Пауза</button>
+</header>
+<div id="stage">
+ <canvas id="space" aria-label="Сравнение трёх шейдеров Сириуса А"></canvas>
+ <div id="panels">
+  <button><span class="id">01</span><strong>Кобальт</strong></button>
+  <button><span class="id">02</span><strong>Вуаль</strong></button>
+  <button><span class="id">03</span><strong>Буря</strong></button>
+ </div>
+ <div id="failure" hidden></div>
+</div>
+<footer>
+ <div class="row"><label for="distance">До звезды</label><output id="km"></output>
+ <input id="distance" type="range" min="40" max="160" step=".1" value="58"></div>
+ <nav id="presets" aria-label="Расстояние">
+  <button data-km="40">Граница</button><button data-km="58">Вблизи</button>
+  <button data-km="105.1">Процион</button><button data-km="159.8">Врата</button>
+ </nav>
+ <small id="hint">Нажмите на звезду для обзора</small>
+</footer>
+</main>
+<script type="text/plain" id="source">
+/*SIRIUS_SHADER*/
+</script>
+<script type="text/plain" id="glow">
+/*SIRIUS_GLOW*/
+</script>
+<script>
+/*SIRIUS_SKY*/
+const variants=[0,1,2].map(n=>{
+    const shader=program(full,'#define PREVIEW_GL 1\n#define STYLE '+n+'\n'+$('source').textContent);
+    gl.useProgram(shader);
+    gl.uniform1i(loc(shader,'Cells'),1);
+    return {shader,viewport:loc(shader,'Viewport'),hotspot:loc(shader,'Hotspot')};
+});
+const optics=program(full,'#define PREVIEW_GL 1\n'+$('glow').textContent);
+gl.useProgram(optics);
+gl.uniform1i(loc(optics,'Light'),2);
+const size=loc(optics,'Frame'),tint=loc(optics,'Tint'),skyMap=loc(optics,'SkyMap');
+const colours=[[.018,.33,1.],[.43,.045,1.],[1.,.11,.007]];
+const light=gl.createTexture(),starBuffer=gl.createFramebuffer();
+const args=new URLSearchParams(location.search);
+const panels=Array.from($('panels').children);
+const tabs=Array.from(document.querySelector('header nav').children);
+const stops=Array.from($('presets').children);
+let current=Number(args.get('style'))||0;
+if(!tabs[current])current=0;
+let time=Number(args.get('time'))||0;
+let paused=args.has('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(args.has('km'))$('distance').value=args.get('km');
+let pw,ph,stacked;
+function frame(){
+    const k=12/Number($('distance').value);
+    const radius=Math.min(ph,pw*1.04)*k/Math.sqrt(1-k*k);
+    const arch=1.913+0.053*Math.sin(time*0.12+2.736);
+    const hotspots=[
+        [Math.cos(arch),Math.sin(arch)],
+        [0.976,0.18+0.048*Math.sin(1.9+time*0.22)],
+        [0.97*Math.cos(0.052*time),0.97*Math.sin(0.052*time)]
+    ];
+    const strength=0.78+0.22*Math.sin(time*0.77);
+    const sparks=Math.max(0,Math.min(1,(radius-54)/116));
+    for(let i=0;i<3;i++){
+        if(current&&current!==i+1)continue;
+        const v=variants[i];
+        gl.bindFramebuffer(gl.FRAMEBUFFER,starBuffer);
+        gl.viewport(0,0,pw,ph);
+        gl.useProgram(v.shader);
+        gl.uniform4f(v.viewport,pw,ph,radius,time);
+        gl.uniform4f(v.hotspot,...hotspots[i],strength,0.52*sparks*sparks*(3-2*sparks));
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.viewport(current||stacked?0:i*pw,!current&&stacked?(2-i)*ph:0,pw,ph);
+        gl.useProgram(optics);
+        gl.uniform4f(size,pw,ph,radius,time);
+        gl.uniform4f(tint,...colours[i],1);
+        gl.uniform4f(skyMap,pw/w,ph/h,0,0);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+}
+function controls(){
+    $('pause').textContent=paused?'Запустить':'Пауза';
+    $('km').textContent=Number($('distance').value).toLocaleString('ru')+' км';
+    stops.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.km===$('distance').value)));
+    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+    panels.forEach((b,i)=>b.hidden=current!==0&&current!==i+1);
+    $('stage').classList.toggle('solo',!!current);
+    $('hint').textContent=current?'Нажмите для сравнения':'Нажмите на звезду для обзора';
+    frame();
+    const err=gl.getError();
+    if(err!==gl.NO_ERROR)throw Error('WebGL '+err);
+}
+function resize(){
+    gl.activeTexture(gl.TEXTURE0);
+    drawSky();
+    stacked=matchMedia('(max-width:710px)').matches;
+    pw=current||stacked?w:Math.ceil(w/3);
+    ph=current||!stacked?h:Math.ceil(h/3);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D,light);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,pw,ph,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,starBuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,light,0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ошибка буфера сияния');
+    controls();
+}
+function select(i){current=i;resize()}
+panels.forEach((b,i)=>b.onclick=()=>select(current?0:i+1));
+tabs.forEach((b,i)=>b.onclick=()=>select(i));
+stops.forEach(b=>b.onclick=()=>{$('distance').value=b.dataset.km;controls()});
+$('distance').oninput=controls;
+$('pause').onclick=()=>{paused=!paused;controls()};
+window.onkeydown=e=>{
+    if(e.key==='Escape')select(0);
+    if(['0','1','2','3'].includes(e.key))select(+e.key);
+};
+window.onresize=resize;
+resize();
+let previous=performance.now();
+function animate(now){
+    if(now-previous>=32){
+        if(!paused){time+=Math.min(.1,(now-previous)/1000);frame()}
+        previous=now;
+    }
+    requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</html>

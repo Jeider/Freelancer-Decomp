@@ -5,10 +5,15 @@
 // Author: Giperion.
 
 #include "particle_effect.h"
+#include "space_benchmark.h"
 #include "cockpit_effect_brightness.h"
 #include "render/IAlchemyRenderOpacity.h"
+#include "render/IAlchemySimulation.h"
 #include "dacom_iids.h"
 #ifdef FREELANCER_RP9
+#include "energy_shield.h"
+#include "effect_surface.h"
+#include "nebula_volume.h"
 #include "star_sphere.h"
 #endif
 
@@ -128,7 +133,6 @@ FParticleEffect::FParticleEffect(unsigned TypeId) : FEffectBase(TypeId)
     FxEffect = nullptr;
     FxNode = nullptr;
     Flags7C = 0;
-    std::memset(Pad7D, 0, sizeof(Pad7D));
     RunTime78 = -1.0f;
     Float80 = 1.0f;
 }
@@ -239,6 +243,8 @@ unsigned char ParticleEffectCreateAlchemyNodes(FParticleEffect* This)
 
 unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
 {
+    ShieldDrawn = false;
+    ShieldStopping = false;
     FParticleEffect* const This = this;
     // FUN_004f8160 — listing 004f8160..004f8351 (FUN_005b7e90 is only the stack probe for the
     // 0x2000-byte format buffer). No null test on `this`. Every failure calls the object's own
@@ -372,6 +378,20 @@ void FParticleEffect::Kill()
         }
     }
 
+#ifdef FREELANCER_RP9
+    // Once detached, the existing particle owns the last wave at its frozen position.
+    // A second stop must not restart it. The station and its gameplay zone are independent.
+    if (ShieldDrawn || ShieldStopping)
+    {
+        if (!ShieldStopping)
+        {
+            ShieldStopping = true;
+            RunTime78 = EnergyShield::ShutdownSeconds;
+            FxEffect->Slot13(reinterpret_cast<void*>(1));
+        }
+        return;
+    }
+#endif
     // 0x004f8680: the remaining run time is pinned to 1.0 when it is below 0.0 (TEST AH,5 /
     // JNP: strictly less, ordered) or above 1.0 (TEST AH,0x41 / JNZ skips on <=, = and
     // unordered); a NaN is left alone.
@@ -421,10 +441,18 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 
     FEffectBase* const Base = AsEffectBase(This);
     ICamera* const CamIface = AsCamera(Cam);
+    bool InsideWall = false;
 
     // 0x004f86e7..0x004f870f: a watched gameobj ([+0x44] and that minus 8 both non-null) of
     // ManagerKind 1 or 2.
     FClientGameobj* const Watched = static_cast<FClientGameobj*>(EffectWatchedObject(Base));
+#ifdef FREELANCER_RP9
+    if (Vis && Vis->Surface && EffectSurface::SuppressAttached(*Vis->Surface, Watched))
+    {
+        This->Flags7C &= static_cast<unsigned char>(~1u);
+        return 0;
+    }
+#endif
     if (Watched != nullptr && (Watched->ManagerKind == 1 || Watched->ManagerKind == 2))
     {
         // 0x004f8715..0x004f8752: IObjInspect::cobject() (vt+0x150); an equipped object
@@ -437,7 +465,19 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 
         // 0x004f8755: only with a field controller (DAT_00675244).
         void* const Field = GetSpaceFieldController();
-        if (Field != nullptr)
+        bool VolumeFog = false;
+#ifdef FREELANCER_RP9
+        // The late particle pass runs after NebulaVolume::Draw has retired
+        // the frame entries. A bound wall still owns the ray to its hardpoint.
+        if (Field && Vis && Vis->Surface && EffectSurface::AppliesTo(*Vis->Surface, Watched))
+        {
+            FTransform World;
+            EffectGetWorldTransform(Base, &World);
+            InsideWall = EffectSurface::InsideWall(*Vis->Surface, Watched, World, CamIface->GetPosition());
+            VolumeFog = InsideWall || NebulaVolume::ReplacesObjectFog(static_cast<FNebulaEffect*>(Field));
+        }
+#endif
+        if (Field != nullptr && !VolumeFog)
         {
             // 0x004f8762: vt+0x18c with a zeroed out-dword.
             unsigned DrawStateB = 0;
@@ -507,7 +547,8 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
         (static_cast<double>(TypeInfo->PbubbleFar) - TypeInfo->PbubbleNear) *
             (1.0 - static_cast<double>(GetPerfGenericEffectPerf())) +
         TypeInfo->PbubbleNear;
-    if (!(Threshold > NearDistance))
+    // Keep the entire partial wall crossing, even if the ALE bubble is shorter.
+    if (!InsideWall && !(Threshold > NearDistance))
         return static_cast<unsigned char>(This->Flags7C & 1u);
 
     // 0x004f8960..0x004f899f: ALCHEMY_LOD (option 0x40) -> FUN_0042dcd0 fills +0x80; a false
@@ -545,6 +586,12 @@ unsigned char ParticleEffectUpdateVisibility(FParticleEffect* This, float Dt, FS
 
 unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 {
+    return AdvanceParticle(Dt, Cam, nullptr, false);
+}
+
+unsigned char FParticleEffect::AdvanceParticle(float Dt, FSpaceCamera* Cam,
+                                                IAlchemySimulation* Simulation, bool Visible)
+{
     FParticleEffect* const This = this;
     // FUN_004f8a20 (__thiscall, RET 8; EBP = this). Cam is not read.
     // 0x004f8a24: FUN_005792b0(0x26).
@@ -573,7 +620,7 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
         }
         // LAB_004f8a7e: with the ale bit (4), IFxEffect slot +0x2c(4) returning a non-zero
         // byte also finishes it.
-        if (!bFinished && (Flags & 4u) != 0 &&
+        if (!bFinished && !ShieldStopping && (Flags & 4u) != 0 &&
             static_cast<unsigned char>(This->FxEffect->Slot11(reinterpret_cast<void*>(4))) != 0)
             bFinished = true;
     }
@@ -600,6 +647,24 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
     if (TypeInfo->UpdateOffscreen == 0 && (This->Flags7C & 1u) == 0)
         return 0;
 
+#ifdef FREELANCER_RP9
+    // UPDATE_OFFSCREEN attachments would still instantiate and simulate their ALE.
+    if (Vis && Vis->Surface && EffectSurface::SuppressAttached(*Vis->Surface,
+            static_cast<FClientGameobj*>(EffectWatchedObject(This))))
+        return 0;
+#endif
+
+    // Keep the normal timeout above and the owner's Kill path. A free-running
+    // one-shot without a timer needs Alchemy to tell us when it has finished.
+    // Existing nodes (including effects carried across a jump) also finish normally.
+    if (G_SpaceBenchmark.SuppressEffect(This->EffectTypeId) && !This->FxEffect &&
+        (This->RunTime78 > 0.0f || EffectWatchedObject(This)) &&
+        !dynamic_cast<FParticleTunnel*>(This) && !dynamic_cast<FJumpParticleEffect*>(This))
+    {
+        This->Flags7C &= static_cast<unsigned char>(~1u);
+        return 0;
+    }
+
     // 0x004f8b04: FUN_004f8360; on failure the object's own slot +4 (kill), then 0.
     if (ParticleEffectCreateAlchemyNodes(This) == 0)
     {
@@ -622,8 +687,13 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
         This->SetLod(This->Float80);
         IFxEffect* const Fx = This->FxEffect;
         Fx->Slot3(nullptr, &World);
-        Fx->Slot7(nullptr);
-        Fx->Slot8(FloatArg(Dt));
+        if (Simulation)
+            Simulation->QueueSimulation(Fx, Visible);
+        else
+        {
+            Fx->Slot7(nullptr);
+            Fx->Slot8(FloatArg(Dt));
+        }
     }
     return 1;
 }
@@ -655,6 +725,23 @@ unsigned char FParticleEffect::BuildGeometry(FSpaceCamera* Cam)
     // particles would fade them into it, so they keep the retail draw.
     OnHull=EffectWatchedObject(This)!=nullptr && This->EngineIndex!=-1;
     RenderOpacity *= SolarOpacity;
+    if (Vis && Vis->Surface)
+    {
+        FTransform World;
+        EffectGetWorldTransform(This, &World);
+        auto* Owner = static_cast<FClientGameobj*>(EffectWatchedObject(This));
+        if (EffectSurface::DrawAttached(*Vis->Surface, Cam, World, Owner, RenderOpacity))
+            return 1;
+    }
+    if (Vis && Vis->EnergyShield)
+    {
+        // Keep the ALE running for instant fallback if the shader cannot draw this view.
+        FTransform World;
+        EffectGetWorldTransform(This, &World);
+        float Phase = ShieldStopping ? 1.f - RunTime78 / EnergyShield::ShutdownSeconds : 0.f;
+        ShieldDrawn = EnergyShield::Draw(Cam, World, *Vis, EffectWatchedObject(This), RenderOpacity, Phase);
+        if (ShieldDrawn) return 1;
+    }
 #endif
     IAlchemyRenderOpacity* Opacity=nullptr;
     if((RenderOpacity<0.999f || OnHull) && DALib::Alchemy)

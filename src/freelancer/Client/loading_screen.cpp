@@ -209,7 +209,7 @@ void LoadingScreen::Update(float DeltaSeconds)
 
     if (Screen != nullptr)
     {
-        Screen->Draw(); // slot 2
+        Screen->DrawStartupScreen();
     }
     else if (bClear != 0)
     {

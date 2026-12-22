@@ -854,6 +854,30 @@ void HUD_Maneuvers::UpdateTabAndCruise(int BehaviorId)
     PlayerTrain::Layout(this,BehaviorId);
 }
 
+void HUD_Maneuvers::StopForMenu()
+{
+    IObjRW* const Player = static_cast<IObjRW*>(GetPlayerObjRW());
+    if (!Player || WatchedObjRw(HUDItem::Target) != Player)
+        return;
+    CShip* const Ship = PlayerShip(Player);
+    if (!Ship || Ship->is_launching() || Ship->is_using_tradelane())
+        return;
+    IBehaviorManager* const Behavior = Ship->get_behavior_interface();
+    if (!Behavior || Behavior->LockManeuversByte)
+        return;
+
+    // The modal takes the key-up events. Stop the HUD's continuous throttle change too.
+    ThrottleRate = 0.0f;
+    if (!RequestManeuver(0x13, false))
+        return;
+    ResetMouseFlightState();
+    SetPlayerAfterburner(false);
+    SetPlayerBrakeReverse(false);
+    SetPlayerStrafeBurst(0);
+    SetPlayerEngageEngine(true);
+    SetPlayerThrottle(0.0f); // also drops cruise
+}
+
 bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
 {
     if(BehaviorId==7) {

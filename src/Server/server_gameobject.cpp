@@ -12,6 +12,7 @@
 
 #include "server_cargo_loading.h"
 #include "../include/server_gameobject.h"
+#include "../include/server_cobject.h"
 #include "server_asteroid_fields.h"
 #include "server_train_courier.h"
 #ifdef FREELANCER_MOD_PLUGINS
@@ -2215,6 +2216,39 @@ int EqObj::slot_44(unsigned short const* EquipId, IObjRW* Target, unsigned short
     return Result;
 }
 
+// A hardware slot can be purely logical. Address the mounted device by its
+// live sub-object id, just as a fuse would after resolving a physical mount.
+SERVER_API void __cdecl pub::SpaceObj::MissionCloak(unsigned ShipId, CloakCommand Command)
+{
+    if (!ShipId) return;
+    auto* ship = dynamic_cast<::Ship*>(Server_LookupLiveObject(ShipId));
+    if (!ship || !ship->OwnerSystem || !ship->ceqobj()) return;
+
+    CEquipTraverser walk(EquipTypeCloak);
+    auto* cloak = CECloakingDevice::cast(ship->ceqobj()->EquipManager.Traverse(walk));
+    if (!cloak || cloak->IsDestroyed()) return;
+
+    bool const active = Command == CloakCommand::Activate;
+    if (cloak->IsActive() != active)
+    {
+        cloak->SetMissionState(active);
+        ship->OwnerSystem->notify_activate_equip(ShipId, cloak->Id, active, 0);
+    }
+    if (Command != CloakCommand::Destroy) return;
+
+    // An ObjectDamaged trigger can run inside apply_damage_list. The existing
+    // pending list is flushed when the outer callback finishes.
+    if (ship->is_in_damage_callback())
+    {
+        ship->destroy_equip(cloak, DamageEntry::SubObjFate::Destroyed, ship->PendingDamage);
+        return;
+    }
+    DamageList damage;
+    damage.Cause = static_cast<DamageCause>(0x15); // same as destroy_hp_attachment
+    ship->destroy_equip(cloak, DamageEntry::SubObjFate::Destroyed, damage);
+    ship->apply_damage_list(damage);
+}
+
 // IObjAffect slot 19 (+0x4c) -- LAB_06ce70b0 (.text:06ce70b0, RET 0xc).
 int EqObj::slot_4c(unsigned short const* EquipId, bool bActivate, int SourceClient)
 {
@@ -2225,7 +2259,9 @@ int EqObj::slot_4c(unsigned short const* EquipId, bool bActivate, int SourceClie
         return -5;
 
     auto* cloak = CECloakingDevice::cast(ceqobj()->EquipManager.FindByID(*EquipId));
-    if (cloak && cloak->CloakArch()->GetSettings().enabled)
+    if (cloak && cloak->IsDestroyed()) return -2;
+    if (cloak && (cloak->CloakArch()->GetSettings().enabled ||
+                  (SourceClient > 0 && !cloak->CanToggle())))
     {
         // SP has already changed the shared CEquip. In MP the server validates
         // the request itself and echoes its actual state, including to sender.
@@ -3185,7 +3221,7 @@ void EqObj::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
     float const Amount = static_cast<float>(static_cast<double>(Band) * (1.0f / 3.0f) *
                                             Blast.Explosion->HullDamage);
 #endif
-    damage_hull(Ce->get_archetype()->ExplosionResistance * Amount, Out);   // vt +0x1b0
+    damage_hull(Ce->get_archetype()->ExplosionResistance * Amount * Blast.HullDamageScale, Out);
 }
 
 // +0x200 -- .text:06ce9690 (RET 8).
@@ -3298,6 +3334,7 @@ bool EqObj::explosion_hit_shield(ExplosionDamageEvent const& Blast, DamageList& 
 {
     bool bShielded = false;                                        // [ESP+0x13]
     CEqObj* const Ce = ceqobj();
+    double remaining = Blast.ShieldOverflow && Blast.Explosion->HullDamage > 0.0f ? 1.0 : 0.0;
 
     float const RadiusSq = Blast.Explosion->Radius * Blast.Explosion->Radius;
     float const Middle = RadiusSq * (4.0f / 9.0f);
@@ -3326,7 +3363,10 @@ bool EqObj::explosion_hit_shield(ExplosionDamageEvent const& Blast, DamageList& 
 
         int const Band = EqObj_ExplosionBand(Distance, RadiusSq, Middle, Inner);
         if (Band == 0)
+        {
+            remaining = 0.0;
             continue;
+        }
 
         // .text:06ce9bd7 .. 06ce9c16 -- (float)((Hull * HULL_DAMAGE_FACTOR +
         // Energy) * (Band * 1/3)), times the shield's explosion_resistance.
@@ -3335,8 +3375,34 @@ bool EqObj::explosion_hit_shield(ExplosionDamageEvent const& Blast, DamageList& 
                            : static_cast<double>(Blast.Explosion->HullDamage)) * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
              Blast.Explosion->EnergyDamage) *
             (static_cast<double>(Band) * (1.0f / 3.0f)));
-        damage_shield(static_cast<CEShield*>(const_cast<CEquip*>(Equip)),
-                      Attached->AttachedEquipArch()->ExplosionResistance * Amount, Out);   // vt +0x214
+        CEShield* const shield = static_cast<CEShield*>(const_cast<CEquip*>(Equip));
+        float const shieldDamage = Attached->AttachedEquipArch()->ExplosionResistance * Amount;
+        float before = 0.0f;
+        if (remaining > 0.0)
+        {
+            before = Out.get_hit_pts_left(shield->Id);
+            if (before < 0.0f)
+                before = shield->GetHitPoints();
+        }
+        damage_shield(shield, shieldDamage, Out);
+        if (remaining > 0.0)
+        {
+            // Only a fully depleted shield passes damage through. Convert from
+            // shield HP to a fraction because shield and hull modifiers differ.
+            double applied = shieldDamage;
+            if (PlayerData* const player = EqObj_PlayerOfShip(this))
+                applied *= player->difficulty_scale;
+            if (Out.get_hit_pts_left(shield->Id) == 0.0f && applied > before)
+                remaining -= before / applied;
+            else
+                remaining = 0.0;
+        }
+    }
+    if (bShielded && remaining > 0.0)
+    {
+        ExplosionDamageEvent spill = Blast;
+        spill.HullDamageScale = static_cast<float>(remaining);
+        explosion_hit_hull(spill, Out);
     }
     return bShielded;
 }

@@ -721,6 +721,7 @@ public:
     // CSimple also needs TypeBits & 0x7f0000 or a watch-listed gameobj (+0xa8). The nearest
     // watch-listed one wins, else the nearest of all; null without a scanner. Caller: HUD_Target
     // event 0x26 (0x004e2a6b).
+    // Port: first pick the nearest auto-marked guided projectile in scanner range.
     IObjRW* PickNextTarget(int ConnectionId);
     // FUN_00544b90 (__thiscall, RET 8) -- the player's target: IObjAffect set_target (vt+0x48)
     // with the player's connection, then every gun (CEquipTraverser(0x80)) re-aimed at it

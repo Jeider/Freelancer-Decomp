@@ -28,6 +28,7 @@ void BaseWalkFocusLost();
 
 // Keep base chrome visible while it fades, without making the hidden cursor/UI pickable.
 bool BaseWalkShouldDrawInterface();
+bool BaseWalkGetButtonBounds(float& X, float& Y, float& HalfWidth, float& HalfHeight);
 float BaseWalkGetInterfaceDrawOpacity();
 unsigned long BaseWalkFadeInterfaceColor(unsigned long Argb, bool bAdditive = false);
 

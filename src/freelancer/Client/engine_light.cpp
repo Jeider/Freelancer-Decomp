@@ -26,6 +26,7 @@
 #include <math.h>
 #include <string.h>
 #include <map>
+#include <string>
 #include <new>
 #include <windows.h>
 
@@ -41,6 +42,7 @@ namespace
     int G_PipelineLightState = -1;
 #ifdef FREELANCER_RP9
     std::map<FEngineLight*, float> G_NebulaSunUploads;
+    std::map<FEngineLight*, std::string> G_SystemDirectionalLights;
 #endif
 
     void QueryPipelineLightState()
@@ -171,6 +173,7 @@ namespace
         CockpitEffectBrightness::Forget(Light);
 #ifdef FREELANCER_RP9
         G_NebulaSunUploads.erase(Light);
+        G_SystemDirectionalLights.erase(Light);
 #endif
         unsigned char const Was = Light->Flags;
         // 00410abb / 00410bab: reset to the base vtable during destruction.
@@ -1721,6 +1724,9 @@ FGameLight* GameLightListHead()
 
 void GameLightLeaveSystem()
 {
+#ifdef FREELANCER_RP9
+    G_SystemDirectionalLights.clear();
+#endif
     // FUN_005383c0 (.text:005383c0-00538511).
     FGameLight* LocalHead = nullptr; // [ESP+0x18]
     FGameLight* LocalTail = nullptr; // EBP
@@ -1872,6 +1878,9 @@ void GameLightAnimDetach(FGameLight* Light)
 
 void GameLightLoad(FGameLight* Light, INI_Reader* Reader)
 {
+#ifdef FREELANCER_RP9
+    std::string Nickname;
+#endif
     // FUN_00537a40 — __thiscall, RET 4: every value of the [LightSource] section goes to
     // FUN_00411690 (value string fetched before the key name, as retail does), then vtable
     // slot 1 (enable).
@@ -1879,10 +1888,30 @@ void GameLightLoad(FGameLight* Light, INI_Reader* Reader)
     {
         char const* const Value = Reader->get_value_string();
         char const* const Name = Reader->get_name_ptr();
+#ifdef FREELANCER_RP9
+        if (_stricmp(Name, "nickname") == 0 && Value)
+            Nickname = Value;
+#endif
         EngineLightReadValue((FEngineLight*)Light, Name, Value);
     }
     Light->Enable(); // CALL [EAX+0x4]
+#ifdef FREELANCER_RP9
+    // Same positional direction as EngineLightComputeDirection. Pure
+    // direction vectors have no world-space origin for the shadow camera.
+    if (!Nickname.empty() && Light->Type == 3 && (Light->Flags & 2u))
+        G_SystemDirectionalLights[Light] = Nickname;
+#endif
 }
+
+#ifdef FREELANCER_RP9
+FEngineLight const* GameLightFindDirectional(char const* Nickname)
+{
+    for (auto const& Entry : G_SystemDirectionalLights)
+        if (_stricmp(Entry.second.c_str(), Nickname) == 0)
+            return Entry.first;
+    return nullptr;
+}
+#endif
 
 FEngineLight::~FEngineLight()
 {

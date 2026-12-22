@@ -16,8 +16,8 @@
 // star sphere / space colour show behind it. Lightning strikes inside its clouds light them from
 // within and light nearby ships (driving the nebula's [DynamicLightning] light, or one of the
 // volume's own). With the DirectX8 pipeline, without an INTZ scene depth or ps_3_0, with the
-// setting off, or with no nebula in range, IsActive() is false and every retail path runs
-// unchanged.
+// setting off, or with no nebula in range, IsActive() is false. Exclusion shell selection
+// is independent of the volume pass (nebula_shell.h).
 // Settings: DATA_EXTRA/VOLUMETRIC/volumetric.ini ([Nebula], [NebulaOverride]); shaders:
 // DATA_EXTRA/SHADERS/nebula_volume.hlsl + nebula_volume.hlsli, nebula_composite.hlsl. Both hot-reload
 // (render_ex.cpp). See docs/re/rp9.md, "Volumetric nebula".
@@ -37,15 +37,33 @@ namespace NebulaVolume
     // (the set the volume picks from) and its file name for the [NebulaOverride] file= match.
     // System INI [Nebula] volumetric=false forbids this instance, independent of styles.
     void RegisterNebula(FNebulaEffect* Nebula, char const* File, bool Volumetric = true);
+    // Authored metadata from the system registration, independent of ray marching.
+    struct FExteriorSource
+    {
+        char const* File;
+        char const* Style;
+        float RefractionPx;
+        bool HasClouds;
+    };
+    bool ExteriorSource(FNebulaEffect const* Nebula, FExteriorSource& Source);
     // NebulaDestroy (cli_nebula.cpp): forgets the nebula.
     void UnregisterNebula(FNebulaEffect* Nebula);
     // Source nebula INI [NebulaLight] shadows=false: suppress scene local shadows
     // anywhere inside that zone, independently of volume/exclusion rendering.
-    bool ShadowsDisabledAt(float const* Position);
+    // asteroid_shadows only controls asteroid casters, never receivers.
+    struct FLocalShadows
+    {
+        bool Enabled = true;
+        bool Asteroids = true;
+        char const* Light = nullptr;
+    };
+    FLocalShadows LocalShadowsAt(float const* Position);
     bool SimplifyObjectsAt(float const* Position, bool PreviouslySimplified);
     // Object-material fog for every registered nebula, independent of its source
     // file and cloud style. Planet-ring companions retain their separate path.
     bool UsesMaterialFog(FNebulaEffect const* Nebula);
+    // Only an explicitly non-volumetric pocket falls back to native mesh fog.
+    bool UsesObjectFogShape(FNebulaEffect const* Nebula);
     bool UsesPaintedAsteroidFog(FNebulaEffect const* Nebula);
     float SolarMaterialFogEnd(FNebulaEffect* Nebula, float const* Eye, float const* Centre);
 
@@ -115,6 +133,7 @@ namespace NebulaVolume
     bool BindObjectFade(bool Enabled);
     void CompositeObjectFade();
     float ExteriorOpacity(FNebulaEffect const* Nebula, bool FillSheet);
+    float ExteriorFillDetail(FNebulaEffect const* Nebula);
     bool IsHybridCloudPass();
     float HybridPuffOpacity();
     void DrawHybridClouds(ICamera* Camera); // detail sprites after the volume composite
@@ -136,8 +155,7 @@ namespace NebulaVolume
     // (Gameobj +0x38) and asteroid fields with contains_fog_zone (CliAsteroidAmbientPass hands
     // it the field controller), so asteroids inside the volume lose their D3D fog too.
     bool ReplacesObjectFog(FNebulaEffect const* Nebula);
-    // Every active foreground volume covers opaque surfaces using scene depth.
-    // Background visibility and culling remain independent.
+    // A foreground volume covers opaque surfaces using scene depth.
     bool UsesVolumeForObjectSurfaces(FNebulaEffect const* Nebula);
     bool UsesForegroundObjectFog(FNebulaEffect const* Nebula);
     bool ReplacesFogOverlay(FNebulaEffect const* Nebula);
@@ -183,6 +201,11 @@ namespace NebulaVolume
     // FClientSolarGameobj::Slot188 (planets and moons; the far bucket draws them without a depth
     // test): their bounding sphere ends the volume's rays like the scene depth would.
     void NoteOpaqueSphere(float const* WorldCentre, float Radius);
+    // Outside a volume boundary, only the foreground column of gas matters.
+    float ExteriorWallVisibility(float Gap);
+    void NoteExteriorWall(float const* Centre, float const* Eye, float Radius, float Gap, float Visibility);
+    // Inside a volume boundary the wall and its medium own the column up to the exit.
+    void NoteEnclosingWall(float const* WorldCentre, float const* Eye, float Radius, float InnerRadius);
     // Discard the analytic counterparts when the exterior depth is cleared.
     void ClearExteriorSpheres();
     // CliAsteroidTickOne's extended cube walk (AsteroidSpawnReach): its cubes fade out between

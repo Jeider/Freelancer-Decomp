@@ -737,6 +737,7 @@ static uint32_t IVP_Simulation_Unit_Psi_Core_Step(IVP_Core* Core, float TimeBase
     Core->commit_speed_changes(); // FUN_06346dd0
     Core->MovementState &= 0xFFFF00FFu; // +0x60
     Core->PendingImpactCount = 0;       // +0x64 (word)
+    Core->LinearSpeedLimit = 0.0f;      // Controllers renew their limits each physics step.
 
     // x*x + y*y, then + z*z, then FSUBR 1.0f (DAT_063a53d0), FSTP dword.
     const double SpeedMagSq = ((double)(Core->Speed.x) * Core->Speed.x

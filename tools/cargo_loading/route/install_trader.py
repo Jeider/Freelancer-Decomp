@@ -2,6 +2,8 @@
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 
 import resources
 from install_animation import digest, idle, safe
@@ -43,6 +45,9 @@ def main():
             (GAME / name).write_bytes(staged[name])
         for name in FILES:
             assert digest(GAME / name) == manifest['files'][name]['after'], name
+        # A failed request must still be able to roll back both DLLs and symbols.
+        subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_runtime.py')),
+                        '--data', str(GAME.parent / 'DATA')], check=True)
         resources.apply()
     except BaseException:
         for name in reversed(written):
@@ -50,7 +55,7 @@ def main():
         raise
     previous.clear()
     staged.clear()
-    manifest.update(installed=True, scope='Bremen trader', game_launched=False, data_written=False)
+    manifest.update(installed=True, scope='Cargo traders', game_launched=False, data_written=False)
     (OUT / 'trader_installed.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print('Verified Server.dll, Content.dll and both PDBs. Game not launched.')
 

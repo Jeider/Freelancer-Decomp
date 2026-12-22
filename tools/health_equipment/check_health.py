@@ -11,13 +11,15 @@ from build_asf_hq import compiler_env
 source = (ROOT / 'src/freelancer/Client/hud_health.cpp').read_text()
 
 
-def method(signature):
+def method(signature, source=source):
     start = source.index(signature)
     return source[start:source.index('\n}', start) + 2]
 
 
 code = r'''
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -43,7 +45,22 @@ struct NnButtonControl:WinControl {
         WinControl::Draw();
     }
 };
-struct Host {unsigned command=0;bool OnEvent(unsigned id){command=id;return true;}};
+bool G_bNnScreenUp=false;
+void HudShowPanelButton(WinControl* button,bool visible){button->SetProperty(1,!visible,0);}
+struct ButtonMover {bool moving=false;bool IsActive()const{return moving;}};
+struct ButtonScaler {bool IsActive()const{return false;}};
+struct Host:ButtonMover,ButtonScaler {
+    bool bExpanded=true;
+    struct Button {float Offset[3]={};} toggle;
+    Button* ToggleButton=&toggle;
+    FVector HomePosition={};
+    unsigned command=0;bool OnEvent(unsigned id){command=id;return true;}
+};
+struct HUD_Targeting {
+    Host host;
+    Host const* Source()const{return &host;}
+    FVector IconHome()const;
+};
 struct {int current=0;int GetCurrent(){return current;}} G_WeaponGroups;
 bool groups=false,mockWing=true,mockPaused=false,mockSliding=false;int played=0,pauseCalls=0;
 bool GetShowWeaponGroups(){return groups;}bool WingAnimAvailable(){return mockWing;}
@@ -67,7 +84,10 @@ struct HUD_Health:WinControl {
     Host* Source(){return &host;}bool CanShow(){return show;}bool IsAnimating(){return animating;}
     void NormalizeIcon(WinControl*,int,float){}void SetWindowOpen(bool value){open=windowState.open=value;}
     void TogglePanel(){open=windowState.open=!windowState.open;}
-    FVector IconHome()const{return {.230f,-.370f,0};}
+    bool flash=false;
+    bool HitFlash()const{return flash;}
+    Host const* Source()const{return &host;}
+    FVector IconHome()const;
     WinControl* CreateButtonControl(char const*,char const* mesh,void*,char const*,void*,float const* pos,void*,float const* half,int,int,int,int,int tip,int,int){
         auto* c=new NnButtonControl;c->x=pos[0];c->y=pos[1];c->HalfExtents[0]=half[0];c->HalfExtents[1]=half[1];
         c->mockMesh=mesh;c->mockTip=tip;owned.push_back(c);return c;
@@ -79,13 +99,31 @@ struct HUD_Health:WinControl {
 start = source.index('    char const* const names[] =')
 end = source.index('    ViewPanel->Flags &=', start)
 code += 'bool HUD_Health::Create(){\n' + source[start:end] + 'return true;\n}\n'
+code += method('FVector HUD_Health::IconHome()') + '\n'
+code += method('FVector HUD_Targeting::IconHome()', (ROOT / 'src/freelancer/Client/hud_targeting.cpp').read_text()) + '\n'
 code += method('void HUD_Health::UpdateVisibility()') + '\n'
 code += method('intptr_t HUD_Health::SetProperty(') + '\n'
 code += method('void HUD_Health::Draw()') + '\n'
 code += r'''
 int main(){
     HUD_Health p;assert(p.Create());assert(p.owned.size()==9);
-    assert(p.windowButton->x==.230f&&p.windowButton->y==-.370f);
+    assert(std::fabs(p.windowButton->x-.222f)<.00001f&&p.windowButton->y==-.370f);
+    HUD_Targeting target;
+    assert(std::fabs(target.IconHome().X+.225f)<.00001f);
+    p.host.bExpanded=target.host.bExpanded=false;
+    assert(p.IconHome().X==.253f && target.IconHome().X==-.254f);
+    p.host.moving=target.host.moving=true;
+    for(int i=0;i<=10;++i){
+        float progress=i*.1f;
+        p.host.toggle.Offset[0]=.371f*progress;
+        target.host.toggle.Offset[0]=-.375f*progress;
+        p.UpdateVisibility();
+        assert(std::fabs(p.windowButton->x-(.253f-.031f*progress))<.00001f);
+        assert(target.IconHome().X+.012f<-.189f-.022f); // Radar toggle clearance.
+    }
+    p.host.moving=false;
+    p.open=false;p.flash=true;p.UpdateVisibility();assert(p.windowButton->mockSelected);
+    p.flash=false;p.UpdateVisibility();assert(!p.windowButton->mockSelected);
     assert(p.closeButton->x-p.closeButton->HalfExtents[0]>p.center.X-p.PanelHalfWidth);
     assert(p.closeButton->y+p.closeButton->HalfExtents[1]<p.center.Y+.082f);
     for(int i=0;i<3;++i){
@@ -112,6 +150,11 @@ int main(){
     int const slideBefore=p.slideIcon->draws;p.Draw();assert(p.slideIcon->draws==slideBefore+1);
     assert(!(p.slideIcon->Flags&kWin3DPickable));
     p.animating=false;mockSliding=false;
+    G_bNnScreenUp=true;
+    p.UpdateVisibility();assert(p.closeButton->Flags&kWin3DVisible);
+    p.SetProperty(0x26,reinterpret_cast<uintptr_t>(p.closeButton),0);assert(p.open);
+    p.SetProperty(0x26,reinterpret_cast<uintptr_t>(p.toolbar[0]),0);assert(played==0);
+    G_bNnScreenUp=false;
     for(int i=0;i<6;++i){G_WeaponGroups.current=i;p.UpdateVisibility();for(int j=0;j<3;++j)assert(p.weaponGroups[j]->mockSelected==(i==j));}
     p.SetProperty(0x26,reinterpret_cast<uintptr_t>(p.toolbar[0]),0);assert(played==1);
     p.SetProperty(0x26,reinterpret_cast<uintptr_t>(p.toolbar[1]),0);assert(pauseCalls==1);

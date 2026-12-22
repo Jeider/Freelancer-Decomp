@@ -27,6 +27,10 @@ void checkMiner(char const* local, char const* regional, char const* pickup) {
     assert(queryTerminal(p) && p.alternative==CreateID("rh_supply_route"));
     p.offer=p.alternative;
     assert(queryTerminal(p) && p.alternative==CreateID("om15_matilda_delivery"));
+    // Delivery and pickup are separate operations at one map stop.
+    assert(p.offer==CreateID("rh_supply_route") && p.routeCount==3 && trip.count==5);
+    assert(trip.stops[0].name==238462 && trip.stops[1].name==238463 && trip.stops[2].name==238464);
+    assert(trip.stops[3].name==238465 && trip.stops[4].name==238466);
     p.offer=p.alternative;
     assert(queryTerminal(p) && !p.alternative && p.reward==20000 && p.title==238475);
     assert(p.routeCount==2 && trip.count==3 && trip.stops[0].name==238462);
@@ -196,13 +200,27 @@ void checkGasMiner(char const* local, char const* gas) {
         Packet p;p.player=1;p.target=terminal.Id;
         Itinerary trip;p.buffer=reinterpret_cast<char*>(&trip);p.bufferSize=sizeof(trip);
         p.offer=CreateID("om15_matilda_delivery");
-        assert(queryTerminal(p) && p.alternative==CreateID("sig13_eberbach_delivery"));
-        p.offer=p.alternative;
-        assert(queryTerminal(p) && !p.alternative && p.reward==30000 && p.title==238477);
+        assert(queryTerminal(p) && !p.alternative);
+        p.offer=CreateID("sig13_eberbach_delivery");
+        assert(gasRoute.retired && !queryTerminal(p));
+        p.command=Command::Accept;
+        p.offer=CreateID("sig13_eberbach_delivery");
+        assert(requestService(p) && p.result==Result::Invalid && !state.accepted);
+        // An existing job can resume even though new crews cannot take it.
+        state=CargoRoute::State{};
+        assert(state.begin(gasRoute.route,28));
+        state.fleet.deployed=true;
+        assert(state.openService("bismarck","train"));
+        state.accepted=true;
+        std::string snapshot;
+        assert(save(state,snapshot) && load(snapshot,state));
+        assert(readSavedRoute(state,runtime.config) && runtime.config.retired);
+        p.command=Command::Query;
+        p.buffer=reinterpret_cast<char*>(&trip);p.bufferSize=sizeof(trip);
+        routeDescribeOffer(p,runtime.config,state.stages);
+        assert(state.reward==30000 && p.title==238477);
         assert(trip.count==3 && p.routeCount==4 && p.routeSystems[1]==CreateID("sig8"));
         assert(p.routeSystems[2]==CreateID("rh_ber") && p.routeSystems[3]==CreateID("sig13"));
-        p.command=Command::Accept;
-        assert(requestService(p) && p.result==Result::Granted && state.accepted);
         assert(carrier(vehicle)==transport && !vehicle.leaving && !runtime.pendingChoice.ship);
         assert(state.capacity==2 && runtime.config.trailer.empty() && state.remaining(Operation::Pickup)==1);
         assert(state.boxes[0].location==Location::Pending && state.boxes[0].commodity=="comm_basic_consumer");
@@ -266,7 +284,7 @@ void checkGasMiner(char const* local, char const* gas) {
         routeRestoreOriginals();
         for(unsigned i=0;i<15;++i)assert(slots[i].count==63 && slots[i].gasShell==nativeShell);
     }
-    std::puts("PASS: Eberbach reuses parked or piloted transport, supply, two tunnel pods, reloads, Freeport 3 and restoration.");
+    std::puts("PASS: Eberbach retired for new offers, saved job resumes with parked/piloted transport and both gas pods.");
 }
 
 void checkFoundry(char const* local, char const* foundry, bool marpingen) {
@@ -286,7 +304,7 @@ void checkFoundry(char const* local, char const* foundry, bool marpingen) {
     player.WorldPosition=terminal.WorldPosition;
     Packet p;p.player=1;p.target=terminal.Id=CreateID("rh_biz_01_tr_point1");
     Itinerary trip;p.buffer=reinterpret_cast<char*>(&trip);p.bufferSize=sizeof(trip);
-    p.offer=CreateID("sig13_eberbach_delivery");
+    p.offer=CreateID("om15_matilda_delivery");
     assert(queryTerminal(p) && p.alternative==CreateID("rh_wadern_delivery"));
     p.offer=p.alternative;
     if(marpingen) {
@@ -438,5 +456,5 @@ void checkSolar(char const* local,char const* solar) {
     routeRestoreOriginals();
     assert(!state.cleanupPending);
     for(unsigned i=0;i<3;++i)assert(slots[i].count==63);
-    std::puts("PASS: Tuebingen, seventh offer, three parts, three mounted cells, reload after each, payout and restoration.");
+    std::puts("PASS: Tuebingen, three parts, three mounted cells, reload after each, payout and restoration.");
 }

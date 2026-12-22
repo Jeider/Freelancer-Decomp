@@ -233,6 +233,20 @@ namespace CmnUniverse
         return Best;
     }
 
+    // Cruise limits overlap independently of the single physical zone used for drag and damage.
+    float SYSTEM::GetCruiseSpeedLimit(Vector const& Point) const
+    {
+        float Limit = 0.0f;
+        for (CruiseLimitZone const& Entry : CruiseLimits)
+        {
+            if (Limit > 0.0f && Entry.Speed >= Limit)
+                continue;
+            if (Entry.Zone->InZone(Point, 0.0f))
+                Limit = Entry.Speed;
+        }
+        return Limit;
+    }
+
     // Slot 11, 0633b4b0 (RET 4): as slot 10, restricted to zones whose slot 0x54 holds; the
     // radius test comes before the containment test.
     Universe::IZone const* SYSTEM::GetSmallestPhysicalZoneAt(Vector const* Point) const

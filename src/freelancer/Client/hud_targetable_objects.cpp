@@ -5,6 +5,8 @@
 // Author: Giperion.
 
 #include "hud_targetable_objects.h"
+#include "runtime_hitch_log.h"
+#include "missile_marks.h"
 #include "hud_vulnerable.h"
 
 #include "best_path.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
@@ -712,7 +714,11 @@ void HudTargetableObjects::RebuildContacts()
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);   // DAT_00616840 / DAT_00616844
 
-    // 0x004ed41c..0x004ed771: one record per scanned object.
+    // Keep the scanner's indices even if a watcher has expired. Later marker
+    // and picking passes address contacts by their original scanner slot.
+    FHudContactRecord Blank;
+    std::memset(&Blank, 0, sizeof(Blank));
+    Contacts.assign(ScanEntries->Count, Blank);
     for (int Index = 0; Index < ScanEntries->Count; ++Index)
     {
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
@@ -722,15 +728,8 @@ void HudTargetableObjects::RebuildContacts()
         if (Object == nullptr)
             continue;
 
-        // 0x004ed44c..0x004ed4fc: FUN_004f2da0 inserts a zeroed record with +0x2f = 1 at end().
-        FHudContactRecord Blank;
-        std::memset(&Blank, 0, sizeof(Blank));
-        Blank.bValid = 1;
-        Contacts.push_back(Blank);
-        FHudContactRecord& Record = Contacts.back();
-        Record.TypeFlags = 0;
-        Record.bHot = 0;
-        Record.bWatchListed = 0;
+        FHudContactRecord& Record = Contacts[Index];
+        Record.bValid = 1;
         if (PlayerShip == nullptr)
             continue;
 
@@ -764,6 +763,8 @@ void HudTargetableObjects::RebuildContacts()
             Kind = 2;
         else if ((Type & 0x10000000u) != 0)
             Kind = 7;
+        else if ((Type & 0x1000000u) != 0)
+            Record.bWatchListed = IsAutoMarkedMissile(Object);
         if (Kind != 0)
         {
             FClientGameobj* const Gameobj = ClientObjDb_FindObject(Object->get_id(), Kind);
@@ -790,6 +791,8 @@ void HudTargetableObjects::RebuildContacts()
         // 0x004ed652..0x004ed67d.
         Record.TypeFlags = Type;
         Record.Screen = Screen;
+        if ((Type & 0x1000000u) && Record.bWatchListed && ScreenRadius < 15.0f)
+            ScreenRadius = 15.0f;
         Record.ScreenRadius = ScreenRadius;
         Record.Distance = Distance;
         Record.bOnScreen = 1;
@@ -1538,8 +1541,12 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     }
 
     // 0x004ec589..0x004ec5a0.
+    RuntimeHitchScope ScanTime("hud_phase", "marker scan", 0.1);
     RebuildContacts();       // FUN_004ed180
+    ScanTime.Stop();
+    RuntimeHitchScope MarkerTime("hud_phase", "contact brackets", 0.1);
     DrawContactMarkers();    // FUN_004ebf70
+    MarkerTime.Stop();
     DrawTargetReticle();     // FUN_004ee260
     CollectLeadMarkers();    // FUN_004f1dd0
 
@@ -2057,20 +2064,18 @@ void HudTargetableObjects::DrawContactMarkers()
     // 0x004ec070..0x004ec3dc: every scanner entry with a record (the count re-read each pass).
     for (int Index = 0; Index < ScanEntries->Count; ++Index)
     {
-        // 0x004ec093..0x004ec0d1: a watched object, a record with type bits, not the ship's
-        // target and not the best-path waypoint's object.
+        // Off-screen records have no bracket. DrawTargetReticle handles
+        // their arrows and picks separately, including watch-listed contacts.
+        FHudContactRecord const& Record = Contacts[Index];
+        if (!Record.bOnScreen || !Record.TypeFlags || Record.bIsBestPath)
+            continue;
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
         if (Watched == nullptr)
             continue;
         IObjRW* const Contact = ObjRwFromWatchable(const_cast<Watchable*>(Watched));   // EBP
         if (Contact == nullptr)
             continue;
-        FHudContactRecord const& Record = Contacts.data()[Index];   // ESI = +0x374 + i * 0x34
-        if (Record.TypeFlags == 0)
-            continue;
         if (Contact->get_id() == TargetId)
-            continue;
-        if (Record.bIsBestPath != 0)
             continue;
 
         // 0x004ec0d7..0x004ec11b: the idle cyan (DAT_00679bb0); with the player in ObjDB bucket 1
@@ -2089,12 +2094,20 @@ void HudTargetableObjects::DrawContactMarkers()
 
         // 0x004ec120..0x004ec140: type 0x10000000 is white.
         unsigned const TypeFlags = Record.TypeFlags;   // [ESP+0x34]
+        bool const markedMissile = (TypeFlags & 0x1000000u) && Record.bWatchListed;
         unsigned const WhiteTypeBit = TypeFlags & 0x10000000u;   // EBX from here on
         if (WhiteTypeBit != 0)
             Color = 0xffffffffu;
 
         unsigned char* const ColorBytes = reinterpret_cast<unsigned char*>(&Color);
-        if (Record.bHot != 0)
+        if (markedMissile)
+        {
+            // A torpedo crossing the player's view can be farther away than
+            // the normal bracket fade limit even when the scanner sees it.
+            Color = G_NnPaletteArgb_679ba4;
+            bHostile = true;
+        }
+        else if (Record.bHot != 0)
         {
             // 0x004ec14b..0x004ec16c: the contact under the mouse pulses, unless picking is
             // blocked (FUN_0045a740).
@@ -2127,16 +2140,12 @@ void HudTargetableObjects::DrawContactMarkers()
                 static_cast<int>(static_cast<double>(static_cast<int>(ColorBytes[3])) * Fade));
         }
 
-        // 0x004ec1ee..0x004ec21d: the bracket for types 0x107f0000, the best-path object and
-        // watch-listed objects.
-        if ((TypeFlags & 0x107f0000u) != 0 || Record.bIsBestPath != 0 || Record.bWatchListed != 0)
+        if ((TypeFlags & 0x107f0000u) != 0 || Record.bWatchListed != 0)
             DrawContactBracket(&Record, &Color, bHostile, Record.bWatchListed != 0);
 
         // 0x004ec222..0x004ec29e: an on-screen contact the ship may lead: of types 0x7f0000 only
         // when hostile; of type 0x1000000 only when its own target is the player; of type
         // 0x4000000 always; and only when CShip::get_tgt_lead_fire_pos finds a position.
-        if (Record.bOnScreen == 0)
-            continue;
         if ((TypeFlags & 0x7f0000u) != 0)
         {
             if (!bHostile)
@@ -2144,12 +2153,13 @@ void HudTargetableObjects::DrawContactMarkers()
         }
         else if ((TypeFlags & 0x1000000u) != 0)
         {
-            IObjRW* ContactTarget = nullptr;
-            Contact->get_target(ContactTarget);   // slot 29
-            if (ContactTarget == nullptr)
-                continue;
-            if (ContactTarget->get_id() != Player->get_id())
-                continue;
+            if (!markedMissile)
+            {
+                IObjRW* ContactTarget = nullptr;
+                Contact->get_target(ContactTarget);
+                if (!ContactTarget || ContactTarget->get_id() != Player->get_id())
+                    continue;
+            }
         }
         else if ((TypeFlags & 0x4000000u) == 0)
         {
@@ -2245,6 +2255,7 @@ void HudTargetableObjects::DrawWaypointMarker(FHudContactRecord const* Record,
 
 void HudTargetableObjects::DrawTargetReticle()
 {
+    RuntimeHitchScope ReticleTime("hud_phase", "arrows and reticle", 0.1);
     // FUN_004ee260. 0x004ee27f..0x004ee2b6: the range text shown (property 1 = 0) for the draws
     // below, the forced pick cleared, the Win3D camera applied (FUN_00422950(&DAT_0067dbf8)).
     ReticleRangeText->SetProperty(1, 0, 0);   // slot 42
@@ -2350,7 +2361,7 @@ void HudTargetableObjects::DrawTargetReticle()
         // 0x004eea90..0x004eeaa1: off screen, its edge arrow (the id compared again).
         if (Record.bOnScreen == 0)
         {
-            DrawOffScreenContact(Contact, &Record, Contact->get_id() == TargetId);   // FUN_004f0900
+            DrawOffScreenContact(Contact, &Record, bIsTarget);   // FUN_004f0900
             continue;
         }
         // 0x004ee679..0x004ee692: the target on screen gets its reticle, unless it is a waypoint
@@ -2456,6 +2467,8 @@ void HudTargetableObjects::DrawTargetReticle()
             TargetRecord.bWatchListed = Gameobj->bWatchListed;
     }
     CObject const* const TargetObject = ShipTarget->cobject();
+    if (TargetRecord.TypeFlags & 0x1000000u)
+        TargetRecord.bWatchListed = IsAutoMarkedMissile(ShipTarget);
     if (TargetObject != nullptr &&
         (static_cast<unsigned>(TargetObject->ObjectClass) & 0x503u) == 0x503u &&
         static_cast<CShip const*>(TargetObject)->bIsPlayer != 0)
@@ -3406,26 +3419,24 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     bool const bJumpGate = ((TypeFlags >> 6) & 1u) != 0;   // [ESP+0x43] 0x40
     bool const bPlayerShip = Record->bPlayerShip != 0;      // [ESP+0x1b]
     bool const bPlanet = ((TypeFlags >> 1) & 1u) != 0;      // BL 0x2
-    bool const bWatched = HudCommIsWatchedObjectId(Object->get_id());   // FUN_004cc880, [ESP+0x3b]
     bool const bHat = Record->bWatchListed != 0 || Record->bIsBestPath != 0;   // [ESP+0x12]
     bool bWaypoint = ((TypeFlags >> 9) & 1u) != 0;          // [ESP+0x13] 0x200
 
-    // 0x004f09df..0x004f0a02: the contact's attitude towards the player (slot 26), 0 without one.
-    float Attitude = 0.0f;   // [ESP+0x54]
-    if (GetPlayerObjRW() != nullptr)
-        Object->get_attitude_towards(Attitude, static_cast<IObjRW*>(GetPlayerObjRW()));
-
     if (!bIsTarget)
     {
-        // 0x004f0a14..0x004f0a33: without the hat or a player ship, only a hostile (attitude
-        // <= -0.6, DAT_005d8ed8; TEST AH,0x41 / JP leaves on "above" and unordered) is shown.
-        if (!bHat && !bPlayerShip && !(Attitude <= -0.6f))
-            return;
         // 0x004f0a39..0x004f0a69: planets, docking rings, jump gates and waypoint records never.
         if (bPlanet || bDockingRing || bJumpGate || Record->bIsBestPath != 0 ||
             Record->bIsWaypoint != 0)
         {
             return;
+        }
+        if (!bHat && !bPlayerShip)
+        {
+            float Attitude = 0.0f;
+            if (auto* Player = static_cast<IObjRW*>(GetPlayerObjRW()))
+                Object->get_attitude_towards(Attitude, Player);
+            if (!(Attitude <= -0.6f))
+                return;
         }
     }
     else
@@ -3441,8 +3452,9 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     // 1500 (DAT_005d8d08) out by 0.001 per unit (DAT_005c75f8; TEST AH,0x41 / JNZ keeps 1 at or
     // below the start and for NaN); then below 0 (ordered, TEST AH,5 / JP) is 0, above 1
     // (TEST AH,0x41 / JNZ) is 1, times 255 truncated (ftol).
+    bool const markedMissile = (TypeFlags & 0x1000000u) && Record->bWatchListed;
     double Fade = 1.0;
-    if (!bIsTarget)
+    if (!bIsTarget && !markedMissile)
     {
         float const Start = bLoot ? 500.0f : 1500.0f;
         if (Record->Distance > Start)
@@ -3460,12 +3472,12 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     Win3DEnable(kWin3DBlend);                                         // FUN_00421dd0(0xbe2)
     Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);   // FUN_004220c0(5, 6)
     EngineLightClearRegisteredList();                                 // FUN_004101e0
-    GetPlayerObjRW();
-
     // 0x004f0b63..0x004f0b98: violet for a waypoint, else the marker colour (FUN_004eeea0); the
     // HUD_Comm speaker amber (DAT_00679ba4) over either; the alpha byte replaced.
     unsigned long Color;   // [ESP+0x24]
-    if (bWaypoint)
+    if (markedMissile || HudCommIsWatchedObjectId(Object->get_id()))
+        Color = G_NnPaletteArgb_679ba4;
+    else if (bWaypoint)
     {
         Color = G_NnPaletteArgb_679b80;
     }
@@ -3474,8 +3486,6 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
         unsigned long Marker = 0;   // [ESP+0x50]
         Color = *HudTargetMarkerColor(&Marker, Object);
     }
-    if (bWatched)
-        Color = G_NnPaletteArgb_679ba4;
     reinterpret_cast<unsigned char*>(&Color)[3] = static_cast<unsigned char>(Alpha);
     unsigned char const* const ColorRgba = reinterpret_cast<unsigned char const*>(&Color);
 
@@ -3489,25 +3499,6 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     FVector Local;   // [ESP+0x2c]
     G_HudObjectsMath->InverseTransform(Local, *reinterpret_cast<FTransform const*>(Frame),
                                        *reinterpret_cast<FVector const*>(&Center));
-
-    // 0x004f0bdc..0x004f0c7e: LookMatrix(x, y, 0) * RotateMatrix(0, 0, 180) (slot 8) -- the
-    // arrow's orientation; copied to [ESP+0x64], the rotation of the transform whose position is
-    // the arrow point below ([ESP+0x88]).
-    Vector Flat;
-    Flat.x = Local.X;
-    Flat.y = Local.Y;
-    Flat.z = 0.0f;
-    Vector Spin;
-    Spin.x = 0.0f;
-    Spin.y = 0.0f;
-    Spin.z = 180.0f;   // 0x43340000
-    Matrix const Rotation = RotateMatrix(Spin);
-    Matrix const Look = LookMatrix(Flat);
-    if (G_HudObjectsMath == nullptr)
-        G_HudObjectsMath = Acquire3DMathEngine();
-    FTransform ArrowXform;   // [ESP+0x64]
-    G_HudObjectsMath->MulMatrix(ArrowXform.Rotation, *reinterpret_cast<FMatrix const*>(&Look),
-                                *reinterpret_cast<FMatrix const*>(&Rotation));
 
     // 0x004f0c5c..0x004f0d34: the arrow point at depth -1.3 (DAT_005d8f10), as FUN_004f0620 but
     // at 0.89 of the side edge (DAT_005d9664) or 0.855 of the top / bottom (DAT_005d9660): the
@@ -3546,16 +3537,32 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
             static_cast<double>(ArrowPos.y) /
             (static_cast<double>(Local.Y) / static_cast<double>(Local.X)));
     }
-    ArrowXform.Translation.X = ArrowPos.x;
-    ArrowXform.Translation.Y = ArrowPos.y;
-    ArrowXform.Translation.Z = ArrowPos.z;
-
-    // 0x004f0d34..0x004f0d67: the arrow's roll -- 0 for a waypoint, else FUN_0053eb10 of the
-    // orientation's third column (rows 0 and 1). Every tile below except the waypoint pair
-    // turns by roll + pi - pi/4 (DAT_005c8a5c float, DAT_005d9658 double 0x3fe921fb60000000).
-    float Roll = 0.0f;   // [ESP+0x1c]
-    if (!bWaypoint)
+    // Only the selected target uses the full transform for health bars.
+    // Rotation about Z leaves LookMatrix's third column unchanged.
+    FTransform ArrowXform;
+    float Roll = 0.0f;
+    if (bIsTarget && !bWaypoint)
+    {
+        static Matrix const Rotation = RotateMatrix(MakeVector(0, 0, 180));
+        Matrix const Look = LookMatrix(MakeVector(Local.X, Local.Y, 0));
+        G_HudObjectsMath->MulMatrix(ArrowXform.Rotation, *reinterpret_cast<FMatrix const*>(&Look),
+                                    *reinterpret_cast<FMatrix const*>(&Rotation));
+        ArrowXform.Translation.X = ArrowPos.x;
+        ArrowXform.Translation.Y = ArrowPos.y;
+        ArrowXform.Translation.Z = ArrowPos.z;
         Roll = HudVectorAngle(ArrowXform.Rotation.D[0][2], ArrowXform.Rotation.D[1][2]);
+    }
+    else if (!bWaypoint && Alpha)
+    {
+        double const Length = std::sqrt(double(Local.X)*Local.X + double(Local.Y)*Local.Y);
+        if (Length > 1e-4)
+        {
+            double const Inv = -1.0 / Length;
+            Roll = HudVectorAngle(static_cast<float>(Inv * Local.X), static_cast<float>(Inv * Local.Y));
+        }
+        else
+            Roll = HudVectorAngle(1, 0);
+    }
     float const Angle = static_cast<float>(static_cast<double>(Roll) +
                                            static_cast<double>(3.14159265f) -
                                            static_cast<double>(0.7853982f));

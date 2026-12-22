@@ -8,6 +8,7 @@ probe.PROBE = probe.OUT / 'probe'
 probe.EXTRA_DEFINES = ['/DASTEROID_OVERLAY_ORDER_CHECK']
 probe.EXTRA_SOURCES = ['src/freelancer/Client/far_rocks.h',
                        'src/freelancer/Client/space_scene_obj_draw.cpp',
+                       'DATA_EXTRA/SHADERS/rock_depth.hlsli',
                        'tools/nebula_control/check_asteroid_mesh.py',
                        'tools/nebula_control/check_asteroid_mesh.cpp',
                        'tools/nebula_control/asteroid_draw_order_cases.inl',
@@ -31,9 +32,12 @@ def main():
     assert late>body.index('DrawFogOverlay(Cam)')
     assert late>body.rindex('CliAsteroidTickFields(Cam)')
     assert late<body.index('DrainBucket(Cam, 4, false)')
-    assert body.count('FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure);')==2
+    assert body.count('FarRocksPass::Distant') == 1
+    assert body.index('FarRocksPass::Distant') < body.index('DrainBucket(Cam, 0, false)')
+    assert body.count('FarRocksPass::Background') == 2
+    assert body.rindex('FarRocksPass::Background') < body.index('DrawFogOverlay(Cam)')
     rocks=(probe.ROOT/'src/freelancer/Client/far_rocks.cpp').read_text()
-    assert 'Far->P.bNebulaLocal && Visit->Enclosure != 0' in rocks
+    assert 'Visit->Enclosure != 0 && !Exterior && EntryFor(Field,false,true)' in rocks
     assert 'LocalPass != (Visit->Pass == FarRocksPass::LocalObjects)' in rocks
     probe.main()
     assert guards=={str(p):probe.digest(p) for p in guarded}

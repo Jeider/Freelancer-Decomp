@@ -74,6 +74,19 @@ float3 RockReliefNormalAt(float3 Position,float2 Uv,float3 N,float4 Texel,float2
         float2 Edge=clamp(float2(Lu,Lv)*Style2.x*.6,-.18,.18);
         return normalize(N-(T*Edge.x+B*Edge.y)*(saturate(abs(Style.x))*Macro*Fade));
     }
+#ifdef SURFACE_ROCK
+    // On kilometre cliffs the field-rock slope can turn a whole sunlit ledge away
+    // from the sun. Merged station meshes have no rock radius. Identify their
+    // broad charts by metres per UV tile and keep the noise frequency constant
+    // across triangles. Varying the frequency per pixel would warp the pattern.
+    bool LargeChart = min(LenU,LenV)>400.0;
+    if(LargeChart && (Style2.z==0.0 || Style2.z>500.0))
+    {
+        if(Style2.z==0.0) Style.w=320.0;
+        Style.x*=0.15;
+        Style2.x*=0.15;
+    }
+#endif
     // Quality by distance (Tiers, metres, scaled up for big rocks). The look up close is the one the
     // second tier used to have (one scale of detail plus the texture's own relief; the two-scale first tier
     // is gone); past rock_lod_macro the texture's relief stops, past rock_lod_coarse only large lumps

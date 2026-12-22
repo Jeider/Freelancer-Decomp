@@ -9,3 +9,4 @@ bool VulnerableAutoselectEnabled();
 void SetVulnerableAutoselect(bool enabled);
 void VulnerableTargetingDraw(FSpaceCamera* camera);
 void VulnerableTargetingReset();
+void VulnerableTargetingShutdown();

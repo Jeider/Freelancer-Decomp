@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Туманности · Внешний вид</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1512px;padding:24px 3%;background:#070c13;color:#dfebf7;font:15px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+h1{font-size:23px;margin:0 auto 0 0;font-weight:600}small,#note,footer{color:#99aec4;font-size:14px}
+button,select{background:#121c29;border:1px solid #2e4055;border-radius:7px;color:inherit;padding:9px 13px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#62d5c9}button[aria-pressed=true]{color:#8ce4d8;background:#112e2c;border-color:#427f76}
+figure{margin:0;position:relative;overflow:hidden;border-radius:10px;background:#02050a;aspect-ratio:16/9;cursor:ew-resize;touch-action:none}
+img,video{position:absolute;width:100%;user-select:none;pointer-events:none}
+#bar{position:absolute;top:0;bottom:0;width:1px;background:#c6ffff;pointer-events:none}
+#bar::after{content:'‹  ›';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:#10232dec;padding:5px 13px;border:1px solid #c6ffff;border-radius:22px;white-space:pre}
+footer{margin-top:13px}input{flex:1;accent-color:#72d6cf}#scene{min-width:245px}#count{margin-right:auto}
+</style>
+<header><h1>Туманности · Вид снаружи</h1><small>Стенд D3D9 · 1440 × 810</small></header>
+<nav><button id="prev" title="Предыдущая">←</button><select aria-label="Туманность" id="scene"></select><button id="next" title="Следующая">→</button><small id="count"></small>
+<button id="split">Сравнить</button><button id="left">Оригинал</button><button id="start">Эффект</button><button id="end">Через 9 секунд</button><button id="play">В движении</button></nav>
+<figure id="frame"><img id="base" alt="Исходный вид"><img id="effect" alt="Эффект"><video id="film" hidden playsinline muted preload="none"></video><div id="bar"></div></figure>
+<footer><span>Оригинал</span><input aria-label="Граница сравнения" id="ratio" type="range" min="0" max="1000" value="500"><span>Эффект</span></footer>
+<p id="note"></p>
+<script>
+const fields=/*CASES*/;
+const el=id=>document.getElementById(id);
+const scene=el('scene');
+for(const f of fields)scene.add(new Option(f.style+'  ·  '+f.name.slice(4,-7)));
+function show(mode){
+ for(const id of ['left','split','start','end','play'])el(id).setAttribute('aria-pressed',mode===id);
+ const f=fields[scene.selectedIndex];
+ el('film').pause();
+ el('film').hidden=mode!=='play';
+ if(mode==='play'){el('film').src=f.name+'.mp4';el('film').play()}
+ const x=mode==='left'?100:mode==='split'?Number(el('ratio').value)/10:0;
+ el('effect').src=f.name+(mode==='end'?'_later.png':'_shader.png');
+ el('effect').style.clipPath='inset(0 0 0 '+x+'%)';
+ el('bar').style.left=x+'%';
+ el('bar').hidden=x===0||x===100;
+}
+function load(){
+ const i=scene.selectedIndex,f=fields[i];
+ el('count').textContent=(i+1)+' / '+fields.length;
+ el('base').src=f.name+'_original.png';
+ el('play').hidden=f.style!=='refraction';
+ el('note').textContent=f.style==='refraction'?
+ 'Сигма-42. Тестовые звёзды и реальные размеры зоны. Для сравнения нажимайте «Оригинал» и «Эффект» при масштабе 100 %.':
+ 'Исходные облака и заливка. Камера неподвижна. Внутренний туман и игровые объекты в сравнении не участвуют.';
+ el('ratio').value=500;
+ show('split');
+}
+scene.onchange=load;
+function step(d){scene.selectedIndex=(scene.selectedIndex+d+fields.length)%fields.length;load()}
+el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+for(const id of ['left','start','end','split','play'])el(id).onclick=()=>{el('ratio').value=500;show(id)};
+el('ratio').oninput=()=>show('split');
+const frame=el('frame');
+function drag(e){const rect=frame.getBoundingClientRect();el('ratio').value=1000*(e.clientX-rect.left)/rect.width;show('split')}
+frame.onpointerdown=e=>{frame.setPointerCapture(e.pointerId);drag(e)};
+frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))drag(e)};
+scene.selectedIndex=fields.findIndex(f=>f.style==='refraction');
+load();
+</script></html>

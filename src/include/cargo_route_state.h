@@ -114,6 +114,7 @@ struct Fleet {
 };
 struct State {
     Fleet fleet;
+    std::string shipyard;
     unsigned version = 1, instance = 0, routeRevision = 0, capacity = 0, stage = 0;
     std::string route, employer;
     int reward = 0;

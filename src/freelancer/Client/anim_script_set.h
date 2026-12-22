@@ -31,6 +31,8 @@ struct FAnimScriptSet
     void Destroy();
     // FUN_00555b20 (thiscall, RET 4) -- the index of the name equal to Name (strcmp), or -1.
     int Find(char const* Name) const;
+    int FindWingMotion(bool& FoldForward) const;
+    void SetWingPose(void* Root, bool Extended);
     // FUN_00555bf0 (thiscall, RET 4) -- take Script and, when it is not -1, count its names
     // (Anim +0x1c with FUN_00555b90), allocate both arrays and fill them (Anim +0x1c with
     // FUN_00555ba0). Returns +0x00.

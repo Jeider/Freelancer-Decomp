@@ -21,6 +21,7 @@
 #include "common_archetype.h"
 #include "common_cobject.h"   // CompoundInstanceList
 #include "common_goods.h"
+#include "common_id.h"
 #include "common_ini.h"       // StringAlloc
 #include "common_misc.h"      // malloc_strcpy / malloc_strfree
 #include "common_newchar.h"   // RtcSlider
@@ -327,6 +328,7 @@ FObjectShip::FObjectShip(FRoomRuntime* InOwner, FObjectShipDesc const& Desc)
     // member); 0x00446f36..0x00446f42: +0x30 / +0x64 / +0x68 / +0x6c = 0, +0x70 = -1.
     // 0x00446f49: FUN_00457e20 on +0x74.
     Visuals.ResetFields();
+    WingScripts.Init();
     // 0x00446f55..0x00446f67: +0xa0..+0xac = 0 (above); 0x00446f6d: FUN_00447120, which writes
     // +0x34 / +0x40 (the ctor leaves them).
     Load(Desc);
@@ -334,6 +336,8 @@ FObjectShip::FObjectShip(FRoomRuntime* InOwner, FObjectShipDesc const& Desc)
 
 FObjectShip::~FObjectShip()
 {
+    Pilot.Release();
+    ReleaseWings();
     // FUN_00446fb0. 0x00446fd8..0x0044701d: the +0x6c list's nodes erased, its head node and
     // the list itself freed.
     if (Equipment != nullptr)
@@ -394,8 +398,143 @@ void FObjectShip::Load(FObjectShipDesc const& Desc)
     Flag14 = 0;
 }
 
+bool FObjectShip::ShouldLoadWingScripts() const
+{
+    // Every room can display the player ship. NavBar owns the dealer-only button.
+    return DALib::Anim && Ship && Ship->get_id() != CreateID("rh_elite") && Owner;
+}
+
+void FObjectShip::BindWings(float Time)
+{
+    // The flight wing track folds forward and opens in reverse. The launch
+    // track opens forward, but usually waits several seconds for take-off.
+    int const Index = WingScripts.FindWingMotion(bFoldForward);
+    if (Index == -1)
+        return;
+    WingPlayback = WingScripts.Play(Instance, Index);
+    if (WingPlayback == ~0ul || DALib::Anim->GetStoredDuration(WingPlayback) < 0.0f)
+    {
+        ReleaseWings();
+        return;
+    }
+
+    // A new ship stays in its native dock pose. Equipment changes rebuild the
+    // same ship, so resume the motion on the new joints at the previous time.
+    if (Time < 0.0f)
+    {
+        DALib::Anim->StopChannels(WingPlayback, AsOpaqueDword(bFoldForward ? -1.0f : 0.0f));
+    }
+    else
+    {
+        PlayWings(bWingsExtended, Time);
+        DALib::Anim->MixerWalk(reinterpret_cast<unsigned long>(Instance), 0.0f);
+        DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+    }
+}
+
+void FObjectShip::ReleaseWings()
+{
+    AnimScriptSetStopPlayback(&WingPlayback);
+    WingScripts.Destroy();
+    bWingsExtended = false;
+    WingResumeTime = -1.0f;
+}
+
+bool FObjectShip::CanToggleWings() const
+{
+    return ScriptState == 0 && WingPlayback != ~0ul && WingResumeTime < 0.0f;
+}
+
+bool FObjectShip::WingsMoving() const
+{
+    if (!CanToggleWings())
+        return false;
+    float const Time = DALib::Anim->GetStoredDuration(WingPlayback);
+    if (bWingsExtended == bFoldForward)
+        return Time > 0.0f;
+    return Time >= 0.0f && Time < DALib::Anim->GetScriptDuration(AsOpaqueDword(WingPlayback));
+}
+
+void FObjectShip::ApplyBaseWings(bool Animate)
+{
+    if (!CanToggleWings() || !GetBaseShipExtended())
+        return;
+    if (Animate)
+    {
+        PlayWings(true, -2.0f);
+        return;
+    }
+    PlayWings(true, bFoldForward ? 0.0f : -1.0f);
+    DALib::Anim->MixerWalk(reinterpret_cast<unsigned long>(Instance), 0.0f);
+    DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+}
+
+FAnimScriptSet* FObjectShip::BeginSceneWings()
+{
+    if (!CanToggleWings())
+        return nullptr;
+    // THN borrows the ship's script. Detach the room playback so its channels
+    // cannot compete with START_MOTION, even if a fold was in progress.
+    WingResumeTime = DALib::Anim->GetStoredDuration(WingPlayback);
+    DALib::Anim->StopPlayback(WingPlayback);
+    return &WingScripts;
+}
+
+void FObjectShip::EndSceneWings()
+{
+    if (WingResumeTime < 0.0f)
+        return;
+    PlayWings(bWingsExtended, WingResumeTime);
+    WingResumeTime = -1.0f;
+    DALib::Anim->MixerWalk(reinterpret_cast<unsigned long>(Instance), 0.0f);
+    DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+}
+
+void FObjectShip::ToggleWings()
+{
+    if (!CanToggleWings())
+        return;
+    // -2 resumes each channel in place, including a click during the motion.
+    // FObjectShip::Update already advances this instance's mixer once per frame.
+    PlayWings(!bWingsExtended, -2.0f);
+}
+
+void FObjectShip::PlayWings(bool Extend, float Time)
+{
+    unsigned long const Reverse = Extend == bFoldForward ? 1 : 0;
+    if (DALib::Anim->EvalPlayback(WingPlayback, Reverse, Time, 1.0f,
+            nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr) != ~0ul)
+        bWingsExtended = Extend;
+}
+
+void FObjectShip::AttachPilot()
+{
+    if (Pilot.IsBound() || !Ship || !Ship->Companion || !Visuals.Summary)
+        return;
+    ID_String const* const Mesh = Archetype::CliShipPilotMesh(Ship->Companion);
+    if (Mesh->IsEmpty() || Visuals.Summary->find_name("HpPilot") == -1)
+        return;
+
+    Archetype::Root const* const Arch = Archetype::GetSimple(Mesh->Id);
+    if (!Arch || !Arch->Companion || !Arch->DaArchetype.Value)
+        return;
+    void* const Child = MiscUtilLoadEngineInstance(
+        Arch->DaArchetype.Value, DALib::Data, nullptr, nullptr,
+        Archetype::CliObjMaterialPaths(Arch->Companion), &MaterialEntries, nullptr);
+    if (!Child || Child == kRoomObjectNoInstance)
+        return;
+
+    if (!Pilot.Bind(*Visuals.Summary, Child))
+        DALib::Engine->DestroyInstance(Child);
+}
+
 void FObjectShip::RebuildModel()
 {
+    bool const ReplacingModel = Instance != kRoomObjectNoInstance;
+    float const WingTime = WingPlayback == ~0ul ? -1.0f : DALib::Anim->GetStoredDuration(WingPlayback);
+    bool const Extended = bWingsExtended;
+    Pilot.Release();
+    ReleaseWings();
     // FUN_00447210. 0x00447219.
     G_GfObjectShip = this;
     // 0x0044721f..0x0044723e: FUN_00458160 on every hardpoint of +0x74.
@@ -423,7 +562,8 @@ void FObjectShip::RebuildModel()
     // (-1 first).
     Archetype::ICliObj* const Companion = Ship->Companion;
     long Handle = -1;
-    Instance = MiscUtilLoadEngineInstance(Ship->DaArchetype.Value, DALib::Data, nullptr, nullptr,
+    FAnimScriptSet* const Scripts = ShouldLoadWingScripts() ? &WingScripts : nullptr;
+    Instance = MiscUtilLoadEngineInstance(Ship->DaArchetype.Value, DALib::Data, Scripts, nullptr,
                                           Archetype::CliObjMaterialPaths(Companion),
                                           &MaterialEntries, &Handle);
     if (Instance != kRoomObjectNoInstance)
@@ -435,6 +575,15 @@ void FObjectShip::RebuildModel()
         Frame.Pos = Pos;
         Frame.Orient = Orient;
         GfShipPlaceOnMount(Instance, &Frame);
+        if (Scripts)
+        {
+            bWingsExtended = Extended;
+            BindWings(WingTime);
+            // A newly bought ship has no previous playback. First room entry
+            // waits until RoomControl has decided whether to play a landing.
+            if (ReplacingModel && WingTime < 0.0f)
+                ApplyBaseWings(false);
+        }
         // 0x00447331..0x00447347: +0x13 = the companion's envmap material is not empty.
         bEnvMap = Archetype::CliObjEnvmapMaterial(Companion)[0] != '\0' ? 1 : 0;
         // 0x0044734a: FUN_00457f10 on +0x74 with the model.
@@ -448,6 +597,8 @@ void FObjectShip::RebuildModel()
         }
         // 0x00447379: FUN_00447690.
         BuildHardpointArrays();
+        if (ScriptState != 0)
+            AttachPilot();
     }
     // 0x0044737e..0x00447384: FUN_005595a0 (companion, handle) on both paths.
     RecomputeShipCompanionLod(Companion, Handle);
@@ -545,7 +696,7 @@ void FObjectShip::DrawOpaque(ICamera* Camera)
                               HeightBits, 0);
     }
     // 0x0044755b..0x0044755f: FUN_0044af60.
-    RoomControlDrawObject(Owner, this);
+    RoomControlDrawObject(Owner, this, &Pilot);
 }
 
 void FObjectShip::DrawTranslucent(ICamera* Camera)
@@ -732,6 +883,8 @@ void FObjectShip::SetEquipment(EquipDescList const* List)
 
 void FObjectShip::SetShipArchetype(unsigned ArchId)
 {
+    if (Ship && Ship->get_id() != ArchId)
+        ReleaseWings();
     // FUN_00448680: +0x30 = Archetype::GetShip(ArchId).
     Ship = Archetype::GetShip(ArchId);
 }
@@ -776,6 +929,14 @@ void FObjectShip::UnmountEquipment(int RemoveResult, unsigned /*Arg2*/, unsigned
 
 void FObjectShip::PlayLaunchScript()
 {
+    // On a shared Deck, return the ship to the launch script's starting pose.
+    if (WingPlayback != ~0ul)
+    {
+        PlayWings(false, bFoldForward ? -1.0f : 0.0f);
+        DALib::Anim->MixerWalk(reinterpret_cast<unsigned long>(Instance), 0.0f);
+        ReleaseWings();
+        DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+    }
     // FUN_00447cd0. 0x00447cd7..0x00447cdc, 0x00447d5d..0x00447d62: no launch script -> JMP
     // FUN_00558a30.
     if (LaunchScript == nullptr)
@@ -789,6 +950,7 @@ void FObjectShip::PlayLaunchScript()
     Csys Frame;
     Frame.set_identity();
     Sequence->AddScript(LaunchScript, 0, &Frame, nullptr);
+    Sequence->bShipDocking = 1;
     // 0x00447d16..0x00447d40.
     Sequence->BindMode = 0;
     Sequence->bLetterbox = 1;
@@ -800,10 +962,10 @@ void FObjectShip::PlayLaunchScript()
     Sequence->Callback = &FObjectShip::OnScriptStopped;
     Sequence->CallbackA = this;
     Sequence->CallbackB = nullptr;
-    // 0x00447d47: FUN_00454f80.
-    Sequence->Play();
-    // 0x00447d4d..0x00447d58: +0xac = 1, JMP FUN_00558c00.
     ScriptState = 1;
+    AttachPilot();
+    RoomControlStartLaunch(Owner);
+    Sequence->Play();
     RequestGameflowStateFive();
 }
 
@@ -819,6 +981,7 @@ void FObjectShip::PlayLandingScript(char const* Script)
     Csys Frame;
     Frame.set_identity();
     Sequence->AddScript(Script, 0, &Frame, nullptr);
+    Sequence->bShipDocking = 1;
     // 0x00447c8b..0x00447cb5.
     Sequence->BindMode = 0;
     Sequence->bLetterbox = 1;
@@ -829,9 +992,11 @@ void FObjectShip::PlayLandingScript(char const* Script)
     Sequence->CallbackA = this;
     Sequence->CallbackB = nullptr;
     Sequence->bPropsToRoom = 1;
-    // 0x00447cb8..0x00447cbd: FUN_00454f80, +0xac = 2.
-    Sequence->Play();
+    // Spawn sees the landing state before the first THN entity binds.
     ScriptState = 2;
+    AttachPilot();
+    RoomControlStartLanding(Owner);
+    Sequence->Play();
 }
 
 void __cdecl FObjectShip::OnScriptStopped(void* ShipPtr, void* /*Unused*/, unsigned char /*bArg*/)
@@ -847,7 +1012,12 @@ void __cdecl FObjectShip::OnScriptStopped(void* ShipPtr, void* /*Unused*/, unsig
         return;
     }
     if (Ship->ScriptState == 2)
+    {
         Ship->ScriptState = 0;
+        Ship->Pilot.Release();
+        RoomControlFinishLanding(Ship->Owner);
+        Ship->ApplyBaseWings(true);
+    }
 }
 
 // ---------------------------------------------------------------------------------------

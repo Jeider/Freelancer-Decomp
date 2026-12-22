@@ -44,6 +44,8 @@ bool canIssue(CargoRoute::Port const& port,CShip* player) {
         return false;
     if(r.saved.accepted && r.saved.licensed())return false;
     if(!r.saved.fleet.deployed)return r.saved.licensed();
+    // A new license can request a hull when neither a saved nor a live vehicle remains.
+    if(r.saved.fleet.vehicles.empty() && !yard().count)return r.saved.licensed();
     auto* head=s.onboard?player:boarding(s);
     if(!routeInRange(port,head) || !routeInRange(port,carrier(s)))return false;
     if(s.onboard && !canLeaveTransport(s,player))return false;

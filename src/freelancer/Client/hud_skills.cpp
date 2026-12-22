@@ -64,7 +64,7 @@ namespace
     {
         return GetGameOption(kGameOptInterfaceGroup) && GetGameOption(kGameOptHud) &&
             GetGameOption(kGameOptNeuronet) && GetGameOption(kGameOptDrawButtonControls) &&
-            !IsSpaceInitInProgress() && !G_bNnScreenUp && !IsLetterboxVisible() &&
+            !IsSpaceInitInProgress() && !NnScreenHidesFlightHud() && !IsLetterboxVisible() &&
             GetClientMouseCursorDrawFlag() && GetPlayerObjRW();
     }
 
@@ -235,17 +235,18 @@ namespace
             SetProperty(1, 1, 0);
             return true;
         }
-        void Refresh(CEqObj* ship, bool visible, int& slot)
+        void Refresh(CEqObj* ship, bool visible, int& slot, float rowY)
         {
             State const next = Read(ship, definition.kind);
             bool const replaced = shown.ship != next.ship || shown.equipment != next.equipment;
-            if ((ButtonState & 1) && (replaced || !visible || !next.present || !next.usable))
+            bool const interactive = visible && !G_bNnScreenUp;
+            if ((ButtonState & 1) && (replaced || !interactive || !next.present || !next.usable))
             {
                 Win3DRemoveCapture(this);
                 ButtonState &= ~1u;
                 WireState &= ~4u;
             }
-            if (replaced || !visible || !next.present)
+            if (replaced || !interactive || !next.present)
             {
                 if (WireState & 3) NnToolTipHideGlobal();
                 WireState &= ~7u;
@@ -253,9 +254,11 @@ namespace
             shown = next;
             bool const show = visible && shown.present;
             SetProperty(1, !show, 0);
+            if (interactive) Flags |= kWin3DPickable;
+            else Flags &= ~kWin3DPickable;
             if (!show) return;
             float const x = Right - HalfWidth - Step * slot++;
-            SetOffset(x, RowY, 0);
+            SetOffset(x, rowY, 0);
             SetProperty(0xc, shown.selected, 0);
             icon->SetProperty(0xc, shown.selected, 0);
             unsigned char const grey[4] = {128, 128, 128, 255};
@@ -275,7 +278,7 @@ namespace
         bool MouseEvent(FWin3DMouseEvent const* event) override
         {
             // Consume disabled-slot clicks too; do not fire the ship's guns through the HUD.
-            if (!shown.usable) return true;
+            if (G_bNnScreenUp || !shown.usable) return true;
             return WireButtonControl::MouseEvent(event);
         }
         void Activate() override
@@ -305,7 +308,7 @@ namespace
         }
         void ShowToolTip() override
         {
-            if (!Visible() || !(Flags & kWin3DVisible)) return;
+            if (G_bNnScreenUp || !Visible() || !(Flags & kWin3DVisible)) return;
             bool const ru = _stricmp(NomadLegacyLanguage(), "ru") == 0;
             std::wstring text;
             if (definition.kind == Kind::Cloak)
@@ -363,7 +366,26 @@ namespace
             NnToolTipFeedHover(&info);
         }
     };
-    // A separate root: Status/Health animations never move or hide these controls.
+
+    float ToolbarSlide(HUD_Status* host)
+    {
+        return (std::max)(0.f, (std::min)(1.f,
+            (-.371f - host->RepairButton->Offset[1]) / .029f));
+    }
+
+    float SkillRowY()
+    {
+        // The minimized toolbar slides below the screen while the panel opens.
+        // Use its progress to move the row between the two visible positions.
+        auto* host = GetHudStatus();
+        if (!host) return ExpandedRowY;
+        if (host->ButtonMover::IsActive())
+            return CollapsedRowY + (ExpandedRowY - CollapsedRowY) * ToolbarSlide(host);
+        if (host->ButtonScaler::IsActive() || host->bExpanded) return ExpandedRowY;
+        return CollapsedRowY;
+    }
+
+    // Only the equipment and magnet controls follow Status. Loading guidance stays fixed.
     class HUD_Skills final : public HUDItem, public WinControl
     {
     public:
@@ -398,12 +420,13 @@ namespace
         {
             auto* ship = PlayerShip();
             bool const visible = Visible() && open;
+            float const rowY = SkillRowY();
             PlayerCargoLoading::UpdateHud(this, visible);
-            PlayerMagnetControls::UpdateHud(this, visible && PlayerMagnet::Find(ship) != nullptr);
+            PlayerMagnetControls::UpdateHud(this, visible && PlayerMagnet::Find(ship) != nullptr, rowY);
             int slot = 0;
             for (auto const& definition : Definitions)
                 if (auto* button = static_cast<SkillButton*>(FindChild(definition.name)))
-                    button->Refresh(ship, visible, slot);
+                    button->Refresh(ship, visible, slot, rowY);
             Win3D::Update();
         }
         void Draw() override
@@ -423,13 +446,13 @@ namespace
     public:
         void Refresh(bool visible)
         {
-            if (!visible)
+            if (!visible || G_bNnScreenUp)
             {
                 if (GetFlags330() & 1) NnToolTipHideGlobal();
                 Win3DRemoveCapture(this);
                 SetFlags330(static_cast<unsigned char>(GetFlags330() & ~0x17u));
             }
-            SetProperty(1, !visible, 0);
+            HudShowPanelButton(this, visible);
             SetProperty(0xc, ActivePanel && ActivePanel->open, 0);
         }
         void Activate() override
@@ -442,7 +465,7 @@ namespace
         }
         void ShowToolTip() override
         {
-            if (!Visible() || !(Flags & kWin3DVisible)) return;
+            if (G_bNnScreenUp || !Visible() || !(Flags & kWin3DVisible)) return;
             FToolTipHoverInfo info;
             ToolTipHoverInit(&info);
             info.Ids = info.IdsAlt = HudIds::SpecialEquipment;
@@ -502,8 +525,7 @@ void UpdateHostButton(HUD_Status* host)
     float skillsX, repairX, batteryX, y, countY;
     if (host->ButtonMover::IsActive())
     {
-        float const slide = (std::max)(0.f, (std::min)(1.f,
-            (-.371f - host->RepairButton->Offset[1]) / .029f));
+        float const slide = ToolbarSlide(host);
         skillsX = .449f;
         repairX = .344f;
         batteryX = .396f;

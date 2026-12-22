@@ -7,7 +7,9 @@
 #include "gf_thorn_compound.h"
 
 #include "DALib.h"
+#include "gf_object_ship.h"
 #include "gf_script_object.h"
+#include "object_prop.h"
 #include "room_control.h"
 #include "x86math.h"
 
@@ -152,9 +154,7 @@ FThornCompound::~FThornCompound()
 // instance and slot 11 evaluates it (event flags, start_time, time_scale, trans_time, weight,
 // trans_scale, 0) unless the playback id is -1. Always 0.
 //
-// RETAIL DEFECT KEPT: with all sixteen slots busy the slot index stays -1 (0x004513c8 OR EBX,-1)
-// and the three stores go to [-1] -- EventId[-1] is Playback[15] (+0x11c), bPlaying[-1] the top
-// byte of EventId[15] (+0x15f), Playback[-1] Local.Orient's last element (+0xdc).
+// PlayerShip varies with the save. An unavailable animation must leave its slot free.
 GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
 {
     FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
@@ -172,13 +172,15 @@ GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
         }
     }
 
-    EventId[Slot] = Desc->Common.UniqueId;
-    bPlaying[Slot] = 1;
+    if (Slot < 0)
+        return GR_OK;
     unsigned long const PlaybackId = DALib::Anim->PlayScript(
         AnimScript, InstancePointer(Instance), Desc->Animation, nullptr, nullptr);
-    Playback[Slot] = PlaybackId;
     if (PlaybackId != kCompoundNoPlayback)
     {
+        EventId[Slot] = Desc->Common.UniqueId;
+        bPlaying[Slot] = 1;
+        Playback[Slot] = PlaybackId;
         DALib::Anim->EvalPlayback(PlaybackId, static_cast<unsigned long>(Desc->Common.EventFlags),
                                   Desc->StartTime, Desc->TimeScale,
                                   AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->Weight),
@@ -206,7 +208,7 @@ GENRESULT DACOM_API FThornCompound::StopMotion(void* DescArg)
             break;
         }
     }
-    if (bPlaying[Slot] == 0)
+    if (Slot < 0)
         return GR_OK;
 
     DALib::Anim->StopPlayback(Playback[Slot]);
@@ -406,6 +408,16 @@ void FThornCompound::Stop()
         bPlaying[Slot] = 0;
     }
     ResetMotionSlots();
+    if (Category == 1 && AnimScript != kCompoundNoAnimScript && Object && Object == GfObjectShip())
+    {
+        GfObjectShip()->EndSceneWings();
+        AnimScript = kCompoundNoAnimScript;
+    }
+    if (bRestoreRoomWings)
+    {
+        static_cast<FObjectProp*>(Object)->Scripts.SetWingPose(GetEngineInstance(), false);
+        bRestoreRoomWings = false;
+    }
     if (Object != nullptr)
     {
         Object->LightGroup = 3;

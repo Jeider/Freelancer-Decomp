@@ -5,6 +5,8 @@
 // Author: Giperion.
 
 #include "MissionAct.h"
+#include <windows.h>
+#include "common_archetype.h"
 #include "server_solar_animation.h"
 // The Act_* code is part of retail TU21's object (its static ids ACTIVE/INACTIVE/COMPLETE at
 // 06ec4200-06ec4280 continue TU21's .data run 06fcf018..06fcefb4), so it has no static-id set
@@ -20,10 +22,12 @@
 #include "NpcShip.h"            // FContentNpcShip::SetGuideFromDesc (Act_GiveMB)
 #include "MissionDialogs.h"     // StartMissionDialog (FUN_06ef2a10)
 #include "MissionScript.h"
+#include "launch_equipment.h"
 #include "Populators.h"
 #include "RandomEncounters.h"   // FRandEncPopulator::Reset (Act_EnableEnc)
 #include "RandomMissionGen.h"
 #include "SystemInfo.h"
+#include "common_cequip.h"
 #include "common_goods.h"   // AmbientScriptDescription
 #include "common_id.h"
 #include "common_iface.h"
@@ -542,6 +546,30 @@ void ActPlaySoundEffect::Parse(INI_Reader& Reader)
 bool ActPlaySoundEffect::Execute()
 {
     pub::Audio::PlaySoundEffect(Mission->PlayerId, SoundId);
+    return true;
+}
+
+void ActPreloadSystem::Parse(INI_Reader& Reader)
+{
+    if (Reader.get_num_parameters() == 1 && !Reader.is_value_empty(0))
+    {
+        char const* Name = Reader.get_value_string(0);
+        Valid = !_stricmp(Name, "none") || pub::GetSystemID(SystemId, Name) == 0;
+    }
+    if (!Valid)
+        FDUMP(0x100002, "Act_PreloadSystem requires a system nickname or none");
+}
+
+bool ActPreloadSystem::Execute()
+{
+    if (Valid && pub::SinglePlayer())
+    {
+        using Notify = void (__cdecl*)(void const*, unsigned);
+        static auto const Client = reinterpret_cast<Notify>(
+            GetProcAddress(GetModuleHandleW(nullptr), "FreelancerPreloadSystem"));
+        if (Client)
+            Client(Mission, SystemId);
+    }
     return true;
 }
 
@@ -2220,9 +2248,58 @@ bool ActCallThorn::Execute()
 }
 
 // ---------------------------------------------------------------------------------------
-// Act_Cloak
+// Act_RadarRange / Act_RadarDetection / Act_RadarDangerZone
 // ---------------------------------------------------------------------------------------
 
+static bool ParseRadarDistance(INI_Reader& Reader, unsigned Index, float& Distance)
+{
+    if (Reader.is_value_empty(Index)) return false;
+    char* End = nullptr;
+    Distance = std::strtof(Reader.get_value_string(Index), &End);
+    return *End == '\0' && std::isfinite(Distance) && Distance > 0;
+}
+
+void ActRadarRange::Parse(INI_Reader& Reader)
+{
+    Range = 0;
+    Valid = Reader.is_value_empty(1) && !Reader.is_value_empty(0) &&
+        (!_stricmp(Reader.get_value_string(0), "default") || ParseRadarDistance(Reader, 0, Range));
+    if (!Valid) FDUMP(0x100001, "Act_RadarRange / Act_RadarDetection requires a positive distance or default\n");
+}
+
+bool ActRadarRange::Execute()
+{
+    if (Valid) Mission->SetRadarRange(Range);
+    return true;
+}
+
+bool ActRadarDetection::Execute()
+{
+    if (Valid) Mission->SetRadarDetection(Range);
+    return true;
+}
+
+void ActRadarDangerZone::Parse(INI_Reader& Reader)
+{
+    Danger = Warning = 0;
+    char const* Name = Reader.get_value_string(0);
+    Valid = Name && *Name && strlen(Name) < sizeof(Label.Data);
+    if (Valid) Label = Name;
+    Valid = Valid && !Reader.is_value_empty(1) && Reader.is_value_empty(3);
+    if (Valid && !_stricmp(Reader.get_value_string(1), "off"))
+        Valid = Reader.is_value_empty(2);
+    else if (Valid)
+        Valid = ParseRadarDistance(Reader, 1, Danger) && ParseRadarDistance(Reader, 2, Warning) && Warning >= Danger;
+    if (!Valid) FDUMP(0x100001, "Act_RadarDangerZone requires label, danger, warning or label, off\n");
+}
+
+bool ActRadarDangerZone::Execute()
+{
+    if (Valid) Mission->SetRadarDangerZone(Label, Danger, Warning);
+    return true;
+}
+
+// Act_Cloak
 // FUN_06ec5660: base fields, +0x0c TString<0x30> {0, ""}, +0x40 = 0, vptr 06fb5adc.
 ActCloak::ActCloak(FMissionScript* InMission)
     : Act(InMission)
@@ -2245,6 +2322,15 @@ void ActCloak::Parse(INI_Reader& Reader)
 // 06ec57bd) is an inlined strcmp of the name's text against each node's, first match wins.
 bool ActCloak::Execute()
 {
+    // Player is a ship reference, independent of NPC formation membership.
+    if (_stricmp(Formation.Data, "Player") == 0)
+    {
+        using pub::SpaceObj::CloakCommand;
+        pub::SpaceObj::MissionCloak(Mission->GetLabelShipId(&Formation),
+                                    bCloak ? CloakCommand::Activate : CloakCommand::Deactivate);
+        return true;
+    }
+
     unsigned int const Key = CreateID(Formation.Data);
     std::multimap<unsigned int, unsigned int>::iterator Member =
         Mission->FormationMembers.lower_bound(Key);
@@ -2279,6 +2365,71 @@ bool ActCloak::Execute()
         pub::SpaceObj::ActivateEquipment(Member->second, &Info);
         ++Member;
     }
+    return true;
+}
+
+void ActDestroyCloak::Parse(INI_Reader& Reader)
+{
+    if (Reader.is_value_empty(0) || !Reader.is_value_empty(1))
+    {
+        Ship = "";
+        FDUMP(0x100001, "Act_DestroyCloak requires one ship name\n");
+        return;
+    }
+    Ship = Reader.get_value_string(0);
+}
+
+bool ActDestroyCloak::Execute()
+{
+    if (Ship.Length)
+        pub::SpaceObj::MissionCloak(Mission->GetLabelShipId(&Ship), pub::SpaceObj::CloakCommand::Destroy);
+    return true;
+}
+
+static bool ParseEquipmentFlag(INI_Reader& Reader, bool& Flag)
+{
+    if (Reader.is_value_empty(0) || !Reader.is_value_empty(1)) return false;
+    char const* value = Reader.get_value_string(0);
+    Flag = !_stricmp(value, "true") || !strcmp(value, "1");
+    return Flag || !_stricmp(value, "false") || !strcmp(value, "0");
+}
+
+void ActPlayerCanCloak::Parse(INI_Reader& Reader)
+{
+    Valid = ParseEquipmentFlag(Reader, Enabled);
+    if (!Valid) FDUMP(0x100001, "Act_PlayerCanCloak requires true or false\n");
+}
+
+bool ActPlayerCanCloak::Execute()
+{
+    if (Valid)
+        CECloakingDevice::SetPlayerControl(Mission->PlayerId, Mission->ControllerId, Enabled);
+    return true;
+}
+
+void ActAutoMarkMissiles::Parse(INI_Reader& Reader)
+{
+    Valid = ParseEquipmentFlag(Reader, Enabled);
+    if (!Valid) FDUMP(0x100001, "Act_AutoMarkMissiles requires true or false\n");
+}
+
+bool ActAutoMarkMissiles::Execute()
+{
+    if (Valid)
+        Archetype::Munition::SetAutoMarkEnabled(Mission->PlayerId, Mission->ControllerId, Enabled);
+    return true;
+}
+
+void ActRequireCloakForLaunch::Parse(INI_Reader& Reader)
+{
+    Valid = ParseEquipmentFlag(Reader, Required);
+    if (!Valid) FDUMP(0x100001, "Act_RequireCloakForLaunch requires true or false\n");
+}
+
+bool ActRequireCloakForLaunch::Execute()
+{
+    if (Valid)
+        LaunchEquipment::SetCloakRequired(Mission->PlayerId, Mission->ControllerId, Required);
     return true;
 }
 
@@ -3259,8 +3410,12 @@ bool ActSendComm::Execute()
         CommDuration = 1.0f;
 
     if (SpeakerCostume.PartIds[0] != 0)
-        System->SendComm(SenderId, ReceiverId, TextId, VoiceId, CommType, &SpeakerCostume,
+    {
+        Costume Portrait = SpeakerCostume;
+        ResolvePlayerDialogCostume(Portrait);
+        System->SendComm(SenderId, ReceiverId, TextId, VoiceId, CommType, &Portrait,
                          CommDuration);
+    }
     else
         System->SendComm(SenderId, ReceiverId, TextId, 0, 0, nullptr, CommDuration);
     return bResult;
@@ -3335,7 +3490,9 @@ bool ActEtherComm::Execute()
     {
         CommDuration = 1.0f;
     }
-    pub::SpaceObj::SendComm(0, ReceiverId, VoiceId, &SpeakerCostume, CommType, &TextId, 1, 0,
+    Costume Portrait = SpeakerCostume;
+    ResolvePlayerDialogCostume(Portrait);
+    pub::SpaceObj::SendComm(0, ReceiverId, VoiceId, &Portrait, CommType, &TextId, 1, 0,
                             CommDuration, true);
     return true;
 }

@@ -84,7 +84,8 @@ std::list<FRoomObject*>& GetRoomObjectList();
 // FUN_0044af60 (thiscall on the room, RET 4) -- draw one object: FUN_0044ae80 lights, fog and
 // ambient; the "shadow_glare" glare light into the instance's appearance; then by render mode
 // the renderer (0, optionally "envmapbasic") or appearance slot 10 / 9 (1 / 2).
-void RoomControlDrawObject(FRoomRuntime* Room, FRoomObject* Object);
+struct FRoomPilot;
+void RoomControlDrawObject(FRoomRuntime* Room, FRoomObject* Object, FRoomPilot* Pilot = nullptr);
 
 // FUN_0044b370 (thiscall on the room, RET 0xc) -- the SHADOWS option and "shadow_glare" with
 // the room's shadow light on: appearance slot 12 (bFlag) or 11 with the camera and {A, B}.
@@ -217,6 +218,9 @@ void RoomControlPlayScenes(FRoomRuntime* Runtime);
 // player ship pad (+0x1034 != -1) and its ShipPlaceInfo has a landing script (+0x38).
 // Caller: FUN_005588a0 (0x005589d9).
 bool RoomControlHasLandingScript(FRoomRuntime* Runtime);
+void RoomControlStartLanding(FRoomRuntime* Runtime);
+void RoomControlFinishLanding(FRoomRuntime* Runtime);
+void RoomControlStartLaunch(FRoomRuntime* Runtime);
 
 // FUN_004489f0 (cdecl) -- DAT_00668ab0 = Value: the player's ship lands in the next room that
 // starts its scenes (read by FUN_00448a20 only). Callers: FUN_005588a0 (0x00558967) with

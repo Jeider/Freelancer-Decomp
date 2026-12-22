@@ -330,58 +330,39 @@ void ImmedBatchAddLine(FImmedBatcher* Batch, float const* A, float const* B,
     Color = BaseWalkFadeInterfaceColor(Color);
     EdgeColor = BaseWalkFadeInterfaceColor(EdgeColor);
 #endif
-    // FUN_005a2a40 (.text:005a2a40-005a2de0). 0x005a2a48..0x005a2ad3: 12 more indices reaching
-    // 0x1800 or 8 more vertices reaching 0xc00 (signed JGE / JL) flush A, then B, then run the
-    // FUN_005a29b0 body inline.
-    if (Batch->IndexCount + 12 >= 0x1800 || Batch->VertCount + 8 >= 0xc00)
+    // The two feathered strips share their centre line. Keep the original
+    // triangle order and the wire-control batch's original flush interval.
+    int const Limit = Batch->bOrtho ? 0xc00 : (0xc00 / 8) * 6;
+    if (Batch->IndexCount + 12 >= 0x1800 || Batch->VertCount + 6 >= Limit)
     {
         FlushImmedBatch(&G_ImmedBatchA);
         FlushImmedBatch(&G_ImmedBatchB);
         ResetImmedBatchDirty();
     }
 
-    // 0x005a2ad8..0x005a2bd9: the index count first, then twelve WORD indices on the current
-    // vertex count (16-bit adds), then the vertex count.
-    Batch->IndexCount += 12;
-    static unsigned short const kLineIndexOffsets[12] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
+    static unsigned short const Offsets[12] = {0, 1, 2, 2, 3, 1, 0, 4, 2, 2, 5, 4};
     for (int Index = 0; Index < 12; ++Index)
-    {
-        *Batch->IndexCursor = static_cast<unsigned short>(
-            static_cast<unsigned short>(Batch->VertCount) + kLineIndexOffsets[Index]);
-        ++Batch->IndexCursor;
-    }
-    Batch->VertCount += 8;
+        Batch->IndexCursor[Index] = static_cast<unsigned short>(Batch->VertCount + Offsets[Index]);
+    Batch->IndexCursor += 12;
+    Batch->IndexCount += 12;
 
-    // 0x005a2bdc..0x005a2c4c: FPATAN with ST1 = B.x - A.x and ST0 = B.y - A.y, i.e.
-    // atan2(dx, dy), plus the double DAT_005d3e88 (1.57079632675). The cosine is stored as a
-    // float first and multiplied by Width from there; the sine * Width stays on the FPU stack.
-    double const Dx = static_cast<double>(B[0]) - static_cast<double>(A[0]);
-    double const Dy = static_cast<double>(B[1]) - static_cast<double>(A[1]);
-    double const Angle = atan2(Dx, Dy) + 1.57079632675;
-    float const CosAngle = static_cast<float>(cos(Angle));
-    double const SinW = sin(Angle) * static_cast<double>(Width);
-    double const CosW = static_cast<double>(CosAngle) * static_cast<double>(Width);
+    // sin(atan2(dx,dy)+pi/2) and cos(...) are the unit perpendicular.
+    double const Dx = static_cast<double>(B[0]) - A[0];
+    double const Dy = static_cast<double>(B[1]) - A[1];
+    double const Length = sqrt(Dx * Dx + Dy * Dy);
+    double const Scale = Length > 0 ? Width / Length : 0;
+    double const X = Dy * Scale;
+    double const Y = -Dx * Scale;
 
-    // 0x005a2c10..0x005a2dd7: eight vertices -- A, A + off, B, B + off, A, A - off, B, B - off,
-    // off = (SinW, CosW, 0); the ends in Color, the offset ones in EdgeColor.
-    FImmedVertex Vertices[8];
-    Vertices[0] = {A[0], A[1], A[2], Color};
-    Vertices[1] = {static_cast<float>(static_cast<double>(A[0]) + SinW),
-                   static_cast<float>(static_cast<double>(A[1]) + CosW), A[2], EdgeColor};
-    Vertices[2] = {B[0], B[1], B[2], Color};
-    Vertices[3] = {static_cast<float>(static_cast<double>(B[0]) + SinW),
-                   static_cast<float>(static_cast<double>(B[1]) + CosW), B[2], EdgeColor};
-    Vertices[4] = {A[0], A[1], A[2], Color};
-    Vertices[5] = {static_cast<float>(static_cast<double>(A[0]) - SinW),
-                   static_cast<float>(static_cast<double>(A[1]) - CosW), A[2], EdgeColor};
-    Vertices[6] = {B[0], B[1], B[2], Color};
-    Vertices[7] = {static_cast<float>(static_cast<double>(B[0]) - SinW),
-                   static_cast<float>(static_cast<double>(B[1]) - CosW), B[2], EdgeColor};
-    for (int Index = 0; Index < 8; ++Index)
-    {
-        *Batch->VertCursor = Vertices[Index];
-        ++Batch->VertCursor;
-    }
+    FImmedVertex* const V = Batch->VertCursor;
+    V[0] = {A[0], A[1], A[2], Color};
+    V[1] = {static_cast<float>(A[0] + X), static_cast<float>(A[1] + Y), A[2], EdgeColor};
+    V[2] = {B[0], B[1], B[2], Color};
+    V[3] = {static_cast<float>(B[0] + X), static_cast<float>(B[1] + Y), B[2], EdgeColor};
+    V[4] = {static_cast<float>(A[0] - X), static_cast<float>(A[1] - Y), A[2], EdgeColor};
+    V[5] = {static_cast<float>(B[0] - X), static_cast<float>(B[1] - Y), B[2], EdgeColor};
+    Batch->VertCursor += 6;
+    Batch->VertCount += 6;
 }
 
 void Win3DImmedBatchCreateAll()

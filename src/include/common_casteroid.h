@@ -9,6 +9,7 @@
 #include "common_exports.h"
 #include "common_cobject.h"
 #include "common_net.h"
+#include "retail_asteroid_damage.h"
 
 #include <list>
 #include <map>
@@ -466,6 +467,9 @@ namespace CmnAsteroid
         // section when a "zone" key resolved a zone (.text:062a5205..062a5235) and walked by
         // get_lootable_zone (.text:062a5e80).
         std::list<Universe::IZone*> LootZones;
+
+        // Port extension, allocated only for [Field] destructible = true.
+        RetailAsteroids::Damage* Damage = nullptr;
 
     private:
         // CmnAsteroid::CAsteroidField::populate_asteroids_internal (item 70309, private

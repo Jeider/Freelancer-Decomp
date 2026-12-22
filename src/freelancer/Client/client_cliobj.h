@@ -139,6 +139,7 @@ namespace Archetype
     // A CliShip companion's bay door sound ids: +0x58 bay_doors_open_snd when bOpen, else +0x5c
     // bay_doors_close_snd. Reader: the ship notify FUN_00545670 case 2.
     ID_String const* CliShipBayDoorSound(ICliObj* Companion, bool bOpen);
+    ID_String const* CliShipPilotMesh(ICliObj* Companion);
     // A CliSolar companion's +0x54 open_sound when bOpen, else +0x58 close_sound. Reader: the
     // solar notify FUN_005478f0 codes 0 and 1.
     ID_String const* CliSolarDoorSound(ICliObj* Companion, bool bOpen);

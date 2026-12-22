@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Астероиды · Контуры и бюджет</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f3efe6;--muted:#a19f99;--blue:#8dcbd6;--gold:#ffbf78;--line:#393935}
+body{margin:0;background:#141616;color:var(--ink);font:16px/1.48 "Segoe UI",sans-serif}
+main{width:min(1460px,94%);margin:26px auto 60px}h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3vw,48px);font-weight:550;letter-spacing:-.04em}
+h2{font-size:23px;font-weight:600;letter-spacing:-.02em}
+small,.mono,figcaption,.eyebrow{font:13px/1.55 Consolas,monospace}
+.eyebrow{color:var(--gold);letter-spacing:.11em}
+p,.hint,small{color:var(--muted)}
+.row,header,.menu,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.metric{padding:0 20px;border-left:1px solid var(--line)}
+.metric b{display:block;color:var(--gold);font:500 27px/1.15 Consolas,monospace}
+button,select,input{font:inherit;color:inherit;min-width:0}
+button,select{padding:7px 12px;border:1px solid #474942;background:#222522;cursor:pointer;border-radius:4px}
+button:hover,select:hover{border-color:var(--gold)}button[aria-pressed=true]{background:var(--ink);color:#171717}
+select{max-width:100%}input{accent-color:var(--gold)}.menu{margin:18px 0}
+#model{flex:1;font-family:Consolas,monospace}
+#inspector{display:grid;grid-template-columns: minmax(0,1.8fr) minmax(350px,1fr);gap:20px;align-items:start}
+aside{padding:0 0 0 20px;border-left:1px solid var(--line)}
+#brief{margin:10px 0;color:var(--ink);line-height:1.55}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+figure{margin:0;position:relative;background:radial-gradient(ellipse at 42% 42%,#292d2d,#101112)}
+canvas{width:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+figcaption{position:absolute;top:14px;left:16px;color:var(--blue)}
+figure+figure figcaption{color:var(--gold)}
+.labels{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0}
+.labels button{font-size:14px;padding:5px 10px}
+.meta{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#counts,#risk{font:15px/1.6 Consolas,monospace;color:var(--blue);overflow-wrap:anywhere}
+#risk.warning{color:#ffd184}#risk.error{color:#ff826c}
+#budget{width:100%;margin:12px 0}#amount{font:bold 23px Consolas;color:var(--gold)}
+#rows{max-height:225px;overflow:auto;margin-top:8px}
+.bar{margin-top:4px;background:#3e4444;height:6px;position:relative}
+.bar:after{content:"";height:12px;border-left:1px dashed white;opacity:.65;position:absolute;left:var(--mark);top:-3px}
+.bar div{height:100%;background:var(--blue)}
+.bar .error{background:#ff826c}.bar .warning{background:var(--gold)}
+.fname{font:12px Consolas,monospace;overflow-wrap:anywhere;flex:1}
+.bucket{padding:9px 5px 9px 0;border-bottom:1px solid var(--line)}
+#atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:7px;margin:12px 0 24px}
+#atlas button{background:#1d2121;border-color:#323838;text-align:left;font:13px/1.3 Consolas;overflow-wrap:anywhere;padding:8px}
+#atlas button[aria-pressed=true],#atlas button:hover{border-color:var(--gold);color:var(--gold)}
+#atlas canvas{cursor:pointer;pointer-events:none}
+#atlas small{font-size:12px;display:block;margin-top:5px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--blue)}
+#refs{overflow-wrap:anywhere;white-space:pre-line}
+#matches{color:var(--blue);overflow-wrap:anywhere}
+#family{font-size:15px;overflow-wrap:anywhere}
+#sheet{width:min(94vw,1250px);background:#16191a;color:var(--ink);border:1px solid var(--line);padding:10px}
+#sheet::backdrop{background:#000c}
+#sheet canvas{cursor:default;margin-top:8px;touch-action:auto}
+#save,#open{color:var(--gold)}
+#pilot{margin:0 0 15px}
+#pilot button{font-family:Consolas,monospace}
+footer{border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:1020px){#inspector{grid-template-columns:1fr}aside{border-left:0;padding:0}.metric{padding:0 9px}}
+@media(max-width:640px){.menu select{width:100%;flex:auto!important}.metric b{font-size:22px}figcaption{font-size:11px;top:5px;left:4px}.hint{font-size:13px}.pair canvas{margin-top:14px}.row{gap:7px}}
+</style>
+<main>
+<header>
+<div><div class="eyebrow">FREELANCER &nbsp; / &nbsp; [CUBE] &nbsp; / &nbsp; 01</div><h1>Форма астероидов</h1></div>
+<div class="row"><div class="metric"><b id="active"></b>моделей в полях</div><div class="metric"><b id="shapes"></b>исходных сеток</div><div class="metric"><b id="peak"></b>максимум по плану</div></div>
+</header>
+<div class="menu">
+<select id="scope" aria-label="Группа моделей"><option>Кубы retail</option><option value="Кубы FL_MOD">Дополнительно в FL_MOD</option><option>Динамика</option><option>Крупные A/B</option><option>Резерв и другие роли</option><option>Все</option></select>
+<select id="model" aria-label="Модель"></select>
+<button id="prev" title="Предыдущая модель">←</button><button id="next" title="Следующая модель">→</button>
+</div>
+<div class="labels" id="pilot"><span class="eyebrow">ПЕРВЫЕ ЭСКИЗЫ</span></div>
+<section id="inspector">
+<div>
+<div class="pair">
+<figure><figcaption id="r"></figcaption><canvas width="640" height="640"></canvas></figure>
+<figure><figcaption id="m"></figcaption><canvas width="640" height="640"></canvas></figure>
+</div>
+<div class="labels">
+<button data-angle="0.62,0.43">Три четверти</button><button data-angle="0,0">Спереди</button>
+<button data-angle="1.5708,0">Сбоку</button><button data-angle="0,1.5708">Сверху</button>
+<button data-angle="3.14159,0">Сзади</button><label><input id="wire" type="checkbox"> Рёбра</label>
+<label><input id="sil" type="checkbox"> Контур</label>
+<button id="open">Лист для арта ↗</button>
+</div>
+<p class="hint">Потяните мышью за модель, чтобы повернуть обе сетки. Масштаб и центр общие. Освещение рассчитано по граням. Оригинальные текстуры и сглаживание отключены.</p>
+<div class="meta"><div id="counts"></div><div id="matches"></div></div>
+<details><summary>Привязки модели</summary><p class="mono" id="refs"></p></details>
+</div>
+<aside>
+<div id="family" class="eyebrow"></div><h2>Задание художнику</h2><p id="brief"></p>
+<div class="meta">
+<div class="row spread"><h2>Треугольники</h2><span id="amount"></span></div>
+<input type="range" id="budget" min="32" max="5500" step="1" aria-label="Треугольники модели">
+<div class="row spread"><p class="mono" id="target"></p><button id="reset">Сбросить</button></div>
+<div class="meta" id="risk"></div>
+<p class="hint" id="quota"></p>
+<div id="rows"></div>
+<p class="hint" id="legend"></p>
+</div>
+</aside>
+</section>
+<section class="meta">
+<div class="row spread"><h2>Исходные формы</h2><small id="selection"></small></div>
+<div id="atlas"></div>
+</section>
+<footer><p>Автономный анализ · 22.12.2026 · Предлагаемая геометрия пока задана числами и заданиями для эскизов. В расчёте полей использованы все оригинальные привязки и файлы FL_MOD, в которых встречаются рассматриваемые модели. Часть файлов мода может быть неактивна.</p></footer>
+</main>
+<dialog id="sheet">
+<div class="row spread"><a id="save">Сохранить PNG</a><button id="close">Закрыть</button></div>
+<canvas id="page" width="1536" height="1140"></canvas>
+</dialog>
+<script>
+const data=__DATA__;
+const get=id=>document.getElementById(id);
+const {records,cubes,geometry,plan,ceiling}=data;
+get('active').textContent=data.active;
+get('shapes').textContent=data.shapes;
+get('peak').textContent=Math.max(...cubes.map(c=>c.target)).toLocaleString('ru');
+get('legend').textContent='Пунктир — ориентир в '+plan+' тр. Край полосы — предел в '+ceiling+' тр. Ползунок меняет одну модель во всех её повторах. Остальные модели остаются в пределах плана.';
+document.documentElement.style.setProperty('--mark',100*plan/ceiling+'%');
+const canvas=Array.from(document.querySelectorAll('figure canvas'));
+const scope=get('scope'), select=get('model'), budget=get('budget');
+let key='ast_ice_block_60', yaw=.62, pitch=.43, affected=[];
+const keys=Object.keys(geometry).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+const limits=new Map;
+for(const name of keys){
+    let r=0;
+    for(const [vertices] of geometry[name])
+        for(let i=0;i<vertices.length;i+=3)
+            r=Math.max(r,Math.hypot(vertices[i],vertices[i+1],vertices[i+2]));
+    limits.set(name,r);
+}
+
+// Orthographic z-buffer. Keep front and back faces for open or multi-shell retail assets.
+function draw(target,name,index,y=.62,p=.43,wire=false,sil=false){
+    const ctx=target.getContext('2d'), w=target.width, h=target.height;
+    const image=ctx.createImageData(w,h), rgba=image.data;
+    const zbuf=new Float32Array(w*h).fill(-Infinity);
+    const [xyz,faces]=geometry[name][index];
+    const sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p);
+    const coords=[];
+    const scale=.43*w/limits.get(name);
+    for(let i=0;i<xyz.length;i+=3) {
+        const a=xyz[i]*cy+xyz[i+2]*sy;
+        const b=xyz[i+2]*cy-xyz[i]*sy;
+        coords.push([w*.5+a*scale,h*.5-(xyz[i+1]*cp-b*sp)*scale,(xyz[i+1]*sp+b*cp)*scale]);
+    }
+    for(let i=0;i<faces.length;i+=3){
+        const [ax,ay,az]=coords[faces[i]], [bx,by,bz]=coords[faces[i+1]], [cx,cy,cz]=coords[faces[i+2]];
+        const x1=bx-ax,y1=by-ay,z1=bz-az,x2=cx-ax,y2=cy-ay,z2=cz-az;
+        const nx=y1*z2-y2*z1, ny=z1*x2-x1*z2, nz=x1*y2-x2*y1;
+        if(Math.abs(nz)<.00001)continue;
+        const inv=1/nz, length=Math.hypot(nx,ny,nz);
+        const l=Math.sign(nz)*(-.5*nx-.73*ny+.46*nz)/length;
+        const edge=Math.pow(1-Math.abs(nz/length),3);
+        const tone=sil?230:Math.min(240,53+160*Math.max(0,l)+25*edge);
+        const xa=Math.max(0,Math.floor(Math.min(ax,bx,cx))),xb=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));
+        const ya=Math.max(0,Math.floor(Math.min(ay,by,cy))),yb=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+        const ux=Math.hypot(x2,y2),vx=Math.hypot(x1,y1),tx=Math.hypot(cx-bx,cy-by);
+        for(let py=ya;py<=yb;py++)for(let px=xa;px<=xb;px++){
+            const du=px+.5-ax,dv=py+.5-ay;
+            const u=(du*y2-dv*x2)*inv,v=(dv*x1-du*y1)*inv,t=1-u-v;
+            if(u<-.00001||v<-.00001||t<-.00001)continue;
+            const z=az+u*z1+v*z2, k=px+w*py;
+            if(z<zbuf[k])continue;
+            zbuf[k]=z;
+            const line=wire&&!sil&&Math.min(u/ux,v/vx,t/tx)*Math.abs(nz)<.78;
+            const c=line?tone*.38:tone;
+            rgba[4*k]=c*.95;rgba[4*k+1]=c;rgba[4*k+2]=c*1.03;rgba[4*k+3]=255;
+        }
+    }
+    ctx.putImageData(image,0,0);
+}
+function redraw(){
+    canvas.forEach((c,i)=>draw(c,key,i,yaw,pitch,get('wire').checked,get('sil').checked));
+    for(const b of document.querySelectorAll('[data-angle]'))
+        b.setAttribute('aria-pressed',String(b.dataset.angle===yaw+','+pitch));
+}
+function reference(){
+    const page=get('page'), ctx=page.getContext('2d'), r=records[key];
+    ctx.fillStyle='#111414';
+    ctx.fillRect(0,0,page.width,page.height);
+    ctx.fillStyle='#f3efe6';
+    ctx.font='bold 34px Consolas';
+    ctx.fillText(key+'.3db',30,46);
+    ctx.fillStyle='#ffbf78';
+    ctx.font='21px Consolas';
+    ctx.fillText('RETAIL    /    '+r.retail+' тр.    /    X Y Z   '+r.size_m+' м',30,82);
+    ctx.fillText('ЦЕЛЬ    /    '+r.target+' тр.',1220,46);
+    const side=Math.PI/2;
+    const views=[['Три четверти',.62,.43],['Спереди   +Z',0,0],['Сбоку   +X',-side,0],
+        ['Сверху   +Y',0,side],['Сзади   −Z',Math.PI,0],['Снизу   −Y',0,-side]];
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=454;
+    views.forEach(([label,y,p],i)=>{
+        const x=22+500*(i%3), top=107+490*Math.floor(i/3);
+        ctx.fillStyle='#23292b';
+        ctx.fillRect(x,top,491,481);
+        ctx.fillStyle='#8dcbd6';
+        ctx.font='20px Segoe UI';
+        ctx.fillText(label,x+15,top+29);
+        draw(tile,key,0,y,p);
+        ctx.drawImage(tile,x+18,top+18);
+        ctx.fillStyle='#ffbf78';
+        ctx.fillRect(x+237,top+244,17,2);
+        ctx.fillRect(x+244,top+237,2,17);
+    });
+    ctx.fillStyle='#c4c6bf';
+    ctx.font='20px Segoe UI';
+    ctx.fillText('Ортографические виды  /  единый масштаб  /  крест отмечает начало координат модели  /  исходная форма без текстур',30,1114);
+    get('save').href=page.toDataURL('image/png');
+    get('save').download=key+'_retail.png';
+    get('sheet').showModal();
+}
+get('open').onclick=reference;
+get('close').onclick=()=>get('sheet').close();
+function updateBudget(){
+    const estimate=Number(budget.value);
+    get('amount').textContent=estimate.toLocaleString('ru');
+    const risk=get('risk'), quota=get('quota'), rows=get('rows');
+    rows.replaceChildren();
+    risk.className='';
+    get('legend').hidden=!affected.length;
+    if(!affected.length){
+        risk.textContent='Нет привязки к проверенным кубам';
+        quota.textContent='Предварительная цель. Число одновременных объектов и путь их отрисовки нужно проверять отдельно.';
+        return;
+    }
+    const tests=affected.map(({field,count})=>({
+        field,count,tri:field.target+count*(estimate-records[key].target)
+    })).sort((a,b)=>b.tri-a.tri);
+    const peak=tests[0].tri;
+    const fails=tests.filter(x=>x.tri>ceiling).length;
+    risk.textContent='Пик куба '+peak+' тр. · '+(peak*3)+' индексов'+(fails?' · за пределом '+fails:'');
+    risk.className=fails?'error':peak>plan?'warning':'';
+    quota.textContent='Для этой модели предел '+records[key].max_single+' тр. при прочих моделях по плану. Проверено файлов — '+tests.length+'.';
+    for(const {field,count,tri} of tests){
+        const row=document.createElement('div');
+        row.className='bucket';
+        row.innerHTML='<div class="row spread"><span class="fname"></span><span class="mono"></span></div><div class="bar"><div></div></div>';
+        row.querySelector('.fname').textContent=field.set+' / '+field.file.split('\\').pop();
+        row.querySelector('.mono').textContent='×'+count+' · '+tri;
+        row.title='Оригинал '+field.retail+' · FL_MOD '+field.current+' · план '+field.target+' · при поэтапной замене до '+field.partial_tri;
+        const bar=row.querySelector('.bar div');
+        bar.style.width=Math.min(100,100*tri/ceiling)+'%';
+        bar.className=tri>ceiling?'error':tri>plan?'warning':'';
+        rows.append(row);
+    }
+}
+function choose(name){
+    key=select.value=name;
+    const r=records[key];
+    affected=[];
+    for(const field of cubes){
+        const count=field.slots.filter(s=>s===key).length;
+        if(count)affected.push({field,count});
+    }
+    get('r').textContent='RETAIL / '+r.retail+' тр.';
+    get('m').textContent='FL_MOD / '+r.current+' тр.';
+    get('family').textContent=r.model+'.3db';
+    get('brief').textContent=r.brief;
+    get('counts').textContent='Размеры XYZ в оригинале, м  '+r.size_m+'   /   SUR '+r.sur;
+    get('matches').textContent=r.same_retail?'Та же геометрия в оригинале у '+r.same_retail.replaceAll(' ', ', '):'Отдельная исходная сетка';
+    get('refs').textContent=[r.archetypes,r.solar?'Solar · '+r.solar:'',r.hp?'HP · '+r.hp:'',
+        'Мест в шаблонах retail · '+r.slots+'  /  с учётом привязок к зонам · '+r.zone_slots,
+        'Уровней в FL_MOD · '+r.levels+(r.wire?'  /  в оригинале есть VMeshWire':''),
+        r.open_edges?'Открытых рёбер исходной формы · '+r.open_edges:'',
+        r.repeated?'Совпадающих по положению треугольников сверх первого · '+r.repeated:'',
+        'FVF · '+r.fvf+' → '+r.mod_fvf,'Материалы CRC · '+r.materials,
+        'Худшее совпадение контура в пяти видах · '+(100*r.iou_min).toFixed(1)+'%'].filter(Boolean).join('\n');
+    get('target').textContent='Цель '+r.target+' тр.';
+    budget.value=r.target;
+    for(const b of get('atlas').children)b.setAttribute('aria-pressed',String(b.value===name));
+    for(const b of get('pilot').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.value===name));
+    updateBudget();
+    redraw();
+}
+function browse(){
+    const subset=keys.filter(k=>scope.value==='Все'||records[k].role===scope.value);
+    select.replaceChildren();
+    get('atlas').replaceChildren();
+    for(const id of subset){
+        select.add(new Option(id+'.3db',id));
+        const b=document.createElement('button');
+        b.value=id;
+        b.innerHTML='<canvas width="208" height="208"></canvas><span></span><small></small>';
+        b.querySelector('span').textContent=id;
+        b.querySelector('small').textContent=records[id].retail+' → '+records[id].target+' тр. по плану';
+        b.onclick=()=>{choose(id);window.scrollTo(0,0)};
+        get('atlas').append(b);
+        draw(b.firstChild,id,0);
+    }
+    get('selection').textContent='Моделей · '+subset.length;
+    choose(subset.includes(key)?key:subset[0]);
+}
+for(const name of ['rock_60','ice_60','lava01_60','lava02_60','ice_block_60','icecrystal_80','minedout_60','nomad01_200']){
+    const b=document.createElement('button');
+    b.textContent=name;
+    b.value='ast_'+name;
+    b.onclick=()=>{
+        if(scope.value!=='Кубы retail' && scope.value!=='Все'){
+            scope.value='Кубы retail';
+            browse();
+        }
+        choose(b.value);
+    };
+    get('pilot').append(b);
+}
+for(const c of canvas){
+    let anchor;
+    c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);anchor=[e.clientX,e.clientY,yaw,pitch]};
+    c.onpointermove=e=>{
+        if(!anchor||!c.hasPointerCapture(e.pointerId))return;
+        yaw=anchor[2]+(e.clientX-anchor[0])*.012;
+        pitch=anchor[3]+(e.clientY-anchor[1])*.012;
+        redraw();
+    };
+}
+for(const btn of document.querySelectorAll('[data-angle]')){
+    btn.onclick=()=>{[yaw,pitch]=btn.dataset.angle.split(',').map(Number);redraw()};
+}
+for(const id of ['prev','next'])get(id).onclick=()=>{
+    select.selectedIndex=(select.selectedIndex+(id==='next'?1:-1)+select.length)%select.length;
+    choose(select.value);
+};
+scope.onchange=browse;
+select.onchange=()=>choose(select.value);
+get('wire').onchange=get('sil').onchange=redraw;
+budget.oninput=updateBudget;
+get('reset').onclick=()=>{budget.value=records[key].target;updateBudget()};
+browse();
+</script>
+</html>

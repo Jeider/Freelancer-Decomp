@@ -8,6 +8,29 @@
 #include <limits>
 #include <string>
 #include <vector>
+#include "hud_tilt_math.h"
+
+// Project all four corners using the Win3D field of view, HUD edge shift and tilt.
+inline void CheckHudBounds(int side,float left,float right,float bottom,float top)
+{
+    struct Screen {float width,height;};
+    Screen const screens[]={{640,480},{1280,1024},{1920,1080},{2560,1080},{5120,1440}};
+    for(auto screen:screens){
+        float const width=(std::min)(screen.width,screen.height*4/3);
+        float const scale=width*.5f/std::tan(27.216f*.01745329252f);
+        float const center=screen.width*.5f+side*std::floor((screen.width-width)*.5f);
+        for(float angle:{0.f,24.f,50.f}){
+            auto const tilt=HudTiltTransform::Make(screen.width,screen.height,side,angle);
+            for(float x:{left,right})for(float y:{bottom,top}){
+                float px=center+x*scale,py=screen.height*.5f-y*scale;
+                tilt.Project(px,py);
+                assert(px>=0 && px<screen.width && py>=0 && py<screen.height);
+                assert(tilt.Unproject(px,py));
+                assert(std::fabs(px-center-x*scale)<.01f && std::fabs(py-screen.height*.5f+y*scale)<.01f);
+            }
+        }
+    }
+}
 
 #define FREELANCER_WIDESCREEN_SUPPORT
 struct Win3D;
@@ -35,7 +58,7 @@ bool GetGameOption(int n){return options[n];}
 bool IsSpaceInitInProgress(){return init;}
 bool IsLetterboxVisible(){return letterbox;}
 bool GetClientMouseCursorDrawFlag(){return mockCursorVisible;}
-bool HudIsMousePickBlocked(){return blocked;}
+bool HudIsMousePickBlocked(){return blocked || G_bNnScreenUp;}
 char const* language="en";
 char const* NomadLegacyLanguage(){return language;}
 struct FToolTipHoverInfo {unsigned Ids=0,IdsAlt=0;float WorldPos[3]={},HalfExtents[3]={};int bLive=0;std::wstring caption;};
@@ -117,6 +140,12 @@ public:
     WinControl* CreateTextControl(char const*,char const*,float const*,void*,float,float,float,int,int,int,int);
 };
 void Win3DRemoveCapture(Win3D* c){static_cast<WinControl*>(c)->captured=false;}
+constexpr int kKindPopUp=6;
+struct NeuroNetMissionMessage : WinControl {int Kind=kKindPopUp;};
+WinControl* G_NnMissionMessage=nullptr;
+bool menuOpen=false;
+bool NnMainButtonHasActivePanel(){return menuOpen;}
+bool NnScreenHidesFlightHud();
 struct NnButtonControl:WinControl {
     FButtonMontageTile* MontageTile=&sharedTile;
     unsigned char bits330=0;
@@ -137,6 +166,7 @@ struct NnButtonControl:WinControl {
     }
 };
 struct NnTextControl:WinControl {
+    float Width=0,Height=0;
     std::wstring text;
     unsigned long TextColour=0xffabcdeful,overrideColour=0;
     void SetText(wchar_t const* s){text=s;}
@@ -158,10 +188,10 @@ WinControl* WinControl::CreateButtonControl(char const* name,char const*,void*,c
     auto* p=new NnButtonControl;p->SetName(name);p->Create(this,nullptr);
     p->SetOffset(pos[0],pos[1],pos[2]);std::copy(half,half+3,p->HalfExtents);return p;
 }
-WinControl* WinControl::CreateTextControl(char const* name,char const*,float const*,void*,float,float,float,int,int,int,int){
-    auto* p=new NnTextControl;p->SetName(name);p->Create(this,nullptr);return p;
+WinControl* WinControl::CreateTextControl(char const* name,char const*,float const*,void*,float w,float h,float,int,int,int,int){
+    auto* p=new NnTextControl;p->Width=w;p->Height=h;p->SetName(name);p->Create(this,nullptr);return p;
 }
-struct ButtonMover {bool mockMoving=false;bool IsActive(){return mockMoving;}};
+struct ButtonMover {bool mockMoving=false;bool IsActive(){return mockMoving;}void Update(){}};
 struct ButtonScaler {bool mockScaling=false;bool IsActive(){return mockScaling;}};
 class HUD_Status:public WinControl,public ButtonMover,public ButtonScaler {
 public:
@@ -242,8 +272,9 @@ void DrawHud(WinControl*){}
 namespace PlayerMagnetControls {
 bool initialized=false;
 bool visible=false;
+float rowY=0;
 bool InitHud(WinControl*) {initialized=true;return true;}
-void UpdateHud(WinControl*,bool show){visible=show;}
+void UpdateHud(WinControl*,bool show,float y){visible=show;rowY=y;}
 void DrawHud(WinControl*){}
 }
 #endif

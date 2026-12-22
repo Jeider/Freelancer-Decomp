@@ -9,6 +9,9 @@
 #include "alchemy_types.h"
 #include "render/IAlchemyEffectColour.h"
 #include "render/IAlchemyRenderOpacity.h"
+#include "render/IAlchemyRibbonBatch.h"
+#include "render/IAlchemySimulation.h"
+#include "alchemy_simulation.h"
 #include "alchemy_common.h"
 #include "alchemy_nodelibrary.h"
 
@@ -30,7 +33,8 @@ namespace AlchemyImpl
     void ApplyParticleDrawRenderState();
 
     extern float G_AppearanceOpacity;
-    class FAlchemy final : public IAlchemy, public IAlchemyEffectColour, public IAlchemyRenderOpacity
+    class FAlchemy final : public IAlchemy, public IAlchemyEffectColour, public IAlchemyRenderOpacity,
+                           public IAlchemyRibbonBatch, public IAlchemySimulation
     {
     public:
         // DLL-global callbacks set by LAB_062024c0 / LAB_062024d0.
@@ -65,6 +69,12 @@ namespace AlchemyImpl
         GENRESULT DACOM_API SampleEffectColour(IFxEffectArchetype*,float*) override;
         GENRESULT DACOM_API SetRenderOpacity(float Opacity) override;
         GENRESULT DACOM_API SetRenderSoftParticles(unsigned long Enabled) override;
+        GENRESULT DACOM_API BeginRibbons() override;
+        void DACOM_API FlushRibbons() override;
+        GENRESULT DACOM_API BeginSimulation(float Dt) override;
+        void DACOM_API QueueSimulation(IFxEffect* Effect, unsigned long Visible) override;
+        void DACOM_API StartSimulation() override;
+        void DACOM_API FinishSimulation() override;
         GENRESULT DACOM_API SaveNodeLibrary(IFileSystem* Filesys) override;
         unsigned long DACOM_API HashNodeName(const char* Name) override
         {
@@ -180,6 +190,7 @@ namespace AlchemyImpl
         int SavedRsDestBlend_;
         int SavedRsColorWrite_;
         int SavedRsCull_;
+        FSimulationBatch Simulation_;
     };
 
 } // namespace AlchemyImpl

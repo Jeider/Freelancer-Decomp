@@ -13,6 +13,15 @@
 // KeyMap.ini / accelerator groups — retail Client/Interface/KeyMap.cpp
 // (FUN_00576bb0 / FUN_00576f40 / FUN_00576b60 / FUN_00577490 / FUN_00577850 walk).
 
+// USER_TRACTOR_MAGNET follows the optional commands in menu_keymap_nicknames.inc.
+#if defined(FREELANCER_PLAYER_FLIGHT_ACTIONS)
+constexpr unsigned kKeyCmdTractorMagnet = 0xd3;
+#elif defined(FREELANCER_PLAYER_AUTO_TURRETS)
+constexpr unsigned kKeyCmdTractorMagnet = 0xd0;
+#else
+constexpr unsigned kKeyCmdTractorMagnet = 0xcc;
+#endif
+
 enum EKeyCmdState : unsigned
 {
     kKeyCmdStateKeyDown = 1,

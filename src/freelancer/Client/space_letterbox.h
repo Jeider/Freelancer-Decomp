@@ -6,7 +6,10 @@
 
 #pragma once
 
-// The cinematic letterbox: the black bars that slide in when a Thorn script takes the camera
+// The widescreen client keeps the cinematic state for HUD, input and gameflow.
+// Space and room cameras use the full surface throughout the transition.
+//
+// Retail cinematic letterbox: the black bars that slide in when a Thorn script takes the camera
 // (ScriptCamera's activate slot is one of its two callers) and slide out again when it gives it
 // back. It is the second of the two full-screen effects in the client, and like FadeToBlack it
 // is a handful of .data globals rather than an object.
@@ -63,8 +66,8 @@ void UpdateLetterbox(FSpaceCamera* Cam, float DeltaSeconds);
 // A null camera advances the amount and nothing more. Shares DAT_006166b8 with UpdateLetterbox.
 void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds);
 
-// The bar height in pixels for a given amount, on the current surface. Exposed because it is the
-// whole of the geometry and is worth being able to check on its own:
+// The widescreen client returns zero for every amount and resolution.
+// Retail computes the bar height in pixels from the current surface:
 //
 //   bars = floor((Height - Width / ((1.85 - Width/Height) * Amount + Width/Height)) * 0.5 + 0.5)
 //

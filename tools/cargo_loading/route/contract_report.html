@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Грузовые контракты · Каталог</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101721;color:#ebf1f8;font:15px/1.5 "Segoe UI",sans-serif}
+main{max-width:1380px;margin:auto;padding:3vh 3vw}header,form,section{display:flex;gap:14px;align-items:center}
+header{justify-content:space-between;margin-bottom:18px}h1,h2,p{margin:0}h1{font-size:26px}small,label{color:#a7bacd}
+#count{font:15px Consolas,monospace;color:#85e1d4}form{align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+select,input,button{background:#1b283a;color:inherit;font:inherit;border:1px solid #3b5068;border-radius:5px;padding:8px}
+input[type=search]{width:100%}select{display:block;color:white;max-width:100%;margin-top:5px}
+form button{width:auto;margin:0;padding:9px 16px}#base{max-width:250px}label:has(#search){flex:1;min-width:190px}
+label:has([type=search]){flex:1;min-width:160px}label:has([type=checkbox]){padding-bottom:10px}
+section{align-items:stretch}nav,article{overflow:auto;height:calc(100vh - 215px);min-height:320px;scrollbar-color:#42617a #121c29}
+nav{flex:0 0 38%}button{cursor:pointer;display:block;width:100%;text-align:left;padding:11px 15px;margin-bottom:6px;border-color:transparent}
+button:hover{background:#263b52}button[aria-pressed=true]{border-color:#6edecb;background:#173941}button small{display:block;margin-top:3px}
+article{flex:1;border:1px solid #314156;padding:24px;background:#16212f;border-radius:6px}article p{margin:10px 0}
+h2{font-size:22px;margin-top:10px}h3{font-size:16px;margin:17px 0 6px;color:#89e1d7;border-top:1px solid #334254;padding-top:12px}
+strong{color:#ffd37c;font-weight:600}footer{margin-top:24px;color:#95a8bd;font:13px Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:850px){section{display:block}nav,article{height:auto;min-height:0}nav{max-height:30vh;margin-bottom:14px}form{gap:8px}article{padding:16px}}
+</style>
+<main>
+<header><h1>Грузовые контракты</h1><span id="count"></span></header>
+<form onsubmit="return false">
+<label>Пункт выдачи<select id="base"></select></label>
+<label>Мест<select id="size"></select></label>
+<label>Поиск<input type="search" id="search" placeholder="Товар, станция, компания"></label>
+<label>Тексты<select id="lang"><option>RU</option><option>EN</option></select></label>
+<div style="flex-basis:100%"></div>
+<label>Дальность<select id="range"><option value="">Любая</option><option value="0">В системе</option><option value="1">1 переход</option><option value="2">2–3 перехода</option><option value="4">4+ перехода</option></select></label>
+<label>Груз<select id="theme"></select></label>
+<label>Рейс<select id="work"></select></label>
+<label>Порядок<select id="sort"><option value="">По умолчанию</option><option value="distance">Ближе</option><option value="pay">Выше оплата</option><option value="rate">Оплата за точку</option><option value="peak">Больше груза</option><option value="stops">Меньше точек</option></select></label>
+<label><input type="checkbox" id="full"> Полная загрузка</label>
+<button id="clear" type="button">Сбросить</button>
+</form>
+<section><nav aria-label="Заказы"></nav><article></article></section>
+</main>
+<script>
+const data=/*DATA*/;
+const $=s=>document.querySelector(s), nav=$('nav'), detail=$('article');
+const credits=row=>row.reward.toLocaleString('ru-RU')+' кр.';
+const text=(row,key)=>data.strings[$('#lang').value.toLowerCase()][row[key]];
+const title=row=>text(row,'title').replace(/^\[\d+\] /,'');
+function add(parent,tag,value){
+ const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;
+}
+function item(select,key,name){add($(select),'option',name).value=key}
+item('#base','','Все базы');
+for(const [key,names] of Object.entries(data.boards).sort((a,b)=>a[1][0].localeCompare(b[1][0],'ru')))
+ item('#base',key,names[0].replaceAll('+',''));
+$('#base').value='rh_biz_01_base';
+for(const size of data.sizes)item('#size',size,size);
+$('#size').value=data.sizes.at(-1);
+item('#theme','','Все грузы');
+for(const [key,name] of Object.entries(data.themes))item('#theme',key,name.ru);
+item('#work','','Все рейсы');
+for(const [key,name] of Object.entries(data.work))item('#work',key,name.ru);
+item('#work','many','4+ остановки');
+item('#work','back','С возвратом');
+$('#clear').onclick=()=>{
+ for(const field of ['#range','#work','#theme','#sort','#search'])$(field).value='';
+ $('#full').checked=false;render();
+};
+const fold=s=>s.toLowerCase().replaceAll('ё','е');
+const orders={
+ distance:(a,b)=>a.jumps-b.jumps,
+ pay:(a,b)=>b.reward-a.reward,
+ rate:(a,b)=>b.reward/b.stops-a.reward/a.stops,
+ peak:(a,b)=>b.peak-a.peak,
+ stops:(a,b)=>a.stops-b.stops
+};
+function select(row,button){
+ const old=nav.querySelector('[aria-pressed=true]');if(old)old.setAttribute('aria-pressed','false');
+ button.setAttribute('aria-pressed','true');detail.replaceChildren();
+ add(detail,'small',data.boards[row.base][$('#lang').selectedIndex].replaceAll('+','')+'  /  '+data.themes[row.theme].ru+'  /  '+data.work[row.work].ru);
+ add(detail,'p',credits(row)+'  ·  Пик загрузки '+row.peak+'  ·  Контейнеров за рейс '+row.boxes+'  ·  Переходов '+row.jumps+'  ·  Точек '+row.stops);
+ for(const line of text(row,'description').split('\n'))add(detail,/^\d+\. /.test(line)?'h3':'p',line);
+ add(detail,'footer',row.terminal+'   /   '+row.nickname);
+ detail.scrollTop=0;
+}
+function render(){
+ const base=$('#base').value, theme=$('#theme').value, slots=Number($('#size').value);
+ const words=fold($('#search').value).split(/\s+/).filter(Boolean);
+ const range=$('#range').value, work=$('#work').value;
+ const list=data.offers.filter(r=>{
+  if((base&&r.base!==base)||(theme&&r.theme!==theme)||r.peak>slots)return false;
+  if($('#full').checked&&r.peak!==slots)return false;
+  if(range&&Number(range)!==(r.jumps>=4?4:r.jumps>=2?2:r.jumps))return false;
+  if(work==='many'?r.stops<4:work==='back'?!r.returns:work&&r.work!==work)return false;
+  if(!words.length)return true;
+  const lang=$('#lang').value.toLowerCase();
+  const haystack=fold([r.nickname,r.terminal,title(r),text(r,'description'),data.work[r.work][lang],data.themes[r.theme][lang]].join(' '));
+  return words.every(word=>haystack.includes(word));
+ });
+ if(orders[$('#sort').value])list.sort(orders[$('#sort').value]);
+ $('#count').textContent=list.length+' / '+data.offers.length;
+ nav.replaceChildren();detail.replaceChildren();nav.scrollTop=0;
+ for(const row of list){
+  const button=add(nav,'button',title(row));add(button,'small',credits(row)+'   ·   Мест '+row.peak+'   ·   Переходов '+row.jumps+'   ·   Точек '+row.stops);
+  button.onclick=()=>select(row,button);
+ }
+ if(list.length)select(list[0],nav.firstChild);
+ else add(detail,'p','Заказов с такими условиями нет.');
+}
+$('form').oninput=render;render();
+</script>
+</html>

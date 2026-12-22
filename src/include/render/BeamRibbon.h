@@ -30,7 +30,11 @@ namespace BeamRibbon
                                     float distance, bool sourceAlpha)
     {
         if (!(distance > 0) || !std::isfinite(distance)) return colour;
-        float t = std::fmax(0.f, std::fmin(1.f, (depth - nearPlane) / distance));
+        float t = (depth - nearPlane) / distance;
+        // Most vertices are already past the short camera fade. Keep their
+        // packed colour rather than unpacking and converting every byte.
+        if (!(t < 1.f)) return colour;
+        if (t <= 0.f) return colour & (sourceAlpha ? 0x00fffffful : 0xff000000ul);
         float fade = t*t*(3.f-2.f*t);
         if (sourceAlpha)
             return (colour & 0xfffffful) | (static_cast<unsigned long>((colour >> 24)*fade+.5f) << 24);

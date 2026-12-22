@@ -41,6 +41,8 @@ struct FEffectLodSizes
 };
 
 extern FEffectTypeInfo G_EffectTypeTable[kEffectTypeCount];
+// Optional [EffectType] far_clip for distant ALE. Keep the retail 0x28 row layout.
+extern float G_EffectTypeFarClip[kEffectTypeCount];
 extern FEffectLodSizes G_EffectLodTable[kEffectLodTableRows];
 
 // FUN_004fd500 — name → index; returns kEffectTypeCount (0x2f) if unknown.

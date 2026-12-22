@@ -9,11 +9,15 @@ out = repo / 'src/obj/misc_settings_check'
 out.mkdir(parents=True, exist_ok=True)
 source = (repo / 'src/freelancer/Client/nn_preferences_misc.cpp').read_text(encoding='ascii')
 source = source[source.index('namespace\n{'):]
+# The language dropdown now lives on Main. Misc only reads the preview language.
+source = source[:source.index('    std::wstring LanguageLabel(')] + source[source.index('    bool SubtitleSize('):]
+source = source[:source.index('bool NnPreferences::CreateTextLanguageRow(')] + source[source.index('bool NnPreferences::CreateMiscPage('):]
 assert 'Russian()' not in source and 'NomadLanguage' not in source
 header = (repo / 'src/freelancer/Client/nn_preferences.h').read_text()
 rows = header[header.index('struct FPrefOption\n'):header.index('// One key map row')]
 options = (repo / 'src/freelancer/Client/game_options.cpp').read_text()
 options = options[options.index('namespace\n{'):]
+options = (repo / 'src/include/hud_session_flags.h').read_text().replace('#pragma once', '') + options
 preferences = (repo / 'src/freelancer/Client/nn_preferences.cpp').read_text()
 start = preferences.index('    if (!bSeedMode)\n', preferences.index('// The original Interface "Miscellaneous"'))
 move = preferences[start:preferences.index('    if (bSeedMode != 0)', start)]
@@ -49,6 +53,7 @@ stub = r'''
 #include "hud_interface_ids.h"
 #include "preferences_main_layout.h"
 #include "native_subtitles.h"
+namespace StoryLanguage { constexpr int Count=16; int Get(){return 0;} }
 #define FREELANCER_RP9
 #define FREELANCER_WIDESCREEN_SUPPORT
 #define FREELANCER_PLAYER_AUTO_TURRETS
@@ -61,7 +66,12 @@ Server* G_Server=&server;
 unsigned GetPlayerConnectionId(){return 1;}
 constexpr int MAX_PATH=260;
 unsigned char G_HudChromeColorRgba[4]={0x87,0xc3,0xe0,0xc0};
-unsigned GetPrivateProfileIntA(char const*,char const*,int value,char const*){return unsigned(value);}
+int baseShipPreference=-1;
+bool failBaseShipWrite=false;
+unsigned GetPrivateProfileIntA(char const*,char const* key,int value,char const*){
+    if(!strcmp(key,"base_ship_extended") && baseShipPreference>=0)return unsigned(baseShipPreference);
+    return unsigned(value);
+}
 bool GetUserDataPath(char* out){strcpy_s(out,MAX_PATH,"mock-user");return true;}
 std::map<std::string,std::string> navigationIni;
 std::string hudProfile;
@@ -74,6 +84,11 @@ unsigned GetPrivateProfileStringA(char const*,char const* key,char const* fallba
     auto it=navigationIni.find(key);strcpy_s(out,size,it==navigationIni.end()?fallback:it->second.c_str());return unsigned(strlen(out));
 }
 bool WritePrivateProfileStringA(char const*,char const* key,char const* value,char const* path){
+    if(!strcmp(key,"base_ship_extended")){
+        assert(!strcmp(path,"mock-user\\hud_preferences.ini"));
+        if(failBaseShipWrite)return false;
+        baseShipPreference=atoi(value);return true;
+    }
     if(strcmp(path,"mock-user\\hud_preferences.ini")==0){hudProfile=value;++hudWrites;return true;}
     assert(strcmp(path,"mock-user\\navigation.ini")==0);
     if(failNavigationWrite)return false;
@@ -150,17 +165,18 @@ void TextWinProjectExtent(float w,float h,float,float* width,float* height){*wid
 NativeSubtitles::Preview::Preview()=default;
 NativeSubtitles::Preview::~Preview()=default;
 void NativeSubtitles::Preview::Draw(float,float y,int width,int height,bool hud,Style const& style){
-    assert(width==520 && height==38);
+    assert(width==520 && height==34);
     assert(std::wstring(text)==(hud?L"IDS238313":L"IDS238312"));
     samples.push_back({hud,y,style});
 }
 struct NnPreferences:WinControl {
     bool bSeedMode=false,bInGame=true,bFlipping=false,bDirty=false,bConfirmMode=false;
-    int CurPage=1,MiscTop=0;static constexpr int MiscVisibleRows=12, MiscTabCount=3;
+    int CurPage=1,MiscTop=0;static constexpr int MiscVisibleRows=13, MiscTabCount=3;
     int MiscTab=0;bool MiscSaveFailed=false;
     WireButtonControl* MiscTabButtons[MiscTabCount]={};NnTextControl* MiscTabTexts[MiscTabCount]={};
     float Position[3]={},Offset[3]={0,0,-1};
     NativeSubtitles::Preview CutscenePreview, SpacePreview;
+    int PreviewLanguage=-1;
     NnTextControl* MiscSaveHint=nullptr;std::vector<int> MiscRowIndices;
     NnButtonControl* MiscButton=nullptr;NnTextControl* MiscText=nullptr;
     std::vector<FPrefOption> OptionsA,MiscOptions;std::vector<FPrefMiscRow> MiscRows;
@@ -244,11 +260,11 @@ int main(){
     NnPreferences p;Globals(p);assert(p.CreateMiscPage(-.3f,.205f,.077f));
     AssignGameSessionFlags(3);SetSavedRadarAutoMode(2);SetSavedAutoTurretsEnabled(true);SetSavedAutoTurretReserve(35);
     auto const baseline=server.word,writes=server.sends;
-    Enter(p);assert(!p.bDirty&&p.MiscRows.size()==27&&p.MiscRowIndices.size()==12);
+    Enter(p);assert(!p.bDirty&&p.MiscRows.size()==28&&p.MiscRowIndices.size()==13);
     assert(p.Title->caption==L"IDS238227");
     assert(p.MiscCells[10].Label->caption==L"IDS238240");
     assert(p.MiscCells[0].Label->offset[1]>.145f); // Another half-row closer to the tabs.
-    for(int slot=0;slot<12;++slot) assert(!p.MiscCells[slot].Label->mockHidden);
+    for(int slot=0;slot<13;++slot) assert(!p.MiscCells[slot].Label->mockHidden);
     assert(p.MiscRows[p.MiscRowIndices[0]].Option.Id==1495); // The two help options moved to Navigation.
     for(int i=0;i<8;++i){auto& c=p.MiscCells[i];assert(!c.Label->mockHidden&&!c.Value->mockHidden);
         assert(c.Label->offset[2]==0&&c.ValueRule->offset[2]==0&&c.Cycle->offset[2]==-1);
@@ -257,13 +273,29 @@ int main(){
         assert(c.Value->offset[0]+c.Value->width<=c.ValueRule->offset[0]+c.ValueRule->half[0]);
         assert(c.Cycle->mockHidden==(i!=7)&&c.Toggle->mockHidden==(i==3||i==7));
         assert(c.Choice->mockHidden==(i!=3));
-        assert(c.Cycle->width==.012f&&c.Cycle->height==.025f);
+        assert(c.Cycle->width==.014f&&c.Cycle->height==.028f);
         assert(c.Cycle->offset[0]>=c.ArrowRule->offset[0]-c.ArrowRule->half[0]);
         assert(c.Cycle->offset[0]+c.Cycle->width<=c.ArrowRule->offset[0]+c.ArrowRule->half[0]);
     }
     assert(p.MiscCells[10].ValueRule->mockHidden&&p.MiscCells[10].Cycle->mockHidden&&!p.MiscCells[10].Toggle->mockHidden);
     assert(!p.MiscCells[9].Choice->mockHidden&&p.MiscCells[9].Toggle->mockHidden);
-    assert(!p.MiscCells[11].Toggle->mockHidden); // All twelve General rows fit without scrolling.
+    assert(!p.MiscCells[11].Toggle->mockHidden);
+    auto& wings=p.MiscCells[12];
+    assert(!wings.Choice->mockHidden && wings.Label->caption==L"IDS238392");
+    assert(wings.Choice->offset[1]-.0145f>-.265f && wings.Value->caption==L"IDS238393");
+    assert(!GetBaseShipExtended());
+    std::string const flags=hudProfile;
+    Select(p,12,1);
+    assert(wings.Value->caption==L"IDS238394" && p.bDirty && !GetBaseShipExtended());
+    p.RevertMisc();assert(!p.bDirty && !GetBaseShipExtended());
+    Select(p,12,1);
+    failBaseShipWrite=true;assert(!p.CommitMisc() && !GetBaseShipExtended());
+    failBaseShipWrite=false;assert(p.CommitMisc() && GetBaseShipExtended());
+    p.SnapshotMisc();p.RefreshMiscRows();
+    GHudLoaded=false;GBaseShipExtended=false;
+    assert(GetBaseShipExtended() && hudProfile==flags && baseShipPreference==1);
+    Select(p,12,0);assert(p.CommitMisc());p.SnapshotMisc();p.RefreshMiscRows();
+    assert(!GetBaseShipExtended() && server.sends==writes && hudProfile==flags);
     // Tilt is a degree selector on General, not a navigation toggle or save flag.
     assert(SettingRow(p,8).Setting==8 && SettingRow(p,8).Tab==0);
     assert(!p.MiscCells[8].Cycle->mockHidden && p.MiscCells[8].Toggle->mockHidden);
@@ -334,6 +366,7 @@ int main(){
     assert(!main.MiscCells[3].Choice->mockHidden && !main.MiscCells[4].Toggle->mockHidden);
     assert(!main.MiscCells[5].Toggle->mockHidden && !main.MiscCells[9].Choice->mockHidden);
     assert(!main.MiscCells[10].Toggle->mockHidden);
+    assert(!main.MiscCells[12].Choice->mockHidden && main.MiscCells[12].Value->caption==L"IDS238393");
     Select(main,9,0);assert(GetShowWeaponGroups()); // Dropdown is staged until Apply.
     Toggle(main,10);assert(GetSavedTargetingAutoselect());
     main.CommitMisc();main.SnapshotMisc();main.RefreshMiscRows();
@@ -350,7 +383,7 @@ int main(){
         assert(cell.Label->mockHidden==sample && cell.Value->mockHidden==sample);
         if(sample)assert(cell.Cycle->mockHidden && cell.Toggle->mockHidden && cell.Choice->mockHidden);
         assert(cell.Label->offset[0]+cell.Label->width<cell.ValueRule->offset[0]-cell.ValueRule->half[0]);
-        if(slot)assert(p.MiscCells[slot-1].Choice->offset[1]-cell.Choice->offset[1]>.034f);
+        if(slot)assert(p.MiscCells[slot-1].Choice->offset[1]-cell.Choice->offset[1]>.030f);
     }
     assert(p.MiscCells[0].Label->caption==L"IDS238490" && !p.MiscCells[0].Toggle->mockHidden);
     assert(p.MiscCells[6].Label->caption==L"IDS238491" && !p.MiscCells[6].Choice->mockHidden);
@@ -358,9 +391,9 @@ int main(){
     assert(p.MiscCells[2].Value->caption==L"IDS238304" && p.MiscCells[8].Value->caption==L"IDS238303");
     assert(p.MiscCells[4].Value->caption==L"0%" && p.MiscCells[10].Value->caption==L"25%");
     p.DrawSubtitlePreviews();assert(samples.size()==2 && !samples[0].hud && samples[1].hud);
-    assert(samples[0].y-.019f>p.MiscCells[6].Choice->offset[1]+.015f);
-    assert(samples[0].y+.019f<p.MiscCells[4].Choice->offset[1]-.015f);
-    assert(samples[1].y-.019f>p.MiscSaveHint->offset[1]);
+    assert(samples[0].y-.017f>p.MiscCells[6].Choice->offset[1]+.015f);
+    assert(samples[0].y+.017f<p.MiscCells[4].Choice->offset[1]-.015f);
+    assert(samples[1].y-.017f>p.MiscSaveHint->offset[1]);
     samples.clear();
     for(int slot:{1,7,4,10}){
         bool size=slot==1 || slot==7;
@@ -454,7 +487,8 @@ int main(){
 '''
 native = (repo / 'src/freelancer/Client/native_subtitles.cpp').read_text(encoding='ascii')
 subtitles = 'namespace NativeSubtitles {\n' + native[native.index('    struct Preference\n'):native.index('    bool SpaceArea(')]
-subtitles += native[native.index('int Default(Setting'):native.index('void WritePreferences(')] + '}\n'
+subtitles += native[native.index('int Default(Setting'):native.index('void RefreshLanguage(')]
+subtitles += native[native.index('unsigned ColorTint('):native.index('void WritePreferences(')] + '}\n'
 navigation = re.sub(r'^#include[^\n]*\n', '', (repo / 'src/freelancer/Client/navigation_settings.cpp').read_text(), flags=re.M)
 navigation_header = (repo / 'src/freelancer/Client/navigation_settings.h').read_text().replace('#pragma once','')
 (out / 'check.cpp').write_text(stub + options + controls + subtitles + navigation_header + navigation + scroll_methods +

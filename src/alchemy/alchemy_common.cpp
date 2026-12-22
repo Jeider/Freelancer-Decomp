@@ -993,6 +993,13 @@ namespace AlchemyImpl
     static I3DMathEngine* G_Inverse3DMath = nullptr;
     static I3DMathEngine* G_PerpBounds3DMath = nullptr; // DAT_06257978, 08640/08690.
 
+    bool PrepareSimulationMath()
+    {
+        if (!G_Inverse3DMath) G_Inverse3DMath = Create3DMath();
+        if (!G_PerpBounds3DMath) G_PerpBounds3DMath = Create3DMath();
+        return G_Inverse3DMath && G_PerpBounds3DMath && Acquire3DMath();
+    }
+
     FVector* TransformPerpBoundsCenter(const FTransform& Transform, FVector& Out,
                                        const FVector& Input)
     {
@@ -1573,11 +1580,22 @@ namespace AlchemyImpl
         Context.IbOffset = 0;
         const GENRESULT VbLock = static_cast<IRPVertexBuffer*>(G_RpVertexBuffer)->LockVb(
             G_DrawVbHandle, &Context.VbOffset, &Context.LockedVerts, VertCount);
+        if (VbLock < 0)
+        {
+            Context.bInBegin = 0;
+            return false;
+        }
         const GENRESULT IbLock =
             static_cast<IRPIndexBuffer*>(G_RpIndexBuffer)
                 ->LockIb(reinterpret_cast<void*>(static_cast<unsigned int>(-1)),
                          &Context.IbOffset, &Context.LockedIndices, IndexCount);
-        return VbLock >= 0 && IbLock >= 0;
+        if (IbLock < 0)
+        {
+            CallUnlockVb(G_RpVertexBuffer, G_DrawVbHandle);
+            Context.bInBegin = 0;
+            return false;
+        }
+        return true;
     }
 
     // FUN_06241070 (thiscall, RET), traced 2026-09-26 against 0x06241070-0x0624117e:

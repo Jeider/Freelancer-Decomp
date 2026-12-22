@@ -16,6 +16,7 @@
 
 #include <cstddef>
 
+struct IAlchemySimulation;
 struct FGameLight; // engine_light.h
 
 // Retail ParticleEffect — RTTI / Effect.cpp. Vtable PTR_FUN_005d9ad4.
@@ -33,6 +34,7 @@ struct FParticleEffect : FEffectBase
     unsigned char UpdateVisibility(float Dt, FSpaceCamera* Cam) override;
     unsigned char TickDraw(float Dt, FSpaceCamera* Cam) override;
     unsigned char BuildGeometry(FSpaceCamera* Cam) override;
+    unsigned char AdvanceParticle(float Dt, FSpaceCamera* Cam, IAlchemySimulation* Simulation, bool Visible);
     ~FParticleEffect() override;
     virtual void SetLod(float Lod);
 
@@ -41,7 +43,9 @@ struct FParticleEffect : FEffectBase
     float Radius74;                // +0x74  from EffectTypeInfo.Radius
     float RunTime78;               // +0x78  from EffectTypeInfo.RunTime
     unsigned char Flags7C;         // +0x7C  bit2=ale.eff, bit3=ale loaded, bit4=start
-    unsigned char Pad7D[3];
+    bool ShieldDrawn = false;
+    bool ShieldStopping = false;
+    unsigned char Pad7F = 0;
     float Float80;                 // +0x80  = 1.0; the ALCHEMY_LOD blend (FUN_0042dcd0)
 };
 

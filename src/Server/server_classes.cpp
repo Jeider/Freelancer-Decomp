@@ -37,6 +37,7 @@
 #include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
 #include "../include/common_server_asteroid.h"
 #include "server_asteroid_fields.h"
+#include "retail_asteroid_network.h"
 #include "../include/common_cobjdb.h"  // IObjDB::GetZoneDb (SrvAsteroid_UpdateSystem, FUN_06d03480)
 #include "../include/DALib.h"          // DALib::Data (SrvAsteroid's GetFileSysPath calls)
 #include "../include/readfile.h"       // IFileSystem::GetFileSysPath (+0x84), create_restart_file
@@ -5375,25 +5376,42 @@ void MedAsteroid::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
     (void)Damage;
 }
 
-// .text:06d28880 `RET 8`.
+// Keep collision damage, mines and instant-kill rocks on their retail paths.
+// The field owns destruction, not GameObject::destroy or the solar spawner.
+static bool DestructibleRock(CAsteroid const* Rock)
+{
+    return Rock && Rock->OwnerField && Rock->OwnerField->Damage &&
+           !Rock->bMine && !Rock->bInstantKill && Rock->get_hit_pts() > 0;
+}
+
 void MedAsteroid::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
 {
-    (void)Hit;
-    (void)Damage;
+    if (DestructibleRock(static_cast<CAsteroid const*>(cobject())) &&
+        Hit.Munition && Hit.Munition->HullDamage > 0)
+        GameObject::munition_hit(Hit, Damage);
 }
 
 // .text:06d28880 `RET 8`.
 void MedAsteroid::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Damage)
 {
-    (void)Blast;
-    (void)Damage;
+    if (DestructibleRock(static_cast<CAsteroid const*>(cobject())) &&
+        Blast.Explosion && Blast.Explosion->HullDamage > 0)
+        GameObject::explosion_hit(Blast, Damage);
 }
 
 // .text:06ce1050 `RET 4` (the listing's CAccount::AppendCharacterNames label).
 // MedMine does NOT override this slot; it keeps GameObject's FUN_06ceee70.
 void MedAsteroid::apply_damage_list(DamageList& Damage)
 {
-    (void)Damage;
+    CAsteroid* Rock = static_cast<CAsteroid*>(csimple());
+    if (!DestructibleRock(Rock))
+        return;
+    float const Left = Damage.get_hit_pts_left(SUBOBJ_ID_ROOT);
+    if (Left >= 0 && Left < Rock->get_hit_pts())
+    {
+        Rock->set_hit_pts(Left);
+        Rock->OwnerField->Damage->record(Rock->CubeId, Rock->AsteroidId, Left);
+    }
 }
 
 // FUN_06d04c70 (.text:06d04c70 .. 06d04cab): FUN_06cee360 (GameObject), then
@@ -5703,6 +5721,14 @@ struct FSrvAsteroidField {
     std::map<unsigned long, FSrvAsteroidCube> Cubes;      // +0x04..+0x14, keyed by CubeId
     int CubeSize;                                         // +0x18
     unsigned int SystemId;                                // +0x1c
+    unsigned Removed = 0;
+    struct Subscriber {
+        RetailAsteroids::Request Cursor;
+        DWORD LastRequest = 0;
+        bool Reply = false;
+    };
+    std::map<unsigned, Subscriber> Subscribers;
+    void publish_damage();
 
     FSrvAsteroidField()
         : Field(nullptr)
@@ -5723,6 +5749,66 @@ struct FSrvAsteroidField {
     void load(char const* Path);
     void update();
 };
+
+void RequestFieldDamage(unsigned player, unsigned size, void const* data)
+{
+    RetailAsteroids::Request Request;
+    if (SinglePlayer() || !data || size != sizeof(Request) || !Players.is_valid(player))
+        return;
+    std::memcpy(&Request, data, size);
+    if (Request.VersionId != RetailAsteroids::Version || !Request.Token ||
+        Request.System != Players[player].system_id)
+        return;
+    auto System = GSrvAsteroidSystems.find(Request.System);
+    if (System == GSrvAsteroidSystems.end())
+        return;
+    for (auto* Entry : System->second.m_Fields)
+    {
+        auto* Field = Entry->Field;
+        if (!Field || !Field->Damage || !Field->Zone || Field->Zone->GetId() != Request.Zone)
+            continue;
+        if (Request.First > Field->Damage->Retired)
+            return;
+        auto& Sub = Entry->Subscribers[player];
+        DWORD const Now = GetTickCount();
+        if (Sub.Cursor.Token && Now - Sub.LastRequest < 1000)
+            return;
+        Sub.Cursor = Request;
+        Sub.LastRequest = Now;
+        Sub.Reply = true;
+        return;
+    }
+}
+
+void FSrvAsteroidField::publish_damage()
+{
+    if (!g_pChatClientInterface)
+        return;
+    for (auto It = Subscribers.begin(); It != Subscribers.end();)
+    {
+        unsigned const Player = It->first;
+        if (!Players.is_valid(Player) || Players[Player].system_id != SystemId)
+        {
+            It = Subscribers.erase(It);
+            continue;
+        }
+        auto& Sub = It->second;
+        ++It;
+        if (!Sub.Reply && Sub.Cursor.First == Removed)
+            continue;
+        // One bounded page per step, including an empty reply on first join.
+        RetailAsteroids::Page Page;
+        Page.Cursor = Sub.Cursor;
+        Page.Total = Removed;
+        Page.Count = (std::min)(Removed - Page.Cursor.First, RetailAsteroids::PageSize);
+        for (unsigned i = 0; i < Page.Count; ++i)
+            Page.Entries[i] = Field->Damage->Destroyed[Page.Cursor.First + i];
+        Sub.Cursor.First += Page.Count;
+        Sub.Reply = false;
+        g_pChatClientInterface->SendCommonChatMsg(CHAT_ID(Player), CHAT_ID(RetailAsteroids::Channel),
+                                                 RetailAsteroids::bytes(Page.Count), &Page);
+    }
+}
 
 // FUN_06d04810 (.text:06d04810, thiscall, RET 4): store; when non-null AddRef
 // and CubeSize = field+0x44. The previous field is not released.
@@ -5746,7 +5832,7 @@ void FSrvAsteroidField::set_field(CmnAsteroid::CAsteroidField* InField) {
 //                      field+0x4c = (float)EmptyFreq (FILD .text:06d042bb)
 void FSrvAsteroidField::load(char const* Path) {
     int FillDist = 0;
-    int EmptyFreq = 0;
+    float EmptyFreq = 0;
     INI_Reader Reader;
     char FullPath[0x100];
     GetFileSysPath(FullPath, Path, DALib::Data);
@@ -5766,7 +5852,7 @@ void FSrvAsteroidField::load(char const* Path) {
             else if (Reader.is_value("fill_dist"))
                 FillDist = (int)(long long)Reader.get_value_float(0);
             else if (Reader.is_value("empty_cube_frequency"))
-                EmptyFreq = (int)(long long)Reader.get_value_float(0);
+                EmptyFreq = Reader.get_value_float(0);
         }
     }
 
@@ -5774,7 +5860,8 @@ void FSrvAsteroidField::load(char const* Path) {
         Reader.set_state(Start);
         Field->load(Reader, CubeSize);
         Field->FillDist = FillDist;
-        Field->EmptyFreq = static_cast<float>(EmptyFreq);
+        // Only opted-in fields need the exact same occupancy as the client.
+        Field->EmptyFreq = Field->Damage ? EmptyFreq : static_cast<float>((int)(long long)EmptyFreq);
     }
 }
 
@@ -5788,6 +5875,20 @@ void FSrvAsteroidField::load(char const* Path) {
 //     FSrvAsteroidCube::apply_marker(marker)            (.text:06d045ed)
 //   .text:06d04602 .. 06d04699  erase every record whose Objects is empty
 void FSrvAsteroidField::update() {
+    // Each consumer has its own cursor. In SP, several server steps can
+    // finish before the client consumes its first removal.
+    while (Field->Damage && Removed < Field->Damage->Retired) {
+        auto const Rock = Field->Damage->Destroyed[Removed++];
+        auto Cube = Cubes.find(Rock.Cube);
+        if (Cube == Cubes.end())
+            continue;
+        CmnAsteroid::asteroid_marker Removal;
+        Removal.CubeId = Rock.Cube;
+        Removal.AsteroidId = Rock.Slot;
+        Cube->second.apply_marker(&Removal);
+    }
+    if (!Subscribers.empty())
+        publish_damage();
     CmnAsteroid::asteroid_marker* Marker = Field->get_changes();
     while (Marker != nullptr) {
         FSrvAsteroidCube* Record;

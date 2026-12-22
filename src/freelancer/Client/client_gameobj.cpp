@@ -55,6 +55,9 @@
 #include "game_options.h"        // GetGameOption (FUN_005792b0)
 #include "globals.h"             // G_RenderSurfaceWidth (DAT_00610850)
 #include "menu_sound_arch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
+#include "missile_marks.h"
+#include "mission_radar.h"
+#include "sensor_detection.h"
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"       // NebulaVolume::NoteOpaqueSphere (Nomad Legacy Engine Direct3D 9 nebula)
 #endif
@@ -62,6 +65,7 @@
 #include "nn_modal.h"            // G_bNnScreenUp (DAT_0067dcc8), NnArrivalTextShow (FUN_0045b310)
 #include "hud_command_dispatch.h" // HudPostCommand (FUN_005763b0)
 #include "hud_damage_indicator.h" // GetHudDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
+#include "hud_health.h"
 #include "hud_status_core.h"     // GetHudStatus (DAT_00674aa0)
 #include "jump_effect.h"         // FJumpShipEffect (Ship +0x188, dtor FUN_00503a80)
 #include "gate_tunnel.h"         // FGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
@@ -2901,8 +2905,7 @@ void FClientShipGameobj::Slot170()
     // through the CShip's archetype (+0x88) and its companion (+0x04). The CShip is narrowed
     // (0x503) with no null test of the result.
     CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
-    AttachPilotMesh(reinterpret_cast<ID_String const*>(
-        reinterpret_cast<unsigned char const*>(Ship->Archetype->Companion) + 0x64));
+    AttachPilotMesh(Archetype::CliShipPilotMesh(Ship->Archetype->Companion));
 
     // 0x00544806..0x00544846: the local player's ship (the CShip's +0xb4 against DAT_00673344)
     // gets its behaviour interface for the "Player" state graph.
@@ -2959,6 +2962,47 @@ void FClientShipGameobj::AttachPilotMesh(ID_String const* PilotMesh)
     Field_0x118.Translation.z = PilotInfo.Position.z - ConnectInfo.Position.z;
 }
 
+// Guided projectiles have no reputation of their own. Use the same live
+// mission marks as the radar, even if the missile targets an escorted ship.
+static IObjRW* NearestAutoMarkedMissile(CShip const* Ship, CEScanner const* Scanner)
+{
+    if (!Ship->ObjectDb)
+        return nullptr;
+    MissionRadar::View Mission;
+    MissionRadar::Read(GetPlayerConnectionId(), Ship->Id, StarSysGetActiveSystemId(), Mission);
+    SensorDetection::Radar const Radar(Scanner, Mission.detection);
+    float const Range = Radar.range;
+    if (!std::isfinite(Range) || Range <= 0)
+        return nullptr;
+
+    // The shared scan list may be full. Walk only guided objects, on command.
+    IObjRW* Nearest = nullptr;
+    double BestSq = double(Range) * Range;
+    struct { void* Cursor; void* Head; unsigned Mask; } Iter = {nullptr, nullptr, 0x1000000u};
+    for (auto* Other = Ship->ObjectDb->GetNext(&Iter); Other; Other = Ship->ObjectDb->GetNext(&Iter))
+    {
+        if (!IsAutoMarkedMissile(Other))
+            continue;
+        auto const* Missile = static_cast<CGuided const*>(Other->cobject());
+        if (Missile->get_owner() == Ship->Id)
+            continue;
+        float const Detection = Radar.AtTarget(Other->get_scanner_interference());
+        if (!std::isfinite(Detection) || Detection <= 0)
+            continue;
+        Vector const& Pos = Other->get_position();
+        double const Dx = double(Pos.x) - Ship->WorldPosition.x;
+        double const Dy = double(Pos.y) - Ship->WorldPosition.y;
+        double const Dz = double(Pos.z) - Ship->WorldPosition.z;
+        double const DistSq = Dx*Dx + Dy*Dy + Dz*Dz;
+        if (DistSq <= BestSq && DistSq <= double(Detection) * Detection)
+        {
+            Nearest = Other;
+            BestSq = DistSq;
+        }
+    }
+    return Nearest;
+}
+
 IObjRW* FClientShipGameobj::PickNextTarget(int ConnectionId)
 {
     // FUN_005449f0 (RET 4). ConnectionId is pushed by the caller and never read.
@@ -2977,10 +3021,13 @@ IObjRW* FClientShipGameobj::PickNextTarget(int ConnectionId)
         Obj = nullptr;
     CShip* const Ship = static_cast<CShip*>(Obj);
 
-    // 0x00544a3b..0x00544a66: the scanner (type 0x80000); none, or an empty list -> Nearest (null).
+    // 0x00544a3b..0x00544a66: the scanner (type 0x80000).
     CEScanner* const Scanner = static_cast<CEScanner*>(Ship->EquipManager.FindFirst(0x80000u));
     if (Scanner == nullptr)
         return Nearest;
+
+    if (IObjRW* Missile = NearestAutoMarkedMissile(Ship, Scanner))
+        return Missile;
 
     for (int I = 0; I < Scanner->Scans.Count; ++I)
     {
@@ -3716,7 +3763,8 @@ void FClientShipGameobj::Slot1a4(void const* A, void const* B, FClientGameobj* M
     // 0x00545eed..0x00545f07: the hit sub-object id (B's low word) -- a shield equipment id
     // (SubObjectID::IsShieldEquipID) sets bit 1 of +0x18c, anything else bit 0.
     unsigned short const SubObj = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(B));
-    if (SubObjectID::IsShieldEquipID(SubObj))
+    bool const shield = SubObjectID::IsShieldEquipID(SubObj);
+    if (shield)
         Field_0x18c |= 2;
     else
         Field_0x18c |= 1;
@@ -3725,6 +3773,7 @@ void FClientShipGameobj::Slot1a4(void const* A, void const* B, FClientGameobj* M
     // munition's velocity (its vt+4, into a local) and FUN_004d6cd0(A, &velocity).
     if (this != GetPlayerObjRW())
         return;
+    HUD_Health::NotifyProjectileHit(this, *static_cast<FVector const*>(A), shield);
     if (GetHudDamageIndicator() == nullptr)
         return;
     Vector const Velocity = Munition->get_velocity();

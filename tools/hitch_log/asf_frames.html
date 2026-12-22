@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прометей · время кадра</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,4vw,48px);max-width:1220px;background:#0a1220;color:#e3eaf5;font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header{color:#7cdbda;letter-spacing:2px;font-size:13px;font-weight:600}
+h1{font-size:clamp(24px,4vw,40px);margin:8px 0;letter-spacing:-.8px}
+p{color:#b4c3d6;margin:8px 0 20px;max-width:90ch}
+figure{margin:22px 0;padding:16px;border:1px solid #293951;background:#101d30;border-radius:12px}
+svg{width:100%;display:block}
+text{fill:#b4c3d6;font-size:14px}
+path{stroke:#334960}
+g:focus{outline:none}
+g:hover .hit,g:focus .hit,.active .hit{fill:#deefff1c;stroke:#e3eaf5;stroke-width:1}
+g[data-index]{cursor:pointer}
+.legend{display:flex;gap:6px 18px;font-size:14px;flex-wrap:wrap;justify-content:center}
+i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+output{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:18px 0 4px}
+small{display:block;color:#a8bcd1;font-size:14px}
+strong{font-size:21px}
+summary{cursor:pointer;color:#a2e3e3}
+</style>
+<header>ASF_PROM &nbsp; / &nbsp; 22.12.2026 &nbsp; / &nbsp; PID 25948</header>
+<h1>Что удлиняет кадр у «Прометея»</h1>
+<p>Сравните 12–14 и 24–30 секунд от начала записи. При падении со 117 до 60 FPS основная прибавка приходится на непрозрачные объекты и ранний проход тумана. Вместе они заняли на 5,87 мс больше.</p>
+<figure>
+<div class="legend">
+<span><i style="background:#f8ca77"></i>До объектов</span>
+<span><i style="background:#48c6c5"></i>Объекты и ранний туман</span>
+<span><i style="background:#9998fa"></i>После объектов до конца сцены</span>
+<span><i style="background:#627995"></i>Между сценами</span>
+<span><i style="background:#c8cfdb"></i>Вся сцена без разбивки</span>
+</div>
+<svg viewBox="0 0 1060 364" aria-label="Среднее время кадра за каждую секунду. Вертикальная ось в миллисекундах">
+<text x="12" y="23">мс</text>@GRID@
+@BARS@
+<path d="M50 225.72h978" style="stroke:#fff;stroke-dasharray:6 5;pointer-events:none"/>
+<text x="1026" y="341" text-anchor="end">с</text>
+</svg>
+<small>Пунктир показывает 6,94 мс при лимите 144 FPS. Наведите на столбец, нажмите на него или используйте Tab.</small>
+<output aria-live="polite"></output>
+</figure>
+<details open><summary>Как читать измерения</summary>
+<p>Высота столбца показывает средний интервал между началами соседних отрисовок на главном потоке. Сюда входят ожидания. После объектов идут внутренняя стена, эффекты, кабина, HUD и завершение сцены. Между сценами попадают Present, обновления, обработка сообщений и ограничитель кадров.</p>
+<p>Если в секунде отсутствует хотя бы одна отметка прохода объектов, вся сцена показана серым. Журнал пропускает проходы короче 1 мс, за запуск потеряны две записи. На 30-й, 51-й и 53-й секундах были длинные паузы между кадрами. Уровень загрузки GPU и направление камеры во втором запуске не записывались.</p></details>
+<script>
+const data=@DATA@;
+const bars=[...document.querySelectorAll('g[data-index]')];
+const output=document.querySelector('output');
+function show(i){
+  const r=data[i];
+  const fmt=x=>x==null?'—':x.toFixed(2).replace('.',',');
+  bars.forEach((g,j)=>g.classList.toggle('active',i===j));
+  const stats=[[r.start+'–'+r.end+' с',r.frames+' кадр.'],['FPS',fmt(r.fps)],['Кадр, мс',fmt(r.avg_dt)],
+    ['Объекты, мс',fmt(r.avg_objects)],['После, мс',fmt(r.avg_after)],['Между, мс',fmt(r.avg_gap)],['Макс. кадр, мс',fmt(r.maximum)]];
+  output.replaceChildren();
+  for(const [label,value] of stats){
+    const span=document.createElement('span');
+    const small=document.createElement('small'),strong=document.createElement('strong');
+    small.textContent=label;strong.textContent=value;span.append(small,strong);output.append(span);
+  }
+}
+bars.forEach((bar,i)=>{
+  for(const type of ['pointerenter','focus','click'])bar.addEventListener(type,()=>show(i));
+  bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(i)}});
+});
+show(12);
+</script>
+</html>

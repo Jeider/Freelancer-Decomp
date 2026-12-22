@@ -18,14 +18,15 @@ from managers.courier_owners import assign_registry, build_dialogues, parse, one
 from story.rpg.script import RpgScript
 
 
-def check_dialogue(content, script):
+def check_dialogue(content, script, owner):
     rows = parse(content)
     header = rows[0][1]
-    assert one(header, 'courier_base') == BASE
+    assert one(header, 'courier_base') == owner['base']
+    assert one(header, 'nickname') == owner['actor'] + '_dialog'
     assert one(header, 'scene_group') == script.name == 'rm0216'
-    assert one(header, 'session_group') == 'rm0216'
-    assert one(header, 'reputation_faction') == 'rh_grp'
-    assert one(header, 'minimum_reputation') == '0' and one(header, 'reputation_strict') == '1'
+    assert one(header, 'session_group') == owner['group']
+    assert not script.data['rules']['reputation']['enabled']
+    assert not {'reputation_faction', 'minimum_reputation', 'reputation_strict'} & header.keys()
     nodes = {}
     starts = []
     for kind, row in rows[1:]:
@@ -46,7 +47,8 @@ def check_dialogue(content, script):
                 assert one(row, 'first_wagons') == '0'
                 starts.append((name, one(row, 'goto')))
             if action:
-                for key in ('bad_reputation', 'busy', 'failed'):
+                assert 'bad_reputation' not in row
+                for key in ('busy', 'failed'):
                     assert one(row, key) == key
             nodes[name]['choices'].append(dict(line, target=one(row, 'goto'), action=action))
     assert starts == [('greeting', 'issued'), ('resume', 'issued')]
@@ -54,7 +56,8 @@ def check_dialogue(content, script):
         first = nodes[name]['choices'][0]
         assert first['ru'] == 'Хочу получить миссии'
         assert first['action'] == 'start_train_courier' and first['target'] == 'issued'
-    assert 'offer' not in nodes
+    assert 'offer' not in nodes and 'bad_reputation' not in nodes
+    assert {c['target'] for c in nodes['issued']['choices']} == {'contracts', 'magnet', 'delivery', 'farewell'}
     assert 'Выбор транспорта' in nodes['issued']['ru'] and 'Select transport' in nodes['issued']['en']
     assert '800 метров' in nodes['delivery']['ru'] and '800 metres' in nodes['delivery']['en']
     assert one(header, 'start') == 'greeting'
@@ -84,9 +87,9 @@ def check_dialogue(content, script):
         for choice in node['choices']:
             todo.append(choice['target'])
             if choice['action']:
-                todo.extend(['bad_reputation', 'busy', 'failed'])
+                todo.extend(['busy', 'failed'])
     assert seen == set(nodes)
-    for name in ('greeting', 'resume', 'issued', 'busy'):
+    for name in ('greeting', 'resume', 'busy'):
         targets = {c['target'] for c in nodes[name]['choices']}
         assert {'hail', 'magnet', 'farewell'} <= targets
     for name, ru, en in [
@@ -98,6 +101,33 @@ def check_dialogue(content, script):
     ]:
         assert ru in nodes[name]['ru'] and en in nodes[name]['en'], name
     return nodes
+
+
+def check_owners(files, report, script):
+    dialogs = {}
+    preview = None
+    for owner in report:
+        base = owner['base']
+        actor = owner['actor']
+        assert base not in dialogs
+        assert owner['voice_group'] == script.name
+        assert owner['voiced'] == len(script.fragments) and not owner['pending']
+        contact = 'RPG/rh_biz_contact.ini' if base == BASE else f'RPG/courier/{base}.ini'
+        encounter = files[contact].decode('utf-8')
+        assert f'Location = {base}, Bar' in encounter
+        assert f'dialog = RPG\\courier\\{base}_dialog.ini' in encounter
+        assert f'actor = {actor}\n' in encounter
+        session = files[f'SCRIPTS/RPG/{owner["group"]}/conversation.thn'].decode('utf-8')
+        assert f'Actor="{actor}"' in session and 'RpgCamera_vendor' in session
+        content = files[f'RPG/courier/{base}_dialog.ini']
+        nodes = check_dialogue(content, script, owner)
+        if base == BASE:
+            preview = nodes
+        for line in nodes.values():
+            assert 'Бисмарк' not in line['ru'] and 'Bismarck' not in line['en']
+        dialogs[base] = content
+    assert preview is not None
+    return dialogs, preview
 
 
 def main():
@@ -113,27 +143,19 @@ def main():
     assert updated['bases'] == registry['bases']
     catalog = folder.data_path('MISSIONS/TrainCourier/catalog.ini').read_bytes()
     files, report = build_dialogues(SOURCE, folder, registry, catalog, OUT, dry_run=True)
-    assert [r['base'] for r in report if r['voice_group'] == script.name] == [BASE]
-    assert next(r['pending'] for r in report if r['base'] == BASE) == 0
-    assert b'dialog = RPG\\courier\\rh_biz_01_base_dialog.ini' in files['RPG/rh_biz_contact.ini']
-    for row in report:
-        if row['base'] == BASE:
-            continue
-        other = parse(files['RPG/courier/' + row['base'] + '_dialog.ini'])
-        assert [one(v, 'first_wagons') for k, v in other if k == 'dialogchoice'
-                and one(v, 'action') == 'start_train_courier'] == ['2', '5', '10', '20']
-    content = files['RPG/courier/rh_biz_01_base_dialog.ini']
-    nodes = check_dialogue(content, script)
+    planned, nodes = check_owners(files, report, script)
+    assert set(planned) == {row['base'] for row in registry['bases']}
     OUT.mkdir(parents=True, exist_ok=True)
     template = Path(__file__).with_name('trader_preview.html').read_text(encoding='utf-8')
     data = json.dumps(nodes, ensure_ascii=False).replace('<', '\\u003c')
-    (OUT / 'dialog.html').write_text(template.replace('/*GRAPH*/', data), encoding='utf-8')
-    print(f'PASS: {len(nodes)} nodes, {len(script.fragments)} RU/EN lines, {len(report)-1} other traders.')
-    print('Planned Bismarck dialogue:', hashlib.sha256(content).hexdigest())
+    preview = template.replace('/*GRAPH*/', data).replace('/*ASSETS*/', json.dumps(SOURCE.parent.as_uri()))
+    (OUT / 'dialog.html').write_text(preview, encoding='utf-8')
+    print(f'PASS: {len(nodes)} nodes, {len(script.fragments)} RU/EN lines, {len(planned)} traders.')
+    print('Planned Bismarck dialogue:', hashlib.sha256(planned[BASE]).hexdigest())
     if args.native:
         sys.path.insert(0, str(ROOT / 'tools/train_courier'))
         import check_bar
-        check_bar.main(report=OUT / 'native.json', bismarck_dialog=content)
+        check_bar.main(report=OUT / 'native.json', planned_dialogs=planned)
 
 
 if __name__ == '__main__':

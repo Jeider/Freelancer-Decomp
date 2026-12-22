@@ -34,9 +34,14 @@ yellow brackets. Included solars use outlined diamonds. Below-plane contacts dra
 before the frame; above-plane contacts draw after it. Tall stems are clipped at the
 viewport safe bounds so contact markers remain visible. A native textured disk
 uses the existing HUD backgroundpattern.tga with opacity 0.25 at HUD depth -1.
-make_assets.py generates standalone disk and button meshes without changing shared VMS.
+make_assets.py builds the disk and toggle. range_icons.py builds the three range buttons.
 
-Guided missiles/torpedoes use hollow circles with height stems. Hostile launchers
+Guided torpedoes use an elongated cross with the shorter bar towards the target.
+The bearing is projected in the active radar view even for an off-screen target.
+Without a visible bearing the icon follows velocity, or centres the bar if that
+also projects to zero. The marker uses the munition's torpedo HP type or a model
+in the torpedoes directory, including hp_gun rounds in missions 6 and 9.
+Other guided missiles retain hollow circles. Both keep height stems. Hostile launchers
 produce red markers, friendly/own launchers green, unknown/neutral launchers pale
 blue-white. A live missile targeting the player alternates red/yellow every 0.25 s
 (two full cycles per second), regardless of launcher attitude or availability.
@@ -45,11 +50,17 @@ current target is read each draw, so retargeting/countermeasures stop the warnin
 An independent missile-only object-database walk avoids the shared scanner cache's
 256-entry limit. It respects targetability, alive/dying state, scanner range,
 zoom and target interference, and retains at most max_contacts missile candidates.
-Incoming missiles take priority, followed by the selected target and nearest
+Incoming missiles take priority, followed by marked missiles, the selected target and nearest
 contacts, under the overall max_contacts limit. The same ship-relative markers
-work in cockpit and external views. No projectile gameplay or lock-on changes.
+work in cockpit and external views.
 
-Ordinary contacts come from the native CEScanner cache and its interference-adjusted
+USER_CLOSEST_ENEMY (R) first looks for the nearest live, targetable auto-marked
+missile within radar detection range, including shots aimed at an escort objective.
+The owner's own shots are skipped. The search uses both ends' interference
+and ignores radar zoom and contact limits. With no candidate the usual
+watch-listed enemy and closest enemy priorities apply.
+
+By default ordinary contacts come from the native CEScanner cache and its interference-adjusted
 range. Dead, self, untargetable and out-of-range contacts are rejected.
 An explicit [Solar] radar_mining = true opts a mining solar into triangle navigation
 markers, including NON_TARGETABLE archetypes. A separate bounded spatial query within
@@ -71,11 +82,11 @@ Without a scanner the empty frame dims.
 No engine object pointer is retained between frames or across system changes.
 
 range_scales = 0.25, 0.50, 1.00 and range_index = 2 select fractions of effective
-scanner range; the grid shows the scale with large sparse squares nearby and
-smaller dense squares at long range. Separate range marks are hidden. Real native +/-
-buttons at the front right use NavMap's zoom meshes without their separate backgrounds
-and retain the localized tooltip IDs. A Beta HUD_radar toggle belongs to the central
-Radar root at (-.195,-.37), between Targeting and HUD_Core's 100% indicator, and remains available with
+scanner range. Buttons 1, 2 and 3 select each fraction directly. The selected
+button turns yellow like the active weapon group. The circle stays fixed and the
+grid shows large sparse squares nearby and smaller dense squares at long range.
+A Beta HUD_radar toggle belongs to the central
+Radar root at (-.189,-.37), between Targeting and HUD_Core's 100% indicator, and remains available with
 the contact list collapsed. TargetTradeButton is raised to y=-.325. Yellow means on. Save interface bit 17 persists its state; legacy/new saves default off.
 Bits 18..19 store range index + 1, with zero falling back to the hud.ini range_index.
 Both settings are restored on save loads, including while the HUD remains alive.
@@ -86,8 +97,7 @@ zoom controls and radar scanning stop immediately. Opening rises from below the
 screen, expands to full size and only then starts scanning.
 The quintic easing has zero endpoint velocity/acceleration and can reverse from
 the current size. No additional setting or asset is required.
-Plus zooms in (less range); minus zooms out. Limits disable the corresponding button;
-circle size stays fixed. No target-picking controls yet. While radar is enabled,
+No target-picking controls yet. While radar is enabled,
 special-mode captions and exit hints (mouse flight, turret/rear view, docking and
 tradelane destination) are hidden; cruise charge/disruption remains above the disk.
 Switching radar off restores native captions and their original positions, including
@@ -95,6 +105,58 @@ the cruise label at (-0.243, -0.263). Without an active Radar item the native la
 also remains in use. Caption restoration does not wait for a flight-mode change.
 Backspace's temporary HUD hide does not affect Radar or its controls. NeuroNet, letterbox, transitions and hidden HUD suppress it.
 Only its buttons intercept mouse input.
+
+Single-player mission actions
+-----------------------------
+
+    Act_RadarRange = 10000
+    Act_RadarDangerZone = cloak_checker, 1750, 4000
+
+The range in metres sets the outer scale. The standard fractions give 2.5, 5 and
+10 km. A new override starts on button 3. The player can switch modes without
+overwriting the normal saved range. The existing radar toggle still works.
+Members of the danger-zone label bypass the scanner limit and interference.
+Each diamond sits at the centre of a red sphere with the planet silhouette.
+In oblique view the sphere follows the ship's height. Its equator and meridian
+have brighter front arcs. Top view shows the full circular projection clipped
+to the grid. Full 3D distance determines the amber warning at 4000 m and
+red marker at 1750 m. These actions have no effect on mission failure, alarm
+triggers, targetability, or the HUD watch list.
+
+    Act_RadarDangerZone = cloak_checker, off
+    Act_RadarRange = default
+
+For the M09 satellite defence, set the detection distance separately from the scale.
+
+    Act_RadarRange = 5000
+    Act_RadarDetection = 5000
+    Act_AutoMarkMissiles = true
+
+The three buttons show 1250, 2500 and 5000 metres. Detection replaces the working
+scanner's nominal range for radar contacts and R's marked missile priority.
+Interference at both ends still applies. Zoom only changes what fits on the display.
+A separate scan keeps these contacts out of the ordinary target list. Cargo scans,
+NPC sensors and the 150% wireframe limit are unchanged.
+
+    Act_RadarRange = default
+    Act_RadarDetection = default
+    Act_AutoMarkMissiles = false
+
+Scale, detection and zones are independent. Repeat the label to update its radii.
+Save files store the two distances and label rules. Each heartbeat resolves live label
+members in the player's system. Closing the mission releases its overrides.
+For M06 the suggested trigger names are init_PATROL_CHECKING and STEALTH_MISSION_OFF.
+
+Run python -B tools/radar/range_icons.py to build three independent 3DBs under
+D:\work\Freelancer-Decomp\out\radar\sphere\DATA\INTERFACE\HUD. The three
+32-bit TGA masks and an offline preview are under D:\work\Freelancer-Decomp\out\radar\sphere\icons.
+The generator loads Vibrocentric Regular from the local Windows fonts directory.
+Use --font to supply the TTF from another location. Only the texture goes into
+the game. The standalone preview_sphere.cpp draws both projections at 1366x768
+using those masks, the radar button positions and the right panel edge at x=916.
+For custom drawings use --texture-dir with a separate directory containing
+HUD_radar_range1_icon.tga, HUD_radar_range2_icon.tga and HUD_radar_range3_icon.tga.
+The neutral texture takes the selected or idle color from the button.
 
 Two projection buttons at the front left use Targeting's HUD_target_view1/2 meshes.
 Projection 1 keeps the existing oblique view. Projection 2 faces the screen as a
@@ -131,13 +193,15 @@ independent of max_contacts, scanner cache/detection/interference, show_solars a
 radar_hidden. Dying objects are skipped. Regular symbols are suppressed for flagged
 solars; targetability and other HUD contact lists are unchanged.
 
-Geometry is clipped segment by segment to the saucer's ellipse, including partially
-visible models. Nothing extends into the rectangular corners outside the dish.
+Each edge is clipped to a sphere of 150% of the displayed range around the player,
+then to the saucer's ellipse. A long edge can cross the sphere with both endpoints
+outside. Pitch and roll cannot bring a distant station into range. Sphere and
+Nomad Lair tunnel models listed in IsTunnelModel retain screen-only clipping,
+including their animated children. Asteroid passages use their own layer.
 Wire line opacity is 25% of the configured radar opacity (20% at opacity=0.8).
 In projection 2 the same clipping boundary becomes a circle.
-Displayed zoom remains the
-scale reference; raw scanner range (or 10 km without a scanner) is the fallback
-when normal detection is suppressed entirely. No short-range filter exists in v1.
+Displayed zoom sets the scale. Raw scanner range (or 10 km without a scanner)
+is the fallback when normal detection is suppressed entirely.
 The layer follows the radar's existing visibility/toggle state.
 
 Wire interfaces share decoded CPU geometry across instances. Live part transforms
@@ -162,7 +226,7 @@ wide viewports; runs the production ring/grid/contact emitters at three animatio
 phases and exports CSV previews. A hidden D3D9 draw/readback confirms the empty
 frame renders from the native Common.dll INI reader (825/833/845 lines by range).
 check_controls.py
-exercises production parent filtering, zoom handlers, limits, button placement and
+exercises production parent filtering, mode selection, button placement and
 the enabled-only cruise anchor. tools/targeting_hud/check_hud_feedback.py checks
 caption restoration across six flight modes and cruise position round-trips. This is not an
 in-game flight capture. tools/export_radar_ring.py validates original wire indices
@@ -181,7 +245,7 @@ Friendly planets use the neutral colour. Height stems stop at the surface.
 Other glyphs use a fixed readable size. Large symbols are clipped
 to the contact area; the scanner cache and interference rules still determine detection.
 test_symbols.cpp covers these mappings, zoom/radius scaling, clipping and bounded work.
-It also checks hollow missile circles, clipping and threat colors; it runs even
+It also checks torpedo bearings, missile circles, clipping and threat colors. It runs even
 without -HudIni. python tools/radar/check_missiles.py extracts the production
 collector and exercises live ownership/retargeting, missing owners, dead objects,
 scanner/zoom limits, a 600-missile scene, priority and bounded storage with stubs.

@@ -60,6 +60,7 @@
 #include "win3d_immediate.h"
 #include "win3d_render.h"           // Win3DApplyCamera (FUN_00422950)
 
+#include "common_archetype.h"
 #include "common_cequip.h"
 #include "common_cobject.h"
 #include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
@@ -773,6 +774,25 @@ bool HudTarget::TargetingIsHostileShip() const
         GetAttitudeClass(static_cast<IObjRW*>(GetPlayerObjRW()), target) == -1;
 }
 
+bool HudTarget::TargetingBlinkEnabled() const
+{
+    CObject* const object = GetViewCObject();
+    if (!object || (!IsClass(object, CObject::ClassShip) && !IsClass(object, CObject::ClassSolar)))
+        return false;
+    auto const* arch = static_cast<Archetype::EqObj const*>(object->get_archetype());
+    if (!arch) return false;
+    if (arch->bTargetingBlinkSet || IsClass(object, CObject::ClassSolar))
+        return arch->bTargetingBlink;
+
+    // Ships advertise the same live vulnerable parts that can still be targeted.
+    auto& groups = static_cast<CEqObj*>(object)->ArchGroups;
+    CArchGrpTraverser walk;
+    for (CArchGroup* group = groups.Traverse(walk); group; group = groups.Traverse(walk))
+        if (group->Arch && group->Arch->bVulnerable && group->State == 1 && group->HitPts > 0)
+            return true;
+    return false;
+}
+
 bool HudTarget::TargetingShowsAutoselect() const
 {
     IObjRW* const target = WatchedObjRw(ViewObject);
@@ -819,17 +839,19 @@ void HudTarget::UpdateTargetingHover(FVector const& center, float halfWidth, flo
 
 void HudTarget::UpdateViewControls()
 {
+    // HudTargetOpen already shows the list icon on the minimized toolbar.
+    bool const showListSwitch = bExpanded && !ButtonMover::IsActive() && !ButtonScaler::IsActive();
+    HudShowPanelButton(ContactListButton, showListSwitch);
     if (!TargetingOwnsContent(this)) HudTargetBase::Update();
     else
     {
         // The detached panel updates the hover using its own viewport.
-        ContactListButton->SetProperty(1, 1, 0);
         Win3D::Update();
         ButtonMover::Update();
     }
 }
 
-void HudTargetBase::FitDetachedView(bool fitGeometry)
+void HudTargetBase::FitDetachedView(bool fitGeometry, float halfFovX)
 {
     // Use the whole rectangle above the toolbar, without the retail 1/8 inset.
     FVector const topLeft = {HitCenter.X - HitHalfWidth, HitCenter.Y + HitHalfHeight, HitCenter.Z};
@@ -847,14 +869,13 @@ void HudTargetBase::FitDetachedView(bool fitGeometry)
         return;
     }
 
-    IObjRW* const view = WatchedObjRw(ViewObject);
-    auto const& object = *reinterpret_cast<FTransform const*>(&view->get_transform());
+    auto const& object = ViewModelTransform();
     auto const& camera = *reinterpret_cast<FMatrix const*>(ViewCamera.World);
     CObject* const cobject = GetViewCObject();
     bool const sphere = cobject && IsClass(cobject, 3) &&
         (static_cast<CSimple*>(cobject)->TypeBits & 7u) != 0;
     if (sphere) SpaceCameraSetFovY(&ViewCamera, 45.0f);
-    else SpaceCameraSetHalfFovX(&ViewCamera, 35.0f);
+    else SpaceCameraSetHalfFovX(&ViewCamera, halfFovX);
     double const scaleX = std::fabs(ViewCamera.XScale) / (ViewCamera.HalfWidth - 2.0);
     double const scaleY = std::fabs(ViewCamera.YScale) / (ViewCamera.HalfHeight - 2.0);
     double centerX = 0.0, centerY = 0.0, distance = 0.0;
@@ -1381,7 +1402,6 @@ void HudTarget::Draw()
 {
     CargoActions::Refresh(this);
     TargetingUpdateHostButtons(this);
-    if (TargetingOwnsContent(this)) ContactListButton->SetProperty(1, 1, 0);
     // FUN_004e1bb0.
     if (IsSpaceInitInProgress())
     {
@@ -1590,14 +1610,13 @@ void HudTarget::Update()
             Flags |= 3;
             SetFlagBits(ViewPanel);
             SetFlagBits(CloseButton);
-            if (!TargetingOwnsContent(this)) SetFlagBits(ContactListButton);
+            SetFlagBits(ContactListButton);
             SetFlagBits(NextEnemyButton);
             SetFlagBits(TargetButton);
             FormationButton->SetProperty(1, bFormationAvailable == 0 ? 1 : 0, 0);
             LabelRefreshTimer = kOne;
         }
         ShownMode = Mode;
-        ContactListButton->SetProperty(1, 1, 0);
         Win3D::Update();
         ButtonMover::Update();
         ButtonScaler::Update();
@@ -1749,7 +1768,7 @@ void HudTarget::OnScaleFinished()
         }
 
         LabelRefreshTimer = kOne;
-        if (!TargetingOwnsContent(this)) SetFlagBits(ContactListButton);
+        SetFlagBits(ContactListButton);
         SetFlagBits(TargetButton);
         SetFlagBits(NextEnemyButton);
 #ifdef FREELANCER_HUD_TARGET_VIEW

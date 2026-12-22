@@ -143,7 +143,13 @@ public:
         else if(routeService && !service && !animating)host->CommButton->SetProperty(1,1,0);
         bool show=visible && service && openedTarget==target && !host->ButtonScaler::IsActive();
         SetProperty(1,!show,0);
-        float x=host->CommButton->Offset[0]+.04f,y=host->CommButton->Offset[1]+.052f;
+        // The minimized toolbar puts Hail farther left, including during the slide.
+        // Allow for the quota captions, which extend .005 beyond the buttons.
+        constexpr float quotaInset=.12f;
+        float x=host->CommButton->Offset[0]+.04f;
+        if (!host->bExpanded || host->ButtonMover::IsActive())
+            x=(std::max)(x,-.495f+quotaInset);
+        float y=host->CommButton->Offset[1]+.052f;
         bool ready=p.serviceResult==ServiceResult::Ready;
         for (unsigned i=0;i<2;++i) {
             auto* button=static_cast<Button*>(FindChild(Actions[i].name));
@@ -172,7 +178,7 @@ public:
             bool display=routeService ? quota && !i : (i?p.demandRemaining[i-1]!=0:p.unloadRemaining!=0);
             label->SetProperty(1,!show || !display,0);
             if(!show || !display)continue;
-            label->SetOffset(x-.12f,y+.008f,0);
+            label->SetOffset(x-quotaInset,y+.008f,0);
             y+=.022f;
             wchar_t format[160]{},text[256]{};
             if(routeService) {

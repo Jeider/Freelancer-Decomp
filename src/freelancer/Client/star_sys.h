@@ -111,6 +111,7 @@ unsigned char const* StarSysAmbientColor();
 // FUN_005545a0 -- enter the system: bind DAT_00679954, PhySys, the system INI and the preload
 // lists.
 void StarSysEnter(unsigned SystemId);
+void StarSysPrepareDestination(unsigned SystemId);
 
 // FUN_00554eb0 -- per-frame tick.
 void StarSysUpdate(float Dt);

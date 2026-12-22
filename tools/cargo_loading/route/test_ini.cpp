@@ -9,7 +9,14 @@ int main(int argc,char** argv) {
     assert(definition.open(argv[1],false));
     CargoRoute::Config config;
     assert(config.read(definition));
-    assert(config.route.capacity==8 && config.route.lots.size()==7 && config.ports.size()==5);
+    assert(config.route.capacity==8 && config.route.lots.size()==8 && config.ports.size()==5);
+    auto const& stages=config.route.stages;
+    assert(stages.size()==6);
+    assert(stages[3].terminal=="matilda" && stages[3].operation==CargoRoute::Operation::Deliver);
+    assert(stages[4].terminal=="matilda" && stages[4].operation==CargoRoute::Operation::Pickup);
+    auto const* miner=config.port("matilda");
+    assert(miner && miner->hardpoint=="HpDockMountB");
+    assert(miner->terminalSlots.empty() && miner->sourceHardpoints.size()==8);
     assert(config.ports.front().voiceName=="gcs_refer_base_rh_biz_01_base-");
     assert(config.ports.front().intakeHint==239450);
     CargoRoute::State original;

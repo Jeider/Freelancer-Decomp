@@ -458,12 +458,9 @@ void ImageSetWidescreenAlign(int Side)
 }
 #endif
 
-void Image::Draw()
+static void DrawImage(IBigImage2* BigImage, RECT const* Source, RECT const& Dest)
 {
     // FUN_00565a10.
-    if (BigImage == nullptr)
-        return;
-
     Win3DSetOrtho2D(); // FUN_004225e0
 
     // 0x00565a40..0x00565bee: D3DRS_CULLMODE none, ZFUNC always, ZWRITEENABLE off, ZENABLE
@@ -485,7 +482,51 @@ void Image::Draw()
     for (FTextureStageSetting const* Setting = kImageStage1; Setting->Type != 0; ++Setting)
         Pipeline->SetTextureStageState(1, Setting->Type, Setting->Value);
 
-    // 0x00565c4b..0x00565ca9: alpha 1, colour {1, 1, 1}, then Draw(null, {0, height, width, 0}).
+    // 0x00565c4b..0x00565ca9: alpha 1, colour {1, 1, 1}, then draw the image.
+    float const Color[3] = {1.0f, 1.0f, 1.0f};
+    BigImage->SetAlpha(1.0f); // +0x18
+    BigImage->SetColor(Color); // +0x1c
+    BigImage->Draw(Source, &Dest); // +0x10
+    // 0x00565cac..0x00565d74: the seven savers restore in reverse order on scope exit.
+}
+
+void Image::DrawStartupScreen()
+{
+    LONG const Width = static_cast<LONG>(G_RenderSurfaceWidth);
+    LONG const Height = static_cast<LONG>(G_RenderSurfaceHeight);
+    if (!BigImage || Width <= 0 || Height <= 0)
+        return;
+
+    unsigned long ImageWidth = 0;
+    unsigned long ImageHeight = 0;
+    BigImage->GetSize(&ImageWidth, &ImageHeight);
+    if (!ImageWidth || !ImageHeight)
+        return;
+
+    // Crop in source pixels before ximage splits the draw across texture tiles.
+    // The destination keeps the vertical flip used by both TGA and BMP.
+    RECT Source = {0, 0, static_cast<LONG>(ImageWidth), static_cast<LONG>(ImageHeight)};
+    if (int64_t(ImageWidth) * Height > int64_t(ImageHeight) * Width)
+    {
+        LONG const VisibleWidth = MulDiv(Source.bottom, Width, Height);
+        Source.left = (Source.right - VisibleWidth) / 2;
+        Source.right = Source.left + VisibleWidth;
+    }
+    else
+    {
+        LONG const VisibleHeight = MulDiv(Source.right, Height, Width);
+        Source.top = (Source.bottom - VisibleHeight) / 2;
+        Source.bottom = Source.top + VisibleHeight;
+    }
+    RECT const Dest = {0, Height, Width, 0};
+    DrawImage(BigImage, &Source, Dest);
+}
+
+void Image::Draw()
+{
+    if (BigImage == nullptr)
+        return;
+
     RECT Dest;
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: the 4:3 picture keeps its own aspect instead of stretching -- centred,
@@ -507,11 +548,7 @@ void Image::Draw()
     Dest.right = static_cast<LONG>(G_RenderSurfaceWidth); // DAT_00610850
     Dest.bottom = 0;
 #endif
-    float const Color[3] = {1.0f, 1.0f, 1.0f};
-    BigImage->SetAlpha(1.0f); // +0x18
-    BigImage->SetColor(Color); // +0x1c
-    BigImage->Draw(nullptr, &Dest); // +0x10
-    // 0x00565cac..0x00565d74: the seven savers restore in reverse order on scope exit.
+    DrawImage(BigImage, nullptr, Dest);
 }
 
 Image* CreateImage()

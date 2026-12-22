@@ -26,6 +26,10 @@ int main()
     Require(Output[1].Along==Output[4].Along && Output[0].Phase==Output[4].Phase,"segment seams share flow and seed");
     float FirstPhase=Output[0].Phase;CodeBeamFlow::Fill(Input,Output,5,Transform,54321);
     Require(FirstPhase!=Output[0].Phase,"different projectiles do not pulse in lockstep");
+    Require(CodeBeamFlow::AnimationPhase(20.0)==0 &&
+            CodeBeamFlow::AnimationPhase(1000000.125)==CodeBeamFlow::AnimationPhase(.125),
+            "wrap simulation time before narrowing to float");
+    Require(std::fabs(CodeBeamFlow::AnimationPhase(1.0)-.8f)<.00001f,"original beam animation speed");
     HWND Window=CreateWindowA("STATIC","beam GPU check",WS_POPUP,0,0,64,64,0,0,GetModuleHandle(0),0);
     auto* Api=Direct3DCreate9(D3D_SDK_VERSION);Require(Api!=nullptr,"D3D9");
     D3DPRESENT_PARAMETERS PP={};PP.Windowed=1;PP.SwapEffect=D3DSWAPEFFECT_DISCARD;
@@ -140,12 +144,14 @@ int main()
         std::vector<DWORD> FirstFrame;
         IDirect3DSurface9* PreviewRead=nullptr;
         Check(D->CreateOffscreenPlainSurface(1024,600,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&PreviewRead,0));
-        for(int Frame=0;Frame<48;++Frame)
+        // Two draws at one simulation instant, then normal 50 ms simulation steps.
+        for(int Frame=-1;Frame<48;++Frame)
         {
         Check(D->Clear(0,0,D3DCLEAR_TARGET,0xff080c16,1,0));Check(D->BeginScene());
         D->SetVertexShader(VS);D->SetPixelShader(PS);D->SetFVF(BeamFvf);D->SetTexture(0,GameAtlas);
         D->SetVertexShaderConstantF(0,(float*)&Identity,4);D->SetVertexShaderConstantF(4,(float*)&Identity,4);
-        C[0]=Frame*.04f;C[2]=.045f;C[7]=0;
+        const double Seconds=1000000.125+(Frame>0 ? Frame*.05 : 0.0);
+        C[0]=CodeBeamFlow::AnimationPhase(Seconds);C[2]=.045f;C[7]=0;
         for(int Col=0;Col<2;++Col)for(int Row=0;Row<3;++Row)
         {
             C[1]=float(Col);D->SetPixelShaderConstantF(0,C,2);
@@ -180,14 +186,21 @@ int main()
         }
         Check(D->EndScene());
         char Filename[128];sprintf(Filename,"src/obj/code_beam/flow_%02d.png",Frame);
-        Check(D3DXSaveSurfaceToFileA(Filename,D3DXIFF_PNG,Preview,0,0));
+        if(Frame>=0)Check(D3DXSaveSurfaceToFileA(Filename,D3DXIFF_PNG,Preview,0,0));
         if(Frame==0)Check(D3DXSaveSurfaceToFileA("src/obj/code_beam/comparison.png",D3DXIFF_PNG,Preview,0,0));
-        if(Frame==0 || Frame==17)
+        if(Frame<=0 || Frame==17)
         {
             Check(D->GetRenderTargetData(Preview,PreviewRead));D3DLOCKED_RECT Lock;
             Check(PreviewRead->LockRect(&Lock,0,D3DLOCK_READONLY));
-            if(Frame==0){FirstFrame.resize(1024*600);for(int Y=0;Y<600;++Y)
+            if(Frame<0){FirstFrame.resize(1024*600);for(int Y=0;Y<600;++Y)
                 memcpy(FirstFrame.data()+Y*1024,(char*)Lock.pBits+Y*Lock.Pitch,1024*4);}
+            else if(Frame==0)
+            {
+                for(int Y=0;Y<600;++Y)
+                    Require(!memcmp(FirstFrame.data()+Y*1024,(char*)Lock.pBits+Y*Lock.Pitch,1024*4),
+                            "paused beam frame unchanged");
+                puts("PASS: paused head and trail match pixel for pixel");
+            }
             else
             {
                 unsigned HeadChanges=0,TailChanges=0,NativeChanges=0;

@@ -20,6 +20,10 @@ struct FNNObjectiveType5:FMissionObjective {
     unsigned SystemId=0;
     FmtStr::NavMarker Marker;
 };
+struct FNNObjectiveNavMarker:FMissionObjective {
+    FmtStr::NavMarker Marker;
+    bool BuildDescription();
+};
 struct FMissionObjectiveList {
     std::list<FMissionObjective*> Objectives;
     void EraseRange(decltype(Objectives)::iterator first,decltype(Objectives)::iterator last) {

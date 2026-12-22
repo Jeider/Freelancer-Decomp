@@ -64,6 +64,8 @@ void ExitDoorButton::Activate()
     // FUN_0044d330. 0x0044d333..0x0044d338: only from idle.
     if (State != 0)
         return;
+    if (Mode == 1 && !CheckTractorAndCloakForLaunch())
+        return;
     // 0x0044d33a..0x0044d341: +0x0c = 1, +0x14 = 0.
     State = 1;
     Elapsed = 0.0f;

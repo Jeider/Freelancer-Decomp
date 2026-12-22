@@ -1804,8 +1804,20 @@ bool DockBehavior::CheckCanProceed()
     }
 
     // The range test (LAB_062c4569 and 062c4710-062c4746).
-    IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
     float const Range = static_cast<float>(DockingRequestRange(*this) * 1.05);
+    if ((StateFlags32c & 0x80) != 0 && !Sys->SelfTarget.Iface->is_player())
+    {
+        // Goto stops at the selected lane hardpoint. Measuring from the ring's
+        // central support here can send a stationary ship back to Goto forever.
+        NavHelperRefreshLeadPoint();
+        Vector const& Pos = Sys->SelfTarget.CachedPos;
+        double const Dx = Pos.x - DestPoint3cc.x;
+        double const Dy = Pos.y - DestPoint3cc.y;
+        double const Dz = Pos.z - DestPoint3cc.z;
+        return Dx * Dx + Dy * Dy + Dz * Dz <= static_cast<double>(Range) * Range;
+    }
+
+    IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
     return IsWithinInterceptRangeOfIface(&Sys->SelfTarget, Watched, Range);
 }
 

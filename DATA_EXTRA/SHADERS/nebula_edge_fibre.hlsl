@@ -88,15 +88,18 @@ float EdgeCrests(sampler3D Field, float3 Origin, float3 Ray, float Start, float 
     return Shade / (0.022 + Weight);
 }
 
-// Bright threads in the gas surrounding the darker banks.
-float EdgeFilaments(float4 Base, float3 Warp, float DetailFade, float StepWidth, float Sharpness)
+// x is the light on the two narrow ridges. y follows the wider fold that
+// contains them, including the dark space between the ridges.
+float2 EdgeFilaments(float4 Base, float3 Warp, float DetailFade, float StepWidth, float Sharpness)
 {
     float Scale = rcp(1.0 + 48.0 * StepWidth);
     float Fold = abs(Warp.x + 0.075 * (Base.a - 0.5) - 0.021);
     float Width = (90.0 * Scale) * (0.77 + Sharpness * Scale);
     float2 Thread = saturate(1.0 - abs(Fold - float2(0.026, 0.059)) * Width);
     float Gap = saturate(1.95 - 2.6 * Base.r);
-    return dot(Thread * Thread, float2(1.75, 1.17)) * Scale * Gap * DetailFade;
+    float Light = dot(Thread * Thread, float2(1.75, 1.17)) * Scale * Gap;
+    float Opening = (1.0 - smoothstep(0.074, 0.15, Fold)) * saturate(5.0 * (0.90 - Base.r));
+    return float2(Light, Opening) * DetailFade;
 }
 
 #include "nebula_volume.hlsl"

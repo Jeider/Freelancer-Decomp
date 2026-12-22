@@ -4,6 +4,7 @@
 #include "wincontrol_base.h"
 #include "radar_motion.h"
 #include "radar_deployment.h"
+#include "mission_radar.h"
 
 class HUD_Radar final : public HUDItem, public WinControl
 {
@@ -34,7 +35,8 @@ private:
     unsigned autoMode = 0, autoRevision = ~0u;
     float autoPoll = 0;
     void UpdateAutoVisibility(float dt);
-    WinControl* zoomButtons[2] = {};
+    MissionRadar::View missionRadar;
+    WinControl* rangeButtons[3] = {};
     WinControl* projectionButtons[2] = {};
     WinControl* toggleButton = nullptr;
     WinControl* background = nullptr;

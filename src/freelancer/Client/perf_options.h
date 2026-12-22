@@ -65,15 +65,15 @@ void ApplyChangedPerfOptions();
 bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display);
 void SavePerfOptions(char const* FileName);
 
-// The first-run seed FUN_004a9380 is NnPreferences::SeedGraphicsDefaults (nn_preferences.h):
-// optlist walk on a bare NN_Preferences, this probe, then FUN_004b0370's row cascade.
+// The port uses G_Options initial values for the first run. The retail
+// hardware probe is retained for reference.
 // FUN_004a92a0 -- the machine's graphics score in {0.25, 0.5, 0.6, 0.75, 1.0}.
 float ProbeMachineGraphicsLevel();
 
 bool GetSkipMachineWarnings();
 void SetSkipMachineWarnings(bool bSkip);
 
-// FUN_005b3860 (DAT_00615c6c) — the mixer's voice budget, default 32.
+// FUN_005b3860 (DAT_00615c6c) — 32 before settings load, 100 on a new profile.
 int GetMaxSubmittedSounds();
 
 // Simple globals the option callbacks write; kept here until their consumers are ported.

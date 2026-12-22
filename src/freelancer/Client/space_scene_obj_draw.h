@@ -85,9 +85,8 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2);
 
 // FUN_00537c30 — rebuild DAT_00678980 light XZ quadtree from gamelit list.
 void LightGridRebuild();
-// FUN_005382f0 (cdecl, callers the space teardown 0054afc5 and StarSysLeave 00554bbd): the grid
-// root emptied with HalfSize = DAT_006789a0 / 2 (the extent is left as is) and both node pools
-// rethreaded as free lists.
+// FUN_005382f0. Retire pending grid work and clear the game-list mapping
+// at space teardown (0054afc5) and StarSysLeave (00554bbd).
 void LightGridReset();
 
 // FUN_00537f40 — nearby light collect from the XZ light grid (max 4 typical).

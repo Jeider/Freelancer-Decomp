@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory(dir=out) as folder:
     code += function(volume, 'float Clamp(float V, float Lo, float Hi)')
     code += section('    unsigned int Hash(unsigned int X)', '    void CoverageRemap(')
     code += section('    bool LoadBadlandsField(', '    bool QueryCaps(')
+    code += function(volume, 'void NebulaVolume::PrepareApproach()')
     code += function(volume, 'std::future<NebulaVolume::FNoiseData> NebulaVolume::PrepareSystem()')
     code += function(volume, 'void NebulaVolume::FinishSystemPreparation(')
     (temp / 'preload.inl').write_text(code, encoding='utf-8')

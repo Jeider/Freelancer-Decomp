@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASF HQ · Портал</title>
+<style>
+* { box-sizing:border-box }
+body { background:#060c17; color:#d5e6ff; font:16px/1.5 "Segoe UI",sans-serif; margin:0 }
+main { margin:auto; max-width:1512px; padding:24px clamp(14px,3vw,36px) }
+header,nav,figcaption { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+h1 { margin:0 auto 0 0; font-size:clamp(22px,3vw,32px); font-weight:550 }
+small { font:13px Consolas,monospace; color:#88c2ff }
+nav { margin:12px 0 }
+a { text-decoration:none; color:inherit }
+nav a { padding:6px 12px; border:1px solid #263d5e; background:#0c192c; border-radius:6px }
+nav a[href$=".mp4"]::before { content:"▶ "; font-size:12px }
+nav a[data-old] { color:#b3bde5; border-style:dashed }
+nav a:hover { border-color:#57b1ff }
+nav a[aria-current] { background:#abd9ff; color:#031024 }
+figure { margin:0 }
+img, video { display:block; width:100%; height:auto; max-height:70vh; object-fit:contain; background:#030710 }
+[hidden] { display:none }
+figcaption { margin-top:12px; justify-content:space-between }
+p { color:#91a7bf; font-size:14px; max-width:92ch }
+</style>
+<main>
+<header><h1>ASF HQ · Портал</h1><small>RP9 &nbsp; / &nbsp; 1440 × 900 &nbsp; / &nbsp; 60 FPS</small></header>
+<nav aria-label="Видео">
+  <a href="currents.mp4" data-info="Подлёт к станции с 24,2 км до 6,6 км сквозь течения туманности и плазму стенки">Течения ASF HQ · 16 с</a>
+  <a href="crossing.mp4" data-info="Камера проходит сквозь плазму к станции и возвращается обратно. Расстояние до центра меняется от 11,87 до 7,43 км">Вход и выход · 12 с</a>
+  <a href="assault.mp4" data-info="Камера облетает строй в момент появления кораблей. Три линкора и четыре эсминца на позициях из миссии 12">Штурм · 10 с</a>
+  <a href="orbit.mp4" data-info="Первые 7 с движется только камера. Затем она останавливается и на 5 с включается течение среды">Проверка ракурса · 12 с</a>
+  <a href="outbound.mp4" data-info="Отлёт от 4,6 до 34,6 км к воротам. Облака между камерой и стенкой постепенно закрывают аномалию">Отлёт · 20 с</a>
+  <a href="hull.mp4" data-info="Истребитель внутри полости. Камера и корабль неподвижны, движется среда">Свет на корпусе · 10 с</a>
+  <a href="entry.mp4" data-info="От 12,7 до 1,5 км от центра. Пролёт сквозь стенку толщиной 2,4 км к станции">Влёт · 20 с</a>
+  <a href="core.mp4" data-info="Неподвижная камера у портала. Скорость плазмы удвоена">Ядро · 12 с</a>
+  <a href="liquid.mp4" data-info="Камера проходит сквозь мембрану и останавливается внутри щита">Внутрь щита · 15 с</a>
+  <a href="station.mp4" data-info="5 секунд с неподвижной камерой, затем облёт станции">Облёт · 20 с</a>
+  <a href="envelope.mp4" data-info="Объёмная стенка изнутри. Неподвижная камера">Контур · 12 с</a>
+  <a href="funnels.mp4" data-info="Потоки с двух полюсов. Неподвижная камера">Воронки · 12 с</a>
+</nav>
+<nav aria-label="Миссия 12">
+  <a href="late_fog.png" data-info="8,9 км. Старый отбор частиц по туману отсекает эффекты на точках станции">Проверка тумана</a>
+  <a href="late_wall.png" data-info="Та же камера и время. Виден свет ядра, за поглощение отвечает плазма стенки">Ядро на 8,9 км</a>
+  <a href="assault.png" data-info="Вид на строй с позиции игрока в начале штурма">От игрока</a>
+  <a href="assault_front.png" data-info="Вид со стороны станции. За кормой крайних линкоров остаётся больше километра до стенки">От станции</a>
+</nav>
+<nav aria-label="Над станцией">
+  <a href="orbit.png" data-info="Корабль над панелями станции. Время остановлено">Первый ракурс</a>
+  <a href="deck.png" data-info="Положение корабля и фаза течения сохранены">Над станцией</a>
+  <a href="deck_side.png" data-info="Последний ракурс с той же фазой течения">Вид сбоку</a>
+  <a href="deck_dry.png" data-info="Сравнение с видом над станцией без шейдера среды">Станция без среды</a>
+</nav>
+<nav aria-label="Корабль и дальний вид">
+  <a href="hull_dry.png" data-info="Тот же ракурс и момент, отдельный шейдер внутренней среды отключён">Без среды</a>
+  <a href="hull.png" data-info="Внутренняя среда, рассеяние и блики на корпусе">В среде</a>
+  <a href="hull_motion.png" data-info="Та же камера через полсекунды">Через 0,5 с</a>
+  <a href="outbound_11550.png" data-info="До внешней стенки 150 м">11,55 км</a>
+  <a href="outbound_12000.png" data-info="Облака перед внешней стенкой">12 км</a>
+  <a href="outbound_13600.png" data-info="На прежней границе исчезновения">13,6 км</a>
+  <a href="../crossing/outbound_16000.png" data-info="Прежняя туманность в том же ракурсе">Tau-4 · 16 км</a>
+  <a href="outbound_16000.png" data-info="Новый профиль с закрученными течениями">ASF HQ · 16 км</a>
+  <a href="outbound_22000.png" data-info="Центр уже за дальней плоскостью объектов">22 км</a>
+  <a href="gate.png" data-info="Взгляд на аномалию с позиции ворот в сторону Сириуса">Ворота · 31 км</a>
+  <a href="outbound_33899.png" data-info="За метр до предела расчёта облаков">33,899 км</a>
+  <a href="outbound_33901.png" data-info="На метр дальше предела. Весь луч занят туманностью">33,901 км</a>
+  <a href="outbound_42000.png" data-info="Щит полностью закрыт туманностью">42 км</a>
+  <a href="outbound_65000.png" data-info="Виден только объём туманности">65 км</a>
+  <a href="outbound_95000.png" data-info="У границы видимости системы">95 км</a>
+</nav>
+<nav aria-label="Расстояние до центра при влёте">
+  <a href="entry_12700.png" data-info="Снаружи. Внешняя поверхность занимает весь кадр">12,7 км</a>
+  <a href="entry_11400.png" data-info="Внешняя граница стенки">11,4 км</a>
+  <a href="entry_11000.png" data-info="Камера прошла 400 м в толще стенки">11 км</a>
+  <a href="entry_10200.png" data-info="Середина стенки">10,2 км</a>
+  <a href="entry_10000.png" data-info="До внутреннего края 1 км">10 км</a>
+  <a href="entry_9750.png" data-info="До внутреннего края 750 м">9,75 км</a>
+  <a href="entry_9500.png" data-info="До внутреннего края 500 м">9,5 км</a>
+  <a href="entry_9250.png" data-info="До внутреннего края 250 м">9,25 км</a>
+  <a href="entry_9000.png" data-info="Выход из стенки. Здесь начинается бой в миссии 12">9 км</a>
+  <a href="entry_8500.png" data-info="Полкилометра внутри полости">8,5 км</a>
+  <a href="entry_8000.png" data-info="Километр до стенки за камерой">8 км</a>
+  <a href="entry_7500.png" data-info="Радиус появления центрального линкора">7,5 км</a>
+  <a href="entry_4000.png" data-info="Станция на фоне противоположной стенки">4 км</a>
+</nav>
+<nav aria-label="Виды и отдельные слои">
+  <a href="compare.png" data-old data-info="Слева направо — лучи, мягкий ореол и выбранное яркое ядро. Один ракурс, одна фаза">Сравнить три варианта</a>
+  <a href="convergence.png" data-old data-info="Струи и лучи сходятся на HpRoot, блик отключён">Без блика</a>
+  <a href="diffuse.png" data-old data-info="Струи, лучи и рассеянный свет без яркой сердцевины">Мягкое свечение</a>
+  <a href="core.png" data-info="Лучи, яркая сердцевина, подвижная корона и блик на HpRoot">Мини-солнце</a>
+  <a href="membrane.png" data-old data-info="Только мембрана, захват фона отключён">Без жидкости</a>
+  <a href="liquid.png" data-info="Преломление и поглощение за мембраной">С жидкостью</a>
+  <a href="boundary.png" data-info="Камера у границы объёма">Граница</a>
+  <a href="inside.png" data-info="Камера внутри щита">Изнутри</a>
+  <a href="station.png" data-info="Вся станция с расстояния 6,55 км">Станция</a>
+  <a href="axis.png" data-info="Проход струи через кольца станции">Кольца</a>
+  <a href="approach.png" data-info="Между фермами, около 89 м до поверхности щита">Подлёт</a>
+  <a href="envelope.png" data-info="Объёмная стенка изнутри · order_field · energy_wall.hlsl">Стенка</a>
+  <a href="funnels.png" data-info="Оба потока · orderbase_flamer · cloud_funnel.hlsl">Воронки</a>
+  <a href="shield.png" data-info="HpRoot · жидкость, мембрана и источник без лучей">Щит</a>
+  <a href="rays.png" data-info="HpRoot · orderbase_out · light_rays.hlsl">Лучи</a>
+  <a href="jet_up.png" data-info="HpOrderFX01 · orderbase_flamer · cloud_funnel.hlsl">Поток 01</a>
+  <a href="jet_down.png" data-info="HpOrderFX02 · orderbase_flamer · cloud_funnel.hlsl">Поток 02</a>
+  <a href="volume/m13_asf_hq_nebula_8000.png" data-info="Облака отдельно, взгляд к центру с 8 км. Без станции и оболочки">ASF HQ · 8 км</a>
+  <a href="volume/m13_asf_hq_nebula_12000.png" data-info="Облака снаружи зоны исключения. Локальная палитра ASF HQ">ASF HQ · 12 км</a>
+  <a href="volume/m8_asf_hq_nebula_8640.png" data-info="Проба облаков в миссии 8 на расстоянии 8,64 км от центра зоны">Миссия 8 · 8,64 км</a>
+</nav>
+<figure>
+  <video hidden muted loop controls playsinline width="1440" height="900"></video>
+  <a id="full" href="station.png"><img alt="Станция ASF HQ" src="station.png" width="1440" height="900"></a>
+  <figcaption><span aria-live="polite"></span><small>← → &nbsp; Переключить &nbsp; · &nbsp; <a id="original" href="station.png">Открыть файл ↗</a></small></figcaption>
+</figure>
+<p>Автономный рендер на геометрии станции и кораблей. Освещение и материалы упрощены.
+В сцене штурма корабли неподвижны, показаны корпуса без навесного оборудования.
+В каждом кадре заново рассчитывается объём туманности ASF HQ.
+Плазма между камерой и станцией перекрывает корпус, оба потока и ядро.
+В роликах нет астероидов и игровой постобработки.</p>
+</main>
+<script>
+const links = [...document.querySelectorAll('nav a')];
+const frame = document.querySelector('img');
+const video = document.querySelector('video');
+const full = document.getElementById('full');
+let current = 0;
+function show(index) {
+    links[current].removeAttribute('aria-current');
+    current = (index + links.length) % links.length;
+    const link = links[current];
+    link.setAttribute('aria-current', 'true');
+    const movie = link.href.endsWith('.mp4');
+    video.pause();
+    video.hidden = !movie;
+    full.hidden = movie;
+    document.getElementById('original').href = link.href;
+    if (movie) {
+        video.src = link.href;
+        const posters = {'currents.mp4':'outbound_16000.png', 'crossing.mp4':'entry_9500.png', 'entry.mp4':'entry_8000.png', 'outbound.mp4':'outbound_12000.png'};
+        video.poster = posters[link.getAttribute('href')] || link.href.replace('.mp4', '.png');
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
+    } else {
+        full.href = frame.src = link.href;
+    }
+    frame.alt = document.querySelector('figcaption span').textContent = link.dataset.info;
+}
+links.forEach((link, index) => link.onclick = event => {
+    if (event.ctrlKey || event.shiftKey || event.metaKey) return;
+    event.preventDefault();
+    show(index);
+});
+document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target === video) return;
+    if (event.key === 'ArrowLeft') show(current - 1);
+    if (event.key === 'ArrowRight') show(current + 1);
+});
+show(links.findIndex(link => !link.hasAttribute('data-old')));
+</script>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ангары · проход корабля</title>
+<style>
+*{box-sizing:border-box}body{background:#101921;color:#e3edf4;font:15px/1.5 system-ui,sans-serif;margin:0 auto;padding:28px 3vw 60px;max-width:1520px}
+header,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}
+h1,h2{font-weight:600;letter-spacing:-.03em;margin:0}h1{font-size:clamp(24px,3vw,40px)}h2{font-size:23px;margin-top:24px}
+.eyebrow{font-size:12px;letter-spacing:.13em;color:#82dece}p{color:#aabfce;margin:10px 0 16px;max-width:98ch}
+a{color:#80d2fd;overflow-wrap:anywhere}button,select{font:inherit;color:inherit;background:#20313f;border:1px solid #405667;border-radius:6px;padding:8px;cursor:pointer}
+button:hover,select:hover{border-color:#82dece}#play{min-width:76px;background:#8ce4d0;color:#0f2623;font-weight:600}
+section{margin-top:16px;background:#16232e;border:1px solid #2c414e;padding:16px;border-radius:12px}
+#scene{flex:auto}canvas{display:block;width:100%;margin:16px 0;border-radius:8px}
+input{accent-color:#83dcca;flex:auto;min-width:140px}#time{font:19px monospace;min-width:90px}
+#status{margin-top:12px;color:#c5dbe7}#clips{font:13px/1.65 monospace;overflow-wrap:anywhere;color:#91acbd}
+.scroll{overflow:auto}table{border-collapse:collapse;min-width:100%;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;padding:8px;border-bottom:1px solid #304554}th{color:#91acbd;font-size:12px;font-weight:500}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover,.selected{background:#254251}.ok{color:#87e2cc}.warn{color:#ffd184}.hit{color:#ff947d}
+summary{cursor:pointer;margin:14px 0;color:#acdff9}.pill{padding:7px 12px;border:1px solid #45606e;border-radius:18px}
+</style>
+<header><div><div class="eyebrow">ИНТЕРЬЕРЫ БАЗ &nbsp; / &nbsp; 22.12.2026</div><h1>Проход через двери ангара</h1></div>
+<div class="line" id="counts"></div></header>
+<p>Выберите строку в таблице или переключите ангар и корабль. На схеме видны проекции створок и корпуса в двух ракурсах. Наложение силуэтов на экране само по себе не означает касания.</p>
+<section>
+<div class="line"><select id="scene" aria-label="Ангар и сцена"></select><select id="ship" aria-label="Корабль"></select><button id="near">Минимальный зазор</button></div>
+<canvas id="view" width="1600" height="500"></canvas>
+<div class="line"><button id="play">Пуск</button><input id="seek" aria-label="Время" type="range" min="0" value="0" step="1"><span id="time"></span><button id="zero">К началу THN</button></div>
+<div id="status"></div><div id="extra"></div><div id="clips"></div>
+<details><summary>Корабли с касаниями и малыми зазорами</summary><div id="risks"></div></details>
+</section>
+<h2>Расписание по ангарам</h2>
+<p>Все времена указаны в секундах от начала THN при штатной скорости 1×. Минус означает запуск до появления корабля. Окно прохода охватывает все 37 корпусов в позе ангара. Для высокой створки аванпоста учтён её поворот внутрь.</p>
+<div class="scroll"><table><thead><tr><th>Ангар</th><th>Сцена</th><th>Старт</th><th>Открыто</th><th>Проход</th><th>Запас</th><th>Удержание</th><th>Закрывать</th><th>Конец THN</th><th>Проём, м</th><th>Зазор, м</th><th>Касания</th></tr></thead><tbody id="grid"></tbody></table></div>
+<h2>Как читать результаты</h2>
+<p>Дополнительное место рассчитано для условного запаса 10 см. В отдельной проверке ограничивающие поверхности сдвигались по указанной оси с шагом 1 см. Полностью открытый участок дополнительно проверен с шагом 1 мс. Это оценка требуемого пространства. Допустимый ход шарниров, потолок и место для убранных створок требуют отдельной проверки. Смещения в клипы не внесены.</p>
+<p>Плоскость прохода имеет толщину закрытых створок. Минимальный зазор рассчитан между треугольниками движущихся деталей и корпуса LOD0 с учётом HpMount и поворотов THN. Шаг 10 мс. Вблизи зазоров до 10 см есть повторный замер с шагом 1 мс в пределах ±0,2 с. Воспроизведение схемы прорежено до 25 кадров/с.</p>
+<p>Запас показывает, как долго проём полностью открыт до носа первого корпуса. Целевой запас по времени 0,25 с. Проём оценён по центральному прямоугольнику в габаритах закрытых створок, шаг сетки 2 см. Для откидных дверей это ограниченная оценка, точный проход определяют трёхмерные траектории. Статические стены, оборудование, эффекты и внешние доки в расчёт не входят.</p>
+<p>Нулевая дистанция означает контакт в автономной проверке. Для каждого такого корпуса повторён проход с полностью открытыми створками. Оранжевым отмечены зазоры меньше 10 см. Эти числа не гарантируют проходимость между отсчётами. Раскрытые крылья доступны отдельно для сравнения.</p>
+<p>«До смены» означает, что дверь остаётся открытой до удаления корабля из комнаты. Если закрытие началось в кадре и не успело завершиться, на следующем входе в комнату нужна конечная поза. Варианты станций используют отдельные рабочие модели выхода. Игра и DATA не изменены.</p>
+<div id="links"></div>
+<script>
+const data=/*DATA*/null;
+const offsets=/*OFFSETS*/[];
+const el=id=>document.getElementById(id), ctx=el('view').getContext('2d');
+const num=(n,d=2)=>n.toFixed(d).replace('.',','), kind=s=>s.mode==='land'?'Посадка':'Вылет';
+const deck=s=>s.deck.replace('_deck','').replaceAll('_',' '), dock=s=>s.results.filter(r=>r.state==='dock');
+const grade=r=>r.gap_m<.0001?'hit':r.gap_m<.1?'warn':'ok';
+const bad=s=>dock(s).filter(r=>grade(r)==='hit');
+const name=r=>r.ship+(r.state==='dock'?'':' · крылья раскрыты');
+const options=(id,rows)=>el(id).replaceChildren(...rows.map((n,i)=>new Option(n,i)));
+let s,ship,raf=0;
+el('counts').innerHTML=['12 ангаров','40 клипов',data.scenes.reduce((n,x)=>n+bad(x).length,0)+' касаний из 888'].map(v=>'<span class="pill">'+v+'</span>').join('');
+const order=data.scenes.sort((a,b)=>a.deck.localeCompare(b.deck)||b.mode.localeCompare(a.mode));
+options('scene',order.map(x=>deck(x)+'  /  '+kind(x)));
+order.forEach((x,i)=>{
+ const p=x.plan,tr=el('grid').insertRow(),tight=dock(x).sort((a,b)=>a.gap_m-b.gap_m)[0];
+ tr.onclick=()=>load(i);
+ const row=[deck(x),kind(x),num(p.start_s),num(p.ready_s),num(p.first_s)+' – '+num(p.last_s),num(p.lead_s),num(p.hold_s),
+ p.close_s===null||p.close_s>=p.scene_s?'До смены':num(p.close_s),num(p.scene_s),p.aperture_m.map(v=>num(v,1)).join(' × '),num(tight.gap_m,3),bad(x).length+' / 37'];
+ row.forEach(v=>tr.insertCell().textContent=v);
+ tr.cells[10].className=grade(tight);tr.cells[11].className=bad(x).length?'hit':'ok';
+});
+function pause(){cancelAnimationFrame(raf);raf=0;el('play').textContent='Пуск'}
+function load(i){
+ pause();s=order[i];el('scene').selectedIndex=i;
+ Array.from(el('grid').rows).forEach((row,n)=>row.className=n===i?'selected':'');
+ s.results.sort((a,b)=>a.state.localeCompare(b.state)||a.gap_m-b.gap_m||a.ship.localeCompare(b.ship));
+ options('ship',s.results.map(r=>name(r)+' · '+num(r.gap_m,3)+' м'));
+ el('seek').max=s.frames.length-1;
+ const extra=offsets.filter(o=>o.deck===s.deck&&o.mode===s.mode);
+ el('extra').textContent=extra.length?'Для зазора 10 см нужно дополнительное место у '+extra.map(o=>o.surface+' ('+o.direction+', '+num(o.offset_m)+' м)').join(' и '):'В позе ангара по отсчётам есть запас от 10 см.';
+ el('risks').replaceChildren();
+ for(const r of dock(s).filter(r=>grade(r)!=='ok')){
+  const btn=document.createElement('button');btn.textContent=name(r)+' · '+r.part+' · '+num(r.gap_m,3)+' м';
+  btn.className=grade(r);btn.onclick=()=>pick(s.results.indexOf(r));el('risks').append(btn,' ');
+ }
+ if(!el('risks').children.length)el('risks').textContent='Все расчётные зазоры в позе ангара больше 10 см.';
+ pick(0);
+}
+function pick(i){
+ pause();ship=s.results[i];el('ship').selectedIndex=i;
+ const p=s.plan,r=ship,check=data.checks.find(q=>q.deck===s.deck&&q.mode===s.mode&&q.ship===r.ship&&q.state===r.state);
+ const msg=r.gap_m<.0001?'Контакт при полном открытии':'Минимум '+num(r.gap_m,3)+' м';
+ el('status').innerHTML='<b class="'+grade(r)+'">'+msg+'</b> · '+r.part+' · '+num(r.nearest_s)+' с'+
+ (check?' · при шаге 1 мс получено '+num(check.gap_1ms,4)+' м на '+num(check.nearest_s,3)+' с':'')+'<br>Проход '+num(r.first_s)+' – '+num(r.last_s)+' с'+(r.ends_inside?' · хвост в проёме на последнем кадре':'')+
+ ' &nbsp; / &nbsp; Зона движения створок '+num(r.sweep_enter_s)+' – '+num(r.sweep_leave_s)+' с';
+ el('clips').textContent=s.script+'  ·  '+s.gate.opening.clip+' ('+num(s.gate.opening.duration_s)+' с)  /  '+s.gate.closing.clip+' ('+num(s.gate.closing.duration_s)+' с)  ·  комнат '+s.rooms;
+ jump(r.nearest_s);
+}
+function jump(t){
+ let i=s.frames.findIndex(row=>row[0]>=t);
+ if(i<0)i=s.frames.length-1;
+ if(i>0&&Math.abs(s.frames[i-1][0]-t)<Math.abs(s.frames[i][0]-t))i--;
+ el('seek').value=i;draw()
+}
+function draw(){
+ const row=s.frames[+el('seek').value],t=row[0],p=s.plan,axis=p.axis==='X'?0:2,cross=2-axis;
+ el('time').textContent=num(t)+' с';
+ ctx.fillStyle='#0c151d';ctx.fillRect(0,0,1600,500);ctx.font='20px system-ui';
+ const middle=(p.slab_m[0]+p.slab_m[1])/2;
+ function panel(left,plan){
+  ctx.save();ctx.beginPath();ctx.rect(left,0,796,500);ctx.clip();
+  const isLong=plan&&s.deck.includes('outpost')&&s.mode==='launch';
+  const scale=plan?(isLong?6.1:6.6):(s.deck.includes('station')?12:8.5);
+  const center=plan?(isLong?-42:middle*.62):0;
+  const x=v=>left+400+(v-center)*scale,y=v=>plan?263-v*scale:(s.deck.includes('station')?311:309)-v*scale;
+  ctx.strokeStyle='#1f303c';ctx.lineWidth=1;ctx.beginPath();
+  for(let k=-100;k<=100;k+=5){ctx.moveTo(x(k),0);ctx.lineTo(x(k),500);ctx.moveTo(left,y(k));ctx.lineTo(left+796,y(k))}ctx.stroke();
+  if(plan){
+   ctx.fillStyle='#f8bd6224';ctx.fillRect(x(p.slab_m[0]),0,(p.slab_m[1]-p.slab_m[0])*scale,500);
+   ctx.strokeStyle='#518797';ctx.setLineDash([6,6]);ctx.beginPath();
+   for(const f of s.frames)ctx.lineTo(x(f[10+axis]),y(f[10+cross]));ctx.stroke();ctx.setLineDash([]);
+  }
+  function mesh(arr,base,color,edge){
+   const u=base+3*(plan?axis:cross),v=base+3*(plan?cross:1);
+   const shiftX=row[base+9+(plan?axis:cross)],shiftY=row[base+9+(plan?cross:1)];
+   ctx.beginPath();
+   for(let i=0;i<arr.length;i++){
+    const a=arr[i],px=x(shiftX+row[u]*a[0]+row[u+1]*a[1]+row[u+2]*a[2]),py=y(shiftY+row[v]*a[0]+row[v+1]*a[1]+row[v+2]*a[2]);
+    if(i%3===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+    if(i%3===2)ctx.closePath();
+   }
+   ctx.fillStyle=color;ctx.strokeStyle=edge;ctx.lineWidth=1.1;ctx.fill();ctx.stroke();
+  }
+  if(t>=0||s.mode==='launch')mesh(data.bodies[ship.ship+'/'+ship.state],1,'#58c8cf55','#78e7e5a0');
+  s.panels.forEach((a,i)=>mesh(a,13+i*12,'#ffb96a66','#ffc488b0'));
+  ctx.fillStyle='#0c151dec';ctx.fillRect(left,0,796,46);
+  ctx.fillStyle='#a5c2d5';ctx.fillText(plan?'Вид сверху  ·  ось '+p.axis:'Со стороны проёма  ·  сетка 5 м',left+18,31);
+  ctx.restore();
+ }
+ panel(0,false);panel(804,true);
+ ctx.fillStyle='#0c151df5';ctx.fillRect(0,451,1600,49);
+ ctx.fillStyle='#83e6dd';ctx.fillText(name(ship),18,482);
+ ctx.fillStyle='#ffc488';ctx.fillText(t<p.ready_s?'Открытие':p.close_s===null||t<p.close_s?'Открыто':t<p.closed_s?'Закрытие':'Закрыто',825,482);
+}
+el('scene').onchange=e=>load(e.target.selectedIndex);
+el('ship').onchange=e=>pick(e.target.selectedIndex);
+el('near').onclick=()=>{pause();jump(ship.nearest_s)};
+el('zero').onclick=()=>{pause();jump(0)};
+el('seek').oninput=()=>{pause();draw()};
+el('play').onclick=()=>{
+ if(raf){pause();return}
+ let t=s.frames[+el('seek').value][0];
+ if(t>=s.frames.at(-1)[0])t=s.frames[0][0];
+ const start=performance.now();el('play').textContent='Пауза';
+ function frame(now){const pos=t+(now-start)/1000;jump(pos);if(pos<s.frames.at(-1)[0])raf=requestAnimationFrame(frame);else pause()}
+ raf=requestAnimationFrame(frame);
+};
+for(const file of ['schedule.csv','clearance.csv','channels.csv','near.csv','envelope.csv','manifest.json','doors.blend']){
+ const a=document.createElement('a');a.textContent='D:\\work\\Freelancer-Decomp\\out\\base_interiors\\doors\\'+file;
+ a.href='file:///'+a.textContent.replaceAll('\\','/');el('links').append(a,document.createElement('br'));
+}
+load(order.findIndex(x=>x.deck.startsWith('rh_starke')&&x.mode==='launch'));
+if(location.hash==='#start')jump(0);
+</script></html>

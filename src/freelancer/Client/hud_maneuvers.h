@@ -113,6 +113,7 @@ public:
     // (IServer::SetManeuver). Callers: OnEvent 0x83 / 0xf, OnResult, ActivateManeuver and
     // 0x00463eef.
     bool RequestManeuver(int BehaviorId, bool bFlag);
+    void StopForMenu();
     // FUN_004d9470 (thiscall, RET 4) -- a maneuver button or its key.
     void ActivateManeuver(FHudManeuver* Maneuver);
     // FUN_004d88f0 (thiscall) -- mesh, colour, selection and position of the four buttons.

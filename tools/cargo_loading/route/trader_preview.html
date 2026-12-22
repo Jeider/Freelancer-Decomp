@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Бисмарк · Торговое управление</title>
+<title>Торговец в баре · Грузовые контракты</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090e1b;color:#eff8ff;font:17px/1.48 system-ui,sans-serif}
 main{width:min(720px,94%);margin:7vh auto}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -19,6 +19,7 @@ kbd{color:#7edce9;padding-right:13px;font:inherit}output{color:#ffdc86}footer{ma
 <footer><button id="restart"></button><span id="hint"></span></footer></main>
 <script>
 const nodes=/*GRAPH*/;
+const assets=/*ASSETS*/;
 const el=id=>document.getElementById(id);
 let current='greeting', issued=false;
 let audio=null;
@@ -35,7 +36,7 @@ function play(choice) {
    if(!parts.length){stop();return}
    const part=parts.shift();
    el('playing').textContent=part===node?'':(lang==='ru'?'Трент — ':'Trent — ')+part[lang];
-   const sound=new Audio('audio/AUDIO_CUTSCENE_'+lang.toUpperCase()+'/rm0216/'+part.clip+'.wav');
+   const sound=new Audio(assets+'/AUDIO_CUTSCENE_'+lang.toUpperCase()+'/rm0216/'+part.clip+'.wav');
    audio=sound;
    sound.onended=next;
    sound.play().catch(()=>{if(audio===sound)el('playing').textContent=lang==='ru'?'Запись недоступна':'Recording unavailable'});
@@ -48,7 +49,7 @@ function draw(){
  stop();
  const lang=el('lang').value, say=(ru,en)=>lang==='ru'?ru:en;
  document.documentElement.lang=lang;
- el('where').textContent=say('БИСМАРК  /  БАР','BISMARCK  /  BAR');
+ el('where').textContent=say('БАР  /  ГРУЗОВЫЕ КОНТРАКТЫ','BAR  /  FREIGHT CONTRACTS');
  el('title').textContent=say('Торговое управление','Trade authority');
  el('actor').textContent=say('Торговец','Trader');
  el('play').textContent=say('▶ Слушать / стоп','▶ Listen / stop');
@@ -56,9 +57,9 @@ function draw(){
  el('hint').textContent=say('Просмотр диалога · Ответы 1–4 · Выход по Esc','Dialogue preview · Choices 1–4 · Esc to leave');
  const state=el('state'), selected=state.value||'ok';
  state.replaceChildren();
- for(const [key,text] of [['ok',say('Обычный разговор','Normal conversation')],['busy',say('Есть задание','Active assignment')],['bad_reputation',say('Недостаточная репутация','Low reputation')],['failed',say('Ошибка оформления','Issue failed')]])state.add(new Option(text,key));
+ for(const [key,text] of [['ok',say('Обычный разговор','Normal conversation')],['busy',say('Есть задание','Active assignment')],['failed',say('Ошибка оформления','Issue failed')]])state.add(new Option(text,key));
  state.value=selected;
- el('license').textContent=issued?say('Транспорт выдан · Выбор рейса у терминала А','Transport assigned · Choose a job at terminal A'):'';
+ el('license').textContent=issued?say('Вылетите в космос · Терминал А','Launch into space · Terminal A'):'';
  const node=nodes[current], options=el('options');
  el('reply').textContent=node[lang];options.replaceChildren();
  node.choices.forEach((c,i)=>{

@@ -10,6 +10,7 @@
                               // IsWithinInterceptRange -- Update()'s three intercept probes.
 #include "common_csys.h"   // Matrix / Transform -- FetchNavCandidateBasis's real result type
 #include "common_iface.h"  // IObjInspect -- what NavHelper[+0x14fc][+0x84] actually is
+#include "common_train.h"
 
 #include <cstdlib>  // rand()
 
@@ -407,6 +408,14 @@ void BuzzBehavior::Disengage()
 }
 
 // ----------------------------------------------------------------------------
+static bool IsPlayerTrain(IObjInspect const* Target)
+{
+    if (!Target->is_player())
+        return false;
+    CObject const* const Head = Target->cobject();
+    return CmnTrain::IsHead(Head) && !CmnTrain::IsTrailer(Head);
+}
+
 // Own vtable slot 5 (offset 0x14). Common.dll.txt 192026-192072
 // (FUN_062c60f0), 40 instructions.
 // ----------------------------------------------------------------------------
@@ -428,7 +437,8 @@ int BuzzBehavior::EvaluateReadiness()
         if (!NavHelper->GunConvergenceStateBytes.FollowerDirectiveGateA())
         {
             IObjRW* const Target = NavHelper->Targeting.GetTarget();
-            if (Target != nullptr && (GetObjectTypeOrZero(Target) & 0x30000) != 0)
+            if (Target != nullptr && ((GetObjectTypeOrZero(Target) & 0x30000) != 0 ||
+                                      (NavHelper->Targeting.AttackState == 0 && IsPlayerTrain(Target))))
                 Mode = 1;
         }
     }
@@ -626,6 +636,7 @@ int BuzzBehavior::Update()
     // NavHelper's own FAiTarget, the first argument to all four intercept
     // probes below (retail spells it `[ESI+0x24] + 0x14fc` at every site).
     FAiTarget* const NavRecord = &NavHelper->SelfTarget;
+    bool const bPlayerTrain = IsPlayerTrain(Handle);
 
     // NavHelper+0x1584, the personality: BuzzHeadParams at +0x1618, BuzzPassParams at
     // +0x1678, FormationParams at +0x17cc.
@@ -651,7 +662,7 @@ int BuzzBehavior::Update()
     // still runs. Only the middle of the function is skipped.
     // ------------------------------------------------------------------
     bool bFastPathTaken = false;
-    if (BuzzState != 2)
+    if (BuzzState != 2 && !bPlayerTrain)
     {
         // retail: `FUN_062e4f60(NavHelper+0x14fc, &Record, 0)` then, if true,
         // `FUN_062e4d00(NavHelper+0x14fc, &Record)` FCOMP'd against Field344.
@@ -962,8 +973,17 @@ int BuzzBehavior::Update()
         // ------------------------------------------------------------------
         if (BuzzState == 1)
         {
-            // retail 062c6738-062c6757: same probe, radius DistanceToPassBy.
-            if (IsWithinInterceptRange(NavRecord, &Record, DistanceToPassBy))
+            // Aim at the engine but break away from the first wagon we reach.
+            bool bPassBy;
+            if (bPlayerTrain)
+            {
+                NavRecord->RefreshPos();
+                bPassBy = CmnTrain::WithinHullRange(Handle->cobject(), NavRecord->CachedPos,
+                                                    NavRecord->CachedRadius + DistanceToPassBy);
+            }
+            else
+                bPassBy = IsWithinInterceptRange(NavRecord, &Record, DistanceToPassBy);
+            if (bPassBy)
             {
                 // retail 062c675d-062c67f3. Commit WatcherB then WatcherA;
                 // then a NavHelper-flag-gated choice between ticking WatcherC
@@ -1163,7 +1183,8 @@ int BuzzBehavior::Update()
             PassByElapsed = (float)(Sum338);
             if (Sum338 < (double)(PassByTime))
             {
-                switch (PassByStyle)
+                // Straight-through passes and engine kills can put us in the consist.
+                switch (bPlayerTrain ? 0 : PassByStyle)
                 {
                 case 0:
                     // LAB_062c6c85, Common.dll.txt 192924-192942. Four

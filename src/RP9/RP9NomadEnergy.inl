@@ -1,4 +1,4 @@
-// Included by RP9Ex.cpp: the original material has already drawn successfully.
+// Included by RP9Ex.cpp. The column uses a single pass, other materials use an overlay.
 void FDirectX9::ExNomadEnergyPrepare()
 {
     auto* E=Ex_;
@@ -10,9 +10,13 @@ void FDirectX9::ExNomadEnergyPrepare()
     if(E->bNomadEnergyEnabled && E->NomadEnergyStrength>0 &&
        !ExCompileShaderPair("nomad_energy.hlsl",&E->NomadEnergyVs,&E->NomadEnergyPs))
         ExLogf(kExFdumpWarning,"WARNING",__LINE__,"Nomad energy: overlay unavailable; native material retained");
+    if(E->bNomadEnergyEnabled && E->NomadEnergyStrength>0 &&
+       Rp9UserGraphics("space_relief_quality",3)>=2 &&
+       !ExCompileShaderPair("lair_column.hlsl",&E->LairColumnVs,&E->LairColumnPs))
+        ExLogf(kExFdumpWarning,"WARNING",__LINE__,"Lair column shader unavailable, retaining native material");
 }
 
-bool FDirectX9::ExNomadEnergyBegin()
+bool FDirectX9::ExNomadEnergyBegin(bool Column)
 {
     auto* E=Ex_;
     if(!E || !Device_ || !IsNomadEnergy(E->SurfaceShader) || E->bInPass ||
@@ -27,7 +31,11 @@ bool FDirectX9::ExNomadEnergyBegin()
     const unsigned Transform=tss(D3DTSS_TEXTURETRANSFORMFLAGS);
     if(tss(D3DTSS_TEXCOORDINDEX)!=0 || (Transform!=0 && Transform!=D3DTTFF_COUNT2)) return false;
     if(!E->bNomadEnergyPrepared) ExNomadEnergyPrepare();
-    if(!E->bNomadEnergyEnabled || !E->NomadEnergyVs || !E->NomadEnergyPs || E->NomadEnergyStrength<=0) return false;
+    if(Column!=(E->SurfaceShader==RPSurfaceLairColumn)) return false;
+    auto* Vertex=Column ? E->LairColumnVs : E->NomadEnergyVs;
+    auto* Pixel=Column ? E->LairColumnPs : E->NomadEnergyPs;
+    if(!E->bNomadEnergyEnabled || !Vertex || !Pixel || E->NomadEnergyStrength<=0) return false;
+    if(Column && (!Transform || Rp9UserGraphics("space_relief_quality",3)<2)) return false;
     IDirect3DBaseTexture9* Base=nullptr;
     Device_->GetTexture(0,&Base);
     if(!Base) return false;
@@ -57,13 +65,25 @@ bool FDirectX9::ExNomadEnergyBegin()
         FloatBits(RenderStates_.GetPending(D3DRS_FOGSTART)),FloatBits(RenderStates_.GetPending(D3DRS_FOGEND)),
         FloatBits(RenderStates_.GetPending(D3DRS_FOGDENSITY)),float(FogMode),
         RenderStates_.GetPending(D3DRS_RANGEFOGENABLE)?1.0f:0.0f,Membrane?1.0f:0.0f,0,0};
+    if(Column) {
+        const DWORD Colour=RenderStates_.GetPending(D3DRS_FOGCOLOR);
+        Ps[4]=((Colour>>16)&255)/255.f;
+        Ps[5]=((Colour>>8)&255)/255.f;
+        Ps[6]=(Colour&255)/255.f;
+    }
     // Capture native constants, addressing, alpha test, culling, depth and FVF.
     // Scoped to a handful of authored materials, never the general surface path.
     if(FAILED(Device_->CreateStateBlock(D3DSBT_ALL,&E->NomadEnergySaved))) return false;
-    HRESULT Hr=Rp9SetVertexShader(Device_,E->NomadEnergyVs);
-    if(SUCCEEDED(Hr)) Hr=Rp9SetPixelShader(Device_,E->NomadEnergyPs);
+    HRESULT Hr=Rp9SetVertexShader(Device_,Vertex);
+    if(SUCCEEDED(Hr)) Hr=Rp9SetPixelShader(Device_,Pixel);
     if(SUCCEEDED(Hr)) Hr=Rp9SetVertexConstants(Device_,0,Vs,17);
     if(SUCCEEDED(Hr)) Hr=Rp9SetPixelConstants(Device_,0,Ps,4);
+    if(Column) {
+        if(SUCCEEDED(Hr)) Hr=Device_->SetRenderState(D3DRS_FOGENABLE,FALSE);
+        if(FAILED(Hr)) {ExNomadEnergyEnd();return false;}
+        E->bSurfaceActive=true;
+        return true;
+    }
     const D3DRENDERSTATETYPE States[]={D3DRS_ALPHABLENDENABLE,D3DRS_SRCBLEND,D3DRS_DESTBLEND,
         D3DRS_BLENDOP,D3DRS_SEPARATEALPHABLENDENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_FOGENABLE,D3DRS_COLORWRITEENABLE};
     const DWORD Values[]={TRUE,D3DBLEND_ONE,D3DBLEND_ONE,D3DBLENDOP_ADD,FALSE,FALSE,D3DCMP_LESSEQUAL,FALSE,

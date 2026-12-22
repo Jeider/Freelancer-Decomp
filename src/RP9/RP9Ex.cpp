@@ -902,6 +902,8 @@ void FDirectX9::ExReleaseAllGpu()
     Ex->MeshInstances.Release();
     if(Ex->NomadEnergyVs) {Ex->NomadEnergyVs->Release();Ex->NomadEnergyVs=nullptr;}
     if(Ex->NomadEnergyPs) {Ex->NomadEnergyPs->Release();Ex->NomadEnergyPs=nullptr;}
+    if(Ex->LairColumnVs) {Ex->LairColumnVs->Release();Ex->LairColumnVs=nullptr;}
+    if(Ex->LairColumnPs) {Ex->LairColumnPs->Release();Ex->LairColumnPs=nullptr;}
     Ex->bNomadEnergyPrepared=false;
     if (Ex->SurfaceVs != nullptr) { Ex->SurfaceVs->Release(); Ex->SurfaceVs = nullptr; }
     if (Ex->SurfaceLowPs) { Ex->SurfaceLowPs->Release(); Ex->SurfaceLowPs=nullptr; }
@@ -1767,10 +1769,9 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             if(!vs) {prepared=false;return;}
             int const relief=(int)Rp9UserGraphics("space_relief_quality",3);
             int const highlights=(int)Rp9UserGraphics("space_highlight_quality",3);
-            char key[80];sprintf_s(key,"%p/%d/%d",(void*)&shader,relief,highlights);
+            using Mask = FRp9ExState::SurfaceMask;
             const bool paint=prefix.rfind("#define SURFACE_FOG_PAINT 1\n",0)==0;
-            if(paint)strcat_s(key,"/fogpaint");
-            IDirect3DPixelShader9*& selected=!paint && relief==3 && highlights==3 ? shader : E->SurfaceQualityPs[key];
+            auto*& selected=E->SurfacePixel(shader,relief,highlights,paint,Mask::None);
             std::string quality=Rp9Startup::SurfaceQualityPrefix(relief,highlights);
             if(!selected) {
                 std::vector<unsigned char> code;
@@ -1781,8 +1782,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
             }
             pairs.push_back({vs,selected,true});
             if(Rp9SurfaceFade::Variant(prefix)) {
-                char compositeKey[80];sprintf_s(compositeKey,"%s/fogcomposite",key);
-                auto*& composite=E->SurfaceQualityPs[compositeKey];
+                auto*& composite=E->SurfacePixel(shader,relief,highlights,paint,Mask::Composite);
                 if(!composite) {
                     std::vector<unsigned char> code;
                     if(!CompileStage(Rp9SurfaceFade::Composite(quality+prefix+source),path,&include,"PSMain","ps_3_0",&code) ||
@@ -1791,8 +1791,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
                     }
                 }
                 pairs.push_back({vs,composite,true});
-                strcat_s(key,"/coverage");
-                auto*& fading=E->SurfaceQualityPs[key];
+                auto*& fading=E->SurfacePixel(shader,relief,highlights,paint,Mask::Coverage);
                 if(!fading) {
                     std::vector<unsigned char> code;
                     if(!CompileStage(Rp9SurfaceFade::Wrap(quality+prefix+source),path,&include,"PSMain","ps_3_0",&code) ||
@@ -1835,6 +1834,7 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
         if(E->bNomadEnergyEnabled && E->NomadEnergyStrength>0) {
             if(E->NomadEnergyVs && E->NomadEnergyPs) pairs.push_back({E->NomadEnergyVs,E->NomadEnergyPs,true});
             else prepared=false;
+            if(E->LairColumnVs && E->LairColumnPs) pairs.push_back({E->LairColumnVs,E->LairColumnPs,true});
         }
     }
     std::vector<FRPExProgram*> programs;
@@ -1860,9 +1860,16 @@ GENRESULT DACOM_API FDirectX9::WarmSceneCaches()
     return SUCCEEDED(hr) && prepared ? GR_OK : GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDirectX9::SetCodeBeamEnabled(unsigned long Enabled)
+GENRESULT DACOM_API FDirectX9::SetCodeBeamEnabled(unsigned long Enabled, float Phase)
 {
+    if (!Ex_) return GR_GENERIC;
+    if (Enabled && (!Ex_->bCodeBeamEnabled || !Device_ || !Ex_->CodeBeamVs || !Ex_->CodeBeamPs))
+    {
+        Ex_->bCodeBeamRequested = false;
+        return GR_GENERIC;
+    }
     Ex_->bCodeBeamRequested = Enabled != 0;
+    Ex_->CodeBeamPhase = Phase;
     return GR_OK;
 }
 
@@ -1904,9 +1911,8 @@ bool FDirectX9::ExCodeBeamBegin()
         FogMode = RenderStates_.GetPending(kRsFogTableMode);
         if (FogMode == D3DFOG_NONE) FogMode = RenderStates_.GetPending(kRsFogVertexMode);
     }
-    // Exact wrap after 16 cycles: no phase discontinuity or float precision loss in long sessions.
     const float Constants[8] = {
-        float(GetTickCount64() % 20000) * 0.0008f, Ex->CodeBeamStrength, Ex->CodeBeamRipple, 0,
+        Ex->CodeBeamPhase, Ex->CodeBeamStrength, Ex->CodeBeamRipple, 0,
         FloatBits(RenderStates_.GetPending(kRsFogStart)), FloatBits(RenderStates_.GetPending(kRsFogEnd)),
         FloatBits(RenderStates_.GetPending(kRsFogDensity)), float(FogMode)};
     Rp9SetVertexShader(Device_, Ex->CodeBeamVs);
@@ -3171,7 +3177,7 @@ GENRESULT DACOM_API FDirectX9::GetPlanetRingProfile(float* Out, unsigned long Co
 GENRESULT DACOM_API FDirectX9::SetSurfaceShader(unsigned long Shader, float Roughness,
                                                float EnvironmentStrength)
 {
-    if (Shader > RPSurfaceObsidian || !std::isfinite(Roughness) || !std::isfinite(EnvironmentStrength))
+    if (Shader > RPSurfaceLairColumn || !std::isfinite(Roughness) || !std::isfinite(EnvironmentStrength))
         return GR_INVALID_PARMS;
     Ex_->SurfaceShader = Shader;
     // Keep both field passes on the same transform path if menu warm-up completes
@@ -3264,7 +3270,9 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // Keep room scope even with enhancements off, so fallback cannot select
     // the shared space/ship surface shader instead of the native material.
     if (Ex && Ex->bRoomFrame && Rp9UserGraphics("room_quality",3)<=0) return false;
-    // Energy gets a native base draw and a separate overlay, never the relief shader.
+    // The column replaces the surface in one draw. Other energy keeps its native base and overlay.
+    if(Ex && Ex->SurfaceShader==RPSurfaceLairColumn)
+        return ExNomadEnergyBegin(true);
     if(Ex && IsNomadEnergy(Ex->SurfaceShader)) return false;
     if (Ex && Ex->bRoomFrame && ExRoomMaterialBegin()) return true;
     if (Ex == nullptr || Device_ == nullptr || Ex->bInPass || Ex->bShadowDrawing || Ex->bSoftActive ||
@@ -3297,15 +3305,18 @@ bool FDirectX9::ExSurfaceBeginImpl()
     // A disabled surface profile still gets the inexpensive native-lighting
     // coverage variant while spawning, with the original fog mode and colour.
     NativeFogShape |= SpawnFade && !Ex->bSurfaceEnabled;
-    const bool IceDebris=Ex->RockClass==RPRockIce;
+    const unsigned FieldFinish=AsteroidFieldSurface::FromScope(Ex->RockClass);
+    const bool FieldCrystal=FieldFinish==AsteroidFieldSurface::Crystal;
+    const bool IceDebris=Ex->RockClass==RPRockIce || FieldCrystal;
     const bool Ice=!NativeFogShape && Ex->bIceShader &&
-        (Ex->SurfaceShader==RPSurfaceIce || (IceDebris && Ex->SurfaceShader==RPSurfaceAuto));
+        (FieldCrystal || (!FieldFinish && (Ex->SurfaceShader==RPSurfaceIce ||
+         (IceDebris && Ex->SurfaceShader==RPSurfaceAuto))));
     // Rock: an object in an IRPRockNormals scope (asteroids, debris, mining asteroids), or any material
     // whose texture is an asteroid texture (SurfaceShader == RPSurfaceRock / RockDebris): the rock parts
     // of a station too. The scope's class wins over the material's.
     const bool RockProfile=Ex->bRockEnabled && (Ex->SurfaceShader==RPSurfaceRock ||
         Ex->SurfaceShader==RPSurfaceRockDebris || Ex->SurfaceShader==RPSurfaceObsidian);
-    const unsigned RockClassNow=IceDebris ? 0u : Ex->RockClass ? Ex->RockClass :
+    const unsigned RockClassNow=IceDebris ? 0u : FieldFinish ? unsigned(RPRockAsteroid) : Ex->RockClass ? Ex->RockClass :
         (RockProfile ? (Ex->SurfaceShader==RPSurfaceRockDebris ? (unsigned)RPRockDebris : (unsigned)RPRockAsteroid) : 0u);
     if(Ex->SurfaceShader==RPSurfaceDyson && !Ex->bDysonShader) return false;
     const bool Nomad=!NativeFogShape && (Ex->SurfaceShader==RPSurfaceDyson ? Ex->bDysonShader : Ex->bNomadShader) && IsNomadSurface(Ex->SurfaceShader);
@@ -3462,13 +3473,11 @@ bool FDirectX9::ExSurfaceBeginImpl()
         (IsCube ? Ex->SurfaceLowCubePs : Ex->SurfaceLowPs) :
         (ShadowReceiver ? (IsCube ? Ex->SurfaceCubePs : Ex->SurfacePs) :
                           (IsCube ? Ex->SurfaceNoShadowCubePs : Ex->SurfaceNoShadowPs));
-    const int RoomQuality=(int)Rp9UserGraphics("room_quality",3);
-    const int ReliefQuality=Ex->bRoomFrame ? RoomQuality : (int)Rp9UserGraphics("space_relief_quality",3);
-    const int HighlightQuality=Ex->bRoomFrame ? RoomQuality : (int)Rp9UserGraphics("space_highlight_quality",3);
-    char QualityKey[80];sprintf_s(QualityKey,"%p/%d/%d",(void*)&FullSurfacePs,ReliefQuality,HighlightQuality);
-    if(FogPaint)strcat_s(QualityKey,"/fogpaint");
-    if(CoverageProgram) strcat_s(QualityKey,FogComposite?"/fogcomposite":"/coverage");
-    IDirect3DPixelShader9*& SurfacePs=!FogPaint && !CoverageProgram && ReliefQuality==3 && HighlightQuality==3 ? FullSurfacePs : Ex->SurfaceQualityPs[QualityKey];
+    const int ReliefQuality=(int)Rp9UserGraphics(Ex->bRoomFrame ? "room_quality" : "space_relief_quality",3);
+    const int HighlightQuality=Ex->bRoomFrame ? ReliefQuality : (int)Rp9UserGraphics("space_highlight_quality",3);
+    using Mask = FRp9ExState::SurfaceMask;
+    const Mask Mode = FogComposite ? Mask::Composite : SpawnFade ? Mask::Coverage : Mask::None;
+    auto*& SurfacePs=Ex->SurfacePixel(FullSurfacePs,ReliefQuality,HighlightQuality,FogPaint,Mode);
     IDirect3DVertexShader9*& SurfaceVs=(Nomad || Rock)?Ex->NomadVs:Ex->SurfaceVs;
     if (SurfaceVs == nullptr || SurfacePs == nullptr)
     {
@@ -3549,9 +3558,9 @@ bool FDirectX9::ExSurfaceBeginImpl()
     memcpy(Vs + 32, &Normal, sizeof(Normal));
     const float* EnvMatrix = DeviceStates_.TextureTransforms[PlainShadowReceiver ? 0 : EnvStage].Values;
     memcpy(Vs + 48, EnvMatrix, sizeof(float) * 16);
-    const bool ColourVertex = (Fvf & D3DFVF_DIFFUSE) && RenderStates_.GetPending(D3DRS_COLORVERTEX) &&
+    const bool ColourVertex = !FieldFinish && (Fvf & D3DFVF_DIFFUSE) && RenderStates_.GetPending(D3DRS_COLORVERTEX) &&
         RenderStates_.GetPending(D3DRS_DIFFUSEMATERIALSOURCE) == D3DMCS_COLOR1;
-    Vs[64] = ColourVertex ? 1.0f : 0.0f;
+    Vs[64] = ColourVertex || (Rock && FieldFinish && (Fvf & D3DFVF_DIFFUSE)) ? 1.0f : 0.0f;
     Vs[65] = (float)BaseUv;
     Vs[66] = (float)EnvTransform;
     Vs[67] = (float)TexCount;
@@ -3614,8 +3623,9 @@ bool FDirectX9::ExSurfaceBeginImpl()
     D3DLIGHT9 Lights[8];
     const unsigned Count = ExCollectSurfaceLights(Lights, 8);
     // Dull rock reflects the environment far less than the authored envmap says; scrap keeps it all.
-    const float EnvScale = Ex->bRoomFrame ? 1.f : Rp9UserGraphics("environment_maps",
-        (Rock && RockClassNow != RPRockDebris) ? (0.1f + 2.0f * Ex->RockAsteroidGloss) : 1.0f);
+    const float Reflections = Ex->bRoomFrame ? 1.f : Rp9UserGraphics("environment_maps",1.f);
+    const float EnvScale = Rock && !Ex->bRoomFrame && RockClassNow != RPRockDebris ?
+        Reflections * (0.1f + 2.0f * Ex->RockAsteroidGloss) : Reflections;
     Set(4, HasBase ? 1.0f : 0.0f, ColourVertex ? 1.0f : 0.0f,
         PlainShadowReceiver ? 0 : (Ex->SurfaceEnvironment >= 0 ? Clamp(Ex->SurfaceEnvironment, 0, 2) : 1.0f) * EnvScale, (float)Count);
     unsigned long FogMode = RenderStates_.GetPending(kRsFogTableMode);
@@ -3751,7 +3761,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
     Set(96,Ice ? 1.0f : 0.0f,ReliefQuality>0 ? Ex->IceDepth : 0.f,Ex->IceFrost,Ex->IceTransmission);
     // Cockpit panel relief: only the cockpit pass's opaque lit materials; zero everywhere else.
     Set(106,Cockpit && ReliefQuality>1 ? Ex->CockpitRelief : 0.0f,HighlightQuality<=0 ? 1.f : 0.f,
-        Ex->bRoomFrame ? 0.f : 1-Rp9UserGraphics("environment_maps",1),ReliefQuality<=0 ? 1.f : 0.f);
+        1.f-Reflections,ReliefQuality<=0 ? 1.f : 0.f);
     if(Nomad) Set(96,Dyson?2.0f:((Ex->SurfaceShader==RPSurfaceNomadInterior || Ex->SurfaceShader==RPSurfaceLairSkinBone)?3.0f:1.0f),Dyson?Ex->DysonRelief:(Beast?Ex->BeastRelief:Ex->NomadRelief),Ex->NomadGlow,
         static_cast<float>(GetTickCount64()%1024000)*0.001f);
     if(Nomad) Set(102,BoneIndex>=0 && Ex->NomadBones[BoneIndex]?1.0f:0.0f,
@@ -3767,6 +3777,16 @@ bool FDirectX9::ExSurfaceBeginImpl()
         const float Radius=Ex->RockClass ? (std::max)(Ex->RockRadius,1.0f) : 0.0f;
         ExRockMaterialConstants(Ps+102*4,RockClassNow==RPRockDebris,Radius,
             Ex->ProceduralRockBlend,Ex->bProceduralRockScope);
+        if(FieldFinish && (Fvf & D3DFVF_DIFFUSE))
+        {
+            // The rock PS owns c104.zw in the surface pass. Decorations use
+            // separate constants in BindRockDecorationMaterial.
+            Ps[104*4+2]=float(FieldFinish);
+            if(FieldFinish==AsteroidFieldSurface::Fissure || FieldFinish==AsteroidFieldSurface::Caldera)
+                Ps[104*4+3]=float(GetTickCount64()%1024000)*.001f;
+            if(FieldFinish==AsteroidFieldSurface::Quarry)
+                Ps[104*4]=0; // keep the cut within its authored atlas strip
+        }
         // High decorations already carry the same normals; creating physics must
         // not reset them to zero and then grow them again. Finish keeps its ramp.
         if(Ex->bProceduralRockScope && RockClassNow==RPRockAsteroid && ReliefQuality>=3)
@@ -3788,6 +3808,9 @@ bool FDirectX9::ExSurfaceBeginImpl()
             D3DSAMP_MAGFILTER, D3DSAMP_MINFILTER, D3DSAMP_MIPFILTER, D3DSAMP_MAXANISOTROPY, D3DSAMP_MIPMAPLODBIAS};
         const DWORD Sampler = 8 + Slot;
         const bool Valid = Ex->SurfaceSamplerValid[Slot];
+        if (Valid && Ex->SurfaceSamplerTexture[Slot] == Texture &&
+            !memcmp(Ex->SurfaceSamplerStates[Slot], States, sizeof(Ex->SurfaceSamplerStates[Slot])))
+            return;
         if (SUCCEEDED(Hr) && (!Valid || Ex->SurfaceSamplerTexture[Slot] != Texture))
             Hr = Rp9SetTexture(Device_, Sampler, Texture);
         for (unsigned I = 0; I < 8 && SUCCEEDED(Hr); ++I)
@@ -3870,20 +3893,27 @@ bool FDirectX9::ExSurfaceBeginImpl()
         Ex->SurfaceBoundPs = SUCCEEDED(Hr) ? SurfacePs : nullptr;
     }
     Ex->SurfaceShaderWrites = Calls.ShaderWrites;
-    if (SUCCEEDED(Hr)) Hr = Rp9SetVertexConstants(Device_, 0, Vs, 17);
+    // Adjacent materials often share all transforms. Check actual device values
+    // so UV changes, other passes and state block restores still force an upload.
+    if (SUCCEEDED(Hr))
+    {
+        if (Calls.Device == Device_ && !memcmp(Calls.Vc, Vs, sizeof(Vs)) && !memchr(Calls.VcValid, 0, 17))
+            ++Calls.Skipped;
+        else
+            Hr = Rp9SetVertexConstants(Device_, 0, Vs, 17);
+    }
 
     if (Calls.PixelConstantWrites != Ex->SurfacePsWrites)
-        memset(Ex->SurfacePsMirrorValid, 0, sizeof(Ex->SurfacePsMirrorValid));
+        memset(Ex->SurfacePsBlockLength, 0, sizeof(Ex->SurfacePsBlockLength));
     auto Upload = [&](unsigned Start, unsigned Count) {
-        bool Same = true;
-        for (unsigned I = Start; I < Start + Count && Same; ++I)
-            Same = Ex->SurfacePsMirrorValid[I];
-        if (Same && !memcmp(Ex->SurfacePsMirror + Start * 4, Ps + Start * 4, Count * 16))
+        // All overlapping blocks share one mirror. Register 97 has several
+        // lengths depending on the material, so remember the uploaded extent.
+        auto& Length = Ex->SurfacePsBlockLength[Start];
+        if (Length >= Count && !memcmp(Ex->SurfacePsMirror + Start * 4, Ps + Start * 4, Count * 16))
             return;
         if (SUCCEEDED(Hr)) Hr = Rp9SetPixelConstants(Device_, Start, Ps + Start * 4, Count);
         memcpy(Ex->SurfacePsMirror + Start * 4, Ps + Start * 4, Count * 16);
-        for (unsigned I = Start; I < Start + Count; ++I)
-            Ex->SurfacePsMirrorValid[I] = SUCCEEDED(Hr);
+        Length = static_cast<unsigned char>(Count);
     };
     // Per material / lights / per-frame shadow block / weapon glints / style and tier.
     Upload(0, 12);
@@ -3920,7 +3950,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
         ExSurfaceRelease();
         Ex->SurfaceBoundVs = nullptr; Ex->SurfaceBoundPs = nullptr;
         memset(Ex->SurfaceSamplerValid, 0, sizeof(Ex->SurfaceSamplerValid));
-        memset(Ex->SurfacePsMirrorValid, 0, sizeof(Ex->SurfacePsMirrorValid));
+        memset(Ex->SurfacePsBlockLength, 0, sizeof(Ex->SurfacePsBlockLength));
         return false;
     }
     if(FogComposite && BindObjectFadeTarget(true)!=GR_OK) {
@@ -3947,6 +3977,7 @@ bool FDirectX9::ExSurfaceBeginImpl()
 
 void FDirectX9::ExSurfaceEnd()
 {
+    if(Ex_ && Ex_->NomadEnergySaved) ExNomadEnergyEnd();
     if(Ex_ && !Ex_->bInPass) BindObjectFadeTarget(false);
     // Shaders and samplers 8..12 stay bound for the next surface draw; ExSurfaceRelease
     // unbinds the shaders before a fixed-function draw.
@@ -3977,7 +4008,7 @@ bool FDirectX9::ExQueueSurfaceInstance(unsigned long Prim,unsigned int Min,unsig
     auto* E=Ex_;
     if (E->ObjectFadeTarget || E->SurfaceSpawnCoverage>=0 || E->bRoomFrame || E->bShipNormalScope || E->RockClass ||
         E->SurfaceShader==RPSurfaceRock || E->SurfaceShader==RPSurfaceRockDebris ||
-        E->SurfaceShader==RPSurfaceObsidian) return false;
+        E->SurfaceShader==RPSurfaceObsidian || E->SurfaceShader==RPSurfaceLairColumn) return false;
     if(!E->bInstanceConfigRead)
     {
         E->bInstanceConfigRead=true;
@@ -4833,7 +4864,13 @@ GENRESULT DACOM_API FDirectX9::BindObjectFadeTarget(bool Enabled)
     if(Enabled==Ex_->bObjectFadeBound) return GR_OK;
     if(FAILED(Device_->SetRenderTarget(1,Enabled?Ex_->ObjectFadeTarget->Surface:nullptr))) return GR_GENERIC;
     Ex_->bObjectFadeBound=Enabled;
-    if(Enabled) Rp9SetRenderState(Device_,D3DRS_COLORWRITEENABLE1,15);
+    if(Enabled)
+    {
+        auto& Calls = Rp9DeviceCalls();
+        if(Calls.Device != Device_ || !Calls.RenderValid[D3DRS_COLORWRITEENABLE1] ||
+           Calls.Render[D3DRS_COLORWRITEENABLE1] != 15)
+            Rp9SetRenderState(Device_,D3DRS_COLORWRITEENABLE1,15);
+    }
     return GR_OK;
 }
 

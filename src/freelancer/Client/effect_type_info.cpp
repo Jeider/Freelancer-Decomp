@@ -14,7 +14,10 @@
 #include "common_flplusplus.h" // port-only pbubble_scale
 #endif
 
+#include <cmath>
 #include <string.h>
+
+float G_EffectTypeFarClip[kEffectTypeCount] = {};
 
 namespace
 {
@@ -206,6 +209,12 @@ bool LoadEffectTypeSection(INI_Reader* Reader)
                 Current->RunTime = Reader->get_value_float(0);
             else if (Reader->is_value("fps"))
                 Current->Fps = Reader->get_value_float(0);
+            else if (Reader->is_value("far_clip"))
+            {
+                float const Far = Reader->get_value_float(0);
+                G_EffectTypeFarClip[Current - G_EffectTypeTable] =
+                    std::isfinite(Far) && Far > 0.0f ? Far : 0.0f;
+            }
             else if (Reader->is_value("pbubble"))
             {
                 // 0x004fd83d: FST far, FCOMP near, TEST AH,5 / JP -- warns only when far is

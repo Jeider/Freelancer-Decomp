@@ -26,8 +26,8 @@
 
 // The Hor+ factor for a viewport ViewportWidth pixels wide: the surface aspect over 4:3 when the
 // viewport spans the full surface width and the surface is wider than 4:3, otherwise 1. A
-// letterboxed viewport keeps the full width, so the bars crop height and never change the
-// horizontal angle; a sub-viewport (HUD target view, comm window, nav map) keeps retail's maths.
+// cinematic camera keeps the whole surface. A sub-viewport (HUD target view, comm window,
+// nav map) keeps retail's maths.
 inline double WidescreenHorPlusScale(long long ViewportWidth)
 {
     long long const SurfaceWidth = static_cast<long long>(G_RenderSurfaceWidth);

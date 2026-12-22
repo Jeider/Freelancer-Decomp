@@ -32,7 +32,7 @@ inline bool Prepare(const std::vector<FJob>& Jobs, const std::string& Directory,
                 auto& R=Results[Index];
                 try { R.Hr=Compile(Jobs[Index],Directory,R.Code,R.Message,R.Hit); }
                 catch(...) { R.Hr=E_OUTOFMEMORY; }
-                if(SUCCEEDED(R.Hr)) ++Cached;
+                if(SUCCEEDED(R.Hr) || Jobs[Index].Optional) ++Cached;
                 ++Done;
             }
         });
@@ -101,7 +101,7 @@ inline HRESULT Present(const std::function<void(const std::string&)>& Log) {
             auto& R=G.Results[i];
             R.Hr=Compile(G.Jobs[i],Directory,R.Code,R.Message,R.Hit,true);
             if(R.Hr==S_FALSE) NeedsCompile=true;
-            else if(FAILED(R.Hr)) {
+            else if(FAILED(R.Hr) && !G.Jobs[i].Optional) {
                 G.Status=R.Hr;
                 G.Error=R.Message.empty()?"cache/compile FAILED":R.Message;
                 ReportBlocked(nullptr,G.Error,Log);
@@ -121,7 +121,9 @@ inline HRESULT Present(const std::function<void(const std::string&)>& Log) {
             return G.Status;
         }
         G.Status=S_OK;
-        for(auto const& R: G.Results) if(FAILED(R.Hr)) {
+        for(size_t i=0;i<G.Results.size();++i) {
+            auto const& R=G.Results[i];
+            if(SUCCEEDED(R.Hr) || G.Jobs[i].Optional) continue;
             G.Status=R.Hr;
             if(G.Error.empty()) G.Error=R.Message.empty()?"cache/compile FAILED":R.Message;
             break;
@@ -154,7 +156,7 @@ inline HRESULT Run(IDirect3DDevice9* Device,
             (FAILED(R.Hr)?"cache/compile FAILED ":FAILED(Hr)?"GPU rejected shader ":R.Hit?"cache HIT ":"cache stored and verified ")+Code;
         Log(Line);
         if(!R.Message.empty()) Log(R.Message);
-        if(FAILED(Hr)) {
+        if(FAILED(Hr) && !J.Optional) {
             Status=Hr;
             if(Error.empty()) Error=Line+"\n"+R.Message;
         }

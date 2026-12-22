@@ -111,6 +111,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 | `property_flags` | int | 0 | `[0]` OR-ed into the zone's property bit field (repeats accumulate). | same |
 | `property_fog_color` | float r,g,b | zone constructor value | `[0..2]` in 0..255; each divided by 255. | same |
 | `drag_modifier` | float | 1.0 | `[0]`. A value below 1.0 logs an error naming the zone and file and is stored as 1.0. A value above 1.0 sets property bit `0x80000` and activates the physical zone independently of `interference` and `damage` (port fix). | same |
+| `cruise_speed_limit` | float | 0 | Maximum player cruise speed in m/s. Only positive finite values apply. Where zones overlap, the lowest limit wins. | [common_ceengine.cpp](../../src/Common/common_ceengine.cpp) |
 | `damage` | float | 0 | `[0]`; a value above 0 sets bit `0x40000`. | same |
 | `interference` | float | 0 | `[0]`; any non-zero value sets bit `0x100000`. | same |
 | `music` | id | none | Whole value, hashed; sets bit `0x400000`. | same |
@@ -120,6 +121,18 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 | `path_label` | flag | false | Presence only. | same |
 | `visit` | int | 0 | `[0]`, OR-ed with `0x20` by the zone setter. | same |
 | `ids_name`, `ids_info` | int | 0 | `[0]` resource ids. | same |
+
+Adding `cruise_speed_limit = 150` to a `[Zone]` caps player speed once cruise has
+charged. On the first physics step inside the zone, a ship going faster than
+150 m/s slows to 150 m/s and keeps its direction. Slower engines retain their
+own cruise speed. On exit, the ship can accelerate back to its normal cruise speed.
+NPCs, normal thrust, thrusters and trade lanes are unaffected. This key works
+independently of drag, damage and interference. A limit alone is sufficient
+in a zone with valid geometry.
+
+Pythonlancer accepts `CRUISE_SPEED_LIMIT` on `PropertyZone` and `GenericSphere`
+(outer drag zone only), and `cruise_speed_limit` on `DynamicZone`. The generator
+omits the key by default. See [the standalone cruise test](../../tools/physics/check_zone_cruise.py).
 
 **`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. Other keys are ignored. If `space` repeats, the last one wins.
 

@@ -274,8 +274,10 @@ void CAsteroidCube::init(Vector const& PosIn, unsigned long CubeIdValue,
 
     // .text:062a62e0-062a62f6: param_3+4 is the list head; an empty list skips the loop.
     std::list<AsteroidCubeArchEntry> const& ArchList = CubeArch->ArchList;
+    unsigned Slot = 0;
     for (std::list<AsteroidCubeArchEntry>::const_iterator It = ArchList.begin(); It != ArchList.end(); ++It)
     {
+        ++Slot;
         AsteroidCubeArchEntry const& Entry = *It;
 
         // FUN_062a6560 (item 977). Retail resets a fresh CreateParms-shaped local record
@@ -311,7 +313,21 @@ void CAsteroidCube::init(Vector const& PosIn, unsigned long CubeIdValue,
         // Common.dll.txt 132775-132782: sprintf("%i%i", CubeId, AsteroidLocalId) then
         // CFLIDMaker::CreateStaticID -- the spawned rock's FLID nickname.
         char NameBuf[64];
-        std::sprintf(NameBuf, "%i%i", (int)CubeId, (int)AsteroidLocalId);
+        if (Owner && Owner->Damage && Owner->Zone)
+        {
+            // Opted-in cubes use the same slot number for physics and rendering.
+            // Scope the static ID as Find() also walks other active systems.
+            AsteroidLocalId = Slot;
+            if (!Entry.bMine && !Entry.bInstantKill)
+            {
+                Parms.HitPts = Owner->Damage->remaining(CubeId, Slot);
+                if (Parms.HitPts == 0)
+                    continue;
+            }
+            std::sprintf(NameBuf, "ast_%08x_%08x_%08lx_%x", SystemId, Owner->Zone->GetId(), CubeId, Slot);
+        }
+        else
+            std::sprintf(NameBuf, "%i%i", (int)CubeId, (int)AsteroidLocalId);
         Parms.Id = Maker->CreateStaticID(NameBuf); // .text:062a63bd, no null test on Maker
 
         Parms.OwnerField = Owner;

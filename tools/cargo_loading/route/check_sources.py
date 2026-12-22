@@ -39,7 +39,8 @@ def leipzig_points(position, rotation):
     store = SimpleNamespace(get_depot_fixture_name_id=lambda: 1, get_depot_fixture_info_id=lambda: 2)
     station.system = SimpleNamespace(core=SimpleNamespace(store=store))
     content = station.get_sattelites()
-    assert len(content) == 1 and 'dock_with = om15_01_base' in content[0]
+    assert len(content) == station.TRADE_POINTS_ORIENT_COUNT == len(station.get_trade_points())
+    assert all('dock_with = om15_01_base' in point for point in content)
     return station.get_trade_points()
 
 
@@ -113,8 +114,10 @@ def main():
         if name == 'om15_01':
             generated = leipzig_points(root_pos, rotation)
             if points:
-                assert points[0].nickname == generated[0].nickname
-                assert all(abs(a - b) < 0.01 for a, b in zip(points[0].position, generated[0].position))
+                assert len(points) == len(generated)
+                for actual, expected in zip(points, generated):
+                    assert actual.nickname == expected.nickname and actual.archetype == expected.archetype
+                    assert all(abs(a - b) < 0.01 for a, b in zip(actual.position, expected.position))
             else:
                 print('Leipzig pending DATA generation. Testing the station output in memory.')
             points = generated
@@ -146,11 +149,20 @@ def main():
     terminals['bases']['rh_biz_01_base']['terminals'].reverse()
     assert [port.object for port in route.ports] == ['rh_biz_01_tr_point1', 'om15_02_tr_point1',
                                                     'om15_01_tr_point1', 'om15_66', 'rh_stut_04_tr_point1']
-    assert all(len(port.terminal_slots) == 12 for port in route.ports if port != module.MATILDA)
+    for port in route.ports:
+        if port.object == 'om15_66':
+            assert port.nickname == 'matilda' and not port.terminal_slots
+            assert port.intake == module.MINER_INTAKE
+            assert port.source_hardpoints == module.MATILDA.source_hardpoints
+        else:
+            assert len(port.terminal_slots) == 12, port.object
     assert sum(lot.boxes for lot in route.LOTS if lot.source == 'bismarck') == 8
-    assert sum(lot.boxes for lot in route.LOTS if lot.source == 'matilda') == 8
     assert sum(lot.boxes for lot in route.LOTS if lot.destination == 'bielefeld') == 3
-    assert sum(lot.boxes for lot in route.LOTS if lot.destination == 'leipzig') == 5
+    assert sum(lot.boxes for lot in route.LOTS if lot.destination == 'leipzig') == 4
+    assert [lot for lot in route.LOTS if lot.destination == 'matilda'] == [
+        module.Lot('comm_basic_consumer', 'bismarck', 'matilda', 1)]
+    assert [lot for lot in route.LOTS if lot.source == 'matilda'] == [
+        module.Lot('comm_roid_niobium', 'matilda', 'mannheim', 8)]
     goods = {one(s, 'nickname'): one(s, 'pod_appearance') for k, s in
              sections(DATA / 'EQUIPMENT/GENERATED/comm_equip.ini') if k == 'commodity'}
     assert all(lot.commodity in goods and lot.units == 1000 for lot in route.LOTS)
@@ -231,7 +243,15 @@ def main():
     assert ru.startswith('Бисмарк → Билефельд → Лейпциг → Матильда → Мангейм')
     assert en.startswith('Bismarck → Bielefeld → Leipzig → Matilda → Mannheim')
     content = route.get_content()
-    assert content.count('[Port]') == 5 and content.count('[Lot]') == 7
+    assert content.count('[Port]') == 5 and content.count('[Lot]') == 8
+    assert [line for line in content.splitlines() if line.startswith('step =')] == [
+        'step = 0, bismarck',
+        'step = 1, bielefeld',
+        'step = 1, leipzig',
+        'step = 1, matilda',
+        'step = 0, matilda',
+        'step = 1, mannheim',
+    ]
     assert 'trailer = tc_wagons_04' in content and 'capacity = 8' in content
     assert 'shell =' not in content, 'Container models belong to Commodity.pod_appearance'
     factions = {one(s, 'nickname') for k, s in sections(DATA / 'InitialWorld.ini') if k == 'group'}
@@ -263,11 +283,15 @@ def main():
               DATA / 'SOLAR/DOCKABLE/depot_terminal_a.cmp']
     inputs += check_transport_loadouts()
     inputs += [SOURCES / name for name in ('universe/content/cargo_routes.py', 'universe/systems/rh_biz.py',
+              'universe/content/cargo_contracts.py', 'universe/content/cargo_markets.py',
+              'universe/content/cargo_operators.py', 'text/cargo_briefs.py', 'text/cargo_stories.py',
               'universe/systems/om15.py', 'universe/systems/rh_stut.py', 'managers/universe.py', 'text/static.py',
               'managers/courier_owners.py', 'story/rpg/courier_owners.json', 'story/rpg/rm0216.json',
               'files/rpg_runtime.py', 'universe/content/trade_points.py', 'universe/audio/cargo_dispatch.py',
               'universe/audio/dispatcher.py', 'universe/audio/dispatcher_en.py',
               'universe/audio/manager.py', 'tools/audio_pilot.py', 'tools/data_folder.py')]
+    inputs += [DATA / 'MISSIONS/CargoRoute/commodities.json', DATA / 'SOLAR/loadouts.ini',
+               DATA / 'UNIVERSE/shortest_legal_path.ini']
     inputs += [loadout_path, DATA / 'EQUIPMENT/GENERATED/comm_equip.ini', DATA / 'InitialWorld.ini', Path(__file__)]
     inputs.extend([points_path, SOURCES / 'universe/content/main_objects.py', SOURCES / 'universe/content/loadout.py',
                    SOURCES / 'universe/systems/sig13.py',

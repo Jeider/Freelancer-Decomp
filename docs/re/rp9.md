@@ -356,10 +356,12 @@ immersed) and to the `ZItemNebula` nodes of far bucket 2 (`FZItemNebula::Draw`).
 
 Also unchanged: the ambient lerp to `[NebulaLight] ambient`, the DynamicLightning light (while the
 camera is fully inside and the volume's lightning is on, the strikes drive it — see "Lightning"),
-`sun_burnthrough` (the stars' `DrawBillboard`), the exclusion shells (`DrawExclusionShell`: retail
-draws them only for the controller while the camera is inside an exclusion zone — from outside
-there is nothing to replace; from inside the volume cuts the zones out itself, the shell stays as
-in phase 1).
+and `sun_burnthrough` (the stars' `DrawBillboard`).
+
+Nebula quality 0 and RP8 keep `DrawExclusionShell`. RP9 levels 1–3 skip the native
+mesh load. For the controller's current exclusion, `NebulaShell::Draw` runs the
+assigned shader after the clouds with scene depth available. Shells default to off.
+The gas density calculation remains independent.
 
 **Real background** (`real_background`, `extend_far_plane`; the questions `ShowsRealBackground` /
 `InsideFarPlane`). Fully immersed (`enclosure == 2`), retail draws no star sphere, clears the frame
@@ -807,7 +809,7 @@ wait for a shader reload, a failed target for an ini reload, the noise for a res
 
 - Everything `SpaceObjDrawPass` draws before `Draw` without writing depth, apart from star glows
   and planet spheres (see "Stars and planets"), is fogged by the volume by the depth *behind* it:
-  exclusion shells, retail billboards and fill sheets in the fade band, the transparent parts of
+  retail billboards and fill sheets in the fade band, the transparent parts of
   asteroid fields (apart from the fade band of the extended walk).
 - A planet is a bounding sphere (`GetInstanceExtent`): a non-spherical one, or one with a
   translucent atmosphere, has no nebula in the rim beyond the sphere; rings (`FZItemPlanetRing`)

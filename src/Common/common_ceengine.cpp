@@ -12,20 +12,12 @@
 #include "common_mod_plugins_api.h" // port-only MultiCruise
 #endif
 
-// Port-only, the mod's MultiCruise.dll (docs/mod_plugins.md): each engine cruises at its own
-// cruise_speed. The plugin wrote the engine's speed into the global CRUISING_SPEED from
-// GetCruiseDrag (062963e0), so every ship shared whichever engine was asked last; here each
-// reader asks its own engine.
-#ifdef FREELANCER_MOD_PLUGINS
-#define ENGINE_CRUISING_SPEED(Arch) ModEngineCruiseSpeed(Arch)
-#else
-#define ENGINE_CRUISING_SPEED(Arch) EngineEquipConsts::CRUISING_SPEED
-#endif
 #include "x86math.h"
 
 #include "common_animdb.h"  // AnimDB::Add/Rem (common_animdb.cpp)
 
 #include "common_cobject.h"
+#include "common_cobjdb.h"
 #include "common_csys.h"     // Acquire3DMathEngine (MatrixToQuaternionViaMathEngine)
 #include "common_fuses.h"    // WeaponModDB_GetShieldMod (CEShield::GetWeaponModifier)
 #include "common_iface.h"    // EquipStatus, EquipStatusFlag* (CEquip::GetStatus)
@@ -35,9 +27,11 @@
 #include "common_spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
 #include "common_timing.h"   // Timing::GetGlobalTime (CEShieldGenerator / CEShield)
 #include "common_universe.h"
+#include "common_universe_internal.h"
 #include "DALib.h"
 #include "dacom.h"
 #include "../IVP/ivp_physics/ivp_real_object.h"
+#include "../IVP/ivp_physics/ivp_core.h"
 #include "../IVP/ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
 
 #include <cstdarg>
@@ -240,6 +234,34 @@ namespace
             return (CShip*)(Owner);
         return nullptr;
     }
+
+    float PlayerCruiseLimit(CShip const* Ship, IVP_Core const* Core = nullptr)
+    {
+        if (!Ship->is_player() || Ship->is_using_tradelane() || !Ship->ObjectDb)
+            return 0.0f;
+        auto const* System = dynamic_cast<CmnUniverse::SYSTEM const*>(Ship->ObjectDb->GetZoneDb());
+        if (!System || System->CruiseLimits.empty())
+            return 0.0f;
+
+        // The physics step can cross a zone boundary between two ship updates.
+        if (Core)
+        {
+            auto const& Pos = Core->MWorldFCore.vv;
+            return System->GetCruiseSpeedLimit(Vector{Pos.k[0], Pos.k[1], Pos.k[2]});
+        }
+        return System->GetCruiseSpeedLimit(Ship->WorldPosition);
+    }
+
+    float CruiseSpeed(Archetype::Engine const* Engine, float Limit)
+    {
+#ifdef FREELANCER_MOD_PLUGINS
+        float const Speed = ModEngineCruiseSpeed(Engine);
+#else
+        (void)Engine;
+        float const Speed = EngineEquipConsts::CRUISING_SPEED;
+#endif
+        return Limit > 0.0f && Limit < Speed ? Limit : Speed;
+    }
 }
 
 bool CEEngine::Update(float Dt, unsigned Flags)
@@ -335,8 +357,8 @@ bool CEEngine::EngageCruise(bool Engage, bool Instant)
         // 062962d7..06296317: rate = CRUISE_ACCEL_TIME * ThrustMultiplier(+0x70) /
         // (get_linear_drag() * CRUISING_SPEED), kept on the FPU stack, FSTP float into +0x4c.
         float const Thrust = EngineArch->ThrustMultiplier;
-        double const Drag = (double)(OwnerShipOrNull(Owner)->get_linear_drag()) *
-                            ENGINE_CRUISING_SPEED(EngineArch);
+        CShip const* const Ship = OwnerShipOrNull(Owner);
+        double const Drag = Ship->get_linear_drag() * CruiseSpeed(EngineArch, PlayerCruiseLimit(Ship));
         CruiseChargeRate = (float)(
             (double)(EngineEquipConsts::CRUISE_ACCEL_TIME) * Thrust / Drag);
         // 06296319: Elapsed FCOMP 0.0, TEST AH,0x1 / JNZ: less or unordered -> wakeup only;
@@ -445,8 +467,8 @@ float CEEngine::GetPowerDraw(float Throttle) const
 // * CRUISING_SPEED * the argument on the FPU stack (rounded by the float return type).
 float CEEngine::GetCruiseThrust(float LinearDrag) const
 {
-    return (float)((double)(OwnerShipOrNull(Owner)->get_linear_drag()) *
-                              ENGINE_CRUISING_SPEED(EngineArch()) * LinearDrag);
+    CShip const* const Ship = OwnerShipOrNull(Owner);
+    return (float)(Ship->get_linear_drag() * CruiseSpeed(EngineArch(), PlayerCruiseLimit(Ship)) * LinearDrag);
 }
 
 // Listing 0x36420: FLD [arch+0x7c]; RET
@@ -534,8 +556,11 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IV
                 Ramp = (float)(Accel / EngineEquipConsts::CRUISE_ACCEL_TIME);
             // 062964e8..0629651b: the throttle is read before the call; one FSTP at the end.
             float const Throttle = Ship->Throttle;
-            Force = (float)((double)(OwnerShipOrNull(Owner)->get_linear_drag()) *
-                                       ENGINE_CRUISING_SPEED(EngineArch) * Throttle * Ramp);
+            IVP_Core* const Core = Ship->BodyPtr ? Ship->BodyPtr->core : nullptr;
+            float const Limit = PlayerCruiseLimit(Ship, Core);
+            if (Core && Limit > 0.0f)
+                Core->LinearSpeedLimit = Limit;
+            Force = (float)(Ship->get_linear_drag() * CruiseSpeed(EngineArch, Limit) * Throttle * Ramp);
         }
         PowerRate = EngineArch->CruisePowerUsage;
     }

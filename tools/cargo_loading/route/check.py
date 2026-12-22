@@ -18,7 +18,10 @@ def main():
     compiler, env = compiler_env()
     pythonlancer = 'D:/Games/FL_MOD/Assets/Pythonlancer/.venv/Scripts/python.exe'
     for script in ('check_platforms.py', 'check_sources.py', 'check_trader.py', 'check_dispatch.py'):
-        subprocess.run([pythonlancer, '-I', '-B', str(Path(__file__).with_name(script))], check=True)
+        options = ['--native'] if script == 'check_trader.py' else []
+        subprocess.run([pythonlancer, '-I', '-B', str(Path(__file__).with_name(script)), *options], check=True)
+    subprocess.run([sys.executable, '-I', '-B', str(Path(__file__).with_name('check_contracts.py'))], check=True)
+    subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_catalog.py'))], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_service.py'))], check=True)
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/train_courier/check_jump_visibility.py')], check=True)
     subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('check_board.py'))], check=True)
@@ -51,8 +54,14 @@ def main():
                 ROOT / 'src/Content/CargoRoute.cpp']
     sources.append(Path(__file__).with_name('check_platforms.py'))
     sources.append(Path(__file__).with_name('check_solar.py'))
+    sources += [Path(__file__).with_name(name) for name in ('check_sources.py', 'check_terminal.py', 'terminal_fixture.h', 'test_terminal.cpp')]
     sources += [Path(__file__).with_name(name) for name in ('check_service.py', 'service_fixture.h', 'test_service.cpp', 'miner_fixture.h', 'test_miner.cpp')]
     sources += [Path(__file__).with_name(name) for name in ('check_board.py', 'board_fixture.h', 'test_board.cpp')]
+    sources += [ROOT / 'src/freelancer/Client/hud_cargo_actions.inl', ROOT / 'src/include/cargo_loading_bridge.h',
+                ROOT / 'src/include/cargo_loading_ids.h', ROOT / 'tools/train_courier/check_bar.py',
+                ROOT / 'tools/train_courier/test_vendor.cpp']
+    sources += [Path(__file__).with_name(name) for name in ('check_contracts.py', 'check_catalog.py', 'test_contracts.cpp')]
+    sources += [ROOT / 'src/include' / name for name in ('cargo_route_catalog.h', 'cargo_route_history.h')]
     sources += [Path(__file__).with_name(name) for name in ('check_models.py', 'test_models.cpp', 'test_pod_visuals.cpp')]
     sources += [ROOT / 'src/Server/cargo_shipyard.inl', ROOT / 'src/include/cargo_route_bridge.h']
     sources += [ROOT / 'src/freelancer/Client' / name for name in

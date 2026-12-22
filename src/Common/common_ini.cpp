@@ -19,6 +19,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#ifdef FREELANCER_LANGUAGE
+#include <shellapi.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -519,6 +522,54 @@ INI_Reader::~INI_Reader()
 #ifdef FREELANCER_LANGUAGE
 namespace
 {
+    enum class BuildMode { Configured, EnglishNormal, Ignore };
+
+    BuildMode ReadBuildMode()
+    {
+        int Count = 0;
+        wchar_t** Args = CommandLineToArgvW(GetCommandLineW(), &Count);
+        BuildMode Mode = BuildMode::Configured;
+        if (!Args)
+            return Mode;
+        for (int i = 1; i < Count; ++i)
+        {
+            if (_wcsicmp(Args[i], L"-ignorebuild") == 0)
+            {
+                Mode = BuildMode::Ignore;
+                break;
+            }
+            if (_wcsicmp(Args[i], L"-enbuild") == 0 && _stricmp(NomadLegacyVoice(), "en") == 0)
+                Mode = BuildMode::EnglishNormal;
+        }
+        LocalFree(Args);
+        return Mode;
+    }
+
+    char const* EnglishNormalPath(char const* Path, char* Buffer, unsigned BufferSize)
+    {
+        char Full[MAX_PATH], Root[MAX_PATH];
+        DWORD const Size = GetFullPathNameA(Path, MAX_PATH, Full, nullptr);
+        DWORD const Prefix = GetFullPathNameA("..\\DATA\\", MAX_PATH, Root, nullptr);
+        if (!Size || Size >= MAX_PATH || !Prefix || Prefix >= MAX_PATH || _strnicmp(Full, Root, Prefix))
+            return Path;
+
+        char const* File = Full + Prefix;
+        static char const Systems[] = "UNIVERSE\\SYSTEMS_MOD\\";
+        if (_stricmp(File, "MISSIONS\\mbases.ini") && _stricmp(File, "MISSIONS\\faction_prop.ini"))
+        {
+            if (_strnicmp(File, Systems, sizeof(Systems) - 1) || Size < Prefix + 4 ||
+                _stricmp(Full + Size - 4, ".ini"))
+                return Path;
+        }
+        int const Length = snprintf(Buffer, BufferSize, "..\\BUILDS\\EN_NORMAL\\DATA\\%s", File);
+        if (Length < 0 || static_cast<unsigned>(Length) >= BufferSize)
+            return Path;
+        DWORD const Attributes = GetFileAttributesA(Buffer);
+        if (Attributes == INVALID_FILE_ATTRIBUTES || (Attributes & FILE_ATTRIBUTE_DIRECTORY))
+            return Path;
+        return Buffer;
+    }
+
     // Nomad Legacy Engine (docs/language.md): nomad_legacy_engine.ini [Voice.<code>] data_overlay (else [Language.<code>])
     // = one or more folders (comma separated, relative to the exe) laid out like DATA; {difficulty}
     // expands to the upper-case [Language] difficulty. An ini under ..\DATA\ that exists in an
@@ -526,6 +577,12 @@ namespace
     // mod otherwise copies over DATA before each start.
     char const* LanguageOverlayPath(char const* Path, char* Buffer, unsigned BufferSize)
     {
+        static BuildMode const Mode = ReadBuildMode();
+        if (!Path || Mode == BuildMode::Ignore)
+            return Path;
+        if (Mode == BuildMode::EnglishNormal)
+            return EnglishNormalPath(Path, Buffer, BufferSize);
+
         static char S_Overlays[1024];
         static int S_bRead = 0;
         if (!S_bRead)
@@ -552,7 +609,7 @@ namespace
             }
             S_Overlays[Length] = '\0';
         }
-        if (S_Overlays[0] == '\0' || Path == nullptr)
+        if (S_Overlays[0] == '\0')
             return Path;
         // "..\data\<rest>" (either slash, any case).
         if (!(Path[0] == '.' && Path[1] == '.' && (Path[2] == '\\' || Path[2] == '/') &&

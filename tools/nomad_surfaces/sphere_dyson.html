@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sphere · Туннели Dyson</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1118;color:#e8eff3;font:16px/1.45 "Segoe UI",sans-serif}
+main{width:min(1500px,96%);margin:0 auto}
+header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:18px 0}
+h1,p{margin:0}
+h1{font-size:clamp(23px,3vw,34px);font-weight:550;letter-spacing:-.03em}
+small,code,footer{font:14px/1.5 Consolas,monospace;color:#a6bbc6}
+small{color:#8cd6c7;letter-spacing:.13em}
+button{cursor:pointer;color:#cbd9df;font:inherit;background:#162431;border:1px solid #304658;border-radius:6px;padding:8px 14px}
+button:hover{border-color:#a6bbc6}
+button[aria-pressed=true]{background:#153633;border-color:#76cfba;color:#c3f4e3}
+section{border:1px solid #2e424e;border-radius:10px;background:radial-gradient(ellipse,#1c3038,#080f16 80%);overflow:hidden}
+canvas{display:block;width:100%;height:clamp(345px,calc(100vh - 244px),1000px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.row{padding:12px 16px;background:#101c26;border-top:1px solid #2e424e}
+footer{margin:15px 0}
+@media(max-width:850px){nav{gap:6px}button{padding:7px 10px;font-size:14px}}
+</style>
+<main>
+<header>
+ <div><small>SPHERE &nbsp;/&nbsp; DYSON</small><h1>Туннели и шлюзы</h1></div>
+ <nav id="models"><button>Туннель</button><button>Короткий туннель</button><button>Закрытая дверь</button><button>Переходник</button></nav>
+</header>
+<section>
+ <canvas id="view">Нужен WebGL</canvas>
+ <div class="row"><div><p id="file"></p><code id="info"></code></div>
+ <nav id="side"><button>Вход</button><button>Обратная сторона</button><button>Общий вид</button></nav></div>
+</section>
+<footer><span>Вращение мышью · Колесо для приближения · Двойной щелчок для сброса</span>
+<span>Цветовые карты Dyson · Предпросмотр без игрового шейдера</span></footer>
+</main>
+<script>
+const data=/*MODELS*/;
+const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl',{antialias:true,alpha:true});
+if(!gl) {document.querySelector('#file').textContent='Браузер не смог запустить WebGL'; throw Error('WebGL');}
+const prog=gl.createProgram();
+function shader(type,code){
+ const s=gl.createShader(type);
+ gl.shaderSource(s,code);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ gl.attachShader(prog,s);
+}
+shader(gl.VERTEX_SHADER,`
+attribute vec3 p,n;
+attribute vec2 tex;
+uniform vec4 camera;
+varying vec3 normal,eye;
+varying vec2 uv;
+void main(){
+ float a=cos(camera.x),b=sin(camera.x),c=cos(camera.y),d=sin(camera.y);
+ mat3 rot=mat3(a,0.,b,0.,1.,0.,-b,0.,a);
+ rot=mat3(1.,0.,0.,0.,c,d,0.,-d,c)*rot;
+ normal=rot*n;
+ eye=rot*p-vec3(0.,0.,camera.z);
+ uv=tex;
+ gl_Position=vec4(eye.x*camera.w*1.72,eye.y*1.72,-1.0001*eye.z-.5,-eye.z);
+}`);
+shader(gl.FRAGMENT_SHADER,`
+precision highp float;
+uniform sampler2D skin;
+varying vec3 normal,eye;
+varying vec2 uv;
+void main(){
+ vec3 N=normalize(normal), V=normalize(-eye), L=normalize(vec3(-.43,.68,.59));
+ float diffuse=.63+.30*max(dot(N,L),0.)+.24*max(dot(N,V),0.);
+ diffuse*=1.-.28*smoothstep(150.,660.,-eye.z);
+ vec3 color=texture2D(skin,uv).rgb*diffuse;
+ gl_FragColor=vec4(color,1.);
+}`);
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+const camera=gl.getUniformLocation(prog,'camera');
+const attrs=['p','n','tex'].map(k=>gl.getAttribLocation(prog,k));
+const meshes=data.models.map(m=>m.parts.map(b=>{
+ const bytes=Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ gl.bufferData(gl.ARRAY_BUFFER,bytes,gl.STATIC_DRAW);
+ return {buffer,count:bytes.length/32};
+}));
+const textures=[];
+let model=0,side=0,yaw=0,pitch=0,distance=0;
+const tabs=[...document.querySelectorAll('#models button')], views=[...document.querySelectorAll('#side button')];
+function draw(){
+ if(textures.length!==2)return;
+ const scale=Math.min(devicePixelRatio,2);
+ const w=Math.round(canvas.clientWidth*scale),h=Math.round(canvas.clientHeight*scale);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ gl.viewport(0,0,w,h); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform4f(camera,yaw,pitch,distance,h/w);
+ meshes[model].forEach((part,i)=>{
+  gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);
+  attrs.forEach((a,j)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,j===2?2:3,gl.FLOAT,false,32,j*12)});
+  gl.drawArrays(gl.TRIANGLES,0,part.count);
+ });
+}
+function choose(n,s){
+ model=n;side=s;
+ yaw=[0,Math.PI,1.22][s]; pitch=s===2 ? .22 : 0;
+ distance=[[294,132,182,242],[288,104,182,218],[945,260,232,485]][s][n];
+ const m=data.models[n];
+ document.querySelector('#file').textContent=m.file;
+ document.querySelector('#info').textContent=m.count+' треуг. · 2 материала · '+m.total+' шт. в Sphere';
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===model));
+ views.forEach((b,i)=>b.setAttribute('aria-pressed',i===side));
+ draw();
+}
+tabs.forEach((b,i)=>b.onclick=()=>choose(i,0));
+views.forEach((b,i)=>b.onclick=()=>choose(model,i));
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{
+ if(!canvas.hasPointerCapture(e.pointerId))return;
+ yaw-=e.movementX*.004;pitch=Math.max(-1.55,Math.min(1.55,pitch-e.movementY*.004));draw();
+};
+canvas.onwheel=e=>{e.preventDefault();distance=Math.min(2400,Math.max(3,distance*Math.exp(e.deltaY*.001)));draw()};
+canvas.ondblclick=()=>choose(model,side);
+window.onresize=draw;
+const params=new URLSearchParams(location.search);
+choose(Number(params.get('model')),Number(params.get('side')));
+Promise.all(data.images.map(src=>new Promise((resolve,reject)=>{
+ const image=new Image();
+ image.onload=()=>resolve(image);
+ image.onerror=reject;
+ image.src=src;
+}))).then(images=>{
+ for(const image of images){
+ const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+ gl.generateMipmap(gl.TEXTURE_2D);textures.push(texture);
+ }
+ draw();
+});
+</script>
+</html>

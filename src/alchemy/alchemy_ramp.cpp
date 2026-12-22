@@ -52,6 +52,12 @@ namespace AlchemyImpl
         I3DMathEngine* G_AnimatedTransform3DMath = nullptr; // DAT_06257c58.
     }
 
+    bool PrepareAnimatedTransformMath()
+    {
+        if (!G_AnimatedTransform3DMath) G_AnimatedTransform3DMath = Create3DMath();
+        return G_AnimatedTransform3DMath != nullptr;
+    }
+
     // ---- Shared helpers ---------------------------------------------------------------
 
     // MSVCRT ftol: truncation toward zero of the x87 value, low 32 bits of the 64-bit

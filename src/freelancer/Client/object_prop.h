@@ -63,10 +63,12 @@ public:
     unsigned char bDetached;                       // +0x48 0; gates the draws and the release
     unsigned char bRoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
     unsigned char bCastShadow;                     // port-only: userprop cast_shadow, RP9 floor silhouette
+    unsigned char bHasPilot;                       // port-only: a Thorn character uses this ship's HpPilot
     FAnimScriptSet Scripts;                        // +0x4c FUN_00555a40 / FUN_00555a70
     HardpointSummary* Hardpoints;                  // +0x64 FUN_004467e0, when a loadout loaded
     std::list<void*> Attached;                     // +0x68 loadout equipment instances
     FFlashLightSet Flashlights;                    // +0x74 FUN_00558180
+    unsigned ShipId = 0;                           // resolved ship, including $ship_* traffic
 
 private:
     // FUN_004464f0 (thiscall, RET 4) -- load the mesh the description names, place it.

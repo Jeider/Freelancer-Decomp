@@ -28,6 +28,22 @@ void StoreBeamTriangle(unsigned short a,unsigned short b,unsigned short c)
 { indices.insert(indices.end(),{a,b,c}); }
 void StoreBeamQuad(unsigned short a,unsigned short b,unsigned short c,unsigned short d)
 { StoreBeamTriangle(a,b,c);StoreBeamTriangle(c,b,d); }
+struct FAlDrawContext
+{
+    unsigned long RequestedVerts, RequestedIndices;
+    unsigned short VertCount, IndexCount, PrimCount;
+    void* LockedVerts;
+    void* LockedIndices;
+} G_BeamDrawContext;
+using FAlchemyVertex = Vertex;
+unsigned short AlSubmitVertex(FAlDrawContext&, float x, float y, float z, unsigned long c, float u, float v)
+{ float p[] = {x,y,z}; return StoreBeamRawVertex(p,c,u,v); }
+void AlSubmitTriangleIndices(FAlDrawContext&,unsigned short a,unsigned short b,unsigned short c)
+{ StoreBeamTriangle(a,b,c); }
+void AlSubmitQuadIndices(FAlDrawContext&,unsigned short a,unsigned short b,unsigned short c,unsigned short d)
+{ StoreBeamQuad(a,b,c,d); }
+#include "../alchemy/alchemy_ribbon.h"
+using AlchemyImpl::FCameraRibbon;
 struct FLBeamAppearance {
     struct Descriptor {unsigned Flags=0; unsigned BlendInfo[2]={D3DBLEND_SRCALPHA,D3DBLEND_ONE};} descriptor;
     Descriptor* Descriptor_=&descriptor;
@@ -39,6 +55,7 @@ struct FLBeamAppearance {
     size_t ResolveLiveInstanceCount(){return points.size();}
     void FillRibbon(std::vector<FRPVolumeBeamPoint>* p){*p=points;}
     void FillCameraRibbon();
+    FCameraRibbon CameraRibbonFrame();
 };
 // PRODUCTION_EMITTER
 int main()

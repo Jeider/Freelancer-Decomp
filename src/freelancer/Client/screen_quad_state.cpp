@@ -1101,13 +1101,24 @@ void ScreenQuadEnqueueIcon(ICamera* Cam, float const* Position, unsigned long Ar
 void ScreenQuadEnqueueColorQuad(FScreenQuadColorVertex const* Vertices,
                                 float Depth, float Rhw, int const* ClipRect)
 {
-    // Sutherland-Hodgman clipping keeps partially visible markers and their AA
-    // fringe, including rotated arrows at the viewport boundary.
-    FScreenQuadColorVertex polygon[12], scratch[12];
-    memcpy(polygon, Vertices, sizeof(*Vertices)*4);
-    int count=4;
-    for (int edge=0; edge<4; ++edge)
+    // Most marker faces are entirely in view. Clip only against edges crossed
+    // by the original quad. Clipping cannot extend it past another edge.
+    unsigned edges=0, outside=15;
+    for (int i=0; i<4; ++i)
     {
+        auto const& v=Vertices[i];
+        unsigned mask=(v.X<ClipRect[0] ? 1u : 0u) | (v.Y<ClipRect[1] ? 2u : 0u) |
+                      (v.X>ClipRect[2] ? 4u : 0u) | (v.Y>ClipRect[3] ? 8u : 0u);
+        edges|=mask;
+        outside&=mask;
+    }
+    if (outside) return;
+    FScreenQuadColorVertex polygon[12], scratch[12];
+    if (edges) memcpy(polygon, Vertices, sizeof(*Vertices)*4);
+    int count=4;
+    for (int edge=0; edges && edge<4; ++edge)
+    {
+        if (!(edges & (1u<<edge))) continue;
         int output=0;
         float boundary=static_cast<float>(ClipRect[edge]);
         auto distance = [edge,boundary](FScreenQuadColorVertex const& v) {
@@ -1167,7 +1178,8 @@ void ScreenQuadEnqueueColorQuad(FScreenQuadColorVertex const* Vertices,
                                          quad[i].Color,0,0,0};
         node->RotVertCount+=4;
     };
-    if (count==4) append(polygon[0],polygon[1],polygon[2],polygon[3]);
+    if (!edges) append(Vertices[0],Vertices[1],Vertices[2],Vertices[3]);
+    else if (count==4) append(polygon[0],polygon[1],polygon[2],polygon[3]);
     else for (int i=1; i<count-1; ++i)
         append(polygon[0],polygon[i],polygon[i+1],polygon[i+1]);
 }

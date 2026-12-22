@@ -198,10 +198,13 @@ void SetSavedTargetingWindowOpen(bool open);
 unsigned GetSavedWeaponGroup();
 void SetSavedWeaponGroup(unsigned group);
 unsigned GetGameSessionLoadRevision();
+// Per save. An automatic opening never pins the radar open.
 bool GetSavedRadarEnabled();
+bool GetSavedRadarSuppressed();
+void SetSavedRadarEnabled(bool enabled, bool suppressAuto = false);
+// Projection, range and automatic mode remain global.
 bool GetSavedRadarTopView();
 void SetSavedRadarTopView(bool top);
-void SetSavedRadarEnabled(bool enabled);
 // Bits 18..19: 0 means use the HUD INI default, 1..3 store range index + 1.
 unsigned GetSavedRadarRange(unsigned defaultRange);
 void SetSavedRadarRange(unsigned range);
@@ -221,3 +224,5 @@ void SetShowWeaponGroups(bool show);
 // Global preference only; never written to a character save.
 bool GetWingCruiseAnimationEnabled();
 void SetWingCruiseAnimationEnabled(bool enabled);
+bool GetBaseShipExtended();
+bool SetBaseShipExtended(bool extended);

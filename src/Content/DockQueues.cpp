@@ -10,6 +10,7 @@
 // the TU's other dynamic initializers (the dock lists, LAB_06f6bb10, LAB_06f6eec0). The
 // dock-type tests read the last four (GIdCanUseBerths .. GIdCanUseLargeMoors).
 #include "ContentStaticIds.h"
+#include "trade_access.h"
 #ifdef FREELANCER_ADOXA
 #include "../include/nomad_plugins.h" // Nomad Legacy Engine adoxa plugins
 #include "../include/server_playerdb.h" // Players (dock_key)
@@ -56,7 +57,7 @@ std::vector<FDockTerminal> GDockTerminalsApplied;
 std::map<unsigned int, std::list<FContentNpcShipParams>> GDockLaunchQueues;
 
 // LAB_06f6eec0: DAT_06fd1c84 = DAT_06fbbcf4 (-0.6f).
-float GDockHostileAttitude = -0.6f;
+float GDockHostileAttitude = DockHostileAttitude;
 
 
 namespace

@@ -32,6 +32,11 @@
 #include "render/rendcomp.h"
 #include "render/mesh_iface.h"
 #include "x86math.h"
+#ifdef FREELANCER_RP9
+#include "cloak_geometry.h"
+#include "render_ex.h"
+#include "render/IRenderPipelineEx.h"
+#endif
 
 #include <cmath>
 #include <vector>
@@ -41,6 +46,10 @@
 
 namespace
 {
+#ifdef FREELANCER_RP9
+#include "hud_part_outline.inl"
+#endif
+
     void* Instance(long id) { return reinterpret_cast<void*>(id); }
 
     struct Hover
@@ -62,8 +71,11 @@ namespace
         WirePart& operator=(WirePart const&) = delete;
     };
 
-    struct WireState
+    struct HighlightState
     {
+#ifdef FREELANCER_RP9
+        std::vector<PartOutline::Mesh> meshes;
+#endif
         std::vector<std::unique_ptr<WirePart>> wires;
         unsigned objectId = 0;
         long ownerInstance = -1;
@@ -71,8 +83,11 @@ namespace
         unsigned short subId = 0;
         std::vector<std::pair<void*, int>> parts;
         bool capturedLeft = false;
-        void ClearWire()
+        void ClearHighlight()
         {
+#ifdef FREELANCER_RP9
+            PartOutline::Clear(meshes);
+#endif
             wires.clear();
             objectId = 0;
             ownerInstance = root = -1;
@@ -186,11 +201,13 @@ namespace
         return selected;
     }
 
-    bool PrepareWire(Hover const& hover, WireState& state)
+    void PrepareParts(Hover const& hover, HighlightState& state)
     {
         long const root = hover.root;
         std::vector<std::pair<void*, int>> parts;
         auto add = [&](void* inst) {
+            if (hover.object->inst_to_subobj_id(reinterpret_cast<long>(inst)) != hover.subId)
+                return;
             int lod = 0;
             DALib::Renderer->GetInstanceCurrentLod(inst, &lod);
             parts.emplace_back(inst, lod);
@@ -200,13 +217,23 @@ namespace
              child != Instance(-1); child = DALib::Engine->GetRelatedInstance(Instance(root), 0, child))
             add(child);
         if (state.objectId == hover.object->Id && state.ownerInstance == hover.object->EngineInstanceId &&
-            state.root == root && state.subId == hover.subId && state.parts == parts) return !state.wires.empty();
-        state.ClearWire();
+            state.root == root && state.subId == hover.subId && state.parts == parts) return;
+        state.ClearHighlight();
         state.objectId = hover.object->Id;
         state.ownerInstance = hover.object->EngineInstanceId;
         state.root = root;
         state.subId = hover.subId;
         state.parts = std::move(parts);
+#ifdef FREELANCER_RP9
+        if (!state.parts.empty() && PartOutline::Ready())
+            for (auto const& part : state.parts) PartOutline::AddMesh(part.first, state.meshes);
+#endif
+    }
+
+    // Keep the legacy wire for RP8 and models without usable VMesh triangles.
+    bool PrepareWire(HighlightState& state)
+    {
+        if (!state.wires.empty()) return true;
         FTransform identity = {};
         identity.Rotation.D[0][0] = identity.Rotation.D[1][1] = identity.Rotation.D[2][2] = 1;
         // Cache each part in its own local coordinates. Never temporarily move
@@ -214,8 +241,6 @@ namespace
         // Draw with fresh world transforms, including animated child parts.
         for (auto const& part : state.parts)
         {
-            if (hover.object->inst_to_subobj_id(reinterpret_cast<long>(part.first)) != hover.subId)
-                continue;
             auto wire = std::make_unique<WirePart>();
             wire->entry.InstanceId = part.first;
             IVMeshWire* meshWire = nullptr;
@@ -339,8 +364,8 @@ bool VulnerableAutoselectEnabled()
 void SetVulnerableAutoselect(bool enabled)
 {
     SetSavedTargetingAutoselect(enabled);
-    state.ClearWire();
-    selectedState.ClearWire();
+    state.ClearHighlight();
+    selectedState.ClearHighlight();
     // Keep ownership of a pending left release if the toggle changes mid-click.
 }
 
@@ -369,16 +394,25 @@ bool VulnerableTargetingMouse(FMouseEvent const& event)
     return true;
 }
 
-static void DrawPartWire(FSpaceCamera* camera, Hover const& hover, WireState& state)
+static void DrawPartHighlight(FSpaceCamera* camera, Hover const& hover, HighlightState& state)
 {
-    if (!hover.object) { state.ClearWire(); return; }
-    if (!PrepareWire(hover, state)) return;
+    if (!hover.object) { state.ClearHighlight(); return; }
+    PrepareParts(hover, state);
+    WirePass pass;
+    Win3DApplyCamera(AsCamera(camera));
+#ifdef FREELANCER_RP9
+    if (!state.meshes.empty())
+    {
+        float const health = static_cast<float>(hover.turret ?
+            hover.turret->GetRelativeHealth() : hover.group->GetRelativeHealth());
+        if (PartOutline::Draw(camera, state.meshes, 1.f - health)) return;
+    }
+#endif
+    if (!PrepareWire(state)) return;
     // Follow health (including the critical red pulse), without the HUD's extra
     // grey/amber mouse-hover animation masking the part's damage colour.
     unsigned const color = hover.turret ? HudEquipmentDamageWireColor(hover.turret) :
         HudCollisionGroupWireColor(hover.group, false);
-    WirePass pass;
-    Win3DApplyCamera(AsCamera(camera));
     pass.pipe->SetRenderState(D3DRS_ZENABLE, 1);
     pass.pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     pass.pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
@@ -441,22 +475,30 @@ void VulnerableTargetingDraw(FSpaceCamera* camera)
 {
     if (!camera || !VulnerableAutoselectEnabled() || !Available(false))
     {
-        state.ClearWire();
-        selectedState.ClearWire();
+        state.ClearHighlight();
+        selectedState.ClearHighlight();
         return;
     }
     // Resolve the live native selection every frame: no cursor, HUD panel or
     // flash timer dependency, and no retained pointer to a destroyed subsystem.
     Hover const selected = SelectedPart();
-    DrawPartWire(camera, selected, selectedState);
+    DrawPartHighlight(camera, selected, selectedState);
     Hover const hover = Available() ? Pick(AsCamera(camera)) : Hover{};
-    if (hover.object == selected.object && hover.subId == selected.subId) state.ClearWire();
-    else DrawPartWire(camera, hover, state);
+    if (hover.object == selected.object && hover.subId == selected.subId) state.ClearHighlight();
+    else DrawPartHighlight(camera, hover, state);
 }
 
 void VulnerableTargetingReset()
 {
-    state.ClearWire();
-    selectedState.ClearWire();
+    state.ClearHighlight();
+    selectedState.ClearHighlight();
     state.capturedLeft = false;
+}
+
+void VulnerableTargetingShutdown()
+{
+    VulnerableTargetingReset();
+#ifdef FREELANCER_RP9
+    PartOutline::Shutdown();
+#endif
 }

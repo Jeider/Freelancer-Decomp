@@ -10,7 +10,7 @@
 | Файл | Содержимое | Код порта |
 |---|---|---|
 | `<user>\PerfOptions.ini` | вещественные параметры производительности/звука, опционально секция `[Display]` | `LoadPerfOptions` / `SavePerfOptions` (`perf_options.cpp`); окно сохраняет через `SavePerfOptions("PerfOptions.ini")` |
-| `DATA\INTERFACE\optlist.ini` | список строк трёх страниц опций (по IDS); при первом запуске засевает значения по умолчанию | `NnPreferences` (`kOptListPath`), засев — `NnPreferences::SeedGraphicsDefaults` |
+| `DATA\INTERFACE\optlist.ini` | список строк трёх страниц опций по IDS | `NnPreferences` (`kOptListPath`) |
 | `DATA\INTERFACE\keylist.ini` | группы и список клавиш страницы Controls (`USER_*`) | `NnPreferences` (`kKeyListPath`) |
 | `DATA\INTERFACE\KeyMap.ini` | базовые `KeyCmd` и группы | `LoadKeyMapIni` (`menu_keymap.cpp`) |
 | `<user>\UserKeyMap.ini` | пользовательские переопределения | `LoadUserKeyMapIni`, `SaveUserKeyMapIni`, путь — `EnsureUserKeyMapPath` |
@@ -20,10 +20,9 @@
 
 ## Что не относится к экрану настроек
 
-- Графический пресет (`default_graphics`) при первом запуске выбирается пробой железа
-  `ProbeMachineGraphicsLevel` (`perf_options.cpp`; оценка — минимум из CPU и GPU по
-  `QueryDeviceAbility` и `Timing::GetMachineSpeed`). Расхождения с retail по `PerfOptions` — в
-  `deviations.md`.
+- При первом запуске клиент берёт все 36 значений `[PerfOptions]` из `G_Options` в `perf_options.cpp`.
+  Сохранённые значения игрока имеют приоритет. Отдельная секция `[Graphics]` по-прежнему
+  использует профиль видеокарты. Подробности в [описании настроек](../ini/client-ui-config.md#3-perfoptionsini-каталог-пользователя).
 - `game_options` (`GetGameOption`, retail `DAT_00679be8`) — отдельная таблица отладочных
   переключателей. Меню, которое её правило, вырезано из поставляемой сборки, поэтому retail после
   инициализации в неё не пишет, а окно настроек её не трогает. Подробности — в `game_options.h` и

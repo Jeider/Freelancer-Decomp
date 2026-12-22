@@ -27,6 +27,7 @@ inline bool save(State const& state, std::string& result) {
     out << std::setprecision(std::numeric_limits<float>::max_digits10);
     if (state.instance) {
         out << "\n[CargoRouteSave]\nversion = " << state.version;
+        if(!state.shipyard.empty())out << "\nshipyard = " << std::quoted(state.shipyard);
         out << "\ncontract = " << state.instance << ' ' << state.routeRevision << ' ' << state.capacity << ' '
             << state.stage << ' ' << unsigned(state.outcome) << ' ' << state.reward << ' ' << state.paid << ' '
             << state.penalties << ' ' << state.cleanupPending << ' ' << state.accepted << ' ' << std::quoted(state.route) << ' ' << std::quoted(state.employer);
@@ -186,6 +187,8 @@ inline bool load(std::string const& text, State& result) {
                 vehicle->groups.push_back(group);
                 ++groups;
             }
+        } else if (key == "shipyard") {
+            if (!next.shipyard.empty() || !(value >> std::quoted(next.shipyard)) || next.shipyard.empty()) return false;
         } else if (key == "end") {
             unsigned boxes = 0, stages = 0, vehicles = 0;
             value >> boxes >> stages >> vehicles;

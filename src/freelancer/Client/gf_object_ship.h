@@ -18,10 +18,12 @@
 // (MOV EAX,[ECX+0x70]), 7 LAB_00447500, 8 LAB_00447570, 9 LAB_004475b0, 10..12 the shared
 // no-op (IDPMsgHandler::OnReceive, RET 8).
 
+#include "anim_script_set.h"
 #include "common_csys.h"
 #include "equip_visual_set.h"
 #include "lights_camera.h"
 #include "room_control.h"
+#include "room_pilot.h"
 
 class EquipDescList;
 class HardpointSummary;
@@ -177,6 +179,14 @@ public:
     // (0x00448a50) with the pad's landing script.
     void PlayLandingScript(char const* Script);
 
+    bool CanToggleWings() const;
+    bool WingsExtended() const { return bWingsExtended; }
+    bool WingsMoving() const;
+    void ApplyBaseWings(bool Animate);
+    void ToggleWings();
+    FAnimScriptSet* BeginSceneWings();
+    void EndSceneWings();
+
     Archetype::Ship* Ship;              // +0x30
     Vector Pos;                         // +0x34
     Matrix Orient;                      // +0x40
@@ -191,6 +201,19 @@ public:
     int ScriptState;                    // +0xac 0 none, 1 launching, 2 landing
 
 private:
+    FRoomPilot Pilot;
+    void AttachPilot();
+
+    FAnimScriptSet WingScripts;
+    unsigned long WingPlayback = ~0ul;
+    bool bWingsExtended = false;
+    bool bFoldForward = false;
+    float WingResumeTime = -1.0f;
+    bool ShouldLoadWingScripts() const;
+    void BindWings(float Time);
+    void PlayWings(bool Extend, float Time);
+    void ReleaseWings();
+
     // FUN_00447120 (thiscall, RET 4).
     void Load(FObjectShipDesc const& Desc);
     // FUN_00447690 -- the three per-hardpoint arrays, the sounds bound to the hardpoints'

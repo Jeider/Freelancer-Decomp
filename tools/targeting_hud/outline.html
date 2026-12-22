@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кусари · Подсветка двигателя и турели</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1328px;background:#0a101e;color:#edf4ff;font:15px/1.45 "Segoe UI",sans-serif;padding:24px}
+h1{font-size:clamp(20px,3vw,30px);margin:0 0 15px;font-weight:600}small{color:#9eafcb;letter-spacing:1px}
+nav,header,footer{display:flex;align-items:center;flex-wrap:wrap;gap:6px}header,footer{justify-content:space-between;gap:12px}
+button{font:inherit;background:#18263c;color:#d4dfef;border:1px solid #2b3d58;border-radius:6px;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true]{color:#ffcb98;border-color:#eaa364;background:#3d2c24}button:hover{border-color:white}
+img{width:100%;display:block;margin:14px 0;border-radius:7px}footer{color:#a9bad4;font-size:14px}a{color:#acd8ff}
+</style>
+<small>КУСАРИ &nbsp; / &nbsp; АВТОВЫДЕЛЕНИЕ В КОСМОСЕ</small>
+<h1>Двигатель линкора и двухствольная турель</h1>
+<header>
+<nav id="view" aria-label="Ракурс">
+<button value="near">Вблизи</button><button value="rear">С кормы</button><button value="side">С другого борта</button><button value="far">Издали</button><button value="hidden">За корпусом</button>
+<button value="turret">Турель</button><button value="raised">Подъём на 42°</button><button value="overlap">За соседней турелью</button>
+</nav>
+<nav id="style" aria-label="Подсветка">
+<button value="base">Без подсветки</button><button value="wire">Каркас</button><button value="thin">Тонкий контур</button><button value="soft">Контур со свечением</button>
+</nav>
+</header>
+<a id="open" href="near_soft.png"><img src="near_soft.png" width="1280" style="aspect-ratio:16/9" alt="Двигатель линкора"></a>
+<footer><span>← → &nbsp; Подсветка &nbsp; · &nbsp; ↑ ↓ &nbsp; Ракурс &nbsp; · &nbsp; Удерживайте пробел для сравнения с каркасом</span><a id="original" href="near_soft.png">Открыть в полном размере</a></footer>
+<p>Автономный тест D3D9 с шейдером клиента и игровыми моделями. Фон и освещение упрощены. У турели основание и оба ствола образуют общий контур. Ближнее орудие частично закрывает выбранное.</p>
+<script>
+const views=[...document.querySelectorAll('#view button')], styles=[...document.querySelectorAll('#style button')];
+let view=0,style=3,wire=false;
+function show(){
+  const mode=wire?1:style;
+  views.forEach((b,i)=>b.setAttribute('aria-pressed',i===view));
+  styles.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+  const path=views[view].value+'_'+styles[mode].value+'.png';
+  document.querySelector('img').src=path;
+  document.querySelector('img').alt=views[view].textContent+' · '+styles[mode].textContent;
+  document.querySelectorAll('a').forEach(a=>a.href=path);
+}
+views.forEach((b,i)=>b.onclick=()=>{view=i;show()});
+styles.forEach((b,i)=>b.onclick=()=>{style=i;show()});
+window.onkeydown=e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==='ArrowRight')style=(style+1)%styles.length;
+  else if(e.key==='ArrowLeft')style=(style+styles.length-1)%styles.length;
+  else if(e.key==='ArrowDown')view=(view+1)%views.length;
+  else if(e.key==='ArrowUp')view=(view+views.length-1)%views.length;
+  else if(e.code==='Space')wire=true;
+  else return;
+  e.preventDefault();show();
+};
+window.onkeyup=e=>{if(e.code==='Space'){wire=false;show()}};
+window.onblur=()=>{wire=false;show()};
+show();
+</script>
+</html>

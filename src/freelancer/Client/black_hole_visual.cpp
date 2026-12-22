@@ -144,8 +144,7 @@ namespace
         }
         if (Ok)
         {
-            std::vector<std::uint32_t> Noise(TradeLaneNoiseSize*TradeLaneNoiseSize*TradeLaneNoiseSize);
-            BuildTradeLaneNoise(Noise.data());
+            auto const& Noise = TradeLaneNoiseTexels();
             Stage = "3D noise texture";
             Hr = Ex->CreateExVolumeTexture(TradeLaneNoiseSize,TradeLaneNoiseSize,TradeLaneNoiseSize,
                                            RPExFormatA8R8G8B8,Noise.data(),&G_Noise);

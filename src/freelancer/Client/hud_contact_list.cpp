@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "hud_contact_list.h"
+#include "runtime_hitch_log.h"
 #include "player_train.h"
 
 #include "best_path.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
@@ -1803,6 +1804,7 @@ void HUD_ContactList::RebuildContacts()
 
 void HUD_ContactList::Draw()
 {
+    RuntimeHitchScope ListTime("hud_phase", "contact list", 0.1);
     // LAB_004d24b0 (this = the WinControl face).
     if (GetGameOption(kGameOptInterfaceGroup) == 0 || GetGameOption(kGameOptHud) == 0 ||
         GetClientMouseCursorDrawFlag() == 0 || GetPlayerObjRW() == nullptr || IsLetterboxVisible())

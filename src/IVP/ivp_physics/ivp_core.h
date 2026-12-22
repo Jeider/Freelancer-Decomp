@@ -264,7 +264,7 @@ public:
     Vector RotSpeed;                         // +0x94: Angular velocity in object space (OS)
     float PadA0;                             // +0xA0: Padding
     Vector Speed;                            // +0xA4: Linear velocity in world space
-    float PadB0;                             // +0xB0: Padding
+    float LinearSpeedLimit;                  // +0xB0: port-only controller limit for this step, 0 = free
 
     // +0xB4
     Vector PosWorldFCore;                    // +0xB4: Position in world coordinates

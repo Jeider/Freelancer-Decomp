@@ -17,6 +17,7 @@ inline std::string SurfaceQualityPrefix(int relief,int highlights) {
 struct FJob {
     std::string Text; const char* Entry; const char* Profile;
     bool UseInclude=false; std::string Name; DWORD Flags=0;
+    bool Optional=false;
 };
     class DirectoryInclude final : public ID3DXInclude
     {
@@ -47,7 +48,7 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
     int relief=(int)Rp9UserGraphics("space_relief_quality",3),
     int highlights=(int)Rp9UserGraphics("space_highlight_quality",3),
     int room=(int)Rp9UserGraphics("room_quality",3)) {
-    auto ReadShader = [&](const std::string& Name) {
+    auto ReadShader = [&](const std::string& Name, bool Required=true) {
         std::string Text;
         FILE* File=fopen((Directory+Name).c_str(),"rb");
         if(File) {
@@ -56,7 +57,7 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
             if(ferror(File)) Text.clear();
             fclose(File);
         }
-        if(Text.empty()) Error="Cannot read required shader: "+Directory+Name;
+        if(Required && Text.empty()) Error="Cannot read required shader: "+Directory+Name;
         return Text;
     };
     const std::string Source=ReadShader("surface_material.hlsl");
@@ -123,6 +124,7 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
     struct FPair { const char* File; const char* Vs; const char* Ps; };
     static const FPair Whole[] = {
         {"nomad_energy.hlsl","VSMain","PSMain"},
+        {"lair_column.hlsl","VSMain","PSMain"},
         {"beam_volume.hlsl","VSMain","PSMain"},
         {"code_beam.hlsl","VSMain","PSMain"}, {"planet_atmosphere.hlsl","VSMain","PSMain"},
         {"planet_atmosphere.hlsl","VSComposite","PSComposite"},
@@ -156,7 +158,9 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
         {"nebula_edge_fibre.hlsl","VSMain","PSRaymarch"}, {"nebula_alien.hlsl","VSMain","PSRaymarch"},
         {"engine_heat.hlsl","VSMain","PSMain"}, {"far_rocks.hlsl","VSMain","PSMain"},
         {"far_rocks.hlsl","VSMesh","PSMesh"}, {"asteroid_simple.hlsl","VSLite","PSLite"},
+        {"asteroid_simple.hlsl","VSSmall","PSSmall"},
         {"asteroid_simple.hlsl","VSLite","PSFogComposite"},
+        {"gas_puff_volume.hlsl","VSMain","PSMain"},
         {"nebula_object_fade.hlsl","VSMain","PSCopy"}, {"nebula_object_fade.hlsl","VSMain","PSMain"},
         {"field_dust.hlsl","VSMain","PSMarch"},
         {"field_dust.hlsl","VSMain","PSComposite"}, {"hyperspace_refraction.hlsl","VSMain","PSMain"},
@@ -186,6 +190,55 @@ inline bool Build(const std::string& Directory, std::vector<FJob>& Out, std::str
         const std::string Text = std::string("#line 1 \"SHADERS/") + Pair.File + "\"\n" + Body;
         Jobs.push_back({Text, Pair.Vs, "vs_3_0", true, Pair.File});
         Jobs.push_back({Text, Pair.Ps, "ps_3_0", true, Pair.File});
+    }
+
+    // At startup the client has not created its INI reader or attached a world.
+    // Use the text profile only as a hint. EffectSurface still owns validation,
+    // activation and device resources. Missing or broken mods cannot block startup.
+    if (FILE* Profile = fopen((Directory+"../FX/vis_effects.ini").c_str(),"r"))
+    {
+        std::string Shader, Interior;
+        bool Section = false, Enabled = true, Open = false;
+        auto AddProgram = [&](std::string const& File, bool OpenWall) {
+            if (File.empty() || File.find_first_of("\\/:") != std::string::npos ||
+                File.size() < 6 || _stricmp(File.c_str()+File.size()-5,".hlsl")) return;
+            auto Body = ReadShader(File,false);
+            if (Body.empty()) return;
+            std::string Text = "#line 1 \"SHADERS/" + File + "\"\n" + Body;
+            Jobs.push_back({Text,"VSMain","vs_3_0",true,File,0,true});
+            Jobs.push_back({Text,"PSMain","ps_3_0",true,File,0,true});
+            if (OpenWall) Jobs.push_back({Text,"PSOpen","ps_3_0",true,File,0,true});
+        };
+        auto Finish = [&] {
+            if (Section && Enabled)
+            {
+                AddProgram(Shader,Open);
+                AddProgram(Interior,false);
+            }
+        };
+        char Line[1024], Key[64], Value[256];
+        while (fgets(Line,sizeof(Line),Profile))
+        {
+            if (sscanf_s(Line," [%63[^]]",Key,unsigned(sizeof(Key))) == 1)
+            {
+                Finish();
+                Section = !_stricmp(Key,"VisEffect") || !_stricmp(Key,"ExclusionShell");
+                Shader.clear();
+                Interior.clear();
+                Enabled = true;
+                Open = false;
+            }
+            else if (Section && sscanf_s(Line," %63[^ =\t] = %255[^ \t\r\n;]",Key,unsigned(sizeof(Key)),
+                                          Value,unsigned(sizeof(Value))) == 2)
+            {
+                if (!_stricmp(Key,"shader")) Shader = Value;
+                else if (!_stricmp(Key,"interior_shader")) Interior = Value;
+                else if (!_stricmp(Key,"enabled")) Enabled = _stricmp(Value,"false") && strcmp(Value,"0");
+                else if (!_stricmp(Key,"wall_resolution")) Open = atof(Value) < 1;
+            }
+        }
+        Finish();
+        fclose(Profile);
     }
 
     Jobs.push_back({SoftParticleShader,"VSMain","vs_3_0",false,"soft_particles"});

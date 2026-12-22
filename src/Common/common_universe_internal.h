@@ -21,6 +21,12 @@
 
 namespace CmnUniverse
 {
+    struct CruiseLimitZone
+    {
+        Universe::IZone const* Zone;
+        float Speed;
+    };
+
     // Common.dll SYSTEM (RTTI .?AUSYSTEM@@): Universe::ISystem at +0 (vftable .rdata:063a5144)
     // and CommReferrable at +4 (vftable .rdata:063a5134, msg_id_prefix TString<64> at +8).
     // Retail layout, for reference (the port keeps the scalars on ISystem, see its comment):
@@ -39,10 +45,12 @@ namespace CmnUniverse
         // Port-only [Object] gravity, keyed by the object's nickname within this
         // system. Native system ownership handles copying and universe teardown.
         std::map<unsigned, GravityField::Settings> GravityObjects;
+        std::vector<CruiseLimitZone> CruiseLimits;
 
         SYSTEM();
         ~SYSTEM();
 
+        float GetCruiseSpeedLimit(Vector const& Point) const;
         unsigned GetId() const override;
         TString<64> const& GetMsgIdPrefix() const override;
         char const* GetNickname() const override;

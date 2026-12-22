@@ -34,8 +34,10 @@ namespace
     // kinds of camera also counts as a camera change.
     void const* G_LetterboxLastCamera = nullptr;
 
-    // .rdata 0x005c9020 = 0x3feccccd. The cinema aspect the bars converge on.
+#ifndef FREELANCER_WIDESCREEN_SUPPORT
+    // .rdata 0x005c9020 = 0x3feccccd. The retail cinema aspect.
     const float kCinemaAspect = 1.85f;
+#endif
 
     // .rdata 0x005c901c (float) and 0x005c8928 (double): pi/360 and 180/pi, the two constants
     // FUN_0041a140 turns the half-angle into a tangent and back with.
@@ -133,6 +135,11 @@ float GetLetterboxTarget()
 
 int GetLetterboxBarHeight(float Amount)
 {
+#ifdef FREELANCER_WIDESCREEN_SUPPORT
+    // Both cinematic cameras use the full surface. HUD, input and gameflow still
+    // follow the original transition in StepLetterboxAmount.
+    return 0;
+#else
     int Width = 0;
     int Height = 0;
     GetSurfaceSize(&Width, &Height);
@@ -148,12 +155,6 @@ int GetLetterboxBarHeight(float Amount)
 
     // 0x0041a525 / 0x0041a52b: floor then ftol, in that order, so the +0.5 above is the rounding
     // and the floor is what makes it a round-half-up rather than a truncation.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only: retail never sees a surface wider than 1.85, where the formula goes negative
-    // and the "bars" would grow the viewport past the surface. Such a surface gets none.
-    const int BarHeight = static_cast<int>(floor(Bars));
-    return BarHeight > 0 ? BarHeight : 0;
-#else
     return static_cast<int>(floor(Bars));
 #endif
 }
@@ -256,7 +257,7 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds)
         tan((static_cast<double>(HalfFovXDeg) + static_cast<double>(HalfFovXDeg)) * kPiOver360);
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+ (room_camera.cpp): +0x14 keeps the 4:3 angle; the full-width rectangle
-    // widens +0x24 and the X plane, so the bars only crop height.
+    // widens +0x24 and the X plane. Cinematics retain the full height.
     const double TanXWide = TanX * WidescreenHorPlusScale(Bounds.Width);
 #else
     const double TanXWide = TanX;

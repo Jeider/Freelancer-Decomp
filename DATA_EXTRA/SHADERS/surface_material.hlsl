@@ -662,6 +662,50 @@ float4 RockApplyDetail(SurfacePixel In,float4 Albedo,float2 Uv,float2 Ux,float2 
 }
 #endif
 #ifdef SURFACE_ROCK
+// Native cube vertices already contain the slot's rotation and translation.
+// The two authored UV channels and colour masks remain local to the rock.
+// Finish IDs are shared with AsteroidFieldSurface.h and field_shapes.py.
+float3 FieldFinish(float profile, float time, float2 uv, float2 packed,
+                   float3 texel, inout float3 albedo)
+{
+    float2 masks=saturate((packed*255-224)/31);
+    float accent=masks.y;
+    float grain=saturate(dot(texel,RockLuma));
+    float3 glow=0;
+    [branch] if(profile==2)
+    {
+        float fresh=1-smoothstep(.365,.413,uv.y);
+        albedo*=lerp(float3(1.05,1.03,1),float3(1.13,1.10,1.04),fresh);
+    }
+    else if(profile==3)
+    {
+        float ore=accent*(.36+.97*grain)+saturate((texel.g-max(texel.r,texel.b))*2.4);
+        ore=smoothstep(.25,.78,ore);
+        albedo*=lerp(1,float3(.66,1.14,.91),ore);
+        albedo+=float3(.035,.10,.063)*ore*grain;
+    }
+    else if(profile==4 || profile==5)
+        albedo*=profile==4 ? float3(.82,.93,1.03) : float3(.86,.95,1);
+    else if(profile==7 || profile==8)
+    {
+        bool fissure=profile==7;
+        float stone=saturate(.17+.49*grain+.21*texel.r);
+        float heat=fissure ? smoothstep(.50,.96,accent) : smoothstep(.39,.91,accent);
+        heat*=.55+.43*saturate((grain-.40)*7);
+        float pulse=1+.075*sin(1.45*time+9*uv.x+6*uv.y)+.04*sin(2.2*time-18*uv.y);
+        float t=saturate((.71+.42*grain)*pulse*heat);
+        glow=float3(1.53*t,.17*t+.50*t*t*t,.016*t+.095*pow(t,6));
+        glow+=float3(.38,.057,.006)*accent*accent;
+        if(fissure) glow+=float3(.49,.118,.028)*smoothstep(.075,.35,texel.r-texel.b)*(1-heat);
+        albedo=stone*(fissure?float3(.52,.54,.56):float3(1.09,.73,.60))*(1-.76*heat);
+    }
+    else if(profile==9) albedo*=lerp(float3(.82,.92,1),float3(1.13,1.22,1.32),accent);
+    else if(profile==10 || profile==11) albedo*=1.05+.29*accent;
+    else if(profile==12) albedo*=1.15-.42*accent;
+    albedo*=masks.x;
+    return glow;
+}
+
 // Height of the rock at a UV: 1 = the crest, 0 = the floor of a recess. Dark texture and the detail
 // map's low parts are deep; a negative macro strength (rock_pits) turns it inside out.
 float RockHeightAt(float2 Uv,float2 Gx,float2 Gy)
@@ -805,11 +849,14 @@ float4 PSMain(SurfacePixel In) : COLOR0
     else if (BaseOps.y < 3.5) Albedo.a = Base.a;
     else if (BaseOps.y > 4.5) Albedo.a *= 2.0;
 #ifdef SURFACE_ROCK
+    float3 FieldGlow=0;
     {
         // Shadow visibility above used the geometric normal; only shading follows the relief.
         float RockCavity;
         // The authored detail layer first (it is part of the colour), then the relief and cavities.
         Albedo=RockApplyDetail(In,Albedo,In.Uv,RockUx,RockUy,RockDDx,RockDDy);
+        [branch] if(RockStyle3.z>0)
+            FieldGlow=FieldFinish(RockStyle3.z,RockStyle3.w,In.Uv,In.Colour.rg,T.rgb,Albedo.rgb);
         N=RockReliefNormal(In,N,T,RockUx,RockUy,RockCavity);
         NoV=max(dot(N,V),1.0e-4);
         Albedo.rgb*=RockCavity;
@@ -1169,6 +1216,9 @@ float4 PSMain(SurfacePixel In) : COLOR0
     if(FogShape.z<.5) Colour += MaterialEmission.rgb;
 #else
     Colour += MaterialEmission.rgb;
+#endif
+#ifdef SURFACE_ROCK
+    Colour+=FieldGlow;
 #endif
     float Alpha=Albedo.a*Environment.a;
     if(Ice) Alpha=1.0; // solid depth-writing hull, including the clear-looking parts

@@ -2690,6 +2690,29 @@ GENRESULT DACOM_API FMaterialImpl::Submit(void* Context, unsigned long PrimType,
                                       ForwardFlags);
     }
 
+    if (Kind_ == KindHudIcon && InstanceName_ != nullptr &&
+        (std::strncmp(InstanceName_, "ui_city_", 8) == 0 ||
+         std::strcmp(InstanceName_, "ui_inv_salesman") == 0 ||
+         std::strcmp(InstanceName_, "ui_parking_p") == 0))
+    {
+        // BASESIDE buttons use the colour supplied by Win3D. Modulate the
+        // texture directly so the room's lighting cannot whiten the icons.
+        // BindHudIcon stores the instance RGB in Ambient and opacity in Diffuse.a.
+        D3DCOLOR const Tint = D3DCOLOR_COLORVALUE(MaterialBlock_[4], MaterialBlock_[5],
+                                                  MaterialBlock_[6], MaterialBlock_[3]);
+        FFlmRenderStateRestore Factor(Pipeline_, D3DRS_TEXTUREFACTOR);
+        PipelineSetRenderState(Pipeline_, D3DRS_TEXTUREFACTOR, Tint);
+        Factor.bActive = true;
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+        GENRESULT const Result = SubmitRpDrawGeometry(RpDraw_, Pipeline_, VertexBufferManager_, Context,
+            PrimType, Start, Count, IbStart, IndexSpan, Flags);
+        // Restore the stage set by BindHudIcon (kGlassTss0).
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+        return Result;
+    }
+
     if (Kind_ == KindEngineGlow || Kind_ == KindColorize || Kind_ == KindHudIcon)
     {
         // LAB_066f3370 -- shared Slot10 draw

@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "space_scene_obj_draw.h"
+#include "space_light_grid.h"
 #include "procedural_asteroid_client.h"
 #include "server_asteroid_fade.h"
 #include "procedural_asteroid_material.h"
@@ -17,6 +18,10 @@
 #endif
 
 #include "alchemy.h"
+#include "render/IAlchemyRibbonBatch.h"
+#include "render/IAlchemySimulation.h"
+#include <typeinfo>
+#include "vis_effect_arch.h"
 #include "beam_effect.h"
 #include "client_gameobj.h"
 #include "client_debris.h"
@@ -56,6 +61,9 @@
 #include "menu_ui_draw.h"
 #ifdef FREELANCER_RP9
 #include "nebula_volume.h"  // NebulaVolume (Nomad Legacy Engine Direct3D 9 volumetric nebula)
+#include "nebula_exterior.h"
+#include "nebula_shell.h"
+#include "effect_surface.h"
 #endif
 #include "part_cache.h"
 #include "space_camera.h"
@@ -83,6 +91,7 @@
 #include "space_scene_draw.h"
 #include "star_sphere.h"    // StarSphereList (FUN_0050c620)
 #include "star_sys.h"
+#include "space_benchmark.h"
 #include "texture_panels.h"
 #include "win3d_immediate.h"
 #include "win3d_render.h"
@@ -100,7 +109,6 @@
 #include "render/IRPLocalShadows.h"
 #include "render/IRPPlanetSurface.h"
 #include "render/IRPPlanetAtmosphere.h"
-#include <unordered_set>
 #include "render/IRPWeaponGlints.h"
 #include "render/IAlchemyEffectColour.h"
 #include <map>
@@ -109,11 +117,11 @@
 #include "render/RPWeaponGlintSelection.h"
 #include "render/RPWeaponGlintCoverage.h"
 #include "cli_asteroid_dynamic.h"
-#include <algorithm>
 #endif
 #include "render/shading.h"
 #include "soundmanager.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstdint>
@@ -122,6 +130,7 @@
 #include <cstring>
 #include <list>
 #include <new>
+#include <unordered_set>
 #include <vector>
 #include <windows.h>
 #ifdef FREELANCER_FLPLUSPLUS
@@ -156,10 +165,6 @@ namespace
     constexpr float kNearBucketDistSq = 40000.0f;
     // DAT_006164d0 default (FUN_00410130); distance gate in FUN_0051f2c0.
     float G_SpaceDrawRange = 20000.0f;
-#ifdef FREELANCER_RP9
-    // Nomad Legacy Engine: the field controller's exclusion shell waits for the volumetric composite.
-    bool GbExclusionShellAfterVolume = false;
-#endif
 
     // The queue's nodes are retail's ZItem family (RTTI: abstract base `Zitem`, TD 0x00613678,
     // no COL / vftable of its own; four leaves, each CHD {leaf, Zitem}). Two slots each; the
@@ -310,34 +315,8 @@ namespace
     // DAT_00679868/69/6a — lerped ambient when DrawStateA object supplies RGB.
     unsigned char G_AmbientLerpRgb[3] = {0, 0, 0};
 
-    // DAT_00678980..9c — embedded light-grid root node (FUN_00537c30 / FUN_00537d20).
-    // Layout: Child[4] @+0, Payload @+0x10, CellX @+0x14, CellZ @+0x18, HalfSize @+0x1c.
-    struct FLightGridPayload
-    {
-        FLightGridPayload* Next; // +0
-        FEngineLight* Light;     // +4
-        int Ix;                  // +8
-        int Iz;                  // +0xc
-        int Range;               // +0x10
-    };
-    struct FLightGridNode
-    {
-        FLightGridNode* Child[4]; // +0,+4,+8,+0xc
-        FLightGridPayload* Payload; // +0x10
-        int CellX;                // +0x14
-        int CellZ;                // +0x18
-        int HalfSize;             // +0x1c
-    };
-    static_assert(sizeof(FLightGridPayload) == 0x14, "payload node 0x14");
-    static_assert(sizeof(FLightGridNode) == 0x20, "tree node 0x20");
-
-    FLightGridNode G_LightGridRoot = {};
-    // DAT_00675578 — 256×0x14 payload pool; free head DAT_00676978.
-    FLightGridPayload G_LightPayloadPool[256] = {};
-    FLightGridPayload* G_LightPayloadFree = nullptr;
-    // DAT_0067697c — 256×0x20 tree pool; free head DAT_0067897c.
-    FLightGridNode G_LightTreePool[256] = {};
-    FLightGridNode* G_LightTreeFree = nullptr;
+    FSpaceLightPreparation G_LightGrid;
+    std::vector<FEngineLight*> G_GridLights;
 
     bool CameraHasWatchedObject(FSpaceCamera* Cam)
     {
@@ -622,209 +601,35 @@ namespace
         return 1.0 - static_cast<double>(GetPerfGenericEffectPerf());
     }
 
-    // The body shared by LAB_00537ba0, FUN_00537c30 and FUN_005382f0: the root's first seven
-    // dwords (DAT_00678980..98) zeroed, HalfSize (DAT_0067899c) set, and each pool rethreaded
-    // through its first dword only (element i -> element i-1, the head the last element).
-    void LightGridResetPools(int RootHalfSize)
-    {
-        G_LightGridRoot.Child[0] = nullptr;
-        G_LightGridRoot.Child[1] = nullptr;
-        G_LightGridRoot.Child[2] = nullptr;
-        G_LightGridRoot.Child[3] = nullptr;
-        G_LightGridRoot.Payload = nullptr;
-        G_LightGridRoot.CellX = 0;
-        G_LightGridRoot.CellZ = 0;
-        G_LightGridRoot.HalfSize = RootHalfSize;
-
-        FLightGridPayload* PayloadPrev = nullptr;
-        for (int I = 0; I < 256; ++I)
-        {
-            G_LightPayloadPool[I].Next = PayloadPrev;
-            PayloadPrev = &G_LightPayloadPool[I];
-        }
-        G_LightPayloadFree = PayloadPrev;
-
-        FLightGridNode* TreePrev = nullptr;
-        for (int I = 0; I < 256; ++I)
-        {
-            G_LightTreePool[I].Child[0] = TreePrev;
-            TreePrev = &G_LightTreePool[I];
-        }
-        G_LightTreeFree = TreePrev;
-    }
-
-    // DAT_006789a0 -- the grid extent: 0x8ca0 from the static initializer, 0x30d40 once
-    // FUN_00537c30 has run. FUN_005382f0 halves it into the root's HalfSize.
-    int G_LightGridExtent = 0;
-
-    // LAB_00537ba0 (XC static initializer): extent 0x8ca0, HalfSize 0x4650, pools threaded.
-    bool LightGridStaticInit()
-    {
-        G_LightGridExtent = 0x8ca0;
-        LightGridResetPools(0x4650);
-        return true;
-    }
-    bool const G_bLightGridStaticInit = LightGridStaticInit();
-
-    FLightGridNode* LightGridAllocTreeNode()
-    {
-        FLightGridNode* Node = G_LightTreeFree;
-        if (Node == nullptr)
-            return nullptr;
-        G_LightTreeFree = reinterpret_cast<FLightGridNode*>(Node->Child[0]);
-        Node->Child[0] = nullptr;
-        Node->Child[1] = nullptr;
-        Node->Child[2] = nullptr;
-        Node->Child[3] = nullptr;
-        Node->Payload = nullptr;
-        return Node;
-    }
-
-    FLightGridPayload* LightGridAllocPayload()
-    {
-        FLightGridPayload* Node = G_LightPayloadFree;
-        if (Node == nullptr)
-            return nullptr;
-        G_LightPayloadFree = Node->Next;
-        Node->Next = nullptr;
-        return Node;
-    }
-
-    // FUN_00537d20 — insert light record into the XZ quadtree (thiscall on pool owner).
-    void LightGridInsert(FLightGridNode* Node, int const* Record5)
-    {
-        if (Node == nullptr || Record5 == nullptr)
-            return;
-
-        int Radius = Record5[4];
-        FLightGridNode* Cur = Node;
-        while (Radius <= Cur->HalfSize)
-        {
-            int RelX = Record5[2] - Cur->CellX;
-            int RelZ = Record5[3] - Cur->CellZ;
-
-            if (RelX < Radius)
-            {
-                if (RelZ < Radius)
-                {
-                    FLightGridNode* Child = Cur->Child[1];
-                    if (Child == nullptr)
-                    {
-                        Child = LightGridAllocTreeNode();
-                        if (Child == nullptr)
-                            goto AfterChild1;
-                        int Half = Cur->HalfSize / 2;
-                        Child->HalfSize = Half;
-                        Child->CellX = Cur->CellX - Half;
-                        Child->CellZ = Cur->CellZ - Half;
-                        Cur->Child[1] = Child;
-                    }
-                    LightGridInsert(Child, Record5);
-                }
-            AfterChild1:
-                if (-RelZ < Radius)
-                {
-                    FLightGridNode* Child = Cur->Child[3];
-                    if (Child == nullptr)
-                    {
-                        Child = LightGridAllocTreeNode();
-                        if (Child == nullptr)
-                            goto AfterChild3;
-                        int Half = Cur->HalfSize / 2;
-                        Child->HalfSize = Half;
-                        Child->CellX = Cur->CellX - Half;
-                        Child->CellZ = Cur->CellZ + Half;
-                        Cur->Child[3] = Child;
-                    }
-                    LightGridInsert(Child, Record5);
-                }
-            }
-        AfterChild3:
-            if (Radius <= -RelX)
-                return;
-            if (RelZ < Radius)
-            {
-                FLightGridNode* Child = Cur->Child[0];
-                if (Child == nullptr)
-                {
-                    Child = LightGridAllocTreeNode();
-                    if (Child == nullptr)
-                        goto AfterChild0;
-                    int Half = Cur->HalfSize / 2;
-                    Child->HalfSize = Half;
-                    Child->CellX = Cur->CellX + Half;
-                    Child->CellZ = Cur->CellZ - Half;
-                    Cur->Child[0] = Child;
-                }
-                LightGridInsert(Child, Record5);
-            }
-        AfterChild0:
-            if (Radius <= -RelZ)
-                return;
-            {
-                FLightGridNode* Child = Cur->Child[2];
-                if (Child == nullptr)
-                {
-                    Child = LightGridAllocTreeNode();
-                    if (Child == nullptr)
-                        return;
-                    int Half = Cur->HalfSize / 2;
-                    Child->HalfSize = Half;
-                    Child->CellX = Cur->CellX + Half;
-                    Child->CellZ = Cur->CellZ + Half;
-                    Cur->Child[2] = Child;
-                }
-                Radius = Record5[4];
-                Cur = Child;
-            }
-        }
-
-        FLightGridPayload* Payload = LightGridAllocPayload();
-        if (Payload == nullptr)
-            return;
-        Payload->Next = Cur->Payload;
-        Payload->Light = reinterpret_cast<FEngineLight*>(static_cast<uintptr_t>(
-            static_cast<unsigned>(Record5[1])));
-        Payload->Ix = Record5[2];
-        Payload->Iz = Record5[3];
-        Payload->Range = Record5[4];
-        // Listing copies 5 dwords then sets Next = old head — Light already from Record5[1].
-        Cur->Payload = Payload;
-    }
-
-    // FUN_00537c30 — reset pools + insert every Flags&8 light from DAT_00675570.
-    void LightGridRebuildImpl()
-    {
-        // 0x00537c37..0x00537caa: DAT_006789a0 = 0x30d40, root HalfSize = 0x186a0, pools.
-        G_LightGridExtent = 0x30d40;
-        LightGridResetPools(0x186a0);
-
-        for (FEngineLight* Light = EngineLightGameListHead(); Light != nullptr;
-             Light = EngineLightGameListNext(Light))
-        {
-            if ((Light->Flags & 8u) == 0)
-                continue;
-            int Record[5];
-            Record[0] = 0;
-            Record[1] = static_cast<int>(reinterpret_cast<uintptr_t>(Light));
-            Record[2] = static_cast<int>(Light->Position[0]);
-            Record[3] = static_cast<int>(Light->Position[2]);
-            Record[4] = static_cast<int>(Light->D3d.Range);
-            LightGridInsert(&G_LightGridRoot, Record);
-        }
-    }
 } // namespace
 
+// FUN_00537c30. Take the snapshot after GameLightTickAll. Camera, docking
+// and star-system updates can run while the worker builds the spatial index.
 void LightGridRebuild()
 {
-    LightGridRebuildImpl();
+    auto& Input = G_LightGrid.Input;
+    Input.clear();
+    G_GridLights.clear();
+    for (auto* Light = EngineLightGameListHead(); Light; Light = EngineLightGameListNext(Light))
+    {
+        if (!(Light->Flags & 8u)) continue;
+        // Keep the system's directional illumination for the local-light test.
+        if (G_SpaceBenchmark.SkipLights && Light->Type != 3) continue;
+        G_GridLights.push_back(Light);
+        Input.push_back({int(Light->Position[0]), int(Light->Position[2]), int(Light->D3d.Range)});
+    }
+#ifdef FREELANCER_RP9
+    static bool const Parallel = NomadConfigInt("Render","parallel_light_grid",1) != 0;
+    G_LightGrid.Start(Parallel);
+#else
+    G_LightGrid.Start(false);
+#endif
 }
 
 void LightGridReset()
 {
-    // FUN_005382f0 (.text:005382f0-00538363): HalfSize = DAT_006789a0 / 2 (CDQ; SUB; SAR --
-    // signed, rounds toward zero), then the same root/pool reset.
-    LightGridResetPools(G_LightGridExtent / 2);
+    G_LightGrid.Reset();
+    G_GridLights.clear();
 }
 
 namespace
@@ -835,152 +640,43 @@ namespace
     // current material key is flushed.
     unsigned long G_EffectsListKey = 0xffffffffu;
 
-    // FUN_00538200 (thiscall on the pool DAT_00675578, RET 0xc: out slot, node, query),
-    // listing-traced 0x00538200..0x005382e4. `this` is only handed on to the recursion, so the
-    // port drops it. A null node returns 0 (0x00538209, retail's own test); nothing else is
-    // tested. The node itself goes first when it holds a payload (+0x10), then the children by
-    // the query's x / z offset from the node's cell (+0x14 / +0x18) against the radius
-    // (query +0x10), all signed JGE: x < r -> child 1 (z < r), child 3 (-z < r); -x < r ->
-    // child 0 (z < r), child 2 (-z < r); each writes after what is already collected.
-    int LightTreeCollect(FLightGridNode** OutSlot, FLightGridNode* Node, int const* Query)
-    {
-        if (Node == nullptr)
-            return 0;
-        int Count = 0;
-        if (Node->Payload != nullptr)
-        {
-            *OutSlot = Node;
-            Count = 1;
-        }
-        int const RelX = Query[2] - Node->CellX;
-        int const RelZ = Query[3] - Node->CellZ;
-        int const Radius = Query[4];
-        if (RelX < Radius)
-        {
-            if (RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[1], Query);
-            if (-RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[3], Query);
-        }
-        if (-RelX < Radius)
-        {
-            if (RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[0], Query);
-            if (-RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[2], Query);
-        }
-        return Count;
-    }
-
-    // FUN_00537f40 (cdecl: out slots, max, position, radius, flag), listing-traced
-    // 0x00537f40..0x005381f0. Nothing is tested and nothing is capped but the sorted list (0x100).
+    // FUN_00537f40. The tree yields unique indices in retail traversal order.
     int CollectNearbyLights(void** OutSlots, int MaxSlots, float const* Pos3, float Radius,
                             unsigned char Flag)
     {
-        // 0x00537f4e..0x00537f80: the query {?, ?, ftol x, ftol z, ftol radius}; its first two
-        // dwords are never written or read.
-        int const Ix = static_cast<int>(Pos3[0]);
-        int const Iz = static_cast<int>(Pos3[2]);
-        int const Ir = static_cast<int>(Radius);
-        int Query[5] = {};
-        Query[2] = Ix;
-        Query[3] = Iz;
-        Query[4] = Ir;
-
-        // 0x00537f7a..0x00538053: the node list at [ESP+0x2c] -- the root first when it holds
-        // a payload (DAT_00678990), then FUN_00538200 into its children in the same x / z order
-        // as the recursion. Retail's frame holds 0x101 dwords there (local_800 .. local_3fc) and
-        // bounds none of the appends.
-        FLightGridNode* Scratch[0x101];
-        int Collected = 0;
-        if (G_LightGridRoot.Payload != nullptr)
-        {
-            Scratch[0] = &G_LightGridRoot;
-            Collected = 1;
-        }
-        int const RelX = Ix - G_LightGridRoot.CellX;
-        int const RelZ = Iz - G_LightGridRoot.CellZ;
-        if (RelX < Ir)
-        {
-            if (RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[1], Query);
-            if (-RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[3], Query);
-        }
-        if (-RelX < Ir)
-        {
-            if (RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[0], Query);
-            if (-RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[2], Query);
-        }
-
-        // 0x00538057..0x0053810d: every payload of every collected node (the chain through
-        // +0), skipped when a payload of the same light (+4) is already listed, else inserted
-        // by binary search on the range (+0x10) -- descending: a range below the middle one
-        // moves the low bound past it (JGE: greater or equal moves the high bound down). The
-        // count stops at 0x100; an insertion point at the full count is dropped.
-        FLightGridPayload* Sorted[0x100];
-        int SortedCount = 0;
-        for (int I = 0; I < Collected; ++I)
-        {
-            for (FLightGridPayload* Pay = Scratch[I]->Payload; Pay != nullptr; Pay = Pay->Next)
-            {
-                bool bListed = false;
-                for (int J = 0; J < SortedCount; ++J)
-                {
-                    if (Sorted[J]->Light == Pay->Light)
-                    {
-                        bListed = true;
-                        break;
-                    }
-                }
-                if (bListed)
-                    continue;
-
-                int Lo = 0;
-                int Hi = SortedCount;
-                while (Lo < Hi)
-                {
-                    int const Mid = (Lo + Hi) / 2;
-                    if (Pay->Range < Sorted[Mid]->Range)
-                        Lo = Mid + 1;
-                    else
-                        Hi = Mid;
-                }
-                if (SortedCount < 0x100)
-                    ++SortedCount;
-                FLightGridPayload* Carry = Pay;
-                for (int K = Hi; K < SortedCount; ++K)
-                {
-                    FLightGridPayload* const Next = Sorted[K];
-                    Sorted[K] = Carry;
-                    Carry = Next;
-                }
-            }
-        }
-
-        // 0x00538113..0x0053819d: in sorted order, until MaxSlots are taken: with Flag clear a
-        // light whose +0xb4 bit 0 is set is passed over; the rest are kept when
-        // (x - px)^2 + (z - pz)^2 is below (range + radius)^2 -- all of it on the FPU from the
-        // FILDed ints (FCOMPP, TEST AH,0x41 / JNZ: not-greater and unordered drop the light).
-        // Kept lights go straight into OutSlots.
+        if (MaxSlots <= 0) return 0;
+        auto const& Grid = G_LightGrid.Current();
+        unsigned Indices[256];
+        int const Count = Grid.Collect(Pos3, Radius, Indices);
+        // Keep only the best MaxSlots eligible lights. Equal ranges go before
+        // earlier arrivals. The final 3D test below must not backfill a miss.
+        int Ranges[256];
         int FilterCount = 0;
-        for (int I = 0; I < SortedCount; ++I)
+        for (int I = 0; I < Count; ++I)
         {
-            if (FilterCount >= MaxSlots)
-                break;
-            FLightGridPayload* const Pay = Sorted[I];
-            if (Flag == 0 && (Pay->Light->Flags & 1u) != 0)
-                continue;
-            double const Dx = static_cast<double>(Pos3[0]) - static_cast<double>(Pay->Ix);
-            double const Dz = static_cast<double>(Pos3[2]) - static_cast<double>(Pay->Iz);
-            double const Reach = static_cast<double>(Pay->Range) + static_cast<double>(Radius);
-            if (Reach * Reach > Dz * Dz + Dx * Dx)
+            unsigned const Index = Indices[I];
+            auto const& Point = Grid.Points[Index];
+            if (FilterCount == MaxSlots && Point.Range < Ranges[FilterCount-1]) continue;
+            double const Dx = double(Pos3[0]) - Point.X;
+            double const Dz = double(Pos3[2]) - Point.Z;
+            double const Reach = double(Point.Range) + Radius;
+            if (!(Reach * Reach > Dz * Dz + Dx * Dx)) continue;
+            FEngineLight* const Light = G_GridLights[Index];
+            if (!Flag && (Light->Flags & 1u)) continue;
+
+            int Slot = FilterCount;
+            while (Slot && Point.Range >= Ranges[Slot-1])
             {
-                OutSlots[FilterCount] = Pay->Light;
-                ++FilterCount;
+                if (Slot < MaxSlots)
+                {
+                    Ranges[Slot] = Ranges[Slot-1];
+                    OutSlots[Slot] = OutSlots[Slot-1];
+                }
+                --Slot;
             }
+            Ranges[Slot] = Point.Range;
+            OutSlots[Slot] = Light;
+            if (FilterCount < MaxSlots) ++FilterCount;
         }
 
         // 0x005381a1..0x005381e2: compacted in place through FUN_00410a40(position, radius) on
@@ -1412,7 +1108,13 @@ namespace
             Archetype::EqObj const* const Arch =
                 static_cast<Archetype::EqObj const*>(Obj->Archetype);
             if (Arch != nullptr && Arch->bNomad)
+            {
+                // Volume fog skips the enclosure split above. Nomad surfaces don't
+                // write depth, so draw them after local solids (e.g. Dyson walls).
+                if (VolumeFog && G_FieldEnclosure != 0)
+                    Bucket = 1;
                 Bucket += 3;
+            }
         }
 
 #ifdef FREELANCER_RP9
@@ -1661,11 +1363,99 @@ namespace
     // translation instead of CObject::get_velocity and used the gate-tunnel math cache instead
     // of DAT_00674f50.
 
+    // A distant ALE belongs in the same back-to-front queue as planets and nebulae.
+    // Keep its instance alive through the draw and the later local effects walk.
+    struct FDistantParticles
+    {
+        std::unordered_set<FEffectBase*> Updated;
+
+        // The local pass revisits the same intrusive lists in bucket order.
+        // Keep the nodes alive until their last draw, even if they expire here.
+        struct FPrepared
+        {
+            FEffectBase* Effect;
+            bool Draw;
+        };
+        std::vector<FPrepared> Prepared;
+        size_t Next = 0;
+        IAlchemySimulation* Simulation = nullptr;
+
+        void FinishSimulation()
+        {
+            if (!Simulation) return;
+            Simulation->FinishSimulation();
+            Simulation->Release();
+            Simulation = nullptr;
+        }
+
+        ~FDistantParticles()
+        {
+            FinishSimulation();
+            for (const auto& Entry : Prepared)
+                EffectRelease(Entry.Effect);
+            for (FEffectBase* Effect : Updated)
+                EffectRelease(Effect);
+        }
+    };
+
+    struct FZItemParticle final : FZItem
+    {
+        void Draw(FSpaceCamera* Cam) override;
+        int Slot04() override { return 2; }
+        float FarClip;
+    };
+
+    bool AdvanceFrameEffect(FEffectBase* TypedEffect, FSpaceCamera* Cam, float Dt,
+                            IAlchemySimulation* Simulation, bool SkipDraw)
+    {
+        auto* E = reinterpret_cast<unsigned char*>(TypedEffect);
+        // 0x004f7849..0x004f787d: EngineIndex == -1 -> translation (+0x34) += Dt * velocity
+        // (+0x4c). The x and y products stay on the FPU (exact in double); the z product is
+        // stored to a float local first (FSTP [local_4]) and then added.
+        if (*reinterpret_cast<int*>(E + 0x40) == -1)
+        {
+            float* const Pos = reinterpret_cast<float*>(E + 0x34);
+            float const* const Vel = reinterpret_cast<float const*>(E + 0x4c);
+            float const StepZ = Dt * Vel[2];
+            Pos[0] = static_cast<float>(static_cast<double>(Dt) * Vel[0] + Pos[0]);
+            Pos[1] = static_cast<float>(static_cast<double>(Dt) * Vel[1] + Pos[1]);
+            Pos[2] = StepZ + Pos[2];
+        }
+
+        // 0x004f788e: slot +0x14 (update/visibility) with (Dt, Cam); BL keeps its byte.
+        unsigned char const UpdateOk = TypedEffect->UpdateVisibility(Dt, Cam);
+
+        // 0x004f7897: FUN_004fd560(+0x5c)->+0x14 (EXIST_OFFSCREEN), read without a null test.
+        FEffectTypeInfo const* const Info =
+            EffectTypeInfoByIndex(*reinterpret_cast<int*>(E + 0x5c));
+        if (Info->VisibilityOffscreen == 0 && UpdateOk == 0)
+        {
+            // 0x004f78aa..0x004f78ce: the inlined FUN_004f7af0 link (same two tests).
+            EffectTypeListLink(TypedEffect);
+            EffectFreezeToWorld(TypedEffect);   // 0x004f78d3
+            *reinterpret_cast<unsigned char*>(E + 8) =
+                static_cast<unsigned char>(*reinterpret_cast<unsigned char*>(E + 8) | 2u);
+            return false;
+        }
+        // Only ordinary local particles opt into the split update and draw.
+        const bool DrawOk = Simulation
+            ? static_cast<FParticleEffect*>(TypedEffect)->AdvanceParticle(Dt, Cam, Simulation, UpdateOk && !SkipDraw)
+            : TypedEffect->TickDraw(Dt, Cam);
+        return DrawOk && UpdateOk;
+    }
+
     // FUN_004f7810(Cam, Dt, TypeIndex) — walk DAT_00674ce4[Type] with death/LOD arms.
     void EffectTypeBucketWalk(FSpaceCamera* Cam, float Dt, int TypeIndex,
-                              FParticleEffect* SuppressedVisual = nullptr)
+                              FParticleEffect* SuppressedVisual = nullptr,
+                              FDistantParticles* Distant = nullptr, float FarClip = 0.0f,
+                              IAlchemyRibbonBatch* Ribbons = nullptr,
+                              IAlchemySimulation* Simulation = nullptr)
     {
         // 004f781a: `MOV EAX,[TypeIndex*0xc + DAT_00674ce4]` -- no range test.
+        // Still walk both lists for expiry, detachment, camera fades and sound
+        // companions. The two explicit tunnel passes keep their own visuals.
+        bool const SkipDraw = (Distant || TypeIndex >= 0x2c) &&
+            (G_SpaceBenchmark.SkipEffectDraw || G_SpaceBenchmark.SuppressEffect(TypeIndex));
         void* Node = G_EffectTypeBuckets[TypeIndex].Head;
         while (Node != nullptr)
         {
@@ -1676,6 +1466,47 @@ namespace
 
             // 0x004f783b: no null test on the node's effect or on anything read through it.
             unsigned char* const E = static_cast<unsigned char*>(Effect);
+            FEffectBase* const TypedEffect = static_cast<FEffectBase*>(Effect);
+            float DistSq = 0.0f;
+            if (Distant && FarClip > 0.0f)
+            {
+                if ((TypedEffect->Flags08 & 2u) || !dynamic_cast<FParticleEffect*>(TypedEffect))
+                    continue;
+
+                // Use the emitter centre just like a solar. The type's visibility radius
+                // can span the whole system and must not keep the ALE in the near pass.
+                FVector Position;
+                TypedEffect->GetWorldPos(&Position);
+                float const* Eye = AsCamera(Cam)->GetPosition();
+                double const X = double(Position.X) - Eye[0];
+                double const Y = double(Position.Y) - Eye[1];
+                double const Z = double(Position.Z) - Eye[2];
+                double const DistSqRaw = X * X + Y * Y + Z * Z;
+                if (!(DistSqRaw >= double(G_SpaceDrawRange) * G_SpaceDrawRange))
+                    continue;
+                DistSq = static_cast<float>(DistSqRaw);
+                if (!Distant->Updated.insert(TypedEffect).second)
+                    continue;
+                EffectAddRef(TypedEffect);
+            }
+            else if (Distant && G_EffectTypeFarClip[TypeIndex] > G_SpaceDrawFar &&
+                     Distant->Updated.count(TypedEffect))
+                continue;
+
+            const FDistantParticles::FPrepared* Prepared = nullptr;
+            if (Simulation)
+            {
+                if ((TypedEffect->Flags08 & 2u) || (typeid(*TypedEffect) != typeid(FParticleEffect) &&
+                    typeid(*TypedEffect) != typeid(FParticleEffectCruise)))
+                    continue;
+                auto* Particle = static_cast<FParticleEffect*>(TypedEffect);
+                if (Particle->Vis && (Particle->Vis->Surface || Particle->Vis->EnergyShield))
+                    continue;
+            }
+            else if (Distant && FarClip == 0.f && Distant->Next < Distant->Prepared.size() &&
+                     Distant->Prepared[Distant->Next].Effect == TypedEffect)
+                Prepared = &Distant->Prepared[Distant->Next++];
+
             if ((*reinterpret_cast<unsigned char*>(E + 8) & 2u) != 0)
             {
                 // LAB_004f7910 — already dead: unlink + release (signed DEC, slot +0x20 at <= 0).
@@ -1683,65 +1514,65 @@ namespace
                 continue;
             }
 
-            // 0x004f7849..0x004f787d: EngineIndex == -1 -> translation (+0x34) += Dt * velocity
-            // (+0x4c). The x and y products stay on the FPU (exact in double); the z product is
-            // stored to a float local first (FSTP [local_4]) and then added.
-            if (*reinterpret_cast<int*>(E + 0x40) == -1)
-            {
-                float* const Pos = reinterpret_cast<float*>(E + 0x34);
-                float const* const Vel = reinterpret_cast<float const*>(E + 0x4c);
-                float const StepZ = Dt * Vel[2];
-                Pos[0] = static_cast<float>(static_cast<double>(Dt) * Vel[0] + Pos[0]);
-                Pos[1] = static_cast<float>(static_cast<double>(Dt) * Vel[1] + Pos[1]);
-                Pos[2] = StepZ + Pos[2];
-            }
-
-            // 0x004f788e: slot +0x14 (update/visibility) with (Dt, Cam); BL keeps its byte.
-            typedef unsigned char(__thiscall * FSlot14)(void*, float, FSpaceCamera*);
-            typedef unsigned char(__thiscall * FSlot18)(void*, float, FSpaceCamera*);
-            typedef void(__thiscall * FSlot1c)(void*, FSpaceCamera*);
-            typedef unsigned char(__thiscall * FSlot10)(void*);
-            FEffectBase* const TypedEffect = (FEffectBase*)Effect;
-            unsigned char const UpdateOk = TypedEffect->UpdateVisibility(Dt, Cam);
-
-            // 0x004f7897: FUN_004fd560(+0x5c)->+0x14 (EXIST_OFFSCREEN), read without a null test.
-            FEffectTypeInfo const* const Info =
-                EffectTypeInfoByIndex(*reinterpret_cast<int*>(E + 0x5c));
-            if (Info->VisibilityOffscreen == 0 && UpdateOk == 0)
-            {
-                // 0x004f78aa..0x004f78ce: the inlined FUN_004f7af0 link (same two tests).
-                EffectTypeListLink(Effect);
-                EffectFreezeToWorld(static_cast<FEffectBase*>(Effect));   // 0x004f78d3
-                *reinterpret_cast<unsigned char*>(E + 8) =
-                    static_cast<unsigned char>(*reinterpret_cast<unsigned char*>(E + 8) | 2u);
-            }
+            bool DrawNow;
+            if (Prepared)
+                DrawNow = Prepared->Draw;
             else
+                DrawNow = AdvanceFrameEffect(TypedEffect, Cam, Dt, Simulation, SkipDraw);
+            if (Simulation)
             {
-                // 0x004f78e8: slot +0x18 (tick/draw) with (Dt, Cam); slot +0x1c (Cam) only when
-                // both it and the +0x14 result are non-zero.
-                // Each call re-reads the vtable from [ESI] (0x004f78e2, 0x004f78f7).
-                unsigned char const DrawOk =
-                    TypedEffect->TickDraw(Dt, Cam);
-                if (DrawOk != 0 && UpdateOk != 0)
+                EffectAddRef(TypedEffect);
+                Distant->Prepared.push_back({TypedEffect, DrawNow});
+                continue;
+            }
+            if (DrawNow)
+            {
+                if (SkipDraw)
                 {
-                    if (TypedEffect == SuppressedVisual)
+                    // BuildGeometry normally consumes the visible bit, including
+                    // on the distant pass before the normal pass sees this node.
+                    if (auto* Particle = dynamic_cast<FParticleEffect*>(TypedEffect))
+                        Particle->Flags7C &= static_cast<unsigned char>(~1u);
+                    else if (auto* Beam = dynamic_cast<FBeamEffect*>(TypedEffect))
+                        Beam->Flags70 &= static_cast<unsigned char>(~1u);
+                }
+                else if (TypedEffect == SuppressedVisual)
+                {
+                    // Match BuildGeometry's visibility bookkeeping while retaining
+                    // the simulation and companion sound/light for instant fallback.
+                    SuppressedVisual->Flags7C &= static_cast<unsigned char>(~1u);
+                }
+                else
+                {
+                    FVector EffectPos;
+                    float const EffectRadius = TypedEffect->GetWorldPos(&EffectPos);
+                    float const* const Eye = AsCamera(Cam)->GetPosition();
+                    bool const Hidden = Eye && EffectRadius > 0.f && std::isfinite(EffectRadius) &&
+                        VisibleDraw::FullyHidden(Eye[0], Eye[1], Eye[2],
+                            EffectPos.X, EffectPos.Y, EffectPos.Z, EffectRadius);
+                    if (!Hidden && FarClip > 0.0f)
                     {
-                        // Match BuildGeometry's visibility bookkeeping while retaining
-                        // the simulation and companion sound/light for instant fallback.
-                        SuppressedVisual->Flags7C &= static_cast<unsigned char>(~1u);
-                    }
-                    else
-                    {
-                        FVector EffectPos;
-                        float const EffectRadius = TypedEffect->GetWorldPos(&EffectPos);
-                        float const* const Eye = AsCamera(Cam)->GetPosition();
-                        if (Eye && EffectRadius > 0.f && std::isfinite(EffectRadius) &&
-                            VisibleDraw::FullyHidden(Eye[0], Eye[1], Eye[2],
-                                EffectPos.X, EffectPos.Y, EffectPos.Z, EffectRadius))
+                        void* Mem = ZItemAlloc(sizeof(FZItemParticle));
+                        if (Mem)
                         {
+                            auto* Item = new (Mem) FZItemParticle();
+                            Item->Object = TypedEffect;
+                            Item->DistSq = DistSq;
+                            Item->FarClip = FarClip;
+                            ZItemQueuePushBucket2(Item);
                         }
-                        else
-                            TypedEffect->BuildGeometry(Cam);
+                    }
+                    else if (!Hidden)
+                    {
+                        // An attached shield/surface or a non-ALE effect can draw
+                        // directly into the scene between two particle effects.
+                        if (Ribbons)
+                        {
+                            auto* Particle = dynamic_cast<FParticleEffect*>(TypedEffect);
+                            if (!Particle || (Particle->Vis && (Particle->Vis->Surface || Particle->Vis->EnergyShield)))
+                                Ribbons->FlushRibbons();
+                        }
+                        TypedEffect->BuildGeometry(Cam);
                     }
                 }
             }
@@ -1758,10 +1589,63 @@ namespace
         }
     }
 
+    void StartParticleSimulation(FSpaceCamera* Cam, FDistantParticles& Frame)
+    {
+        if (!DALib::Alchemy || !GetGameOption(kGameOptEffectsGroup) ||
+            !GetGameOption(kGameOptParticles) || G_SpaceBenchmark.SkipEffects)
+            return;
+        IAlchemySimulation* Simulation = nullptr;
+        DALib::Alchemy->QueryInterface(Iids::AlchemySimulation, reinterpret_cast<void**>(&Simulation));
+        if (!Simulation) return;
+        const float Dt = (std::min)(static_cast<float>(GetClientFrameTimeCapped()), 0.1f);
+        if (Simulation->BeginSimulation(Dt) != GR_OK)
+        {
+            Simulation->Release();
+            return;
+        }
+        Frame.Simulation = Simulation;
+        for (int T = 0; T < 0x2b; ++T)
+            if (G_EffectTypeBuckets[T].Head)
+                EffectTypeBucketWalk(Cam, Dt, T, nullptr, &Frame, 0.f, nullptr, Simulation);
+        Simulation->StartSimulation();
+    }
+
+    void ConfigureParticleDraw(IAlchemy* Alchemy)
+    {
+        Alchemy->SetUseMaterialBatcher(GetGameOption(kGameOptBatchParticles) != 0);
+        unsigned char Flags[2];
+        Flags[0] = GetGameOption(kGameOptUseDynVb) == 1;
+        Flags[1] = GetGameOption(kGameOptCopyToDynVb) == 1;
+        Alchemy->SetDrawFlags(Flags);
+    }
+
+    void FZItemParticle::Draw(FSpaceCamera* Cam)
+    {
+        IAlchemy* Alchemy = DALib::Alchemy;
+        if (!Alchemy)
+            return;
+
+        ConfigureParticleDraw(Alchemy);
+        if (static_cast<long>(Alchemy->BeginDraw()) < 0)
+            return;
+
+        // Distant particles use painter order. Use the type's projection only for this ALE,
+        // including its batched material draws, then put the solar projection back.
+        float const SavedFar = Cam->ZFar;
+        Cam->ZFar = FarClip;
+        CameraApplyPerspective(Cam);
+        static_cast<FEffectBase*>(Object)->BuildGeometry(Cam);
+        Alchemy->EndDraw();
+        DALib::MaterialBatcher->FlushAll(1u);
+        Cam->ZFar = SavedFar;
+        CameraApplyPerspective(Cam);
+    }
+
     // FUN_004f7480(Cam, Dt, TypeIndex) — effects RS/Alchemy frame; beam batch reset+flush.
     // Call sites: 0051c2bc (Type=0x25), 0051c2d0 (0x1b), 0051c7c2 (-1).
     void SpaceEffectsDrawFrame(FSpaceCamera* Cam, float Dt, int TypeIndex,
-                               FParticleEffect* SuppressedVisual = nullptr)
+                               FParticleEffect* SuppressedVisual = nullptr,
+                               FDistantParticles* Distant = nullptr)
     {
         // 0x004f749c..0x004f74a8: option 0x25 gate. No camera / pipeline null checks in retail.
         if (GetGameOption(kGameOptEffectsGroup) == 0)
@@ -1782,16 +1666,7 @@ namespace
 
         IAlchemy* Alchemy = DALib::Alchemy;
         if (Alchemy != nullptr)
-        {
-            unsigned char const UseBatcher =
-                static_cast<unsigned char>(GetGameOption(kGameOptBatchParticles) != 0 ? 1 : 0);
-            Alchemy->SetUseMaterialBatcher(UseBatcher);
-
-            unsigned char Flags[2];
-            Flags[0] = static_cast<unsigned char>(GetGameOption(kGameOptUseDynVb) == 1 ? 1 : 0);
-            Flags[1] = static_cast<unsigned char>(GetGameOption(kGameOptCopyToDynVb) == 1 ? 1 : 0);
-            Alchemy->SetDrawFlags(Flags);
-        }
+            ConfigureParticleDraw(Alchemy);
 
         // 0x004f75d6..0x004f75e4: MaterialBatcher +0x20 (1, -1), no null check.
         DALib::MaterialBatcher->SetBinOrder(1u, -1);
@@ -1815,9 +1690,24 @@ namespace
                     }
                     else
                     {
+                        IAlchemyRibbonBatch* Ribbons = nullptr;
+                        if (Distant && !G_SpaceBenchmark.SkipEffectDraw)
+                            Alchemy->QueryInterface(Iids::AlchemyRibbonBatch, reinterpret_cast<void**>(&Ribbons));
+                        if (Ribbons && Ribbons->BeginRibbons() != GR_OK)
+                        {
+                            Ribbons->Release();
+                            Ribbons = nullptr;
+                        }
                         for (int T = 0; T < 0x2b; ++T)
-                            EffectTypeBucketWalk(Cam, ClampedDt, T, SuppressedVisual);
+                        {
+                            if (!G_EffectTypeBuckets[T].Head) continue;
+                            RuntimeHitchScope Bucket("effect_type", G_EffectTypeTable[T].Nickname, 0.25);
+                            EffectTypeBucketWalk(Cam, ClampedDt, T, SuppressedVisual, Distant, 0.f, Ribbons);
+                            if (Ribbons) Ribbons->FlushRibbons();
+                        }
+                        if (Ribbons) Ribbons->Release();
                     }
+                    RuntimeHitchScope Batches("effect_pass", "Alchemy EndDraw", 0.25);
                     Alchemy->EndDraw();
                 }
             }
@@ -1831,6 +1721,7 @@ namespace
         // FUN_004f9de0(Cam) after the walk; otherwise (0x004f77fe) BL = 0 and no flush.
         if (TypeIndex < 0)
         {
+            RuntimeHitchScope Beams("effect_pass", "code beams and flush", 0.25);
             if (G_BeamEffectLiveCount != 0 && G_BeamEffectTexture != nullptr)
             {
                 bDidBeamBatch = 1;
@@ -1858,7 +1749,10 @@ namespace
         Pipe->GetRenderState(D3DRS_ZWRITEENABLE, &SavedRs0e);
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
-        ScreenQuadFlush(Pipe, G_EffectsListKey); // FUN_00403ea0(Pipeline, DAT_00674f3c)
+        {
+            RuntimeHitchScope Quads("effect_pass", "effect screen quads", 0.25);
+            ScreenQuadFlush(Pipe, G_EffectsListKey); // FUN_00403ea0(Pipeline, DAT_00674f3c)
+        }
 
         // 0x004f7766..0x004f779a: D (0xe) restored, then C (0x17).
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, SavedRs0e);
@@ -1938,7 +1832,8 @@ namespace
         auto Empty=[&]() -> IRPWeaponGlints* {
             Tracking.Clear();Glints->BeginWeaponGlints(nullptr,nullptr);Glints->Release();return nullptr;
         };
-        if(!NomadConfigInt("Render","weapon_glints",1) || !NomadConfigInt("Render","surface_shaders",0) ||
+        if(G_SpaceBenchmark.SkipLights || G_SpaceBenchmark.SkipSurfaces ||
+           !NomadConfigInt("Render","weapon_glints",1) || !NomadConfigInt("Render","surface_shaders",0) ||
            GetGameOption(kGameOptProjectiles)==0) return Empty();
         int Kind=3;
         FClientGameobj* ProjectileHead=ClientObjDb_GetKindHead(&Kind);
@@ -2061,11 +1956,32 @@ namespace
         return Go && Go->ManagerKind == 1 && !IsPlayerShipId(Go->get_id());
     }
 
-    bool NativeNebulaObject(FClientGameobj* Go, ICamera* Camera)
+    // Reuse the physical bounds only while preparing one draw. Equipment,
+    // shadow passes and subsequent views may observe a different pose.
+    struct FDrawBounds
     {
+        Vector Center;
+        float Radius = 0;
+        bool Ready = false;
+
+        float Read(FClientGameobj* Go)
+        {
+            if (!Ready)
+            {
+                Radius = Go->Slot178(Center);
+                Ready = true;
+            }
+            return Radius;
+        }
+    };
+
+    bool NativeNebulaObject(FClientGameobj* Go, ICamera* Camera, FDrawBounds& Bounds)
+    {
+        if (G_SpaceBenchmark.SkipSurfaces && Go) return true;
         if(!G_SimplifyNebulaObjects || !Go) return false;
         if(Go->ManagerKind==1 && IsPlayerShipId(Go->get_id())) return false;
-        Vector Center;float Radius=std::fmax(0.0f,Go->Slot178(Center));
+        float Radius=std::fmax(0.0f,Bounds.Read(Go));
+        auto const& Center=Bounds.Center;
         float const* Eye=Camera->GetPosition();
         double X=double(Center.x)-Eye[0],Y=double(Center.y)-Eye[1],Z=double(Center.z)-Eye[2];
         // Preserve the old close-range material tiers. Distance is to the hull,
@@ -2073,6 +1989,12 @@ namespace
         float Range=Go->ManagerKind==2 ?
             float(NomadConfigInt("Render","surface_static_full_distance",4000)) : 500.f;
         return std::sqrt(X*X+Y*Y+Z*Z)-Radius>std::fmax(0.f,Range);
+    }
+
+    bool NativeNebulaObject(FClientGameobj* Go, ICamera* Camera)
+    {
+        FDrawBounds Bounds;
+        return NativeNebulaObject(Go,Camera,Bounds);
     }
 
     // -1 no shadow, else the SetLocalShadowReceiver tier (0 full, 1 moderate, 2 simple).
@@ -2170,7 +2092,8 @@ namespace
         if(DALib::Pipeline->QueryInterface(Iids::RPLocalShadows,reinterpret_cast<void**>(&Shadows))<0 || !Shadows)
             return nullptr;
         ICamera* Camera=AsCamera(Cam);
-        if(!G_SimplifyNebulaObjects && NebulaVolume::ShadowsDisabledAt(Camera->GetPosition()))
+        const auto LocalShadows=NebulaVolume::LocalShadowsAt(Camera->GetPosition());
+        if(G_SpaceBenchmark.SkipShadows || !LocalShadows.Enabled)
         {
             // Begin resets receivers, ready masks and planet eclipse inputs before
             // validating its pointers. Null inputs stop before any GPU map work.
@@ -2183,6 +2106,17 @@ namespace
         if(!Stars || !Stars->Count || !Stars->Sentinel->Next->Sphere) {Shadows->Release();return nullptr;}
         Vector Sun;
         StarSphereGetOwnerPosition(Stars->Sentinel->Next->Sphere,&Sun);
+        // The visible star and the directional light can have distinct origins.
+        // The surface shader only shadows lights aligned with this ray.
+        if(LocalShadows.Light)
+        {
+            if(auto const* Light=GameLightFindDirectional(LocalShadows.Light))
+            {
+                Sun.x=Light->Position[0];
+                Sun.y=Light->Position[1];
+                Sun.z=Light->Position[2];
+            }
+        }
         float const* Eye=Camera->GetPosition();
         double Dx=(double)Eye[0]-Sun.x,Dy=(double)Eye[1]-Sun.y,Dz=(double)Eye[2]-Sun.z;
         double Len=std::sqrt(Dx*Dx+Dy*Dy+Dz*Dz);
@@ -2214,6 +2148,7 @@ namespace
             }
             Vector Center;float Radius=Go->Slot178(Center);
             unsigned Type=0;Go->get_type(Type);
+            if(!LocalShadows.Asteroids && (Kind==9 || (Kind==2 && IsServerAsteroidType(Type)))) continue;
             if(Kind==2 && (Type&3u))  // MOON 1 | PLANET 2 (SUN is 4)
             {
                 // The render extent may contain atmosphere/rings. Eclipse only
@@ -2542,15 +2477,103 @@ namespace
         }
         return false;
     }
+
+    // Queue selection uses the origin. A merged solar can still extend several
+    // kilometres beyond the local clip plane. Fit one projection to the meshes
+    // already accepted for this frame, including children and off-centre roots.
+    float LocalSolarFarPlane(ICamera* Camera, float Far)
+    {
+        float const* Eye = Camera->GetPosition();
+        float const* View = Camera->GetViewTransform();
+        float Required = Far;
+        for (unsigned Bucket : {0u, 1u})
+        for (auto* Node : G_Buckets[Bucket].Nodes)
+        {
+            auto* Item = dynamic_cast<FZItemGameObject*>(Node);
+            if (!Item)
+                continue;
+            auto* Go = static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object));
+            if (!Go || !Go->Object || Go->ManagerKind != 2)
+                continue;
+            unsigned Type = 0;
+            Go->get_type(Type);
+            if (!NebulaFogSolarHull(Go->ManagerKind, Type))
+                continue;
+
+            // Phantom batches can have solar_radius = 1 and separate collision
+            // objects. Use the render instance's cached hierarchy extent.
+            void* Instance = reinterpret_cast<void*>(static_cast<intptr_t>(Go->get_index()));
+            float Radius = 0, Center[3] = {};
+            if (DALib::Engine->GetInstanceExtent(Instance, 0, &Radius, Center) < 0 ||
+                !(Radius > 0) || !std::isfinite(Radius))
+                continue;
+            float const* M = DALib::Engine->GetInstanceTransform(Instance);
+            if (!M)
+                continue;
+            float Depth = 0;
+            for (int I = 0; I < 3; ++I)
+            {
+                float Offset = M[I*3] * Center[0] + M[I*3+1] * Center[1] + M[I*3+2] * Center[2];
+                Depth += (Eye[I] - M[9+I] - Offset) * View[6+I];
+            }
+            if (std::isfinite(Depth) && Depth - Radius <= Far && Depth + Radius > Required)
+                Required = Depth + Radius;
+        }
+        // Leave headroom for D24 projection rounding at the back of the hull.
+        return Required > Far ? (std::min)(kDefaultZFar, Required + 64.0f) : Far;
+    }
+
+    // The far queue mixes solid meshes with sky layers and ALE. Its back-to-front
+    // order cannot resolve overlapping faces within one solar or a merged CMP.
+    // Use the same solid hull classification as fog, independent of shader quality.
+    bool FarSolarHull(FClientGameobj* Go, unsigned Type)
+    {
+        return Go && Go->Object && NebulaFogSolarHull(Go->ManagerKind, Type);
+    }
+
+    // All distant hulls share one depth scale. With the cockpit near plane a D24
+    // step can span tens of metres here. Leave room for large off-axis hulls.
+    float FarSolarNearPlane(ICamera* Camera, std::vector<FZItem*> const& Nodes)
+    {
+        float const* Eye = Camera->GetPosition();
+        float const* View = Camera->GetViewTransform();
+        float Near = 1024.0f;
+        bool Any = false;
+        for (auto* Node : Nodes)
+        {
+            auto* Item = dynamic_cast<FZItemGameObject*>(Node);
+            if (!Item)
+                continue;
+            auto* Go = static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object));
+            unsigned Type = 0;
+            if (Go)
+                Go->get_type(Type);
+            if (!FarSolarHull(Go, Type))
+                continue;
+            Any = true;
+            Vector Center;
+            float const Radius = Go->Slot178(Center);
+            float const Depth = (Eye[0] - Center.x) * View[6] + (Eye[1] - Center.y) * View[7] +
+                                (Eye[2] - Center.z) * View[8];
+            Near = (std::min)(Near, 0.5f * (Depth - Radius));
+        }
+        return Any ? (std::max)(Near, Camera->GetZNear()) : 0.0f;
+    }
 #endif
 
     void DrainBucket(FSpaceCamera* Cam, unsigned Bucket, bool bToggleDepthRs)
     {
+        RuntimeHitchScope Hitch("render_phase", Bucket==1 ? "local mesh queue" :
+            Bucket==4 ? "local asteroid queue" : "space draw queue");
         CameraApplyPerspective(Cam);
 
         std::vector<FZItem*>& Nodes = G_Buckets[Bucket].Nodes;
         size_t const Count = Nodes.size();
 #ifdef FREELANCER_RP9
+        float const SolarNear = Bucket == 2 ? FarSolarNearPlane(AsCamera(Cam), Nodes) : 0.0f;
+        int SavedZFunc = 4;
+        if (SolarNear > 0.0f)
+            DALib::Pipeline->GetRenderState(D3DRS_ZFUNC, &SavedZFunc);
         IRPLocalShadows* SurfaceScope=G_LocalShadows;
         // Bucket 0 is sorted far to near. Keep the distant colour under ships
         // available to the black-hole lens without changing the draw order.
@@ -2559,6 +2582,8 @@ namespace
         bool const Local = Bucket==1 || Bucket==4 || NebulaVolume::ReplacesObjectFog(G_FieldController);
         unsigned const CameraFogScope=G_FieldEnclosure!=0 && Local ? NebulaFogShapeScope(G_FieldController) : 0;
         bool const CameraFogPaint=CameraFogScope && NebulaVolume::UsesPaintedAsteroidFog(G_FieldController);
+        bool const FieldActive=G_FieldEnclosure!=0 && GetGameOption(kGameOptNebula) &&
+            GetGameOption(kGameOptEffectsGroup) && !NebulaShell::UseNative();
         IRPShipNormals* ShipNormals=nullptr;
         if(DALib::Pipeline) DALib::Pipeline->QueryInterface(Iids::RPShipNormals,reinterpret_cast<void**>(&ShipNormals));
         IRPRockNormals* RockNormals=nullptr;
@@ -2584,7 +2609,7 @@ namespace
                 LensSplitSq=0;
             }
             FClientGameobj* Go=nullptr;
-            if(SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals)
+            if(SolarNear > 0.0f || SurfaceScope || G_WeaponGlints || ShipNormals || RockNormals)
             {
                 FZItemGameObject* Item=dynamic_cast<FZItemGameObject*>(Nodes[I]);
                 Go=Item ? static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object)) : nullptr;
@@ -2592,23 +2617,34 @@ namespace
             const bool IsDebris=Go && Go->ManagerKind==static_cast<int>(EClientGameobjKind::Debris);
             const auto DebrisShader=IsDebris ? static_cast<FClientDebrisGameobj*>(Go)->Shader :
                 EDebrisShader::Material;
+            FDrawBounds Bounds;
+            const bool ShadowEligible=(G_LocalShadows || G_WeaponGlints) && LocalShadowEligible(Go);
+            unsigned Type=0;
+            if(Go && (SolarNear > 0.0f || ShipNormals || SurfaceScope)) Go->get_type(Type);
+            auto* Arch=(ShipNormals || RockNormals || SurfaceScope) && Go && Go->Object ? Go->Object->get_archetype() : nullptr;
+            // Only the material receiver changes. Keep the ship as a shadow
+            // caster, preserve its normal mesh LOD and all weapon attachments.
+            // Some capital hulls are classified as fighters for gameplay.
+            const bool Npc=Arch && IsNpcShip(Go);
+            const bool FieldMaterial=FieldActive && Npc &&
+                EffectSurface::NativeNpcSurface(Arch->Nickname.Id,Cam->GetPosition());
+            const bool Native=FieldMaterial || NativeNebulaObject(Go,AsCamera(Cam),Bounds);
             if(ShipNormals)
             {
-                unsigned Type=0;if(Go)Go->get_type(Type);
-                auto* Arch=Go && Go->Object ? Go->Object->get_archetype() : nullptr;
                 unsigned Scope=0;
                 if(Go && Arch)
                 {
                     const bool Player=Go->ManagerKind==1 && IsPlayerShipId(Go->get_id());
                     const bool ShipPart=DebrisShader==EDebrisShader::Ship;
-                    if(!NativeNebulaObject(Go,AsCamera(Cam)) &&
+                    if(!Native &&
                         (ShipPart || ShipNormalEligible(Type,Player,Arch->DaArchetype.Value)))
                     {
                         auto* EqArch=dynamic_cast<Archetype::EqObj*>(Arch);
                         const bool Dockable=EqArch && !EqArch->DockingSpheres.empty();
                         // Conservative object rejection; the shader fades individual surfaces
                         // by their actual camera distance, not the station's centre/radius.
-                        Vector Center;const float Radius=std::fmax(0.0f,Go->Slot178(Center));
+                        const float Radius=std::fmax(0.0f,Bounds.Read(Go));
+                        auto const& Center=Bounds.Center;
                         const float* Eye=Cam->GetPosition();
                         const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
                         const float Distance=std::fmax(0.0f,std::sqrt(X*X+Y*Y+Z*Z)-Radius);
@@ -2626,7 +2662,6 @@ namespace
                 // models keep their own shaders. One class per object; a field's rocks are opened in
                 // cli_asteroid.cpp.
                 unsigned RockClass=RPRockOff;float RockRadius=0;
-                auto* Arch=Go && Go->Object ? Go->Object->get_archetype() : nullptr;
                 if(Go && Arch)
                 {
                     const int Kind=Go->ManagerKind;
@@ -2657,7 +2692,7 @@ namespace
                     if(RockClass==RPRockAsteroid || RockClass==RPRockDebris)
                     {
                         if(RockNormalExcludedModel(Model)) RockClass=RPRockOff;
-                        else { Vector Center;RockRadius=Go->Slot178(Center); }
+                        else RockRadius=Bounds.Read(Go);
                     }
                 }
                 RockNormals->SetRockNormalScope(RockClass,RockRadius);
@@ -2666,8 +2701,8 @@ namespace
                 if(RockDebug && Go && Go->Object)
                 {
                     static std::set<std::string> Logged;
-                    Vector Centre;const float Radius=Go->Slot178(Centre);
-                    auto* A=Go->Object->get_archetype();
+                    const float Radius=Bounds.Read(Go);
+                    auto* A=Arch;
                     if(A && Radius>300 && Logged.size()<400)
                     {
                         char Line[400];
@@ -2687,16 +2722,16 @@ namespace
             }
             if(SurfaceScope)
             {
-                unsigned Receiver=G_LocalShadows && LocalShadowEligible(Go) ? (Go->ManagerKind==1 ? 3u : 1u) : 0u;
+                unsigned Receiver=G_LocalShadows && ShadowEligible ? (Go->ManagerKind==1 ? 3u : 1u) : 0u;
                 if(Receiver==3u && IsPlayerShipId(Go->get_id())) Receiver=IRPLocalShadows::PlayerReceiver;
                 if(Receiver==3u && IsNpcShip(Go))
                 {
-                    Vector Center; const float Radius=std::fmax(0.0f,Go->Slot178(Center));
+                    const float Radius=std::fmax(0.0f,Bounds.Read(Go));
+                    auto const& Center=Bounds.Center;
                     const float* Eye=Cam->GetPosition();
                     const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
                     const int Tier=NpcShipShadowTier(std::fmax(0.0f,std::sqrt(X*X+Y*Y+Z*Z)-Radius));
                     Receiver=Tier<0 ? 0u : 3u|(static_cast<unsigned>(Tier)<<5);
-                    unsigned Type=0;Go->get_type(Type);
                     // GUNBOAT / CRUISER / CAPITAL: use the same detailed local
                     // maps as a station wall. Small NPC ships keep their route.
                     if(Receiver && (Type&0x2c0000u) && NomadConfigInt("Render","shadow_close_hulls",1))
@@ -2707,7 +2742,8 @@ namespace
                     static const float FullDistance=static_cast<float>(NomadConfigInt("Render","surface_static_full_distance",4000));
                     static const float OffDistance=static_cast<float>(NomadConfigInt("Render","surface_static_off_distance",20000));
                     static const bool Instances=NomadConfigInt("Render","surface_instancing",0)!=0;
-                    Vector Center; const float Radius=std::fmax(0.0f,Go->Slot178(Center));
+                    const float Radius=std::fmax(0.0f,Bounds.Read(Go));
+                    auto const& Center=Bounds.Center;
                     const float* Eye=Cam->GetPosition();
                     const float X=Center.x-Eye[0],Y=Center.y-Eye[1],Z=Center.z-Eye[2];
                     const float DistanceSquared=X*X+Y*Y+Z*Z;
@@ -2717,7 +2753,7 @@ namespace
                     else if(DistanceSquared>Full*Full) Receiver|=8u;
                     if(Instances) Receiver|=4u;
                 }
-                if(NativeNebulaObject(Go,AsCamera(Cam)) ||
+                if(Native ||
                     (G_SimplifyNebulaObjects && dynamic_cast<FZItemAsteroidField*>(Nodes[I])))
                     Receiver=256u;
                 // Match the nebula that supplied this draw's fog parameters.
@@ -2728,7 +2764,6 @@ namespace
                 unsigned SolarFogScope=0;
                 unsigned AsteroidFogScope=0;
                 if(Go) {
-                    unsigned Type=0;Go->get_type(Type);
                     const bool SolarHull=NebulaFogSolarHull(Go->ManagerKind,Type);
                     if(CameraFogScope && (IsServerAsteroidType(Type) || SolarHull)) FogShapeScope=CameraFogScope;
                     if(SolarHull && FogShapeScope) SolarFogScope=2048u;
@@ -2739,8 +2774,10 @@ namespace
                 // Procedural bodies replace an already visible rock. A fresh
                 // spawn dissolve would leave a hole after removing its proxy.
                 const bool Procedural=ProceduralAsteroidClientPhysical(Go);
-                unsigned SpawnScope=Procedural?0:ServerAsteroidFade::SurfaceScope(Go,
-                    Go && NebulaVolume::DynamicAsteroidOpaqueAt(&Go->get_position().x));
+                // Only an active spawn fade needs to know which fog covers its pixels.
+                unsigned SpawnScope=Procedural?0:ServerAsteroidFade::SurfaceScope(Go);
+                if(SpawnScope && (!Go || !NebulaVolume::DynamicAsteroidOpaqueAt(&Go->get_position().x)))
+                    SpawnScope=ServerAsteroidFade::SurfaceScope(Go,false);
                 unsigned ReliefScope=0;
                 if(Procedural) {
                     auto const& Center=Go->get_position();const float* Eye=Cam->GetPosition();
@@ -2753,10 +2790,10 @@ namespace
 #ifdef FREELANCER_RP9
             if(G_WeaponGlints)
             {
-                if(LocalShadowEligible(Go) && !NativeNebulaObject(Go,AsCamera(Cam)))
+                if(ShadowEligible && !Native)
                 {
-                    Vector Center;float Radius=Go->Slot178(Center);
-                    G_WeaponGlints->SetWeaponGlintReceiverBounds(&Center.x,Radius);
+                    const float Radius=Bounds.Read(Go);
+                    G_WeaponGlints->SetWeaponGlintReceiverBounds(&Bounds.Center.x,Radius);
                 }
                 else G_WeaponGlints->SetWeaponGlintReceiver(0);
             }
@@ -2781,10 +2818,37 @@ namespace
                     EclipseScope = nullptr;
                 }
             }
+            // Only change the projection used by the GPU. Keep the original camera
+            // for LOD, culling and fog. Flush attached materials before restoring it.
+            bool const SolarDepth = SolarNear > 0.0f && FarSolarHull(Go, Type);
+            if (SolarDepth)
+            {
+                Win3DSetPerspective(Cam->GetFovYDeg(), Cam->GetAspect(), SolarNear, Cam->GetZFar());
+                DALib::Pipeline->SetRenderState(D3DRS_ZFUNC, 4); // LESSEQUAL
+                DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 1);
+                DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            }
 #endif
-            Nodes[I]->Draw(Cam);
-            DALib::MaterialBatcher->FlushAll(1u);
+            auto DrawNode=[&](){
+                Nodes[I]->Draw(Cam);
+                DALib::MaterialBatcher->FlushAll(1u);
+            };
 #ifdef FREELANCER_RP9
+            if(FieldMaterial || (Npc && (Type&0x2c0000u)))
+            {
+                RuntimeHitchScope Hull(FieldMaterial?"field_hull":"capital_hull",Arch->DaArchetype.Value,
+                                       FieldMaterial ? 0.0 : 0.15);
+                DrawNode();
+            }
+            else
+#endif
+                DrawNode();
+#ifdef FREELANCER_RP9
+            if (SolarDepth)
+            {
+                CameraApplyPerspective(Cam);
+                DALib::Pipeline->SetRenderState(D3DRS_ZFUNC, SavedZFunc);
+            }
             if (EclipseScope != nullptr)
             {
                 EclipseScope->SetPlanetEclipse(nullptr);
@@ -2801,6 +2865,10 @@ namespace
         if(OwnSurfaceScope) SurfaceScope->Release();
         if(ShipNormals) ShipNormals->Release();
         if(RockNormals) RockNormals->Release();
+        // Distant field rocks and the local scene each use a different projection.
+        // Return the borrowed depth buffer empty, leaving the colour intact.
+        if (SolarNear > 0.0f)
+            DALib::Pipeline->ClearBuffers(2u, nullptr);
 #endif
         if (bToggleDepthRs)
         {
@@ -2825,6 +2893,38 @@ namespace
     }
 
 #ifdef FREELANCER_RP9
+    FarRockPlanets DistantRockOccluders(ICamera* Camera)
+    {
+        FarRockPlanets Planets = {};
+        if (!GetGameOption(kGameOptPlanets))
+            return Planets;
+
+        const float* Eye = Camera->GetPosition();
+        const float* View = Camera->GetViewTransform();
+        // The queue is sorted back to front. Prefer the nearest solid bodies.
+        auto const& Nodes = G_Buckets[2].Nodes;
+        for (auto It = Nodes.rbegin(); It != Nodes.rend() && Planets.Count < _countof(Planets.Sphere); ++It)
+        {
+            auto* Item = dynamic_cast<FZItemGameObject*>(*It);
+            if (!Item)
+                continue;
+            auto* Go = static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Item->Object));
+            if (!Go || Go->ManagerKind != 2 || !Go->Object)
+                continue;
+            unsigned Type = 0;
+            Go->get_type(Type);
+            float Body[4];
+            if (!(Type & 3u) || !SolarSphere(Go, Body))
+                continue;
+            float* Sphere = Planets.Sphere[Planets.Count++];
+            for (int Row = 0; Row < 3; ++Row)
+                Sphere[Row] = View[Row*3] * (Body[0] - Eye[0]) + View[Row*3+1] * (Body[1] - Eye[1]) +
+                              View[Row*3+2] * (Body[2] - Eye[2]);
+            Sphere[3] = Body[3];
+        }
+        return Planets;
+    }
+
     bool HasExteriorVeil()
     {
         return G_FieldEnclosure == 1 && NebulaVolume::IsActiveFor(G_FieldController) &&
@@ -2851,6 +2951,12 @@ namespace
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Pipe->SetRenderState(D3DRS_ZFUNC, 4);
 
+#ifdef FREELANCER_RP9
+        // The sky and the far solar queue have finished. The distant rocks can
+        // borrow the empty Z buffer until the first depth-writing scene object.
+        const FarRockPlanets Planets = DistantRockOccluders(Camera);
+        FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure, FarRocksPass::Distant, &Planets);
+#endif
         // 0x0051f9af..0x0051f9b6: DAT_0067524c non-zero -> the in-field path (0x0051fa72).
         if (G_FieldEnclosure == 0)
         {
@@ -2872,7 +2978,7 @@ namespace
 #ifdef FREELANCER_RP9
             // Nomad Legacy Engine: the field's far look as lit rocks (in place of the retail band), before
             // the rings, the haze and the near field so they depth-test against it.
-            FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure);
+            FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure, FarRocksPass::Background, &Planets);
 #endif
             TexturePanelsDrawAll(Cam);
 #ifdef FREELANCER_RP9
@@ -2888,7 +2994,7 @@ namespace
         // 0x0051fa72..0x0051fa85: drain 0, drain 3.
         DrainBucket(Cam, 0, false);
 #ifdef FREELANCER_RP9
-        FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure);
+        FarRocksDrawAll(Camera, G_DrawCtxZFar, G_FieldEnclosure, FarRocksPass::Background, &Planets);
         if (G_FieldFogOpacity < 1.0f)
         {
             // Keep the same depth tests as in open space. The veil itself
@@ -2972,17 +3078,16 @@ namespace
         // 0x0051fb7e..0x0051fbb4: drain 1, controller vt+0x18, FUN_00520170, drain 4, controller
         // vt+0x1c.
 #ifdef FREELANCER_RP9
-        NebulaVolume::BeginObjectFade(Camera,G_DrawCtxZFar,SunHalo);
+        {
+            RuntimeHitchScope Hitch("render_phase", "nebula object fade setup");
+            NebulaVolume::BeginObjectFade(Camera,G_DrawCtxZFar,SunHalo);
+        }
 #endif
         DrainBucket(Cam, 1, false);
-#ifdef FREELANCER_RP9
-        // Nomad Legacy Engine: under the volumetric nebula the shell is drawn after the composite (see
-        // the volume below): it writes no depth, so the clouds beyond it were laid over it and
-        // the exclusion bubble's wall vanished.
-        GbExclusionShellAfterVolume = NebulaVolume::ReplacesClouds(G_FieldController);
-        if (!GbExclusionShellAfterVolume)
-#endif
-        G_FieldController->DrawExclusionShell(Cam);
+        // Only minimum quality and RP8 load native shells. The shader pass needs
+        // the completed scene depth, even in a field without volumetric clouds.
+        if (G_FieldController->HasNativeShell)
+            G_FieldController->DrawExclusionShell(Cam);
         CliAsteroidTickFields(Cam);
 #ifdef FREELANCER_RP9
         // Only fields belonging to this nebula go above the background cover.
@@ -3806,9 +3911,6 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     // 0x0051c3df..0x0051c3fb: FUN_0040fb60(GetZNear, far); the queue keeps it at +8.
     CameraSetNearFar(Cam, Camera->GetZNear(), Far);
     G_DrawCtxZFar = Far;
-#ifdef FREELANCER_RP9
-    RenderEx::NoteSolarSceneDepth(Camera->GetZNear(),Far);
-#endif
 
     // 0x0051c3f9..0x0051c518: [OBJECTS] and SOLAR -- the object DB's spatial bucket (slot 0xc,
     // mask 0xfdff) filled around the camera position (vt+0xc) out to DAT_00613ec8 = 10000.
@@ -3940,11 +4042,32 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             G_Buckets[Bucket].Nodes.push_back(Node);
         }
     }
+    CollectVisibleOccluders();
 #endif
+    FDistantParticles Distant;
+    if ((LayerFlags & 0x100u) && (G_FieldEnclosure != 2 || KeepDistantScene) &&
+        GetGameOption(kGameOptEffectsGroup) && GetGameOption(kGameOptParticles) && DALib::Alchemy)
+    {
+        float const Dt = (std::min)(static_cast<float>(GetClientFrameTimeCapped()), 0.1f);
+        for (int T = 0; T < 0x2b; ++T)
+        {
+            float const FarClip = G_EffectTypeFarClip[T];
+            if (FarClip > G_SpaceDrawFar && G_EffectTypeBuckets[T].Head)
+                EffectTypeBucketWalk(Cam, Dt, T, nullptr, &Distant, FarClip);
+        }
+    }
     SortBuckets();
     Pipe->SetRenderState(D3DRS_CULLMODE, 2);
 #ifdef FREELANCER_RP9
-    CollectVisibleOccluders();
+    // Keep the visibility ranges, queue split and any interior fog clamp.
+    // All local depth writers and readers need the same projection.
+    if (G_FieldEnclosure != 2 || KeepDistantScene)
+    {
+        Far = LocalSolarFarPlane(Camera, Far);
+        G_DrawCtxZFar = Far;
+        CameraSetNearFar(Cam, Camera->GetZNear(), Far);
+    }
+    RenderEx::NoteSolarSceneDepth(Camera->GetZNear(),Far);
     G_LocalShadows=BuildLocalShadows(Cam);
     ShadowsReady = G_LocalShadows != nullptr;
     G_WeaponGlints=BuildWeaponGlints(Cam);
@@ -3990,7 +4113,13 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
 #else
     if (G_FieldEnclosure != 2 && GetGameOption(kGameOptBackgroundGroup) != 0 && (LayerFlags & 1u) != 0)
 #endif
+    {
         StarSphereDraw(Cam); // FUN_00552e70
+#ifdef FREELANCER_RP9
+        if (GetGameOption(kGameOptEffectsGroup) && GetGameOption(kGameOptNebula))
+            NebulaExterior::RefractBackground(Camera);
+#endif
+    }
 #ifdef FREELANCER_RP9
     NebulaVolume::DimBackground(Camera);
     NebulaVolume::DrawBackdrop(Camera);
@@ -4002,11 +4131,20 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
     }
 #ifdef FREELANCER_RP9
     const bool DustBehindVeil = HasExteriorVeil();
+    if (LayerFlags & 0x100u)
+    {
+        RuntimeHitchScope Prepare("effect_pass", "Alchemy prepare", 0.25);
+        StartParticleSimulation(Cam, Distant);
+    }
 #endif
     {
         RuntimeHitchScope Hitch("render_phase", "opaque objects and asteroids");
         DrainMeshAndAsteroids(Cam); // FUN_0051f950
 #ifdef FREELANCER_RP9
+        {
+            RuntimeHitchScope Join("effect_pass", "Alchemy finish", 0.25);
+            Distant.FinishSimulation();
+        }
         // At the boundary the sky, distant solars and their atmospheres form
         // one image. A deferred shell drawn after the veil would shine through.
         if (AtmosphereScene && G_FieldEnclosure==1 && !NebulaVolume::ReplacesFogOverlay(G_FieldController))
@@ -4042,23 +4180,22 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
         FieldDustDraw(Camera, Camera->GetZNear(), Far, G_FieldEnclosure);
     {
         RuntimeHitchScope Hitch("render_phase", "nebula volume");
+        if (G_FieldEnclosure != 0 && G_FieldController)
+            NebulaShell::Draw(G_FieldController, Camera, Far, NebulaShellPass::OuterWall);
         NebulaVolume::Draw(Camera, Camera->GetZNear(), Far);
     }
     // Fog glow tests against local opaque depth. Foreground transparent
     // geometry/effects and the first-person cockpit are composited afterwards.
     if ((LayerFlags & 0x100u) != 0) StarSphereDrawNebulaHalo(Cam, Far);
+    if (G_FieldEnclosure != 0 && G_FieldController)
+        NebulaShell::Draw(G_FieldController, Camera, Far, NebulaShellPass::InnerWall);
     NebulaVolume::CompositeObjectFade();
     NebulaVolume::DrawHybridClouds(Camera);
-    if (GbExclusionShellAfterVolume && G_FieldController != nullptr)
-    {
-        // The exclusion bubble's wall over the dust (deferred above), its batch flushed here.
-        G_FieldController->DrawExclusionShell(Cam);
-        DALib::MaterialBatcher->FlushAll(1u);
-    }
-    GbExclusionShellAfterVolume = false;
+    if (G_FieldEnclosure != 0 && G_FieldController)
+        NebulaShell::Draw(G_FieldController, Camera, Far);
     NebulaShipAuraDraw(Camera);       // the player's ship in the haze
     CliAsteroidDrawTransparentFields(Cam);
-    if ((LayerFlags & 0x20u) != 0) CloakVisualDraw(Cam);
+    if ((LayerFlags & 0x20u) != 0 && !G_SpaceBenchmark.SkipEffects) CloakVisualDraw(Cam);
 #endif
 
     // 0x0051c6f9..0x0051c7d8: layer bit 0x100 -- the effects.
@@ -4087,13 +4224,22 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             // 0x0051c7a0..0x0051c7d1: back to the pass's far plane, FUN_004f7480(this, frame
             // time, -1), FUN_00421ed0(0xb60).
             CameraSetNearFar(Cam, Camera->GetZNear(), Far);
-            BlackHoleVisualDraw(Cam);
-            // Explosions and other particles do not write scene depth. Composite the
-            // hole first so its cloud and lens cannot cover or refract the foreground.
-            JumpHoleVisualDraw(Cam);
-            SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), -1);
-            JumpGateVisualDraw(Cam);
-            TradeLaneVisualDraw(Cam);
+            if (!G_SpaceBenchmark.SkipEffects)
+            {
+                BlackHoleVisualDraw(Cam);
+                // Composite before particles, which do not write scene depth.
+                JumpHoleVisualDraw(Cam);
+            }
+            {
+                RuntimeHitchScope Hitch("render_phase", "space visual effects",
+                    G_SpaceBenchmark.SkipEffects || G_SpaceBenchmark.SkipEffectDraw ? 0.0 : 1.0);
+                SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), -1, nullptr, &Distant);
+            }
+            if (!G_SpaceBenchmark.SkipEffects)
+            {
+                JumpGateVisualDraw(Cam);
+                TradeLaneVisualDraw(Cam);
+            }
             Win3DDisable(kWin3DFog);
         }
         // 0x0051c7d4..0x0051c7d8: GameCamera slot 0x50 (no arguments) -- FUN_0051c8b0, or the
@@ -4151,12 +4297,16 @@ bool SpaceObjDrawPass(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
             static_cast<FClientShipGameobj*>(static_cast<IObjRW*>(PlayerRW));
         GateTunnelDrawLaunch(Cam, static_cast<FJumpShipEffect*>(Ship->Field_0x188));
     }
-    if ((LayerFlags & 0x100u) != 0)
+    if ((LayerFlags & 0x100u) != 0 && !G_SpaceBenchmark.SkipEffects)
     {
         EngineHeatVisualDraw(Cam);
         ShipWarpVisualDraw(Cam);
         if ((LayerFlags & 0x20u) != 0) PlayerRefractionDraw(Cam);
         JumpHoleVisualDrawHull(Cam,nullptr);
+#ifdef FREELANCER_RP9
+        // Refract the complete space scene before the cockpit and HUD.
+        EffectSurface::DrawInteriors(Camera);
+#endif
     }
     Cam->FlagBC = 0; // 0x0051c894
     return ShadowsReady;
@@ -4173,7 +4323,7 @@ void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Pa
 #ifdef FREELANCER_RP9
     // Nomad Legacy Engine (no retail counterpart): the Direct3D 9 extension passes that need the finished
     // 3D scene and its depth, before the HUD clears the depth buffer below. A no-op on RP8.
-    RenderEx::AfterSpaceScene();
+    if (!G_SpaceBenchmark.SkipPost) RenderEx::AfterSpaceScene();
 #endif
 
     // World-space weak-point overlay must use the scene depth before HUD clears it.

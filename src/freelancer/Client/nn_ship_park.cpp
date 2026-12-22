@@ -845,6 +845,8 @@ bool NnShipPark::Create(Win3D* NewParent, void* Data) {
         ShipView = static_cast<ShipViewControl*>(CreateShipViewControl(
             "ShipPark3DShip", RotSpeed, ViewOffset, Ypr, ViewSize, nullptr, false, false,
             &RectColor, &WireColor));
+        if (ShipView)
+            ShipView->CreateWingButtons();
     }
     {
         float const Position[3] = {0.647f, -0.031f, 0.0f};

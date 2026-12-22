@@ -132,6 +132,14 @@ namespace AlchemyImpl
         }
     } // namespace
 
+    bool PrepareEmitterMath()
+    {
+        if (!G_ConeEmitter3DMath) G_ConeEmitter3DMath = Create3DMath();
+        if (!G_CubeEmitter3DMath) G_CubeEmitter3DMath = Create3DMath();
+        if (!G_SphereEmitter3DMath) G_SphereEmitter3DMath = Create3DMath();
+        return G_ConeEmitter3DMath && G_CubeEmitter3DMath && G_SphereEmitter3DMath;
+    }
+
     // ---- FFxEmitterBase ------------------------------------------------------
 
     // ---- Emitter property sets ------------------------------------------------

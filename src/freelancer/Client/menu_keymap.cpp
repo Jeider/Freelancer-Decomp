@@ -31,6 +31,7 @@
 #include "common_misc.h" // GetFileSysPath, GetUserDataPath
 #include "dacom.h"
 #include "hud_command_dispatch.h"
+#include "hud_interface_ids.h"
 #include "ids_strings.h"
 #include "input_manager.h" // GetClientMouseButtons (DAT_00616850)
 
@@ -46,18 +47,11 @@
 namespace
 {
     // Retail PTR_s_USER_NONE_00614dd8 — 0xcc entries (listing .data:00614dd8..00615104).
-    unsigned const kKeyCmdNicknameCount = 0xCCu
-#if defined(FREELANCER_PLAYER_AUTO_TURRETS) || defined(FREELANCER_PLAYER_FLIGHT_ACTIONS)
-        + 4
-#endif
-#ifdef FREELANCER_PLAYER_FLIGHT_ACTIONS
-        + PlayerFlightActions::CommandCount
-#endif
-        ;
-
-    char const* const GKeyCmdNicknames[kKeyCmdNicknameCount] = {
+    char const* const GKeyCmdNicknames[] = {
 #include "menu_keymap_nicknames.inc"
     };
+    constexpr unsigned kKeyCmdNicknameCount = sizeof(GKeyCmdNicknames) / sizeof(*GKeyCmdNicknames);
+    static_assert(kKeyCmdNicknameCount == kKeyCmdTractorMagnet + 1);
 
     // DAT_0067c254 (allocator byte) / DAT_0067c258 (head) / DAT_0067c25c (size): every KeyCmd,
     // held by value in 0x28-byte nodes. The static initializer LAB_00576950 builds the empty
@@ -115,6 +109,24 @@ namespace
                 return &*It;
         }
         return nullptr;
+    }
+
+    // Older maps have no magnet entry. Leave J alone if the player already uses it.
+    void BindDefaultMagnetKey()
+    {
+        FKeyCmd* const Magnet = FindKeyCmdByNicknameId(kKeyCmdTractorMagnet);
+        if (!Magnet || !Magnet->Bindings.empty())
+            return;
+        for (auto const& Cmd : GKeyCmds)
+        {
+            for (auto const& Binding : Cmd.Bindings)
+            {
+                if (Binding.VirtualKey == 'J' &&
+                    (Binding.Modifiers == kKeyModNone || (Cmd.StateMask & kKeyCmdStateShiftIgnore)))
+                    return;
+            }
+        }
+        Magnet->Bindings.push_back({'J', kKeyModNone});
     }
 
     // FUN_005765b0 — parse one "key" value into VirtualKey + Modifiers.
@@ -389,6 +401,7 @@ int LoadUserKeyMapIni(char const* Path)
     // 0x0057706e..0x005771a6: per [KeyCmd] section, "nickname" selects the existing KeyCmd
     // (the first with that id, or none) and every later "key" is appended to it while one is
     // selected. Nothing else in the section is read. Every [KeyCmd] section is counted.
+    bool MagnetListed = false;
     int SectionCount = 0;
     while (Reader.read_header())
     {
@@ -401,6 +414,8 @@ int LoadUserKeyMapIni(char const* Path)
             if (Reader.is_value("nickname"))
             {
                 Cmd = FindKeyCmdByNicknameId(ResolveNicknameId(Reader.get_value_string()));
+                if (Cmd && Cmd->NicknameId == kKeyCmdTractorMagnet)
+                    MagnetListed = true;
             }
             else if (Reader.is_value("key") && Cmd != nullptr)
             {
@@ -414,6 +429,8 @@ int LoadUserKeyMapIni(char const* Path)
         ++SectionCount;
     }
 
+    if (!MagnetListed)
+        BindDefaultMagnetKey();
     return SectionCount;
 }
 
@@ -432,7 +449,9 @@ int SaveUserKeyMapIni(char const* FullPath)
     for (std::list<FKeyCmd>::iterator It = GKeyCmds.begin(); It != GKeyCmds.end(); ++It)
     {
         FKeyCmd* const Cmd = &*It;
-        if (Cmd->Bindings.empty() && !PlayerFlightActions::IsCommand(Cmd->NicknameId))
+        // An empty magnet section records an intentional unbind, unlike an older profile.
+        if (Cmd->Bindings.empty() && Cmd->NicknameId != kKeyCmdTractorMagnet &&
+            !PlayerFlightActions::IsCommand(Cmd->NicknameId))
             continue;
         if (Cmd->NicknameId == 0)
             continue;
@@ -608,6 +627,17 @@ namespace
         if (Loaded == 0)
             return; // retail still resolves the group after a failed load
         G_bKeyMapLoaded = true;
+        auto* Magnet = FindKeyCmdByNicknameId(kKeyCmdTractorMagnet);
+        if (!Magnet)
+        {
+            GKeyCmds.push_back({kKeyCmdTractorMagnet, HudIds::TractorMagnetKey,
+                                HudIds::TractorMagnetKeyInfo, kKeyCmdStateKeyDown, {}});
+            Magnet = &GKeyCmds.back();
+            BindDefaultMagnetKey();
+        }
+        auto* Cockpit = FindKeyMapGroup("IDR_COCKPIT");
+        if (Cockpit && std::find(Cockpit->Commands.begin(), Cockpit->Commands.end(), Magnet) == Cockpit->Commands.end())
+            Cockpit->Commands.push_back(Magnet);
 #ifdef FREELANCER_PLAYER_AUTO_TURRETS
         if (PlayerAutoTurrets::Enabled())
         {

@@ -3,13 +3,13 @@
 #include "graphics_settings.h"
 #include "nebula_volume.h"
 
-// Every ordinary nebula, independently of its source file or cloud style.
+// Ordinary nebulae outside exclusions that explicitly restore native fog.
 // The receiver scope is cleared after drawing; low/off retain their old route.
 inline unsigned NebulaFogShapeScope(FNebulaEffect const* Nebula)
 {
     static bool const Enabled = NomadConfigInt("Render", "nebula_object_fog_shape_test", 1) != 0;
     return Enabled && GraphicsSettings::Get(GraphicsSettings::Nebulae)>=2 &&
-        NebulaVolume::UsesMaterialFog(Nebula) ? 512u : 0u;
+        NebulaVolume::UsesObjectFogShape(Nebula) ? 512u : 0u;
 }
 
 // Solid solar hulls, including NON_TARGETABLE structures and mining asteroids.

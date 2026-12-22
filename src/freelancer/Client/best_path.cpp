@@ -194,8 +194,12 @@ static bool BestPathIsCargoRoute()
 {
     if (G_BestPaths.empty())
         return false;
-    auto const& markers = G_BestPaths.begin()->second.Waypoints;
-    return !markers.empty() && markers.front().Marker.MadLibId == CargoRouteIds::Objective;
+    auto const& path = G_BestPaths.begin()->second;
+    if (path.Waypoints.empty())
+        return false;
+    unsigned const marker = path.Waypoints.front().Marker.MadLibId;
+    return marker == CargoRouteIds::Objective ||
+           (marker == CargoRouteIds::LaunchIntoSpace && path.Text.MadLibId == CargoRouteIds::ChooseContract);
 }
 
 bool BestPathLocksWaypoints()

@@ -33,7 +33,7 @@ static bool LowSolid(int x,int y,int lw,int lh,int shift) {
     int sx=(int)std::floor((x+.5f)*W/lw+.51f),sy=(int)std::floor((y+.5f)*H/lh+.51f);
     return Solid((std::min)(W-1,sx),(std::min)(H-1,sy),shift);
 }
-int main() {
+int main(int argc, char** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
     HWND window=CreateWindowA("STATIC","nebula composite check",WS_POPUP,0,0,W,H,
         nullptr,nullptr,GetModuleHandle(nullptr),nullptr);
@@ -58,6 +58,11 @@ int main() {
     Check(dev->CreateVertexShader((DWORD*)code->GetBufferPointer(),&vs));code->Release();
     code=Compile("PSComposite","ps_3_0");IDirect3DPixelShader9* ps=nullptr;
     Check(dev->CreatePixelShader((DWORD*)code->GetBufferPointer(),&ps));code->Release();
+    IDirect3DPixelShader9* original=nullptr;
+    if(argc>1) {
+        code=Compile("PSComposite","ps_3_0",argv[1]);
+        Check(dev->CreatePixelShader((DWORD*)code->GetBufferPointer(),&original));code->Release();
+    }
     Check(dev->SetVertexShader(vs));Check(dev->SetPixelShader(ps));
     Check(dev->SetFVF(D3DFVF_XYZ|D3DFVF_TEX1));
     dev->SetRenderState(D3DRS_ZENABLE,FALSE);dev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
@@ -145,6 +150,75 @@ int main() {
         printf("Ice horizon %s: %s (%08lx expected %08lx)\n",test==0?"sky":test==1?"opaque object":"depthless planet",bad?"FAIL":"PASS",pixel,expected);
         total+=bad;
     }
-    printf("%s: depth-edge filtering and ice horizon (%d errors)\n",total?"FAIL":"PASS",total);
+    // Sphere: compare both emitted light and transmission for the interior,
+    // handoff and original exterior. Also exercise the full-resolution veil.
+    auto sample=[&](IDirect3DPixelShader9* shader) {
+        Check(dev->SetPixelShader(shader));
+        Check(dev->BeginScene());
+        Check(dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,quad,sizeof(quad[0])));
+        Check(dev->EndScene());
+        Check(dev->GetRenderTargetData(target,cpu));
+        Check(cpu->LockRect(&fl,nullptr,D3DLOCK_READONLY));
+        DWORD pixel=((DWORD*)((char*)fl.pBits+(H/2)*fl.Pitch))[W/2];
+        Check(cpu->UnlockRect());
+        return pixel;
+    };
+    int comparisons=0, mismatches=0;
+    for (DWORD cloud : {0x80283c50u, 0x00000000u, 0xff000000u, 0x285bc291u}) {
+        Check(flat->LockRect(0,&fl,nullptr,0));
+        for(int y=0;y<4;++y)for(int x=0;x<4;++x)
+            ((DWORD*)((char*)fl.pBits+y*fl.Pitch))[x]=cloud;
+        Check(flat->UnlockRect(0));
+        for (float z : {50.f,4000.f,8000.f,12000.f,0.f}) {
+            Check(depth->LockRect(0,&fl,nullptr,0));
+            const float device=z>0 ? 1.f-1.f/z : 1.f;
+            for(int y=0;y<H;++y)for(int x=0;x<W;++x)
+                ((float*)((char*)fl.pBits+y*fl.Pitch))[x]=device;
+            Check(depth->UnlockRect(0));
+            for (float mix : {1.f,.84375f,.5f,.15625f,0.f}) {
+                const float span=mix==1.f ? 10000.f : 8000.f;
+                float params[29][4]={{1,-1,1,0},{4,4,.25f,.25f},{.5f/W,.5f/H,.1f,0},{1,0,2,0}};
+                params[4][2]=params[4][3]=params[5][0]=params[5][1]=1;
+                params[6][0]=params[7][1]=params[8][2]=1;
+                for(int i=14;i<18;++i) params[i][3]=1.e30f;
+                params[18][3]=mix;
+                params[23][0]=30.f/255;params[23][1]=55.f/255;params[23][2]=40.f/255;
+                params[26][0]=1;
+                params[26][3]=mix>0 ? .12f : 0.f;
+                params[28][1]=1.f/span;
+                params[28][3]=.75f; // local density, never a depth scale
+                Check(dev->SetPixelShaderConstantF(0,&params[0][0],29));
+                DWORD pixel=sample(ps);
+                const float fog=z>0 && z<span ? z/span : 1;
+                const float native[4]={40*fog,55*fog,30*fog,255*(1-fog)};
+                const float t=(std::min)(fog/.35f,1.f);
+                const float mist=.12f*t*t*(3-2*t);
+                const float trans=1-mist*(1.f-float(cloud>>24)/255);
+                for(int ch=0;ch<4;++ch) {
+                    float exterior=float((cloud>>(8*ch))&255);
+                    float interior=native[ch]*trans+(ch<3 ? mist*exterior : 0);
+                    float expected=mix*interior+(1-mix)*exterior;
+                    if(std::abs(float((pixel>>(8*ch))&255)-expected)>1.1f) {
+                        printf("FAIL Sphere z=%.0f mix=%.2f cloud=%08lx pixel=%08lx channel=%d expected=%.2f\n",
+                               z,mix,cloud,pixel,ch,expected);
+                        ++total;
+                    }
+                }
+                if(z==0 && mix==1 && cloud==0x285bc291u && pixel==0x001e3728u) ++total;
+                if(mix==0 && original) {
+                    if(pixel!=sample(original)) ++mismatches;
+                    params[28][2]=.75f;
+                    params[27][2]=1.f/8000;
+                    Check(dev->SetPixelShaderConstantF(0,&params[0][0],29));
+                    const DWORD baseline=sample(original);
+                    if(baseline!=sample(ps)) ++mismatches;
+                    comparisons+=2;
+                }
+            }
+        }
+    }
+    if(original) printf("Exterior vs original: %d samples, %d mismatches\n",comparisons,mismatches);
+    total+=mismatches;
+    printf("%s: depth-edge filtering, ice horizon and Sphere fog handoff (%d errors)\n",total?"FAIL":"PASS",total);
     return total?3:0;
 }

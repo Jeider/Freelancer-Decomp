@@ -65,6 +65,16 @@ data_overlay = ..\BUILDS\EN_{difficulty}\DATA
 | `[Voice] codes` | An ini under an `audio` folder named `<stem>_<code>.ini` (`sounds_mod_ru.ini`, `voices_static_en.ini`, `story_sounds_gen_ru.ini`) is read as `<stem>_<voice>.ini` when that file exists. The client ini may list either language: no separate `Freelan_en.ini` is needed for sound. |
 | `[Voice.<code>] data_overlay` | Optional comma-separated folders with the same layout as `DATA`, relative to the executable. The engine expands `{difficulty}` to `EASY`, `NORMAL` or `HARD`. Shared `echo_*` profiles work without separate mission folders. If this key is missing the engine checks `[Language.<code>] data_overlay`. |
 
+NomadLauncher passes `-enbuild` with English voice. This selects only `BUILDS\EN_NORMAL\DATA` for
+`MISSIONS\mbases.ini`, `MISSIONS\faction_prop.ini` and INI files under `UNIVERSE\SYSTEMS_MOD`.
+Each missing file falls back to DATA. The universe index stays in DATA. System files are
+replaced in full, so use a matching world revision. Russian launch and direct starts
+without either switch retain the configured overlay behavior.
+
+Pass `-ignorebuild` to NomadLauncher or the game to bypass both the NORMAL selection and
+configured data overlays for this process. It wins in either argument order and leaves
+audio language selection intact.
+
 Implemented in `nomad_config.cpp` and `INI_Reader::open` (`common_ini.cpp`). Not covered:
 `BUILDS\<LANG>_<DIFFICULTY>\EXE` (`newplayer.fl`, `subtitles.xml`, `dacom.ini`), and text-side files such as
 `fx\mod\titles\titles_<code>_ale.ini`, which follow `freelancer_ini`.

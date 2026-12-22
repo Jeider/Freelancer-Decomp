@@ -183,6 +183,7 @@ bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
     {
         if (_stricmp(Tile->Name.c_str(), Marker.name) != 0)
             continue;
+        if (!Rgba[3]) return true;
         ICamera* const Camera = AsCamera(Win3DGetCamera());
         float X, Y, HalfW, HalfH, InvDepth;
         if (!ScreenQuadProjectObjectExtent(Camera, Position, Size, &X, &Y,
@@ -190,7 +191,7 @@ bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
             return true;
         unsigned const Color = (unsigned(Rgba[3])<<24) | (unsigned(Rgba[0])<<16) |
                                (unsigned(Rgba[1])<<8) | unsigned(Rgba[2]);
-        if ((Color>>24) == 0) return true;
+        int const* const Viewport = Camera->GetViewport();
         ScreenQuadSetMaterialKey(G_ButtonsMaterialKey);
         ScreenQuadBeginBatchFrame(G_ScreenQuadDefaultFrame, 2, true);
         float const Depth = 1.0f-Camera->GetZNear()*InvDepth;
@@ -198,11 +199,11 @@ bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
         float const PixelOffset = std::fabs(Angle)>1.0e-5f ? 0.0f : 0.5f;
         HudMarkerGeometry::Draw(HudMarkerGeometry::ForSize(Marker, Size),
             X+PixelOffset, Y+PixelOffset, HalfW, HalfH,
-            Mode, Angle, Color, [Camera,Depth,InvDepth](HudMarkerGeometry::Vertex a,
+            Mode, Angle, Color, [Viewport,Depth,InvDepth](HudMarkerGeometry::Vertex a,
                 HudMarkerGeometry::Vertex b,HudMarkerGeometry::Vertex c,HudMarkerGeometry::Vertex d) {
                 FScreenQuadColorVertex const Quad[] = {
                     {a.x,a.y,a.color},{b.x,b.y,b.color},{c.x,c.y,c.color},{d.x,d.y,d.color}};
-                ScreenQuadEnqueueColorQuad(Quad,Depth,InvDepth,Camera->GetViewport());
+                ScreenQuadEnqueueColorQuad(Quad,Depth,InvDepth,Viewport);
             });
         return true;
     }

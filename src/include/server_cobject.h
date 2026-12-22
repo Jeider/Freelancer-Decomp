@@ -439,6 +439,9 @@ static_assert(sizeof(EQInfo) == 0x20, "EQInfo: +0x10 carries a 0x10-byte EquipDe
 // Content.dll FUN_06f14780 at 06f148c0: Type=2, byte at +4 = 0.
 SERVER_API EQUIPMENT_RTYPE __cdecl ActivateEquipment(unsigned int const& ObjId, EQInfo* Info);
 
+enum class CloakCommand { Deactivate, Activate, Destroy };
+SERVER_API void __cdecl MissionCloak(unsigned ShipId, CloakCommand Command);
+
 // TerminalInfo — output struct for GetTerminalInfo
 // Retail: 0x24 bytes, name at +0x00 (32 chars), value at +0x20
 struct TerminalInfo {

@@ -4,6 +4,7 @@
 #include "radar_ring_geometry.h"
 namespace RadarFrame
 {
+    constexpr float GridRadius = .855f;
     inline unsigned Color(unsigned rgb,float alpha)
     { return (unsigned(RadarProjection::Bounded(alpha,0,1,0.8f)*255)<<24)|(rgb&0xffffffu); }
     template<class DrawLine>
@@ -24,7 +25,7 @@ namespace RadarFrame
             draw(ax,ay,bx,by,Color(0x86d6e8,opacity*front),1.0f);
         }
         // Square lattice in an oblique projection, clipped to the inner circle.
-        constexpr float inner=.855f,diagonal=.70710678118f;
+        constexpr float inner=GridRadius,diagonal=.70710678118f;
         float const gridCos=diagonal*(cs-sn),gridSin=diagonal*(sn+cs);
         // The disk stays fixed; zooming in shows fewer, larger grid squares.
         int const mode=(std::max)(0,(std::min)(2,rangeIndex));

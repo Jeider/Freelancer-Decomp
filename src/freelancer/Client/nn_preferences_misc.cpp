@@ -30,7 +30,8 @@ namespace
     constexpr int WeaponGroupsSetting = 9;
     constexpr int AutoselectSetting = 10;
     constexpr int WingCruiseSetting = 11;
-    constexpr int SubtitleFirst = 12;
+    constexpr int BaseShipSetting = 12;
+    constexpr int SubtitleFirst = 13;
     constexpr int SubtitleTab = 2;
     constexpr int PreviewRow = -1;
     constexpr float LanguageLeft = .129f;
@@ -38,7 +39,7 @@ namespace
 
     float MiscRowY(int slot)
     {
-        return .1625f - slot * .035f;
+        return .1625f - slot * .0325f;
     }
 
     struct LanguageOption
@@ -132,7 +133,7 @@ namespace
 #endif
         }
         if (row.Setting < 3 || row.Setting == WeaponGroupsSetting ||
-            row.Setting == AutoselectSetting) return true;
+            row.Setting == AutoselectSetting || row.Setting == BaseShipSetting) return true;
         if (row.Setting == WingCruiseSetting) {
 #ifdef FREELANCER_MOD_PLUGINS
             return true;
@@ -160,6 +161,7 @@ namespace
         case WeaponGroupsSetting: return GetShowWeaponGroups();
         case AutoselectSetting: return GetSavedTargetingAutoselect();
         case WingCruiseSetting: return GetWingCruiseAnimationEnabled();
+        case BaseShipSetting: return GetBaseShipExtended();
         case HudTiltSetting: return HudTilt::ConfiguredAngle();
         case 5: case 6: case 7: return float(NavigationSettings::Get(NavigationSettings::Setting(row.Setting-5)));
         case 0: return float(GetSavedRadarAutoMode());
@@ -192,6 +194,7 @@ namespace
         case WeaponGroupsSetting: SetShowWeaponGroups(row.Value != 0); return HudPreferencesSaved();
         case AutoselectSetting: SetSavedTargetingAutoselect(row.Value != 0); return HudPreferencesSaved();
         case WingCruiseSetting: WingAnimSetCruiseLocked(row.Value == 0); return HudPreferencesSaved();
+        case BaseShipSetting: return SetBaseShipExtended(row.Value != 0);
         case HudTiltSetting: HudTilt::SetConfiguredAngle(row.Value); break;
         case 5: case 6: case 7: return NavigationSettings::Set(NavigationSettings::Setting(row.Setting-5),int(row.Value));
         case 0: SetSavedRadarAutoMode(unsigned(row.Value)); break;
@@ -222,7 +225,8 @@ namespace
         if (row.Setting >= SubtitleFirst)
             return row.Setting != SubtitleFirst + NativeSubtitles::Cutscenes &&
                    !SubtitleSize(row) && !SubtitleTransparency(row);
-        return row.Setting == 0 || row.Setting == 5 || row.Setting == WeaponGroupsSetting;
+        return row.Setting == 0 || row.Setting == 5 || row.Setting == WeaponGroupsSetting ||
+               row.Setting == BaseShipSetting;
     }
     bool IsToggle(FPrefMiscRow const& row)
     {
@@ -247,7 +251,9 @@ namespace
         constexpr int ids[] = {PreferenceIds::RadarAuto,PreferenceIds::TargetAutoOpen,PreferenceIds::HealthAutoOpen,
             PreferenceIds::AutoTurrets,PreferenceIds::AutoTurretReserve,PreferenceIds::RouteGenerator,
             PreferenceIds::RouteFollowF2,PreferenceIds::AutoDock,PreferenceIds::HudTilt,
-            PreferenceIds::ShipStatusButtons,PreferenceIds::CapshipAutoselect,PreferenceIds::CruiseWingAnimation};
+            PreferenceIds::ShipStatusButtons,PreferenceIds::CapshipAutoselect,PreferenceIds::CruiseWingAnimation,
+            PreferenceIds::BaseShipView};
+        static_assert(sizeof(ids) / sizeof(ids[0]) == SubtitleFirst);
         return IdText(ids[row.Setting]);
     }
     std::wstring ValueText(FPrefMiscRow const& row)
@@ -269,6 +275,8 @@ namespace
         }
         if (row.Setting == WeaponGroupsSetting)
             return IdText(row.Value ? PreferenceIds::WeaponGroups : PreferenceIds::ShipAnimation);
+        if (row.Setting == BaseShipSetting)
+            return IdText(row.Value ? PreferenceIds::BaseShipExtended : PreferenceIds::BaseShipFolded);
         if (row.Setting == 5) return IdText(row.Value ? PreferenceIds::AvoidObstacles : PreferenceIds::Standard);
         if (row.Setting == 0)
         {
@@ -631,6 +639,7 @@ bool NnPreferences::MiscProperty(int msg, Win3D* source, uintptr_t value)
             else if (row.Setting >= SubtitleFirst)
                 row.Value = float(NativeSubtitles::Default(NativeSubtitles::Setting(row.Setting - SubtitleFirst)));
             else if (row.Setting==HudTiltSetting) row.Value=0;
+            else if (row.Setting==BaseShipSetting) row.Value=0;
             else if (row.Setting==WeaponGroupsSetting) row.Value=1;
             else if (row.Setting==AutoselectSetting || row.Setting==WingCruiseSetting) row.Value=1;
             else if (row.Setting>=5 && row.Setting<=7) row.Value=float(NavigationSettings::Default(NavigationSettings::Setting(row.Setting-5)));

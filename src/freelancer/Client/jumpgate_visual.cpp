@@ -120,8 +120,7 @@ namespace
         auto Compiled=std::chrono::steady_clock::now();
         if (Ok) Ok = Ex->CreateExRenderTarget(&Desc, &G_Copy) == GR_OK;
         if (Ok) {
-            std::vector<std::uint32_t> Noise(TradeLaneNoiseSize*TradeLaneNoiseSize*TradeLaneNoiseSize);
-            BuildTradeLaneNoise(Noise.data());
+            auto const& Noise = TradeLaneNoiseTexels();
             Ok = Ex->CreateExVolumeTexture(TradeLaneNoiseSize,TradeLaneNoiseSize,TradeLaneNoiseSize,
                 RPExFormatA8R8G8B8,Noise.data(),&G_Noise) == GR_OK;
         }
