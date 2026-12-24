@@ -951,8 +951,7 @@ intptr_t NnShipPark::SetProperty(int Msg, uintptr_t A, uintptr_t B) {
     }
     if(Msg==0x4f && Sender==CargoFull && CargoFull) {
         wchar_t format[255]={},caption[255]={};
-        GetIdsStringWWithRawFallback(0x49b,format,255);
-        swprintf(caption,255,format,int(double(CargoHold)-CargoUsed),int(CargoHold));
+        FormatCargoSpaceToolTip(caption, format, CargoHold, CargoUsed);
         FToolTipHoverInfo info;
         ToolTipHoverInit(&info);
         ToolTipHoverSetCaption(&info,caption);

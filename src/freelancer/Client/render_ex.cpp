@@ -48,6 +48,7 @@
 #include "render/shading.h"
 #include "common_universe.h"
 #include "runtime_hitch_log.h"
+#include "solar_halo_depth.h"
 #include "perf_options.h"
 #include "nomad_config.h"
 
@@ -55,6 +56,7 @@
 #include <cstdio>
 #include <cstring>
 #include <set>
+#include <vector>
 #include <windows.h>
 
 namespace
@@ -412,8 +414,11 @@ void RenderEx::Startup()
     GetCaps(&Caps);
 }
 
+#include "sirius_a.inl"
+
 void RenderEx::Shutdown()
 {
+    SiriusA::Shutdown();
     while (!GRoomMaterialOwners.empty()) EndRoomMaterialCache(*GRoomMaterialOwners.begin());
 #ifdef FREELANCER_DLSS5
     BaseNeural::Stop();

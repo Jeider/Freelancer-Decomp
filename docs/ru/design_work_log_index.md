@@ -5,7 +5,7 @@
 Содержимое и исправления MD остаются в снимках. Старые README описывают состояние своего этапа;
 их слова «актуально» или «ожидает ревью» не заменяют более позднее решение пользователя.
 
-Журналов и записей: **1669**. Индекс собирается `tools/design_experience_index.py`.
+Журналов и записей: **1672**. Индекс собирается `tools/design_experience_index.py`.
 
 Корабельные выводы: [D:\work\Freelancer-Decomp\docs\ru\ship_design\model_work_experience.md](D:/work/Freelancer-Decomp/docs/ru/ship_design/model_work_experience.md).
 
@@ -299,6 +299,9 @@
 - [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\art\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/art/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\halo\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/halo/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\halo\core\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/halo/core/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\halo\ring\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/halo/ring/README.md)
+- [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\halo\runtime\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/halo/runtime/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\sirius_a\saved\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/sirius_a/saved/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\sun_halo\veil_depth\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/sun_halo/veil_depth/README.md)
 - [D:\work\Freelancer-Decomp\out\graphics_settings\texture_precision\README.md](D:/work/Freelancer-Decomp/out/graphics_settings/texture_precision/README.md)

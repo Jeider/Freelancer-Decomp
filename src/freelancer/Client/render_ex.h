@@ -65,4 +65,8 @@ namespace RenderEx
     // viewport heights, Seconds the animation clock, Seed a per-sun phase.
     void DrawSolarCorona(float U,float V,float DiscRadius,float Strength,const float* Colour,float Aspect,
                          float SunFrontDistance,float Seconds,float Seed);
+    // The disc is drawn with the sorted solar. Only the moving halo samples scene depth.
+    bool DrawSiriusDisc(float U, float V, float Radius, float Aspect, float Optics);
+    bool DrawSiriusHalo(float U, float V, float Radius, float Aspect, float Strength,
+                        float SunFrontDistance, float Seconds);
 }

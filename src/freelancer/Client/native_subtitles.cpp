@@ -156,10 +156,10 @@ namespace
         {"cutscene_color", White, White, Pink},
         {"cutscene_transparency", 0, 0, 100},
         {"space", DefaultSpaceMode, SpaceOff, AboveRadar},
-        {"space_size_percent", 100, MinSize, MaxSize},
+        {"space_size_percent", 120, MinSize, MaxSize},
         {"space_font", Square, Square, Smooth},
         {"space_color", Blue, White, Pink},
-        {"space_transparency", 25, 0, 100}
+        {"space_transparency", 30, 0, 100}
     };
     static_assert(sizeof(Options) / sizeof(Options[0]) == SettingCount);
 

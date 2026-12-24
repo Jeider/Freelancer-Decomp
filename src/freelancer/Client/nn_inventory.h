@@ -104,6 +104,9 @@ private:
     FInventoryShipModel& operator=(FInventoryShipModel const&) = delete;
 };
 
+// Shared by the inventory and the parked ship's cargo bar.
+void FormatCargoSpaceToolTip(wchar_t (&Text)[0xff], wchar_t (&Format)[0xff], float Capacity, float Used);
+
 // Result callback at +0x500 (cdecl): called by Slot23 0xef02 with (byte +0x4e5, +0x504).
 typedef void (*FNnInventoryResultFn)(unsigned char Result, void* Arg);
 

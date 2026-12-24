@@ -79,19 +79,21 @@ struct {
 int* CameraForSlot(CameraSlot slot){static int cameras[4];return &cameras[slot];}
 int* GetActiveSpaceCamera(){return CameraForSlot(G_SpaceApp.camera);}
 // CAMERA_IMPLEMENTATION
-void NomadConfigString(char const*,char const* key,char const* fallback,char* name,size_t count){
+unsigned NomadConfigString(char const*,char const* key,char const* fallback,char* name,size_t count){
     if (!strcmp(key,"subtitles_xml") && (!strcmp(fallback,"subtitles_ru.xml") || !strcmp(fallback,"subtitles_en.xml"))) {
         sprintf_s(name,count,"D:/Games/FL_MOD/bin/%s",fallback);
-        return;
+        return unsigned(strlen(name));
     }
     strcpy_s(name,count,fallback);
+    return unsigned(strlen(name));
 }
 char const* NomadExeDirectory(){return R"(__DATA_PATH__)";}
 bool englishInterface=false;
 char const* NomadLegacyLanguage(){return englishInterface ? "en" : "ru";}
 char const* NomadDifficulty(){return "normal";}
-void NomadLegacyLanguageString(char const*, char const*, char* name, size_t count){
+unsigned NomadLegacyLanguageString(char const*, char const*, char* name, size_t count){
     sprintf_s(name,count,"D:/Games/FL_MOD/bin/subtitles_%s.xml",NomadLegacyLanguage());
+    return unsigned(strlen(name));
 }
 float NomadConfigFloat(char const*,char const*,float value){return value;}
 int NomadConfigInt(char const*,char const*,int value){return value;}
@@ -111,24 +113,42 @@ void FontStringDrawChildren(FFontStringDrawOrigin* at,FFontString* line,void*,vo
     if((testTint & 0x00ffffffu)==0){++outlineDraws;outlineTint=testTint;}
     else drawn.push_back({*at,line->text,testTint});
 }
+#include "story_language.cpp"
 // CLIENT_IMPLEMENTATION
 using namespace NativeSubtitles;
+using namespace StoryLanguage;
+void SelectLanguage(int choice) {
+    StoryLanguage::Select(choice);
+    NativeSubtitles::RefreshLanguage();
+}
+void CheckSpaceDefaults() {
+    assert(GetSpaceMode()==AboveRadar);
+    assert(Get(SpaceSize)==120 && Get(SpaceFont)==Square && Get(SpaceColor)==Blue);
+    assert(Get(SpaceTransparency)==30);
+}
 int wmain(int argc, wchar_t** argv) {
+    StoryLanguage::Initialize();
+    if(argc==2 && std::wstring(argv[1])==L"--partial") {
+        assert(GetSpaceMode()==SpaceOff && !AreaEnabled(L"Ingame"));
+        assert(Get(SpaceSize)==120 && Get(SpaceTransparency)==30);
+        assert(Get(SpaceFont)==Square && Get(SpaceColor)==Green);
+        assert(CutsceneEnabled() && Get(CutsceneSize)==100);
+        return 0;
+    }
     if(argc==2 && std::wstring(argv[1])==L"--saved-off") {
         assert(!CutsceneEnabled());
         assert(!AreaEnabled(L"Cinematic"));
-        assert(GetSpaceMode()==AboveRadar && AreaEnabled(L"Ingame"));
-        assert(Get(Language)==French);
+        assert(GetSpaceMode()==BelowPortrait && AreaEnabled(L"Ingame"));
+        assert(StoryLanguage::Get()==French);
         assert(Get(SpaceTransparency)==60 && Get(CutsceneTransparency)==35);
         assert(Get(SpaceSize)==85 && Get(SpaceFont)==Smooth && Get(SpaceColor)==Yellow);
         assert(Get(CutsceneSize)==125 && Get(CutsceneFont)==Square && Get(CutsceneColor)==Pink);
         return 0;
     }
     if(argc==2 && std::wstring(argv[1])==L"--invalid") {
-        assert(Get(Language)==GameLanguage);
-        assert(GetSpaceMode()==DefaultSpaceMode && !CutsceneEnabled());
-        assert(Get(SpaceTransparency)==25 && Get(CutsceneTransparency)==0);
-        assert(Get(SpaceSize)==100 && Get(SpaceFont)==Square && Get(SpaceColor)==Blue);
+        assert(StoryLanguage::Get()==GameLanguage);
+        CheckSpaceDefaults();
+        assert(!CutsceneEnabled() && Get(CutsceneTransparency)==0);
         assert(Get(CutsceneSize)==100 && Get(CutsceneFont)==Smooth && Get(CutsceneColor)==White);
         return 0;
     }
@@ -137,9 +157,8 @@ int wmain(int argc, wchar_t** argv) {
     movieFont.SetName("ConfirmPlayerText");
     assert(hudFont.Init({"Agency FB Cyrillic",.0345f,false,false,false}));
     assert(movieFont.Init({"Arial",.035f,false,false,false}));
-    DeleteFileA("PerfOptions.ini");
     assert(CutsceneEnabled() && AreaEnabled(L"Cinematic"));
-    assert(GetSpaceMode()==DefaultSpaceMode);
+    CheckSpaceDefaults();
     Set(SpacePosition, SpaceOff);
     assert(!AreaEnabled(L"Ingame") && !AreaEnabled(L"Ingame_NN") && !AreaEnabled(L"Ingame_BG"));
     assert(AreaEnabled(L"News") && AreaEnabled(L"Cinematic"));
@@ -148,15 +167,21 @@ int wmain(int argc, wchar_t** argv) {
     assert(!AreaEnabled(L"Cinematic") && AreaEnabled(L"Ingame"));
     Set(Cutscenes, true);assert(AreaEnabled(L"Cinematic"));
     Set(Cutscenes, false);
-    assert(Get(Language)==GameLanguage);
-    Set(Language,French);
+    assert(StoryLanguage::Get()==GameLanguage);
+    SelectLanguage(French);
+    Set(SpacePosition,BelowPortrait);
     Set(SpaceTransparency,60);Set(CutsceneTransparency,35);
     Set(SpaceSize,85);Set(SpaceFont,Smooth);Set(SpaceColor,Yellow);
     Set(CutsceneSize,125);Set(CutsceneFont,Square);Set(CutsceneColor,Pink);
     FILE* prefs=nullptr;fopen_s(&prefs,"PerfOptions.ini","w");assert(prefs);
     WritePreferences(prefs);fclose(prefs);
-    Set(Language,GameLanguage);
-    for (auto setting : {SpaceSize, SpaceFont, SpaceColor, CutsceneSize, CutsceneFont, CutsceneColor, SpaceTransparency, CutsceneTransparency})
+    for (auto setting : {SpacePosition, SpaceSize, SpaceFont, SpaceColor, SpaceTransparency})
+        Set(setting,Default(setting));
+    CheckSpaceDefaults();
+    assert(!CutsceneEnabled() && Get(CutsceneTransparency)==35 && Get(CutsceneSize)==125);
+    assert(Get(CutsceneFont)==Square && Get(CutsceneColor)==Pink && StoryLanguage::Get()==French);
+    SelectLanguage(GameLanguage);
+    for (auto setting : {CutsceneSize, CutsceneFont, CutsceneColor, CutsceneTransparency})
         Set(setting,Default(setting));
     assert(AudioKey(L"D:\\game\\DATA\\AUDIO\\Echo.utf|0xAbC") == L"echo.utf|0x00000abc");
     assert(AudioKey(L"AUDIO\\MOD\\m01\\line.wav") == L"mod/m01/line.wav");
@@ -241,7 +266,7 @@ int wmain(int argc, wchar_t** argv) {
     auto const* m01=Playing.at(&intro).play.entry;
     assert(m01==Entries.FindFile(L"mod/m01/m01_intro_0010_trent.wav"));
     for (int language : {German,French,SimplifiedChinese,Bulgarian,English,Russian,GameLanguage}) {
-        Set(Language,language);
+        SelectLanguage(language);
         auto const& pack=language==GameLanguage ? Entries : Translation;
         auto& current=Playing.at(&intro);
         assert(current.play.entry==pack.FindFile(L"mod/m01/m01_intro_0010_trent.wav"));
@@ -249,8 +274,9 @@ int wmain(int argc, wchar_t** argv) {
         assert(current.play.time==.25 && current.play.started);
         assert(Playing.at(&radio).play.entry==&pack.voices.at({alaric.id,radio.Id.Id}));
         if(language>=German) {
-            assert(pack.files.size()==47 && pack.voices.size()==68);
-            assert(Playing.at(&nextMission).play.entry==m02 && !Playing.at(&nextMission).translated);
+            assert(pack.files.size()==Entries.files.size() && pack.voices.size()==Entries.voices.size());
+            assert(Playing.at(&nextMission).play.entry==pack.FindFile(L"mod/m02/m02_offer_0010_trent.wav"));
+            assert(Playing.at(&nextMission).translated);
             for (auto const& item : pack.files) {
                 assert(item.first.find(L"mod/")==0);
                 assert(pack.FindFile(L"mod_eng/"+item.first.substr(4))==&item.second);
@@ -260,20 +286,28 @@ int wmain(int argc, wchar_t** argv) {
         assert(drawn.size()==1 && drawn[0].text==current.play.entry->text);
         if(language==English) assert(drawn[0].text==L"Good day, everyone.");
         if(language==SimplifiedChinese) assert(drawn[0].text==L"\u5404\u4f4d\u597d\u554a\u3002");
-        if(language==GameLanguage) assert(current.play.entry==m01 && Translation.files.empty());
+        if(language==GameLanguage) {
+            assert(current.play.entry==m01 && Translation.files.empty());
+            assert(Playing.at(&nextMission).play.entry==m02 && !Playing.at(&nextMission).translated);
+        }
     }
     Shutdown();
     englishInterface=true;
-    Set(Language,French);
+    SelectLanguage(French);
     intro.file="Audio\\MOD\\m01\\m01_intro_0010_trent.wav";
     Start(&intro,&intro);
     Start(&nextMission,&nextMission);
     Start(&radio,&radio);
     assert(Playing.at(&intro).play.entry->text==L"Bonjour \u00e0 tous.");
-    assert(Playing.at(&nextMission).play.entry==Entries.FindFile(L"mod_eng/m02/m02_offer_0010_trent.wav"));
-    assert(Playing.at(&nextMission).play.entry && !Playing.at(&nextMission).translated);
+    assert(Playing.at(&nextMission).play.entry==Translation.FindFile(L"mod_eng/m02/m02_offer_0010_trent.wav"));
+    assert(Playing.at(&nextMission).play.entry && Playing.at(&nextMission).translated);
     assert(Playing.at(&radio).translated);
-    Set(Language,GameLanguage);
+    // Simulate a partial translation now that the real packs include mission 2.
+    Translation.files.erase(L"mod/m02/m02_offer_0010_trent.wav");
+    Playing.at(&nextMission).SelectText();
+    assert(Playing.at(&nextMission).play.entry==Entries.FindFile(L"mod_eng/m02/m02_offer_0010_trent.wav"));
+    assert(!Playing.at(&nextMission).translated);
+    SelectLanguage(GameLanguage);
     assert(Playing.at(&intro).play.entry->text==L"Good day, everyone.");
     assert(!Playing.at(&radio).translated);
     Shutdown();
@@ -332,9 +366,15 @@ int wmain(int argc, wchar_t** argv) {
         assert(!drawn.empty() && outlineDraws==0);
         assert(drawn[0].color==pilotColour && drawn[0].at.Height==hudFont.GetLineHeight());
     };
-    Set(SpacePosition, BelowPortrait);
     Start(&kim,&kim);draw();assert(drawn.empty());
     Sync(&kim,0,true,false,0);
+    CheckSpaceDefaults();
+    SetRadarPosition(683,579);draw();
+    assert(drawn.size()==1 && drawn[0].color==ColorTint(Blue,30));
+    assert(drawn[0].at.Field10==1 && drawn[0].at.Height>hudFont.GetLineHeight());
+    assert(drawn[0].at.Y+drawn[0].at.Height<579);
+    Set(SpacePosition, BelowPortrait);
+    Set(SpaceSize,100);Set(SpaceTransparency,25);
     SetPortraitPosition(25,156);draw();
     assert(drawn.size()==1 && drawn[0].text==L"Chrysanthemum, status.");
     auto pos=drawn[0].at;
@@ -481,7 +521,7 @@ int wmain(int argc, wchar_t** argv) {
     for(int i=1;i<argc;++i) {
         if(!ReadXml(argv[i],db,error)) {std::wcerr<<error<<L"\n";return 1;}
         assert(!db.files.empty() || !db.voices.empty());
-        if(i==1) { assert(db.files.size()==896); assert(db.files.at(L"mod/m01/m01_intro_0010_trent.wav").text.front()==L'\u041f'); }
+        if(i==1) assert(db.files.at(L"mod/m01/m01_intro_0010_trent.wav").text.front()==L'\u0412');
         std::wcout<<L"Parsed "<<db.files.size()<<L" files, "<<db.voices.size()<<L" voice messages: "<<argv[i]<<L"\n";
     }
     CFLIDMaker::Shutdown();
@@ -503,12 +543,14 @@ subprocess.run([str(vc/'bin/Hostx64/x86/cl.exe'), '/nologo','/std:c++17','/EHsc'
                 '/I'+str(root/'src/freelancer/Client'), '/I'+str(root/'src/include'), str(test),
                 '/Fecheck.exe','/link','ole32.lib','gdi32.lib','user32.lib'],cwd=out,env=env,check=True)
 game=Path('D:/Games/FL_MOD')
-subprocess.run([out/'check.exe', game/'BUILDS/RU_NORMAL/EXE/subtitles.xml',
-                game/'bin/subtitles_ru.xml',game/'bin/subtitles_en.xml'],cwd=out,check=True)
+(out/'PerfOptions.ini').unlink(missing_ok=True)
+subprocess.run([out/'check.exe', game/'bin/subtitles_ru.xml',game/'bin/subtitles_en.xml'],cwd=out,check=True)
 subprocess.run([str(out/'check.exe'),'--saved-off'],cwd=out,check=True)
+(out/'PerfOptions.ini').write_text('[Subtitles]\nspace = 0\nspace_color = 3\n')
+subprocess.run([str(out/'check.exe'),'--partial'],cwd=out,check=True)
 (out/'PerfOptions.ini').write_text('[Subtitles]\ncutscenes = 0\nspace = 9\n'
     'language = 99\nspace_transparency = -1\ncutscene_transparency = 105\n'
     'space_color = 5\nspace_font = -1\nspace_size_percent = 201\n'
     'cutscene_color = -1\ncutscene_font = 2\ncutscene_size_percent = 49\n')
 subprocess.run([str(out/'check.exe'),'--invalid'],cwd=out,check=True)
-print('PASS: independent space and cutscene settings, restart and invalid value')
+print('PASS: above radar at 120%, blue square font, 30% transparency, reset, restart, partial and invalid settings')

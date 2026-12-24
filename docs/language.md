@@ -128,7 +128,7 @@ Times are relative to the start of that sound. The comm portrait displays the
 full IDS caption supplied by the generator, independently of XML subtitles.
 
 In the `[Subtitles]` section of `PerfOptions.ini`, `space` selects `0` (off),
-`1` (below portrait, default) or `2` (above radar) for `Ingame`, `Ingame_BG`
+`1` (below portrait) or `2` (above radar, default) for `Ingame`, `Ingame_BG`
 and `Ingame_NN`. The independent `cutscenes` switch controls `Cinematic`.
 
 ### Story text language
@@ -164,7 +164,7 @@ retains the selected size.
 Size ranges from 50% to 200% and transparency from 0% to 100%, both in
 steps of 5%. At 0% the text is opaque. At 100% both the text and its outline
 disappear. Cutscenes default to smooth white text with 0% transparency.
-Radio dialogue defaults to square light blue text with 25% transparency.
+Radio dialogue defaults to square light blue text with 30% transparency.
 
 Apply saves both groups in `[Subtitles]` in the player's `PerfOptions.ini`.
 The shared `language` setting uses 0 for game language, 1 for `ru`, 2 for `en`,
@@ -175,7 +175,7 @@ cinematics and `space_` for ordinary dialogue.
 
 | Suffix | Values |
 | --- | --- |
-| `size_percent` | Percentage of the original font height, default 100 |
+| `size_percent` | Percentage of the original font height, default 100 for cutscenes and 120 for radio dialogue |
 | `font` | 0 for square (Normal), 1 for smooth (ConfirmPlayerText) |
 | `color` | 0 white, 1 light blue, 2 yellow, 3 green, 4 pink |
 | `transparency` | Text transparency in percent |

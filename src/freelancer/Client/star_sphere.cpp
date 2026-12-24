@@ -1993,6 +1993,10 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // 0x005113f1..0x005113f4: FUN_0050d930 on +0x14 on every path; then the reader's
         // destructor (0x005113f9..0x00511663, inlined).
         SunBodyBakeCorona(this->SunBody);
+#ifdef FREELANCER_RP9
+        bSiriusA = Result == 0 && _stricmp(Nickname, "sirius_A") == 0;
+        bSiriusDisc = false;
+#endif
         return Result;
     }
 
@@ -2110,6 +2114,24 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // -- U is its 2nd vector argument (params 5..7), R its 3rd (params 8..10), which is the
         // port's (Right = R, Up = U) naming. No null test on +0x10.
 #ifdef FREELANCER_RP9
+        // Use the same projection as the late corona, before Draw has populated PixelScale.
+        // Keep the native glow-only callbacks and their separate fog/occlusion handling.
+        bool DrewDisc = false;
+        if (bSiriusA && DrawDisc && BasicSprite && StarCenter && SolarCoronaEnabled())
+        {
+            float X, Y, Z;
+            int const* Vp = Camera->GetViewport();
+            const float W = static_cast<float>(Vp[2] - Vp[0] + 1);
+            const float H = static_cast<float>(Vp[3] - Vp[1] + 1);
+            if (W > 0 && H > 0 && Camera->Project(&X, &Y, &Z, Pos) && Z > 0)
+            {
+                const float Pixels = static_cast<float>(Camera->GetZNear() * Camera->GetXScaleOverNear() * Scale / Z);
+                DrewDisc = RenderEx::DrawSiriusDisc((X - Vp[0]) / W, (Y - Vp[1]) / H,
+                    0.5f * Pixels * StarCenter->Scale / H, W / H, SolarOpticsStrength());
+                bSiriusDisc = DrewDisc;
+            }
+        }
+        if (!DrewDisc)
         {
             // Alive: the glow swells and dims a little, slowly (the stars without spines, red
             // giants among them, move through it).
@@ -2172,7 +2194,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 #ifdef FREELANCER_RP9
         // Neither the late halo nor the retained-veil callback may repeat the
         // disc already submitted in sorted scene order, behind foreground solars.
-        if (this->StarCenter != nullptr && DrawDisc)
+        if (this->StarCenter != nullptr && DrawDisc && !DrewDisc)
 #else
         if (this->StarCenter != nullptr)
 #endif
@@ -2219,6 +2241,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
     {
         // LAB_00511b70 (RET 4): vt[+0x18](Cam, 1.0f, 1.0f), no tests.
 #ifdef FREELANCER_RP9
+        bSiriusDisc = false;
         const float SunScale = NebulaVolume::SunLightScale(static_cast<ICamera*>(Cam)->GetPosition());
         if (SunScale >= 0.0f)
         {
@@ -2489,7 +2512,10 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
         // 1 - +0x34). The port's SunBodyDrawCorona takes no camera argument.
         if (bBodyOnScreen && G_StarCoronaDrawEnabled != 0)
 #ifdef FREELANCER_RP9
-            SunBodyDrawCorona(Body, this, Shown * NativeBodyFade);
+        {
+            if (!bSiriusDisc)
+                SunBodyDrawCorona(Body, this, Shown * NativeBodyFade);
+        }
 #else
             SunBodyDrawCorona(Body, this, Shown);
 #endif
@@ -2534,7 +2560,7 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
 
 #ifdef FREELANCER_RP9
         const float LaneRays = TradeLaneVisualSunRayScale();
-        if(NomadConfigInt("Render","sun_rays",1)!=0 && this->StarGlow && LaneRays>0)
+        if(!bSiriusDisc && NomadConfigInt("Render","sun_rays",1)!=0 && this->StarGlow && LaneRays>0)
         {
             ICamera* const Camera=static_cast<ICamera*>(Cam);
             int const* Vp=Camera->GetViewport();
@@ -2555,12 +2581,18 @@ static FStarFxChild40* AllocChild40(float Field38, float Field3C)
             const float DiscScale=this->StarCenter ? this->StarCenter->Scale : this->StarGlow->Scale*.08f;
             const float Strength=std::fmax(0.0f,std::fmin(4.0f,NomadConfigFloat("Render","sun_corona_strength",0.35f)));
             if(W>0 && H>0)
-                RenderEx::DrawSolarCorona((this->ScreenX-Vp[0])/W,(this->ScreenY-Vp[1])/H,
-                    // The visible core is about half the rays' disc scale.
-                    std::fmax(.003f,0.5f*this->PixelScale*DiscScale/H),
-                    Strength*Faded*this->Intensity*SolarStructuredStrength()*(1.0f+0.08f*SolarAliveAmount()*SolarWobble(GetClientElapsedTime(),0.2f,SolarPhase(this))),
-                    this->StarGlow->InnerColor,W/H,std::fmax(Camera->GetZNear(),-this->WorldPos[2]-this->Radius),
-                    static_cast<float>(GetClientElapsedTime()*SolarAliveAmount()),SolarPhase(this)*0.37f);
+            {
+                const float U = (this->ScreenX - Vp[0]) / W, V = (this->ScreenY - Vp[1]) / H;
+                const float Radius = std::fmax(.003f,0.5f*this->PixelScale*DiscScale/H);
+                const float Front = std::fmax(Camera->GetZNear(),-this->WorldPos[2]-this->Radius);
+                const float Gain = Strength*Faded*this->Intensity*SolarStructuredStrength();
+                const float Seconds = static_cast<float>(GetClientElapsedTime()*SolarAliveAmount());
+                // The preview's 100% corresponds to the normal sun_corona_strength of 0.35.
+                if (!bSiriusDisc || !RenderEx::DrawSiriusHalo(U,V,Radius,W/H,Gain/0.35f,Front,Seconds))
+                    RenderEx::DrawSolarCorona(U,V,Radius,
+                        Gain*(1.0f+0.08f*SolarAliveAmount()*SolarWobble(GetClientElapsedTime(),0.2f,SolarPhase(this))),
+                        this->StarGlow->InnerColor,W/H,Front,Seconds,SolarPhase(this)*0.37f);
+            }
         }
 #endif
 
@@ -3308,10 +3340,11 @@ FStarSphere::FStarSphere(IObjInspect* InOwner)
 {
     // FUN_00510d10 (thiscall, RET 4), listing-traced 0x00510d10..0x00510ee2. No test of `this`
     // (its callers construct only a non-null block). Retail writes only the fields below and
-    // leaves +0x3c..+0x60 and +0x68..+0x88 as operator new left them; so does the port. The
+    // leaves +0x3c..+0x60 and +0x68..+0x88 as operator new left them. RP9 uses two spare
+    // bytes at +0x3c for the Sirius profile and its disc pass. The
     // readers: +0x60 (Dt) is read by Draw and written only by UpdateIntensity (the solar's
     // update), so it depends on the frame running an update first, in retail as here;
-    // +0x3c..+0x5c has no reader; +0x68..+0x80 are written by Draw (+0x68..+0x70 always, +0x78..+0x80 by the
+    // +0x68..+0x80 are written by Draw (+0x68..+0x70 always, +0x78..+0x80 by the
     // camera's Project) before DrawFlare reads +0x70. One retail read precedes every write:
     // when the very first Draw's Project fails with the star in front (+0x70 < 0), DrawFlare's
     // FUN_0050f850 reads +0x84 / +0x88 that only a successful Project path writes.

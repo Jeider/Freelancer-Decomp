@@ -85,14 +85,14 @@ def background(blob):
     return batches
 
 
-def halo_profiles():
+def halo_profiles(glow='glow2'):
     """Radial light curves of the Sigma-42 sprites. No angular streaks in this study."""
     import io
     from PIL import Image
 
     fx = SKY.parents[2]/'FX'
     profiles = []
-    for name,shape in [('sun','LensGlowSpike'),('sun','glow2'),
+    for name,shape in [('sun','LensGlowSpike'),('sun',glow),
                        ('kioncannon','kioncanring'),('sarma','small-flare')]:
         tree = utf.read_tree((fx/(name+'.txm')).read_bytes())[1]
         library = next(n for n in tree[0].children if n.name.lower()=='texture library')
@@ -129,6 +129,9 @@ def main(art,halo):
     volume = plasma() if art or halo else cells()
     assets = dict(cells=volume,sky=background(blob))
     if halo:
+        light = ROOT/'DATA_EXTRA/SHADERS/sirius_light.hlsli'
+        page = page.replace('#include "../../DATA_EXTRA/SHADERS/sirius_light.hlsli"',
+                            light.read_text(encoding='utf-8'))
         assets['profiles'] = halo_profiles()
     page = page.replace('/*SIRIUS_ASSETS*/',json.dumps(assets))
     (OUT/'index.html').write_text(page,encoding='utf-8')
@@ -222,7 +225,7 @@ if __name__=='__main__':
     if art and halo:
         sys.exit('Choose one of --art and --halo.')
     if halo:
-        OUT = OUT/'halo'
+        OUT = OUT/'halo/ring'
     elif art:
         OUT = OUT/'art'
     main(art,halo)

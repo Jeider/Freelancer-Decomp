@@ -72,6 +72,7 @@
 #include <string.h>
 #include <wchar.h>
 
+#include <string>
 #include <vector>
 
 // Retail WINFACTORY<NN_Inventory> "NN_Inventory" (static init FUN_00485670, vftable 0x005d1d20,
@@ -2488,6 +2489,42 @@ static bool NnInventoryShowFlag(NnDealer const* Dealer)
     return Dealer == nullptr || Dealer->TradeMode == 2 || Dealer->TradeMode == 3;
 }
 
+void FormatCargoSpaceToolTip(wchar_t (&Text)[0xff], wchar_t (&Format)[0xff], float Capacity, float Used)
+{
+    GetIdsStringWWithRawFallback(0x49b, Format, 0xff);
+    std::wstring Caption(Format);
+    // Both mod languages use %g for volumes. Retail uses %d for whole units.
+    // Format each field separately so the resource never dictates a variadic argument type.
+    double const Volumes[] = {static_cast<double>(Capacity) - Used, Capacity};
+    for (double Volume : Volumes)
+    {
+        size_t const Pos = Caption.find(L'%');
+        if (Pos == std::wstring::npos)
+            break;
+
+        wchar_t Number[64];
+        if (Caption[Pos + 1] == L'g')
+        {
+            // Equipment volumes go down to 0.0001. Keep that precision without exponents.
+            if (Volume > -0.00005 && Volume < 0.00005)
+                Volume = 0.0;
+            swprintf_s(Number, L"%.4f", Volume);
+            size_t Length = wcslen(Number);
+            while (Length > 0 && Number[Length - 1] == L'0')
+                --Length;
+            if (Length > 0 && (Number[Length - 1] == L'.' || Number[Length - 1] == L','))
+                --Length;
+            Number[Length] = L'\0';
+        }
+        else if (Caption[Pos + 1] == L'd')
+            swprintf_s(Number, L"%d", static_cast<int>(Volume));
+        else
+            break;
+        Caption.replace(Pos, 2, Number);
+    }
+    wcsncpy_s(Text, Caption.c_str(), _TRUNCATE);
+}
+
 intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 {
     // FUN_00479d10 (RET 0xc). A switch over 0x13..0x4f (byte table 0x0047acdc); WinControl's
@@ -2505,10 +2542,7 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             float Capacity = 0.0f;
             float Used = 0.0f;
             Ship.GetCargoCapacityAndUsed(&Capacity, &Used); // FUN_004c63e0
-            GetIdsStringWWithRawFallback(0x49b, ToolTipFormat, 0xff);
-            int const Free = static_cast<int>(static_cast<double>(Capacity) - Used); // ftol
-            int const Total = static_cast<int>(Capacity);                             // ftol
-            swprintf(ToolTipText, 0xff, ToolTipFormat, Free, Total);
+            FormatCargoSpaceToolTip(ToolTipText, ToolTipFormat, Capacity, Used);
 
             // 00479dc4..00479f7e: the hover record, keyed 0x43b, at the bar's instance.
             FToolTipHoverInfo Info;

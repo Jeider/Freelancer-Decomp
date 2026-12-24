@@ -1,4 +1,4 @@
-"""Exercise parking's real cache decoder and inventory cargo accounting together."""
+"""Exercise parking's cache decoder, cargo accounting and the shared inventory tooltip."""
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +12,7 @@ from build_asf_hq import compiler_env
 out = ROOT / 'src/obj/ship_parking/cargo_check'
 out.mkdir(parents=True, exist_ok=True)
 park = (ROOT / 'src/freelancer/Client/nn_ship_park.cpp').read_text(encoding='utf-8')
+inventory = (ROOT / 'src/freelancer/Client/nn_inventory.cpp').read_text(encoding='utf-8')
 equip = (ROOT / 'src/Common/common_equipdesc.cpp').read_text(encoding='utf-8')
 code = r'''
 #include <cassert>
@@ -20,6 +21,12 @@ code = r'''
 #include <set>
 #include <string>
 #include <cstdio>
+#include <cwchar>
+wchar_t const* CargoFormat = L"%g / %g";
+void GetIdsStringWWithRawFallback(unsigned id, wchar_t* dest, int chars) {
+    assert(id == 1179);
+    wcscpy_s(dest, chars, CargoFormat);
+}
 char const* StringAlloc(char const* text,bool) {
     static std::set<std::string> strings;
     return strings.insert(text).first->c_str();
@@ -55,7 +62,14 @@ unsigned GetPlayerConnectionId(){return 1;}
 code += function(equip, 'double EquipDesc::get_cargo_space_occupied() const')
 code += function(equip, 'float EquipDescList::get_cargo_space_occupied() const')
 code += function(park, 'void CachedEquipment(')
+code += function(inventory, 'void FormatCargoSpaceToolTip(')
 code += r'''
+void CheckCaption(float capacity, float used, wchar_t const* expected) {
+    wchar_t text[255] = {}, format[255] = {};
+    FormatCargoSpaceToolTip(text, format, capacity, used);
+    assert(wcscmp(text, expected) == 0);
+}
+
 int main() {
     EquipDescList cached;CachedEquipment(0,cached);
     assert(cached.Items.size()==5);
@@ -70,6 +84,20 @@ int main() {
         current.Items.push_back(d);
     }
     assert(current.get_cargo_space_occupied()==cached.get_cargo_space_occupied());
+    CheckCaption(48, current.get_cargo_space_occupied(), L"24 / 48");
+    CheckCaption(48, cached.get_cargo_space_occupied(), L"24 / 48");
+    CheckCaption(48, 48, L"0 / 48");
+    CheckCaption(48, 2.5f, L"45.5 / 48");
+    CheckCaption(48, 0.0001f, L"47.9999 / 48");
+    CheckCaption(48, 47.9999f, L"0.0001 / 48");
+    CheckCaption(48, 48.000004f, L"0 / 48");
+    CheckCaption(100000, 0, L"100000 / 100000");
+    CheckCaption(1000000, 0, L"1000000 / 1000000");
+    CheckCaption(0, 0, L"0 / 0");
+    CheckCaption(48, 50.5f, L"-2.5 / 48");
+    CargoFormat = L"%d / %d";
+    CheckCaption(48, 2.5f, L"45 / 48");
+    puts("PASS: cargo tooltip, fractional and whole units, full and over capacity, retail format");
     EquipDescList empty;CachedEquipment(1,empty);assert(empty.get_cargo_space_occupied()==0);
     CachedEquipment(-1,empty);assert(empty.Items.empty());
     cached.Items.back().set_count(100);assert(cached.get_cargo_space_occupied()==514);

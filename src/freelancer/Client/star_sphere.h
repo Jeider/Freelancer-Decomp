@@ -88,7 +88,13 @@ struct FStarSphere
     float Field30;                   // +0x30  pi
     float ZoneOcclusion;             // +0x34  approaches FUN_00511b90
     float Field38;                   // +0x38  1 − FUN_0050f2a0(SunBody)
+#ifdef FREELANCER_RP9
+    bool bSiriusA = false;           // +0x3c  stararch profile, independent of the shared solar archetype
+    bool bSiriusDisc = false;        // +0x3d  the scene pass actually drew the new disc
+    unsigned char Pad3E[0x22];
+#else
     unsigned char Pad3C[0x24];       // +0x3c .. +0x5f
+#endif
     float Dt;                        // +0x60  UpdateIntensity stores Dt (RET 4)
     float Intensity;                 // +0x64  default 1
     float WorldPos[3];               // +0x68 .. +0x70  owner position in VIEW space (Draw 0x511dc0)

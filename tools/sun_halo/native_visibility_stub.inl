@@ -37,7 +37,11 @@ struct ICamera {
  float ZNear=1,ZFar=20000;float position[3]={};float orientation[9]={1,0,0,0,1,0,0,0,1};
  float const* GetPosition(){return position;}float const* GetOrientation(){return orientation;}
  float GetZNear(){return ZNear;}float GetZFar(){return ZFar;}
- unsigned char Project(float*x,float*y,float*z,float*){*x=32;*y=32;*z=.9f;return projected;}
+ int viewport[4]={0,0,63,63};
+ int const* GetViewport(){return viewport;}
+ float GetXScaleOverNear(){return 64.0f/ZNear;}
+ float projectedZ=.9f;
+ unsigned char Project(float*x,float*y,float*z,float const*){*x=32;*y=32;*z=projectedZ;return projected;}
 };
 struct FSpaceCamera:ICamera{};
 ICamera* AsCamera(FSpaceCamera*p){return p;}void Win3DApplyCamera(ICamera*){}

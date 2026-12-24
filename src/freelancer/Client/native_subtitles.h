@@ -9,7 +9,7 @@ namespace Archetype { struct ISound; }
 namespace NativeSubtitles
 {
     enum SpaceMode { SpaceOff, BelowPortrait, AboveRadar };
-    constexpr int DefaultSpaceMode = BelowPortrait;
+    constexpr int DefaultSpaceMode = AboveRadar;
     enum FontFace { Square, Smooth };
     enum TextColor { White, Blue, Yellow, Green, Pink };
     enum Setting
